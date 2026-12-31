@@ -62,10 +62,10 @@ def test_results_in_16_bits_go_to_products_only(built):
         assert host.count(f'"kernel_mp_apart_{name}_spread"') == 2            # with other workers, and for the GPU alone
 
 
-def test_the_builder_wants_the_models_of_both_chips(tmp_path):
-    for name in halves.NAMES:
+def test_the_builder_wants_all_models(tmp_path):
+    for name in halves.NAMES[1:]:
         (tmp_path / "models" / name).mkdir(parents=True)
-    with pytest.raises(ValueError, match="both chips"):
+    with pytest.raises(ValueError, match="four Core ML models"):
         build_modes.build(tmp_path / "source", tmp_path / "release", tmp_path / "out", pieces=tmp_path / "models")
 
 

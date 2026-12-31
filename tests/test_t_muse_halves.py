@@ -92,9 +92,8 @@ def test_steps_come_in_an_order_that_every_piece_can_follow(count, layers=5):
 
 def test_shares_fit_the_kernels():
     for ((columns, rows), part), cores in zip(halves.ROWS.items(), halves.CORES):
-        small = halves.SMALL_ROWS[columns, rows]
-        assert part + cores <= rows and columns % 256 == 0 and small <= part          # the GPU may have none left
-        assert not any(n % 64 for n in (part, cores, small, part - small))
+        assert part + cores <= rows and columns % 256 == 0          # the GPU may have none left
+        assert part % 256 == 0 and cores % 64 == 0          # the Neural Engine works in blocks of 256 rows
     assert halves.NAMES == ("6656x19968.mlmodelc", "19968x6656.mlmodelc", "6656x19968-small.mlmodelc", "19968x6656-small.mlmodelc")
 
 
@@ -122,13 +121,12 @@ def test_the_engine_uses_it_on_two_chips_only():
             assert (engine._is_m4_max(), engine._is_m5()) == (max4, five)
 
 
-def test_the_m5_has_models_and_settings_of_its_own(tmp_path):
+def test_the_m5_has_settings_of_its_own(tmp_path):
     share = tmp_path / "share"
-    share.mkdir()
     with patch.object(engine, "_chip", return_value=["Apple", "M5"]), patch.object(engine, "_macos", return_value=26) as macos:
         assert engine._pieces(tmp_path, {}) == {}          # a build from before
-        (share / "m5").mkdir()
-        assert engine._pieces(tmp_path, {}) == {"MP_SHARE": str(share / "m5"), "MP_ENGINE_BATCH": "2048", "MP_SHARE_CORES": "2560,768"}
+        share.mkdir()
+        assert engine._pieces(tmp_path, {}) == {"MP_SHARE": str(share), "MP_ENGINE_BATCH": "2048", "MP_SHARE_CORES": "0,0"}
         assert engine._pieces(tmp_path, {"MP_ENGINE_BATCH": "1024"})["MP_ENGINE_BATCH"] == "1024"
         macos.return_value = 15
         assert engine._pieces(tmp_path, {}) == {}

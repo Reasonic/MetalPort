@@ -86,8 +86,8 @@ def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, 
         raise ValueError("Use a known fast build and a separate output directory")
     if pieces is not None:
         pieces = Path(pieces).resolve()
-        if fast != halves.BASE or ranked or pair or any(not (pieces / part / name).is_dir() for part in ("", "m5") for name in halves.NAMES):
-            raise ValueError("--pieces needs the four Core ML models of both chips and no other fast option")
+        if fast != halves.BASE or ranked or pair or any(not (pieces / name).is_dir() for name in halves.NAMES):
+            raise ValueError("--pieces needs the four Core ML models and no other fast option")
     backend.check_binary(release, stock=True)
     if out.exists():
         raise FileExistsError(out)

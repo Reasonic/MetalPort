@@ -15,11 +15,11 @@ So a prompt in one piece uses the Neural Engine from 430 tokens on, the last pie
 Scratch memory of a product is reserved only for the rows that stay on the GPU. If the Neural Engine cannot start after all, llama.cpp's own
 kernel does all rows. The scores stay right, but reading is slower than in fast mode without this: 198 instead of 331 tokens/s.
 For tests: MP_SHARE_CPU=1 calculates the same sums on the CPU, MP_SHARE_TRACE=1 prints the times of each product and command buffer, and 2
-gives each node a command buffer of its own. MP_PIECE sets the tokens of a piece, MP_SHARE_CORES=4864,1792 the processor's rows, 0,0 for none,
+gives each node a command buffer of its own. MP_PIECE sets the tokens of a piece, MP_SHARE_CORES=3840,1536 the processor's rows, 0,0 for none,
 and MP_SHARE_FEW the tokens from which it helps.
 Measured on an M4 Max with 32 GPU cores and build_t_m2_together: 596 tokens/s at 3,900 tokens, without that part and with other rows 562,
-without the processor about 390, fast mode without --pieces 226. More than
-15,872 rows of 6,656 columns slow the Neural Engine down from 8.7 to 8.3 T products/s, and pieces of 512 tokens to 7.4.
+without the processor about 390, fast mode without --pieces 226. With Core ML models in blocks of 256 rows 700.
+Those raise the Neural Engine from 8.7 to 13.5 T products/s, with pieces of 640 tokens from 7.4 to 12.
 """
 import os
 from pathlib import Path
@@ -38,10 +38,8 @@ MODE, BASE, TOKENS, SMALL = "museHalves", "fastTileChain", 1024, 640       # tok
 LEAST, SINGLE, FEW = 256, 430, 65       # tokens: with fewer than LEAST, or SINGLE for a prompt in one piece, the Neural Engine does not help, with fewer than FEW the processor neither
 ORDER = "ggml-metal-common.cpp"
 HASHES = {**share.HASHES, ORDER: "b556954e9745a12b3581ac7557d49072a753c250bd15294dfbaa65cfbd868516"}
-ROWS = {(6656, 19968): 12288, (19968, 6656): 4864}         # with the processor's rows all of the down product: the GPU is slow at few rows of many columns
-SMALL_ROWS = {(6656, 19968): 12032, (19968, 6656): 3840}         # of those, what a small piece uses
-M5_ROWS, M5_SMALL_ROWS = {(6656, 19968): 12288, (19968, 6656): 4096}, {(6656, 19968): 12032, (19968, 6656): 3840}      # its GPU is faster at products. The program reads the rows from the model
-CORES = 4864, 1792       # rows of the same products for the processor's matrix unit, if it has one
+ROWS = {(6656, 19968): 15360, (19968, 6656): 5120}         # in blocks of 256, see t_muse_ane. The program reads the rows from the model
+CORES = 3840, 1536       # rows of the same products for the processor's matrix unit, if it has one. So on an M4 Max the GPU has none of the down product, it is slow at few rows of many columns
 PIECES_MOST = 4
 NAMES = tuple(f"{columns}x{rows}{size}.mlmodelc" for size in ("", "-small") for columns, rows in ROWS)
 GRAPH, HEADER = "src/models/muse-glimmer.cpp", "src/models/models.h"
@@ -403,7 +401,7 @@ static int64_t mp_share_left(int64_t K, int64_t M, int64_t N) {
     static const bool on = std::getenv("MP_SHARE") != nullptr;
     if (!on || N < @LEAST@ || N > @TOKENS@ || !((K == 6656 && M == 19968) || (K == 19968 && M == 6656))) return M;
     static const bool cores = mp_cores_ready();
-    return K == 6656 ? M - (N <= @SMALL@ ? @UP_SMALL@ : @UP@) - (cores ? @UP_CORES@ : 0) : M - (N <= @SMALL@ ? @DOWN_SMALL@ : @DOWN@) - (cores ? @DOWN_CORES@ : 0);
+    return K == 6656 ? M - @UP@ - (cores ? @UP_CORES@ : 0) : M - @DOWN@ - (cores ? @DOWN_CORES@ : 0);
 }
 """
 FULL = "2*K*(M + (N + 63)/64*64) + "
@@ -416,9 +414,8 @@ PLAN = """if (pair) {
 def room(text):
     """In both copies of mp_m2_scratch, the allocator's and the encoder's."""
     mark = "static size_t mp_m2_scratch(const ggml_tensor * op) {\n"
-    (up, up_small, up_cores), (down, down_small, down_cores) = ((ROWS[k], SMALL_ROWS[k], n) for k, n in zip(ROWS, CORES))
-    text = replace_once(text, mark, cores.fill(ROOM, LEAST=LEAST, TOKENS=TOKENS, SMALL=SMALL, UP=up, UP_SMALL=up_small, UP_CORES=up_cores,
-                                               DOWN=down, DOWN_SMALL=down_small, DOWN_CORES=down_cores) + mark)
+    (up, down), (up_cores, down_cores) = ROWS.values(), CORES
+    text = replace_once(text, mark, cores.fill(ROOM, LEAST=LEAST, TOKENS=TOKENS, UP=up, UP_CORES=up_cores, DOWN=down, DOWN_CORES=down_cores) + mark)
     # The last part was for rows of the CPU in another experiment, whose code is not in this build.
     start = text.index(FULL)
     return text[:start] + "2*K*((w->type == GGML_TYPE_Q4_K ? mp_share_left(K, M, N) : M) + (N + 63)/64*64)" + text[text.index(";", start):]
@@ -641,18 +638,14 @@ def sources():
     return {GRAPH: graph, HEADER: header}
 
 
-def models(folder, tool, rows=None, small=None):
-    """The four Core ML models for each of the two chips, compiled for MP_SHARE. Those for the M5 are in the folder m5.
-    With rows and small, only four of those sizes. tool is a folder for the program that writes them."""
-    if rows is None:
-        models(folder, tool, ROWS, SMALL_ROWS)
-        return models(Path(folder) / "m5", tool, M5_ROWS, M5_SMALL_ROWS)
+def models(folder, tool, rows=ROWS):
+    """The four Core ML models, compiled for MP_SHARE. tool is a folder for the program that writes them."""
     from . import t_muse_ane
     folder, tool = Path(folder).resolve(), Path(tool).resolve()
     folder.mkdir(parents=True, exist_ok=True)
     if t_muse_ane.main(tool, "build").returncode:
         raise SystemExit("the tool does not build")
-    for tokens, name, used in (TOKENS, "", rows), (SMALL, "-small", small):
+    for tokens, name in (TOKENS, ""), (SMALL, "-small"):
         for (columns, total), part in rows.items():
-            env = {**os.environ, "MP_SHAPE": f"{columns},{part}", "MP_USE": str(used[columns, total]), "MP_TOKENS": str(tokens), "MP_KEEP": str(folder / f"{columns}x{total}{name}.mlmodelc"), "MP_RUNS": "60"}
+            env = {**os.environ, "MP_SHAPE": f"{columns},{part}", "MP_TOKENS": str(tokens), "MP_KEEP": str(folder / f"{columns}x{total}{name}.mlmodelc"), "MP_RUNS": "60"}
             print(subprocess.run([tool / "t_muse_ane", tool, "pack"], env=env, check=True, text=True, capture_output=True).stdout, end="")

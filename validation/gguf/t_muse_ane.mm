@@ -8,7 +8,7 @@
 //   files  given88 with real numbers for t_muse_share.py: each line of the input names three files, INT8 inputs of 1,024 tokens,
 //          INT8 weights and the results as half, which are the sums times 2^-15. Prints the milliseconds of each run.
 //          MP_PIECES cuts the columns into so many equal parts and adds their products inside the model, MP_TOKENS sets the tokens
-//   pack   compiles the model of build_t_muse_share for MP_SHAPE and MP_TOKENS and saves it as MP_KEEP. Columns in parts of 3,328.
+//   pack   compiles the model of build_t_muse_share for MP_SHAPE and MP_TOKENS and saves it as MP_KEEP, in blocks of 256 rows and 3,328 columns.
 //          MP_USE takes only the last rows of the weights
 // MP_CPU=1 keeps Core ML on the CPU, to test the model descriptions without the Neural Engine.
 // MP_SHAPE=K,M sets another size. MP_SHOW=1 prints the first results.
@@ -238,18 +238,26 @@ struct Gpu {       // one product of 6656 x 9984 for 1,024 tokens, over and over
 static MLDictionaryFeatureProvider * feed(NSDictionary * d) { NSError * e = nil; return [[MLDictionaryFeatureProvider alloc] initWithDictionary:d error:&e]; }
 static MLPredictionOptions * into(MLMultiArray * y) { MLPredictionOptions * o = [MLPredictionOptions new]; o.outputBackings = @{@"y": y}; return o; }
 
-// INT8 inputs and weights that come with the call, columns cut into parts of 3,328: the Neural Engine is slow with longer rows.
+// INT8 inputs and weights that come with the call, in blocks of 3,328 columns and 256 rows. Longer rows are slow, and with more than 512 rows
+// a product takes 1.4 times as long and moves several times the bytes, probably because its halves no longer fit into the memory of the Neural Engine.
 [[maybe_unused]] static Loaded share_model(const std::string & dir, int K, int M, int N, int use) {
-    const int pieces = K/3328; const Shape xs = {N, K}, ws = {M, K}, ys = {N, use}; Program p; std::string sum;
-    auto part = [&](const char * n, int skip, int rows, int at, half step) {
-        const std::string cut = p.op("slice_by_size", {{"x", named(n)}, {"begin", of(ints({skip, at*3328}))}, {"size", of(ints({rows, 3328}))}}, I8, {rows, 3328});
-        return p.op("dequantize", {{"input", named(cut)}, {"scale", of(f16(step))}, {"zero_point", of(zero8())}}, F16, {rows, 3328});
+    const int across = K/3328, block = use % 256 ? use : 256; const Shape xs = {N, K}, ws = {M, K}, ys = {N, use}, part = {N, block}; Program p; std::vector<std::string> inputs; Msg all;
+    auto cut = [&](const char * n, int skip, int rows, int at, half step) {
+        const std::string c = p.op("slice_by_size", {{"x", named(n)}, {"begin", of(ints({skip, at*3328}))}, {"size", of(ints({rows, 3328}))}}, I8, {rows, 3328});
+        return p.op("dequantize", {{"input", named(c)}, {"scale", of(f16(step))}, {"zero_point", of(zero8())}}, F16, {rows, 3328});
     };
-    for (int i = 0; i < pieces; ++i) {
-        const std::string a = part("x", 0, N, i, 1/32.f), b = part("w", M - use, use, i, 1/1024.f);
-        const std::string y = p.op("matmul", {{"x", named(a)}, {"y", named(b)}, {"transpose_x", of(yes(false))}, {"transpose_y", of(yes(true))}}, F16, ys);
-        sum = i ? p.op("add", {{"x", named(sum)}, {"y", named(y)}}, F16, ys, i + 1 == pieces ? "y" : "") : y;
+    for (int i = 0; i < across; ++i) inputs.push_back(cut("x", 0, N, i, 1/32.f));
+    for (int row = 0; row < use; row += block) {
+        std::string sum;
+        for (int i = 0; i < across; ++i) {
+            const bool last = block == use && i + 1 == across;
+            const std::string b = cut("w", M - use + row, block, i, 1/1024.f);
+            const std::string y = p.op("matmul", {{"x", named(inputs[i])}, {"y", named(b)}, {"transpose_x", of(yes(false))}, {"transpose_y", of(yes(true))}}, F16, part);
+            sum = i ? p.op("add", {{"x", named(sum)}, {"y", named(y)}}, F16, part, last ? "y" : "") : y;
+        }
+        all.b(1, Msg().b(1, sum));
     }
+    if (block < use) p.op("concat", {{"values", all}, {"axis", of(ints({1}, true))}, {"interleave", of(yes(false))}}, F16, ys, "y");
     return load(p, p.model({{"x", xs}, {"w", ws}}, ys, true, true), dir);
 }
 
