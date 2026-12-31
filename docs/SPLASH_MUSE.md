@@ -331,7 +331,7 @@ On the M5 they make a short question slower: 190 tokens took 674 ms instead of 5
 | 1,115 | 2,165 ms | 2,184 ms |
 | 3,929 | 6,743 ms | 6,780 ms |
 
-These numbers belong to models with more rows for the Neural Engine than on the M4 Max (384 tokens: 11,264 and 3,584 rows, 512 tokens: 11,520 and 3,840). Their accuracy on the M5 at these lengths is not measured yet. `MP_FIRST=0` turns all of them off.
+The M5 has models of its own in the folder `share/m5` of a build (0.7 MB), with more rows for the Neural Engine than on the M4 Max (384 tokens: 11,264 and 3,584 rows, 512 tokens: 11,520 and 3,840). `build_t_first.both` makes both sets. The accuracy of the M5's set at these lengths is not measured yet. `MP_FIRST=0` turns all of them off.
 
 Tried and dropped: products with the same input handed over together, and the attention's gate on the Neural Engine. Both together gave 725 ms for the question, against 686 for the plain version in another run.
 

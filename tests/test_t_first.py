@@ -58,7 +58,8 @@ def test_no_prompt_waits_for_a_model(raw):
 
 def test_rows_fit():
     assert list(first.SIZES) == sorted(first.SIZES) and first.LEAST > 64
-    for rows in first.SIZES.values():
+    assert list(first.M5_SIZES) == list(first.SIZES)
+    for rows in (*first.SIZES.values(), *first.M5_SIZES.values()):
         for (total, whole), part, cores in zip(((19968, 15360), (6656, 5120)), rows, first.CORES):
             assert part % 256 == 0 and cores % 64 == 0          # blocks of the Neural Engine and of the processor
             assert part <= whole and part + cores < total           # the GPU always has some
@@ -67,9 +68,18 @@ def test_rows_fit():
 
 def test_the_m5_uses_them_from_350_tokens_on(tmp_path):
     """They made a 190-token question slower there, 674 instead of 583 ms, and 450 tokens faster, 1,113 instead of 1,461."""
-    (tmp_path / "share").mkdir()
+    (tmp_path / "share/m5").mkdir(parents=True)
     for chip, value in (("Apple M5", "350"), ("Apple M4 Max", None)):
         with patch.object(engine, "_chip", return_value=chip.split()), patch.object(engine, "_macos", return_value=26):
             more = engine._pieces(tmp_path, {})
             assert more.get("MP_FIRST_LEAST") == value and "MP_FIRST" not in more
+            assert more["MP_SHARE"] == str(tmp_path / ("share/m5" if value else "share"))
             assert engine._pieces(tmp_path, {"MP_FIRST_LEAST": "128"}).get("MP_FIRST_LEAST", "128") == "128"
+
+
+def test_a_build_needs_the_models_of_both_chips(tmp_path):
+    for part in ("", "m5"):
+        for name in (*halves.NAMES, *first.names()):
+            assert not first.complete(tmp_path)
+            (tmp_path / part / name).mkdir(parents=True)
+    assert first.complete(tmp_path)

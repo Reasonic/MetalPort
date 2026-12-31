@@ -153,10 +153,13 @@ def _pieces(root, env):
         return {}
     more = {} if unit else {"MP_M2_UNIT": env.get("MP_M2_UNIT", "1")}
     if _macos() >= 26:
-        more["MP_SHARE"] = str(share)
+        own = share / "m5"          # other shares of the work than on the M4 Max
+        more["MP_SHARE"] = str(own if unit and own.is_dir() else share)
         if unit:        # batches of 4,096 tokens need more memory and read no faster there
             more["MP_ENGINE_BATCH"] = env.get("MP_ENGINE_BATCH", "2048")
             more["MP_SHARE_CORES"] = env.get("MP_SHARE_CORES", "0,0")       # its fewer processor cores do not help beside the Neural Engine
+            if not own.is_dir():
+                more["MP_FIRST"] = env.get("MP_FIRST", "0")
             more["MP_FIRST_LEAST"] = env.get("MP_FIRST_LEAST", "350")       # models for short prompts: 450 tokens gain 24% there, 190 got slower
     return more
 

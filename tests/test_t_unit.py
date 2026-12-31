@@ -66,7 +66,7 @@ def test_results_in_16_bits_go_to_products_only(built):
 def test_the_builder_wants_all_models(tmp_path):
     for name in halves.NAMES[1:]:
         (tmp_path / "models" / name).mkdir(parents=True)
-    with pytest.raises(ValueError, match="four Core ML models"):
+    with pytest.raises(ValueError, match="all Core ML models"):
         build_modes.build(tmp_path / "source", tmp_path / "release", tmp_path / "out", pieces=tmp_path / "models")
 
 

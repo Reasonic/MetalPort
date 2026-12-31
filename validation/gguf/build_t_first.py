@@ -1,6 +1,6 @@
 """museFirst: the first token of a short Muse question sooner. On top of build_t_muse_halves and what follows it in build_modes --pieces. NOT bit-exact.
 
-For the M4 Max. On an M5 a 190-token question got slower (583 to 674 ms), so the engine turns it off there.
+On an M5 a 190-token question got slower (583 to 674 ms), so the engine uses it there from 350 tokens on, with models of its own in the folder m5.
 
 A short prompt is read in one piece. The Neural Engine had no share of it: its models were made for 640 and 1,024 tokens, and a model takes the same
 time however few tokens it gets. Here it has models of its own for up to 128, 256, 384 and 512 tokens. They take fewer rows than the large ones,
@@ -11,14 +11,16 @@ MP_FIRST=0 turns it off, MP_FIRST=2 waits until the models are loaded, MP_FIRST_
 """
 import os
 from pathlib import Path
+import shutil
 import subprocess
 
-from . import build_t_m2_prompt as m2
+from . import build_t_m2_prompt as m2, build_t_muse_halves as halves
 from .build_moe import replace_once
 from .build_prefill import HOST
 
 # Most tokens: rows of the Neural Engine for 6,656 x 19,968 and 19,968 x 6,656, in blocks of 256.
 SIZES = {128: (7680, 2560), 256: (8960, 2816), 384: (10752, 3328), 512: (11520, 3584)}
+M5_SIZES = {128: (7680, 2560), 256: (9728, 3072), 384: (11264, 3584), 512: (11520, 3840)}         # its graphics chip and its Neural Engine have other speeds
 LEAST = 65          # tokens
 CORES = 4608, 1536        # rows of the processor
 
@@ -119,8 +121,21 @@ def names():
     return tuple(f"{columns}x{rows}-{size}.mlmodelc" for size in SIZES for columns, rows in ((6656, 19968), (19968, 6656)))
 
 
+def complete(folder):
+    """Does this folder have all models for both chips?"""
+    return all((Path(folder) / part / name).is_dir() for part in ("", "m5") for name in (*halves.NAMES, *names()))
+
+
+def both(folder, tool):
+    """All models for short prompts: those of the M4 Max in this folder, which has the four of build_t_muse_halves, and a full set for the M5 in its folder m5."""
+    models(folder, tool)
+    for name in halves.NAMES:
+        shutil.copytree(Path(folder) / name, Path(folder) / "m5" / name)
+    models(Path(folder) / "m5", tool, M5_SIZES)
+
+
 def models(folder, tool, sizes=None):
-    """The Core ML models for short prompts, beside those of build_t_muse_halves. tool: a folder with the built t_muse_ane."""
+    """The Core ML models for short prompts of one chip. tool: a folder with the built t_muse_ane."""
     folder, tool = Path(folder).resolve(), Path(tool).resolve()
     for size, rows in (sizes or SIZES).items():
         for columns, total, whole, part in ((6656, 19968, 15360, rows[0]), (19968, 6656, 5120, rows[1])):
