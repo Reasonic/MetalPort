@@ -42,6 +42,7 @@ struct DFlash2 final : ProposalSource {
     // The clock of a chain's check: from the end of propose() to commit(). Trees keep the times measured at load.
     Clock::time_point sent;
     bool learning = true, timed = false;
+    double spent[3] = {};                   // ms of this request: handing over the features, starting the pass, waiting for it
     bool tracing = false;
     bool trees = true, branching = false;
     std::vector<DraftDepth::Guess> tree;    // the guesses of the last pass, empty for a chain
@@ -193,6 +194,7 @@ struct DFlash2 final : ProposalSource {
         rows.clear();
         rows_at = waiting = 0;
         timed = false;
+        std::fill(spent,spent+3,0.);
         if (learning) rule.follow();
         rule.reset();
         tree.clear(); above.clear();
@@ -279,14 +281,19 @@ struct DFlash2 final : ProposalSource {
         asked = 0;
         tree.clear(); above.clear();
         if (!fixed && !rule.wanted()) return {};
+        auto t = Clock::now();
+        const auto spend = [&](int part) { spent[part] += ms(t); t = Clock::now(); };
         flush();
+        spend(0);
         // Inside a non-causal block every position sees all others, so a cut at depth would change the guesses.
         rule.all = steady && depth<BRIEF;
         const int count = causal ? std::min(depth,block-1) : fixed ? block-1 : rule.size(block-1,depth);
         run_block(history.back(),pos,count);
+        spend(1);
         // Row i holds the candidates for position i, then their scores after each candidate of position i-1.
         const float * lattice = llama_get_embeddings_nextn(draft.ctx.get());
         check(lattice,"missing draft scores");
+        spend(2);
         Ids guesses;
         if (branching) {
             tree = rule.grow([&](int d, int from) {
@@ -381,7 +388,7 @@ struct DFlash2 final : ProposalSource {
         for (size_t r=1; r<rule.check.size(); ++r) costs.push_back(rule.check[r]);
         if (rule.brief) costs.push_back(rule.brief_draft);
         Json out = {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles},{"pauses",rule.rests},
-                {"sure",rule.sure},{"fixed",fixed},{"tree",branching},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
+                {"sure",rule.sure},{"fixed",fixed},{"tree",branching},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"feed_ms",spent[0]},{"start_ms",spent[1]},{"wait_ms",spent[2]},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
         if (tracing) out["trace"] = trace;
         return out;
     }
