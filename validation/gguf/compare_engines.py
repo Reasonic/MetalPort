@@ -15,7 +15,7 @@ Arms, each a complete server that is started, asked and stopped:
   metalport        exact mode as it is on this chip
   metalport-m2     exact mode with the M2 kernels turned on (MP_M2_UNIT=1). Changes nothing on an M2 with macOS 15 or on a Mac with a matrix unit
   metalport-draft  metalport-m2 with drafting
-  metalport-fast   the same in fast mode. Its texts may differ
+  metalport-fast   fast mode with drafting, with the settings that MetalPort picks for this chip. Its texts may differ
   splash, uzu      with their own drafting, as they come. Uzu uses its own weights
   splash-gpu       Splash without the Neural Engine, which it uses for the prompts of dense models. The difference is what the Neural Engine brings
 Times are those of whole HTTP requests. No request streams, because not every server reports token counts then. Reading is a request for one token.
@@ -179,7 +179,7 @@ def command(setup, model, arm, home):
             cmd += ["--depth", depth]
     if kind == "metalport-fast":
         cmd += ["--mode", "fast"] + ["--allow-untested"]*(model != "qwen4")
-    return cmd, {"PYTHONPATH": str(ROOT), **({} if kind == "metalport" else {"MP_M2_UNIT": "1"})}, None
+    return cmd, {"PYTHONPATH": str(ROOT), **({"MP_M2_UNIT": "1"} if kind in ("metalport-m2", "metalport-draft") else {})}, None
 
 
 # ---- questions and clock

@@ -108,19 +108,20 @@ kernel void kernel_mp_unit_glu_rest(constant mp_share_args & a [[buffer(0)]], de
 }
 // The product of build_t_muse_apart for weights in tiles, with 256 tokens and 32 rows in a threadgroup instead of 128 and 64. The multiplication
 // alone would reach 15 T products/s on an M5. Unpacking the weights costs the difference, and here they are unpacked half as often: 12.0 instead of 9.6.
+// The last tokens of a prompt get a threadgroup for 64, 128 or 192 of them, because empty places cost as much as full ones: 190 tokens take 0.56 instead of 0.70 ms.
 // ALL: the same columns are taken out for all tokens, and their weights come from a pass of their own. Else each 128 tokens have columns of their own.
-template<bool ALL>
+template<bool ALL, int TOKENS>
 kernel void kernel_mp_apart_wide(constant mp_share_args & a [[buffer(0)]], device const uchar * w [[buffer(1)]],
         device char * x [[buffer(2)]], device half * large [[buffer(3)]], device const float2 * steps [[buffer(4)]],
-        device char * other [[buffer(5)]], device const float * scales [[buffer(6)]], device float * dst [[buffer(7)]], constant int & mine [[buffer(8)]],
+        device char * other [[buffer(5)]], device const float * scales [[buffer(6)]], device float * dst [[buffer(7)]], constant int & mine [[buffer(8)]], constant int2 & span [[buffer(9)]],         // span: the first token and the number of threadgroups for tokens
         threadgroup char4 * codes [[threadgroup(0)]], threadgroup char * apart [[threadgroup(1)]],
         uint2 tg [[threadgroup_position_in_grid]], ushort t [[thread_index_in_threadgroup]]) {
     using mpp::tensor_ops::matmul2d;
     using mpp::tensor_ops::matmul2d_descriptor;
-    constexpr int ROWS = 32, TOKENS = 256;
+    constexpr int ROWS = 32;
     // Neighbouring threadgroups share the weights. That reads 44 MB for 4,096 rows of 6,656 columns and 1,024 tokens, sharing the tokens 63.
-    const uint across = (uint(a.N) + TOKENS - 1)/TOKENS, slot = tg.y*across + tg.x;
-    const int ra = slot/across*ROWS, rb = slot%across*TOKENS, blocks = a.K/256, most = a.unused;
+    const uint across = span.y, slot = tg.y*across + tg.x;
+    const int ra = slot/across*ROWS, rb = span.x + slot%across*TOKENS, blocks = a.K/256, most = a.unused;
     const ushort row = t/4, lane = t%4;         // a lane has 64 columns of a block
     w += ulong(ra/32)*(blocks*4224);
     x += ulong(rb)*a.K;
@@ -170,7 +171,7 @@ kernel void kernel_mp_apart_wide(constant mp_share_args & a [[buffer(0)]], devic
     threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device);
 
     // The small product: 64 columns at a time, inputs in 16 bits.
-    constexpr int SOME = ALL ? TOKENS : 128;
+    constexpr int SOME = ALL || TOKENS < 128 ? TOKENS : 128;
     for (int first = 0; first < TOKENS && rb + first < a.N; first += SOME) {
         matmul2d<matmul2d_descriptor(SOME, ROWS, 64, false, true, true, matmul2d_descriptor::mode::multiply_accumulate), execution_simdgroups<4>> few;
         device half * from = large + ulong(first)*most;
@@ -201,8 +202,10 @@ kernel void kernel_mp_apart_wide(constant mp_share_args & a [[buffer(0)]], devic
         }
     }
 }
-template [[host_name("kernel_mp_apart_wide")]]     kernel decltype(kernel_mp_apart_wide<false>) kernel_mp_apart_wide<false>;
-template [[host_name("kernel_mp_apart_wide_all")]] kernel decltype(kernel_mp_apart_wide<true>)  kernel_mp_apart_wide<true>;
+#define MP_WIDE(T) \
+template [[host_name("kernel_mp_apart_wide_" #T)]]     kernel decltype(kernel_mp_apart_wide<false, T>) kernel_mp_apart_wide<false, T>; \
+template [[host_name("kernel_mp_apart_wide_all_" #T)]] kernel decltype(kernel_mp_apart_wide<true, T>)  kernel_mp_apart_wide<true, T>;
+MP_WIDE(64) MP_WIDE(128) MP_WIDE(192) MP_WIDE(256)
 // kernel_mp_apart_sizes, _peaks and _inputs for these 16-bit inputs.
 kernel void kernel_mp_apart_sizes_thin(constant mp_share_args & a [[buffer(0)]], device const half * x [[buffer(1)]],
         device float * sizes [[buffer(2)]], uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
@@ -451,14 +454,24 @@ def apply(src):
     if (fresh || !scales.metal || !kept) ggml_metal_op_concurrency_reset(ctx);
 """)
     code = replace_once(code, "    start(matmul, {", """    if (small) mp_share_early(ctx, idx);
-    // 256 tokens in a threadgroup unless too many of them would be empty.
-    auto wider = mp_late_pipeline(ctx, all ? "kernel_mp_apart_wide_all" : "kernel_mp_apart_wide");
-    const bool wide = small && (dims[2] + 255)/256*2*4 <= tiles*5 && ggml_metal_pipeline_max_theads_per_threadgroup(wider) >= 128;
-    if (wide) matmul = wider;
+    // 256 tokens in a threadgroup, and the last ones in one of 64, 128, 192 or 256.
+    const int last = dims[2]%256 ? (dims[2]%256 + 63)/64*64 : 0, full = dims[2]/256 + (last == 256);
+    auto part_of = [&](int tokens) { return mp_late_pipeline(ctx, (std::string(all ? "kernel_mp_apart_wide_all_" : "kernel_mp_apart_wide_") + std::to_string(tokens)).c_str()); };
+    ggml_metal_pipeline_with_params wides[2] = {};
+    bool wide = small;
+    for (int i = 0; wide && i < 2; ++i) if (i ? last % 256 : full) wide = (wides[i] = part_of(i ? last : 256)).pipeline && ggml_metal_pipeline_max_theads_per_threadgroup(wides[i]) >= 128;
+    if (wide) matmul = wides[full ? 0 : 1];
     start(matmul, {""")
     code = replace_once(code, "set_threadgroup_memory_size(enc, 16384, 0);", "set_threadgroup_memory_size(enc, wide ? 8192 : 16384, 0);")
     code = replace_once(code, "dispatch_threadgroups(enc, dims[1], 1, 1, 32, 1, 1)", "dispatch_threadgroups(enc, left, 1, 1, 32, 1, 1)")
-    code = replace_once(code, "ggml_metal_encoder_dispatch_threadgroups(enc, tiles, dims[1]/64, 1, 128, 1, 1)", "ggml_metal_encoder_set_bytes(enc, &left, sizeof(left), 8);\n    ggml_metal_encoder_dispatch_threadgroups(enc, wide ? (dims[2] + 255)/256 : tiles, wide ? left/32 : left/64, 1, 128, 1, 1);\n    if (pair && small) mp_share_collect(ctx);")
+    code = replace_once(code, "ggml_metal_encoder_dispatch_threadgroups(enc, tiles, dims[1]/64, 1, 128, 1, 1)", """ggml_metal_encoder_set_bytes(enc, &left, sizeof(left), 8);
+    if (!wide) ggml_metal_encoder_dispatch_threadgroups(enc, tiles, left/64, 1, 128, 1, 1);
+    else for (int i = 0; i < 2; ++i) if (const int span[2] = {i ? full*256 : 0, i ? last % 256 != 0 : full}; span[1]) {
+        ggml_metal_encoder_set_pipeline(enc, wides[i]);
+        ggml_metal_encoder_set_bytes(enc, (void *) span, sizeof(span), 9);
+        ggml_metal_encoder_dispatch_threadgroups(enc, span[1], left/32, 1, 128, 1, 1);
+    }
+    if (pair && small) mp_share_collect(ctx);""")
     src[HOST] = text[:first] + EARLY + "static bool mp_muse_takes(const ggml_tensor * op) { mp_muse_plan plan; return mp_muse_plan_for(op, plan); }\n" + GATE.replace("getenv", "std::getenv").replace("strstr", "std::strstr").replace("strcmp", "std::strcmp") + \
         "static int mp_share_begin(ggml_metal_op_t ctx, const ggml_tensor * op);\nstatic ggml_metal_buffer_id mp_share_input(int i);\n" + code + text[last:]
     mark = "// Starts the shared rows of a product, if there are any. Returns the number of rows that are left for the GPU.\n"

@@ -1,6 +1,7 @@
 """The M5's part of fast mode with --pieces: the sources only, nothing runs on a GPU."""
 import os
 import re
+import subprocess
 
 import pytest
 
@@ -96,3 +97,21 @@ def test_only_a_shared_product_gets_16_bits(built):
     assert "mpp::" not in old[:old.index("#endif")]
     for name in ("unit_glu", "unit_glu_rest", "apart_sizes_thin", "apart_peaks_thin", "apart_inputs_thin"):
         assert shader.count(f"kernel void kernel_mp_{name}(") == 2 and old.count(f"kernel void kernel_mp_{name}(") == 1
+
+
+def test_the_last_tokens_get_a_threadgroup_of_their_size(built, tmp_path):
+    """Empty places in a threadgroup cost as much as full ones."""
+    host, shader = built[0][HOST], built[0][MATMUL]
+    code = function(host, "static bool mp_muse_encode(ggml_metal_op_t ctx, const ggml_tensor * op, int idx) {")
+    last = re.search(r"const int last = (.+?), full = (.+?);", code)
+    rule = "int main() { for (int n = 128; n <= 2048; ++n) { const int dims[3] = {0, 0, n}, last = %s, full = %s; std::printf(\"%%d %%d\\n\", last, full); } }" % last.groups()
+    (tmp_path / "a.cpp").write_text("#include <cstdio>\n" + rule)
+    subprocess.run(["c++", "-std=c++17", tmp_path / "a.cpp", "-o", tmp_path / "a"], check=True)
+    out = subprocess.run([tmp_path / "a"], check=True, capture_output=True, text=True).stdout.split("\n")
+    for n, line in enumerate(out[:-1], 128):
+        last, full = map(int, line.split())
+        rest = last % 256
+        assert rest in (0, 64, 128, 192) and 0 <= full*256 + rest - n < 64          # all tokens, and fewer than 64 places empty
+    for tokens in (64, 128, 192, 256):
+        assert f"MP_WIDE({tokens})" in shader
+    assert "span[1]" in code and "rb = span.x + slot%across*TOKENS" in shader
