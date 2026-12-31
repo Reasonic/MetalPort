@@ -4,15 +4,17 @@ A third of Qwen4's reading time are large dense products with the same weights f
 (attn_qkv_gate, 2,048 x 12,288), the query of the full attention (2,048 x 8,192) and the output of both (4,096 x 2,048). The GPU is close to its limit
 with them (5.5 of 5.8 T products/s on an M4 Max). The Neural Engine does them in INT8 at 8 to 12 T products/s while the GPU goes on with
 another piece of the prompt. It has two parts:
-  graph(), header()  libllama: layers 2 to n - 1 in 2 to 4 pieces. Same operations and the same caches, another order. A piece continues with the
+  graph(), header()  libllama: layers 2 to n - 1 in two pieces. Same operations and the same caches, another order. A piece continues with the
                      delta net's state and the last three rows of the piece before it. The layer with the per-layer embeddings (the second) starts
                      them, the last one, which needs only the output rows, takes all tokens together.
   metal()            the hand-over of a product and, before a later node touches the result, the adding of its parts. As build_t_muse_halves:
-                     INT8 x INT8 with one scale for a token and for a row, and the 64 columns with the largest inputs apart in 16 bits.
+                     INT8 weights with one scale for a row. Each input goes in twice, as the high and the low part of a 15-bit number with one
+                     scale for a token: the Neural Engine has the time, and the GPU needs no work for columns with large inputs.
 A layer of a piece has three steps: open (mixing the streams, first products), middle (delta net or attention, its output product) and close (experts).
-In the order close(t - 3), open(t), middle(t - 1) every product has other GPU work to finish in.
+In the order close(t - 2), middle(t - 1), open(t) every product has other GPU work to finish in: the input product the experts of the other piece,
+the output product the opening of the next one. More and smaller pieces overlap as well, but the experts work in tiles of 32 tokens, and fewer are full.
 It needs macOS 26, MP_M2_UNIT=1 (or an M4 Max) and MP_SHARE=FOLDER with the models that models() writes: they hold no weights. Without one of them the
-prompt stays on the GPU. MP_M2_NO=LINEAR turns it off, MP_SHARE_CPU=1 calculates the same sums on the CPU, MP_READ_PIECE sets the tokens of a piece.
+prompt stays on the GPU. OFF unless MP_READ_NE=1: its rounding changes more of the most likely tokens than Muse's does. MP_SHARE_CPU=1 calculates the same sums on the CPU, MP_READ_PIECE sets the tokens of a piece.
 It calls the hand-over of build_t_muse_halves (mp_pair_*, mp_share_surface, mp_share_plain) and does not change it.
 """
 import os
@@ -27,8 +29,8 @@ from .build_prefill_v2 import MATMUL
 from .build_t_cores import fill
 
 SHAPES = (2048, 12288), (2048, 8192), (4096, 2048)       # columns and rows of the products
-SIZES = 1024, 640                                         # tokens of the Core ML models. One takes the same time for fewer tokens
-MOST, LEAST = 4, 256                                      # pieces of a batch, and the tokens from which a product is handed over
+SIZES = 2048, 1024, 640                                   # tokens of a piece. The Core ML models take twice as many rows, and the same time for fewer
+MOST, LEAST = 4, 256                                      # pieces of a batch in trials, and the tokens from which a product is handed over
 NAMES = tuple(f"read{n}-{k}x{m}.mlmodelc" for n in SIZES for k, m in SHAPES)
 GRAPH, HEADER = "src/models/qwen4exp.cpp", "src/models/models.h"
 
@@ -51,17 +53,11 @@ MEMBERS = """
 CODE = r"""
 // MetalPort: the prompt in pieces, see validation/gguf/build_t_qwen4_pieces.py
 static int mp_piece_sizes(int n, int * sizes) {
-    static const char * size = std::getenv("MP_READ_PIECE");          // for trials
-    const int large = size ? std::max(256, std::atoi(size)) : @LARGE@, small = @SMALL@, rest = n%large;
-    if (n < 2*@LEAST@ || n > @MOST@*large) return 0;
+    static const char * size = std::getenv("MP_READ_PIECE");          // for trials: more pieces of so many tokens
+    if (n < 2*@LEAST@ || n > 2*@LARGE@) return 0;
+    const int part = size ? std::max((n + @MOST@ - 1)/@MOST@, std::atoi(size)) : (n/2 + 63)/64*64;
     int count = 0;
-    if (!size && (n <= 2*small || (rest && rest <= 2*small - large))) {
-        for (; n > 2*small; n -= large) sizes[count++] = large;
-        sizes[count] = (n/2 + 63)/64*64;
-        sizes[count + 1] = n - sizes[count];
-        return count + 2;
-    }
-    for (; n > 0; n -= large) sizes[count++] = std::min(n, large);
+    for (; n > 0; n -= part) sizes[count++] = std::min(n, part);
     return count;
 }
 
@@ -122,10 +118,10 @@ ggml_tensor * llama_model_qwen4exp::graph::mp_delta(llm_graph_input_rs * inp, gg
 // Builds the layers from first to the last but one in pieces. Returns the layer that is next.
 int llama_model_qwen4exp::graph::mp_pieces(llm_graph_input_attn_kv * attn, llm_graph_input_rs * rs, const llama_memory_hybrid_idx_context * mctx_hyb, llm_graph_input_kpool * kpool,
         ggml_tensor * inp_pos, ggml_tensor ** res_hc, int first) {
-    const char * unit = std::getenv("MP_M2_UNIT"), * off = std::getenv("MP_M2_NO");
+    const char * unit = std::getenv("MP_M2_UNIT"), * on = std::getenv("MP_READ_NE");
     int sizes[@MOST@ + 2] = {}, count = mp_piece_sizes(int(n_tokens), sizes);
     const int last = n_layer - 1;
-    if (!std::getenv("MP_SHARE") || !unit || std::strcmp(unit, "1") || (off && std::strstr(off, "LINEAR")) || count < 2 || !kpool || ubatch.n_seqs != 1 || ubatch.n_seqs_unq != 1 || !cparams.flash_attn ||
+    if (!std::getenv("MP_SHARE") || !unit || std::strcmp(unit, "1") || !on || std::strcmp(on, "1") || count < 2 || !kpool || ubatch.n_seqs != 1 || ubatch.n_seqs_unq != 1 || !cparams.flash_attn ||
         cparams.training || !loras->empty() || !cparams.fused_top_k_mask || !cparams.fused_dsv4_hc_pre || !cparams.fused_dsv4_hc_post || (!cparams.rs_replay && cparams.n_rs_seq) || last <= first) return first;
     for (int il = first; il < last; ++il) if ((il > first && hparams.is_ple(il)) || attn->self_k_rot[il] || attn->self_v_rot[il] || (hparams.is_recr(il) ? !model.layers[il].wqkv_z || !model.layers[il].ssm_beta_alpha_cat : hparams.dsv4_compress_ratios[il] == 0)) return first;
     for (int i = 0; i < count; ++i) if (sizes[i] < 32 || sizes[i] <= int(cparams.n_rs_seq) + 1) return first;
@@ -182,6 +178,7 @@ int llama_model_qwen4exp::graph::mp_pieces(llm_graph_input_attn_kv * attn, llm_g
     const int steps = (last - first)*count, late = std::min(count, 3);
     for (int t = 0; t < steps + late; ++t) {
         if (t >= late) close(all[(t - late)%count], first + (t - late)/count);
+        if (count == 2 && t >= 1 && t - 1 < steps) middle(all[(t - 1)%count], first + (t - 1)/count);
         if (t < steps) {
             const int il = first + t/count;
             open(all[t%count], il);
@@ -192,7 +189,7 @@ int llama_model_qwen4exp::graph::mp_pieces(llm_graph_input_attn_kv * attn, llm_g
                 ggml_build_forward_expand(gf, res->t_layer_inp[il] = whole);
             }
         }
-        if (t >= 1 && t - 1 < steps) middle(all[(t - 1)%count], first + (t - 1)/count);
+        if (count > 2 && t >= 1 && t - 1 < steps) middle(all[(t - 1)%count], first + (t - 1)/count);
     }
     mp_now = nullptr;
     *res_hc = all[0].x;
@@ -255,7 +252,7 @@ def graph(text):
     for start, change in ((f"ggml_tensor * {name}build_layer_attn_linear(", linear), (f"std::pair<ggml_tensor *, ggml_tensor *> {name}build_qkvz(", qkvz), (f"ggml_tensor * {name}build_layer_attn(", attention),
                           (f"ggml_tensor * {name}build_qsa_sel(", selection), (f"ggml_tensor * {name}build_attn_qsa(", dense)):
         text = _inside(text, start, change)
-    return text + fill(CODE, LARGE=SIZES[0], SMALL=SIZES[1], LEAST=LEAST, MOST=MOST)
+    return text + fill(CODE, LARGE=SIZES[0], LEAST=LEAST, MOST=MOST)
 
 
 def header(text):
@@ -272,9 +269,9 @@ def header(text):
 # ---- Metal
 
 DECLARE = """
-// MetalPort: Qwen4's dense products on the Neural Engine, see validation/gguf/build_t_qwen4_pieces.py. at: places of large, steps, sizes, classes, bits and list in own.
-struct mp_read_area { void * codes, * own, * weights, * scales, * sums, * few; int kind, small, inputs, matrix, result, tokens; size_t at[6]; };
-enum { MP_READ_KINDS = 3, MP_READ_INPUTS = 3, MP_READ_MATRICES = 3, MP_READ_RESULTS = 3 };
+// MetalPort: Qwen4's dense products on the Neural Engine, see validation/gguf/build_t_qwen4_pieces.py. 
+struct mp_read_area { void * codes, * steps, * weights, * scales, * sums; int kind, size, inputs, matrix, result; };
+enum { MP_READ_KINDS = 3, MP_READ_SIZES = 3, MP_READ_INPUTS = 3, MP_READ_MATRICES = 3, MP_READ_RESULTS = 3 };
 bool mp_read_open(ggml_metal_encoder_t encoder, int columns, int rows, int tokens, struct mp_read_area * area);
 bool mp_read_place(ggml_metal_encoder_t encoder, struct mp_read_area * area);      // fills in the buffers of area's inputs, matrix and result
 void mp_read_run(const void * area);
@@ -282,20 +279,17 @@ void mp_read_run(const void * area);
 _plan = replace_once(halves._plan, '@"%s/%dx%d%s.mlmodelc", folder, columns, rows, like ? "-small" : ""]', '@"%s/read%d-%dx%d.mlmodelc", folder, tokens, columns, rows]')
 DEVICE_CODE = r"""
 // MetalPort: Qwen4's dense products on the Neural Engine, see validation/gguf/build_t_qwen4_pieces.py
-static const int mp_read_shapes[MP_READ_KINDS][2] = {@SHAPES@}, mp_read_sizes[2] = {@SIZES@};
+static const int mp_read_shapes[MP_READ_KINDS][2] = {@SHAPES@}, mp_read_sizes[MP_READ_SIZES] = {@SIZES@};
 static struct mp_read_side {
-    bool tried, ready, cpu; int columns, rows, tokens; size_t at[6]; MLModel * model;
+    bool tried, ready, cpu; int columns, rows, lines; MLModel * model;       // lines: two for a token
     struct mp_share_memory inputs[MP_READ_INPUTS], results[MP_READ_RESULTS];
-} mp_read_sides[MP_READ_KINDS][2];
-static struct mp_share_memory mp_read_matrices[MP_READ_KINDS][MP_READ_MATRICES];       // both sizes use the same weights
+} mp_read_sides[MP_READ_KINDS][MP_READ_SIZES];
+static struct mp_share_memory mp_read_matrices[MP_READ_KINDS][MP_READ_MATRICES];       // all sizes use the same weights
 static bool mp_read_load(struct mp_read_side * s, int columns, int rows, int tokens, const char * folder) {
     if (@available(macOS 26, *)) {
 """ + _plan + r"""        NSArray<NSNumber *> * y = s->model.modelDescription.outputDescriptionsByName[@"y"].multiArrayConstraint.shape;
-        if (w.count != 2 || x.count != 2 || y.count != 2 || w[0].intValue != rows || w[1].intValue != columns || x[0].intValue != tokens || x[1].intValue != columns || y[0].intValue != tokens || y[1].intValue != rows) return false;
-        const size_t N = tokens, tiles = (N + 127)/128, sizes[6] = {N*64*2, N*8, N*4, tiles*columns*2, columns/8, 64*4};
-        size_t total = 0;
-        for (int i = 0; i < 6; ++i) { s->at[i] = total; total += (sizes[i] + 255)/256*256; }
-        s->columns = columns; s->rows = rows; s->tokens = tokens;
+        s->columns = columns; s->rows = rows; s->lines = 2*tokens;
+        if (w.count != 2 || x.count != 2 || y.count != 2 || w[0].intValue != rows || w[1].intValue != columns || x[0].intValue != s->lines || x[1].intValue != columns || y[0].intValue != s->lines || y[1].intValue != rows) return false;
         return true;
     }
     return false;
@@ -303,19 +297,19 @@ static bool mp_read_load(struct mp_read_side * s, int columns, int rows, int tok
 bool mp_read_open(ggml_metal_encoder_t encoder, int columns, int rows, int tokens, struct mp_read_area * area) {
     static const char * folder;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ const char * off = getenv("MP_M2_NO"); if (!off || !strstr(off, "LINEAR")) folder = getenv("MP_SHARE"); });
+    dispatch_once(&once, ^{ const char * on = getenv("MP_READ_NE"); if (on && !strcmp(on, "1")) folder = getenv("MP_SHARE"); });
     (void) encoder;
     if (!folder || mp_share_off || tokens < @LEAST@ || tokens > mp_read_sizes[0]) return false;
-    for (int kind = 0; kind < MP_READ_KINDS; ++kind) if (mp_read_shapes[kind][0] == columns && mp_read_shapes[kind][1] == rows) for (int small = tokens <= mp_read_sizes[1]; small >= 0; --small) {
-        struct mp_read_side * s = &mp_read_sides[kind][small];
+    for (int kind = 0; kind < MP_READ_KINDS; ++kind) if (mp_read_shapes[kind][0] == columns && mp_read_shapes[kind][1] == rows) for (int size = MP_READ_SIZES - 1; size >= 0; --size) {
+        if (tokens > mp_read_sizes[size]) continue;
+        struct mp_read_side * s = &mp_read_sides[kind][size];
         if (!s->tried) {
             s->tried = true;
-            @autoreleasepool { s->ready = mp_read_load(s, columns, rows, mp_read_sizes[small], folder); }
-            if (!s->ready) fprintf(stderr, "MetalPort: no Neural Engine for products of %d x %d and %d tokens, the GPU does them\n", columns, rows, mp_read_sizes[small]);
+            @autoreleasepool { s->ready = mp_read_load(s, columns, rows, mp_read_sizes[size], folder); }
+            if (!s->ready) fprintf(stderr, "MetalPort: no Neural Engine for products of %d x %d and %d tokens, the GPU does them\n", columns, rows, mp_read_sizes[size]);
         }
         if (!s->ready) continue;
-        area->kind = kind; area->small = small; area->tokens = tokens;
-        memcpy(area->at, s->at, sizeof(s->at));
+        area->kind = kind; area->size = size;
         return true;
     }
     return false;
@@ -323,23 +317,23 @@ bool mp_read_open(ggml_metal_encoder_t encoder, int columns, int rows, int token
 static bool mp_read_memory(struct mp_share_memory * m, id<MTLDevice> device, int lines, int values, bool bytes, size_t more) {
     if (m->array) return true;
     @autoreleasepool {
-        if (!m->more) m->more = [device newBufferWithLength:more options:MTLResourceStorageModePrivate];
-        m->array = m->more ? mp_share_surface(device, lines, values, bytes, &m->buffer, &m->base) : nil;
+        if (!m->more && more) m->more = [device newBufferWithLength:more options:MTLResourceStorageModePrivate];
+        m->array = m->more || !more ? mp_share_surface(device, lines, values, bytes, &m->buffer, &m->base) : nil;
     }
     return m->array != nil;
 }
 bool mp_read_place(ggml_metal_encoder_t encoder, struct mp_read_area * a) {
-    struct mp_read_side * s = &mp_read_sides[a->kind][a->small];
+    struct mp_read_side * s = &mp_read_sides[a->kind][a->size];
     struct mp_share_memory * x = &s->inputs[a->inputs], * w = &mp_read_matrices[a->kind][a->matrix], * y = &s->results[a->result];
     id<MTLDevice> device = encoder->cmd.device;
-    if (!mp_read_memory(x, device, s->tokens, s->columns, true, s->at[5] + 256) || !mp_read_memory(w, device, s->rows, s->columns, true, (size_t) s->rows*4) ||
-        !mp_read_memory(y, device, s->tokens, s->rows, false, (size_t) s->rows*64*2)) return false;
-    a->codes = x->buffer; a->own = x->more; a->weights = w->buffer; a->scales = w->more; a->sums = y->buffer; a->few = y->more;
+    if (!mp_read_memory(x, device, s->lines, s->columns, true, (size_t) s->lines*4) || !mp_read_memory(w, device, s->rows, s->columns, true, (size_t) s->rows*4) ||
+        !mp_read_memory(y, device, s->lines, s->rows, false, 0)) return false;
+    a->codes = x->buffer; a->steps = x->more; a->weights = w->buffer; a->scales = w->more; a->sums = y->buffer;
     return true;
 }
 void mp_read_run(const void * raw) {
     const struct mp_read_area * a = raw;
-    struct mp_read_side * s = &mp_read_sides[a->kind][a->small];
+    struct mp_read_side * s = &mp_read_sides[a->kind][a->size];
     const struct mp_share_memory * x = &s->inputs[a->inputs], * w = &mp_read_matrices[a->kind][a->matrix], * y = &s->results[a->result];
     const double from = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)*1e-6;
     bool good = false;
@@ -352,8 +346,8 @@ void mp_read_run(const void * raw) {
         good = r && [r featureValueForName:@"y"].multiArrayValue.pixelBuffer == y->array.pixelBuffer;
         if (!good) { mp_share_off = true; fprintf(stderr, "MetalPort: the Neural Engine failed, prompts stay on the GPU\n"); }
     }
-    if (!good) mp_share_plain(s->columns, s->rows, s->tokens, x->base, w->base, y->base);
-    if (mp_share_traced()) fprintf(stderr, "MPTRACE READ %d %d %d %s %.3f %.3f\n", s->columns, s->rows, s->tokens, good ? "NE" : "CPU", from, clock_gettime_nsec_np(CLOCK_UPTIME_RAW)*1e-6);
+    if (!good) mp_share_plain(s->columns, s->rows, s->lines, x->base, w->base, y->base);
+    if (mp_share_traced()) fprintf(stderr, "MPTRACE READ %d %d %d %s %.3f %.3f\n", s->columns, s->rows, s->lines/2, good ? "NE" : "CPU", from, clock_gettime_nsec_np(CLOCK_UPTIME_RAW)*1e-6);
 }
 """
 
@@ -361,44 +355,26 @@ HOST_CODE = r"""
 // MetalPort: Qwen4's dense products on the Neural Engine, see validation/gguf/build_t_qwen4_pieces.py. One product that is under way.
 struct mp_read_work {
     const ggml_tensor * op; mp_read_area a; int K, M, N; uint64_t value;
-    void run(ggml_metal_op_t ctx, const char * name, int M, std::initializer_list<ggml_metal_buffer_id> b, int g0, int g1, int memory = 0) const {
+    void run(ggml_metal_op_t ctx, const char * name, std::initializer_list<ggml_metal_buffer_id> b, int g0, int g1) const {
         auto enc = ctx->enc;
-        int dims[4] = {K, M, N, 64}, i = 1;
+        int dims[4] = {K, M, N, 0}, i = 1;
         ggml_metal_encoder_set_pipeline(enc, mp_late_pipeline(ctx, name));
         ggml_metal_encoder_set_bytes(enc, dims, sizeof(dims), 0);
         for (const auto & v : b) ggml_metal_encoder_set_buffer(enc, v, i++);
-        if (memory) ggml_metal_encoder_set_threadgroup_memory_size(enc, memory, 0);
         ggml_metal_encoder_dispatch_threadgroups(enc, g0, g1, 1, 32, 1, 1);
     }
-    ggml_metal_buffer_id own(int i) const { return {a.own, a.at[i]}; }
     void prepare(ggml_metal_op_t ctx, bool inputs, bool matrix) const {
-        const auto x = ggml_metal_get_buffer_id(op->src[1]);
-        const auto next = [&] { ggml_metal_encoder_memory_barrier(ctx->enc); };
-        next();
-        if (matrix) run(ctx, op->src[0]->type == GGML_TYPE_Q5_K ? "kernel_mp_read_unpack_q5_K" : "kernel_mp_read_unpack_q8_0", M, {ggml_metal_get_buffer_id(op->src[0]), {a.scales, 0}, {a.weights, 0}}, M, 1);
-        if (!inputs) return;
-        run(ctx, "kernel_mp_apart_sizes", 0, {x, own(2)}, N, 1);
-        next();
-        run(ctx, "kernel_mp_apart_peaks", 0, {x, own(2), own(3)}, K/256, (N + 127)/128);
-        next();
-        run(ctx, "kernel_mp_apart_join", 0, {own(3)}, K/256, 1);
-        next();
-        run(ctx, "kernel_mp_apart_pick", 0, {own(3), own(4), own(5)}, 1, 1, 2048);
-        next();
-        run(ctx, "kernel_mp_apart_inputs_all", 0, {x, own(4), own(5), {a.codes, 0}, own(0), own(1)}, N, 1);
+        ggml_metal_encoder_memory_barrier(ctx->enc);
+        if (matrix) run(ctx, op->src[0]->type == GGML_TYPE_Q5_K ? "kernel_mp_read_unpack_q5_K" : "kernel_mp_read_unpack_q8_0", {ggml_metal_get_buffer_id(op->src[0]), {a.scales, 0}, {a.weights, 0}}, M, 1);
+        if (inputs) run(ctx, "kernel_mp_read_inputs", {ggml_metal_get_buffer_id(op->src[1]), {a.codes, 0}, {a.steps, 0}}, N, 1);
     }
-    void collect(ggml_metal_op_t ctx) const { run(ctx, "kernel_mp_read_apart", M, {{a.weights, 0}, own(5), {a.few, 0}}, M, 1); }
-    void finish(ggml_metal_op_t ctx) const {
-        int more[2] = {M, 0};
-        ggml_metal_encoder_set_bytes(ctx->enc, more, sizeof(more), 8);
-        run(ctx, "kernel_mp_pieces_add", M, {{a.few, 0}, own(0), own(1), {a.scales, 0}, {a.sums, 0}, ggml_metal_get_buffer_id(op)}, (N + 63)/64, M/32, 64*32*4);
-    }
+    void finish(ggml_metal_op_t ctx) const { run(ctx, "kernel_mp_read_add", {{a.steps, 0}, {a.scales, 0}, {a.sums, 0}, ggml_metal_get_buffer_id(op)}, M/256, N); }
 };
 // Only the thread that encodes a whole graph in order gets here, and starts afresh with every graph.
 static struct mp_read_state {
     uint64_t graph = 0, turn = 0, seen = 0;
     std::vector<mp_read_work> open;
-    struct place { const void * key = nullptr; uint64_t used = 0; } inputs[MP_READ_KINDS][2][MP_READ_INPUTS], matrices[MP_READ_KINDS][MP_READ_MATRICES];
+    struct place { const void * key = nullptr; uint64_t used = 0; } inputs[MP_READ_KINDS][MP_READ_SIZES][MP_READ_INPUTS], matrices[MP_READ_KINDS][MP_READ_MATRICES];
 } mp_read_all;
 // Is the prompt read in pieces? Then the same weights are used again. A graph is encoded in parts: seen is the last one that was found to be in pieces.
 static bool mp_read_pieces(ggml_metal_op_t ctx, const ggml_tensor * op) {
@@ -412,8 +388,6 @@ static void mp_read_join(ggml_metal_op_t ctx, size_t count) {
     auto & open = mp_read_all.open;
     if (!count) return;
     mp_pair_join_at(ctx->enc, open[count - 1].value);
-    for (size_t i = 0; i < count; ++i) open[i].collect(ctx);
-    ggml_metal_encoder_memory_barrier(ctx->enc);
     for (size_t i = 0; i < count; ++i) open[i].finish(ctx);
     open.erase(open.begin(), open.begin() + count);
     ggml_metal_op_concurrency_reset(ctx);
@@ -442,7 +416,7 @@ static bool mp_read_begin(ggml_metal_op_t ctx, int idx) {
         ggml_prec_get_src(op, 1) != GGML_PREC_UNDEFINED || uintptr_t(x->data) % 16 || uintptr_t(op->data) % 16) return false;
     mp_read_work work = { op, {}, int(w->ne[0]), int(w->ne[1]), int(x->ne[1]), 0 };
     if (work.N < @LEAST@ || !mp_read_pieces(ctx, op) || !mp_read_open(ctx->enc, work.K, work.M, work.N, &work.a)) return false;
-    for (const char * name : {"kernel_mp_read_unpack_q5_K", "kernel_mp_read_unpack_q8_0", "kernel_mp_read_apart", "kernel_mp_apart_sizes", "kernel_mp_apart_peaks", "kernel_mp_apart_join", "kernel_mp_apart_pick", "kernel_mp_apart_inputs_all", "kernel_mp_pieces_add"})
+    for (const char * name : {"kernel_mp_read_unpack_q5_K", "kernel_mp_read_unpack_q8_0", "kernel_mp_read_inputs", "kernel_mp_read_add"})
         if (!mp_late_pipeline(ctx, name).pipeline) return false;
     auto & all = mp_read_all;
     if (all.graph != mp_pair_graph()) { const auto seen = all.seen; all = {}; all.graph = mp_pair_graph(); all.seen = seen; }
@@ -454,20 +428,20 @@ static bool mp_read_begin(ggml_metal_op_t ctx, int idx) {
         int oldest = 0;
         for (int i = 1; i < count; ++i) if (places[i].used < places[oldest].used) oldest = i;
         size_t need = 0;
-        for (size_t i = 0; i < all.open.size(); ++i) if (all.open[i].a.kind == a.kind && (!sizes || all.open[i].a.small == a.small) && all.open[i].a.*mine == oldest) need = i + 1;
+        for (size_t i = 0; i < all.open.size(); ++i) if (all.open[i].a.kind == a.kind && (!sizes || all.open[i].a.size == a.size) && all.open[i].a.*mine == oldest) need = i + 1;
         mp_read_join(ctx, need);
         places[oldest] = {key, all.turn};
         return oldest;
     };
-    a.inputs = pick(all.inputs[a.kind][a.small], MP_READ_INPUTS, op, &mp_read_area::inputs, true, inputs);
+    a.inputs = pick(all.inputs[a.kind][a.size], MP_READ_INPUTS, op, &mp_read_area::inputs, true, inputs);
     a.matrix = pick(all.matrices[a.kind], MP_READ_MATRICES, w->data, &mp_read_area::matrix, false, matrix);
     for (;;) {
         for (a.result = 0; a.result < MP_READ_RESULTS; ++a.result)
-            if (std::none_of(all.open.begin(), all.open.end(), [&](const mp_read_work & o) { return o.a.kind == a.kind && o.a.small == a.small && o.a.result == a.result; })) break;
+            if (std::none_of(all.open.begin(), all.open.end(), [&](const mp_read_work & o) { return o.a.kind == a.kind && o.a.size == a.size && o.a.result == a.result; })) break;
         if (a.result < MP_READ_RESULTS) break;
         mp_read_join(ctx, 1);
     }
-    if (!mp_read_place(ctx->enc, &a)) { all.inputs[a.kind][a.small][a.inputs] = {}; all.matrices[a.kind][a.matrix] = {}; return false; }
+    if (!mp_read_place(ctx->enc, &a)) { all.inputs[a.kind][a.size][a.inputs] = {}; all.matrices[a.kind][a.matrix] = {}; return false; }
     work.prepare(ctx, inputs, matrix);
     mp_pair_start(ctx->enc, mp_read_run, &a, sizeof(a));
     ggml_metal_op_concurrency_reset(ctx);
@@ -507,11 +481,29 @@ kernel void kernel_mp_read_unpack(constant mp_share_args & a [[buffer(0)]], devi
 }
 template [[host_name("kernel_mp_read_unpack_q5_K")]] kernel decltype(kernel_mp_read_unpack<block_q5_K, QK_NL, dequantize_q5_K>) kernel_mp_read_unpack<block_q5_K, QK_NL, dequantize_q5_K>;
 template [[host_name("kernel_mp_read_unpack_q8_0")]] kernel decltype(kernel_mp_read_unpack<block_q8_0, 2, dequantize_q8_0>) kernel_mp_read_unpack<block_q8_0, 2, dequantize_q8_0>;
-// The weights of the columns taken out.
-kernel void kernel_mp_read_apart(constant mp_share_args & a [[buffer(0)]], device const char * w [[buffer(1)]], device const uint * list [[buffer(2)]],
-        device half * out [[buffer(3)]], uint row [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
-    w += ulong(row)*a.K;
-    for (int i = lane; i < a.unused; i += 32) out[ulong(row)*a.unused + i] = list[i] == MP_APART_NONE ? half(0) : half(w[list[i]]);
+// A token as numbers of 15 bits with one scale: a line with the high parts and one with the low parts, in the same order.
+kernel void kernel_mp_read_inputs(constant mp_share_args & a [[buffer(0)]], device const float * x [[buffer(1)]], device char2 * out [[buffer(2)]],
+        device float * steps [[buffer(3)]], uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    const int groups = a.K/64;
+    x += ulong(n)*a.K + lane;
+    device char2 * high = out + ulong(2*n)*(a.K/2) + lane, * low = high + a.K/2;
+    float top = 0;
+    for (int g = 0; g < groups; ++g) top = max(top, max(abs(x[64*g]), abs(x[64*g + 32])));
+    const float step = max(simd_max(top), 1e-30f)/16256, more = 1/step;
+    for (int g = 0; g < groups; ++g) {
+        const float2 v = clamp(rint(float2(x[64*g], x[64*g + 32])*more), -16256.f, 16256.f), h = rint(v/128);
+        high[32*g] = char2(h);
+        low[32*g]  = char2(v - 128*h);
+    }
+    if (lane == 0) steps[n] = step;
+}
+// Both sums of a token, which come times 2^-15. One SIMD group for 256 rows.
+kernel void kernel_mp_read_add(constant mp_share_args & a [[buffer(0)]], device const float * steps [[buffer(1)]], device const float4 * scales [[buffer(2)]],
+        device const half4 * sums [[buffer(3)]], device float4 * dst [[buffer(4)]], uint2 tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    const float step = steps[tg.y]*32768;
+    device const half4 * high = sums + ulong(2*tg.y)*(a.M/4), * low = high + a.M/4;
+    dst += ulong(tg.y)*(a.M/4);
+    for (int i = tg.x*64 + lane; i < int(tg.x*64 + 64); i += 32) dst[i] = (float4(high[i])*128 + float4(low[i]))*step*scales[i];
 }
 #endif
 """
@@ -524,7 +516,8 @@ static bool mp_read_mark(const ggml_tensor * t) {
     return false;
 }
 static bool mp_read_in_pieces(const ggml_cgraph * gf) {
-    if (!std::getenv("MP_SHARE")) return false;
+    static const char * on = std::getenv("MP_READ_NE");
+    if (!on || !std::getenv("MP_SHARE")) return false;
     std::vector<const ggml_tensor *> seen;
     for (int i = 0; i < gf->n_nodes; ++i) if (mp_read_mark(gf->nodes[i])) {
         for (const auto * w : seen) if (w == gf->nodes[i]->src[0]) return true;
@@ -559,7 +552,7 @@ def metal(src):
     src[MATMUL] += KERNELS
     mark = "void mp_pair_join (ggml_metal_encoder_t encoder);\n"
     src[m2.DEVICE_H] = replace_once(src[m2.DEVICE_H], mark, mark + DECLARE)
-    src[m2.DEVICE] += fill(DEVICE_CODE, SHAPES=shapes, SIZES="%d, %d" % SIZES, LEAST=LEAST)
+    src[m2.DEVICE] += fill(DEVICE_CODE, SHAPES=shapes, SIZES=", ".join(map(str, SIZES)), LEAST=LEAST)
     order = src[halves.ORDER]
     mark = "void ggml_graph_optimize(ggml_cgraph * gf) {\n"
     order = replace_once(order, mark, fill(ORDER_CODE, SHAPES=shapes, LEAST=LEAST) + mark)
@@ -582,5 +575,5 @@ def models(folder, tool):
     folder.mkdir(parents=True, exist_ok=True)
     for name in NAMES:
         tokens, shape = name[4:].split(".")[0].split("-")
-        env = {**os.environ, "MP_SHAPE": shape.replace("x", ","), "MP_TOKENS": tokens, "MP_PART": "2048", "MP_KEEP": str(folder / name), "MP_RUNS": "60"}
+        env = {**os.environ, "MP_SHAPE": shape.replace("x", ","), "MP_TOKENS": str(2*int(tokens)), "MP_PART": "2048", "MP_KEEP": str(folder / name), "MP_RUNS": "60"}
         print(subprocess.run([tool / "t_muse_ane", tool, "pack"], env=env, check=True, text=True, capture_output=True).stdout, end="")

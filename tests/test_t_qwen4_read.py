@@ -46,7 +46,7 @@ def test_new_kernels_are_for_chips_without_a_matrix_unit(built):
         if line.startswith("#if"): guards.append(line.strip())
         elif line.startswith("#endif"): guards.pop()
         elif "kernel void kernel_mp_read_" in line: seen.append(guards[-1])
-    assert seen == ["#ifndef GGML_METAL_HAS_TENSOR"]*2
+    assert seen == ["#ifndef GGML_METAL_HAS_TENSOR"]*3
 
 
 @needs_source
@@ -61,6 +61,13 @@ def test_the_graph_composes_with_the_other_changes():
     assert "graph_nodes_per_tensor() const override { return 64; }" in head[first:head.index("\n};\n", first)]
 
 
+def test_the_neural_engine_is_off_unless_asked_for():
+    """Its rounding is not accepted yet. All three places have to agree: the graph, the order of its nodes and the hand-over."""
+    from metalport.gguf import engine
+    assert "MP_READ_NE" in engine.SWITCHES
+    assert '!on || std::strcmp(on, "1")' in pieces.CODE and 'if (on && !strcmp(on, "1")) folder = getenv("MP_SHARE");' in pieces.DEVICE_CODE and "if (!on || " in pieces.ORDER_CODE
+
+
 def test_the_scheduler_gets_one_view_of_each_input_for_a_piece():
     steps = pieces.CODE[pieces.CODE.index("    const auto open = [&]"):]
     assert "part(" not in steps
@@ -71,33 +78,66 @@ def test_the_scheduler_gets_one_view_of_each_input_for_a_piece():
 @pytest.mark.parametrize("count", [2, 3, 4])
 def test_steps_come_in_an_order_that_every_piece_can_follow(count, layers=5):
     """The loop of mp_pieces(), with what each step needs."""
-    late, steps, done = min(count, 3), layers*count, set()
+    late, steps, done = min(count, 3), layers*count, []
     for t in range(steps + late):
-        for name, i in (("close", t - late), ("open", t), ("middle", t - 1)):
+        for name, i in (("close", t - late), *([("middle", t - 1), ("open", t)] if count == 2 else [("open", t), ("middle", t - 1)])):
             if not 0 <= i < steps: continue
             il, k = divmod(i, count)
             if name == "open": assert not il or ("close", il - 1, k) in done
             if name == "middle": assert ("open", il, k) in done and (not k or ("middle", il, k - 1) in done)      # it goes on with the state of the piece before
             if name == "close": assert ("middle", il, k) in done
-            done.add((name, il, k))
-    assert len(done) == 3*steps
+            # A product has GPU work beside it: something comes between the step that starts it and the one that needs it.
+            if i and i < steps - 1:
+                if name == "middle": assert done[-1] != ("open", il, k)
+                if name == "close": assert done[-1] != ("middle", il, k)
+            done.append((name, il, k))
+    assert len(done) == len(set(done)) == 3*steps
 
 
-def sizes(n, large=pieces.SIZES[0], small=pieces.SIZES[1]):
-    """mp_piece_sizes() without its switch for trials."""
-    rest = n % large
-    if n < 2*pieces.LEAST or n > pieces.MOST*large: return []
-    out = []
-    if n <= 2*small or (rest and rest <= 2*small - large):
-        while n > 2*small: out.append(large); n -= large
-        half = (n//2 + 63)//64*64
-        return [*out, half, n - half]
-    while n > 0: out.append(min(n, large)); n -= large
-    return out
+def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
+    import subprocess
+    text = pieces.CODE[pieces.CODE.index("static int mp_piece_sizes("):pieces.CODE.index("ggml_tensor * llama_model_qwen4exp::graph::mp_product")]
+    text = pieces.fill(text, LARGE=pieces.SIZES[0], LEAST=pieces.LEAST, MOST=pieces.MOST)
+    (tmp_path / "sizes.cpp").write_text("#include <algorithm>\n#include <cstdio>\n#include <cstdlib>\n" + text +
+        'int main() { for (int n = 1; n <= 5000; ++n) { int s[6], c = mp_piece_sizes(n, s); for (int i = 0; i < c; ++i) std::printf("%d ", s[i]); std::puts(""); } }')
+    subprocess.run(["clang++", "-std=c++17", tmp_path / "sizes.cpp", "-o", tmp_path / "sizes"], check=True)
+    for size in (None, "1024"):
+        env = {k: v for k, v in os.environ.items() if k != "MP_READ_PIECE"} | ({"MP_READ_PIECE": size} if size else {})
+        rows = [list(map(int, line.split())) for line in subprocess.run([tmp_path / "sizes"], env=env, capture_output=True, text=True, check=True).stdout.splitlines()]
+        for n, s in enumerate(rows, 1):
+            assert not s or (sum(s) == n and len(s) <= pieces.MOST and max(s) <= pieces.SIZES[0] and min(s) > 0)
+        assert not rows[510] and not rows[4096]
+        assert rows[4095] == ([1024]*4 if size else [2048]*2)
 
 
-def test_piece_sizes_cover_the_prompt_and_fit_the_models():
-    for n in range(1, 4097):
-        s = sizes(n)
-        assert not s or (sum(s) == n and 2 <= len(s) <= pieces.MOST + 1 and max(s) <= pieces.SIZES[0] and min(s) > 0)
-    assert sizes(4096) == [1024]*4 and sizes(1078) == [576, 502] and sizes(511) == []
+@pytest.mark.parametrize("rounded, cache", [(True, 0), (True, 1), (False, 0)])
+def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache):
+    """Compiles the loop of the shipped worker."""
+    import subprocess
+    from validation.gguf import build_t_expert_worker as worker
+    cpp, _ = worker.sources("safe4")
+    loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
+    (tmp_path / "loop.cpp").write_text(f"#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() {{ const bool hybrid = true, rounded = {str(rounded).lower()}; const int keep = 4, cap = {cache}, shared_cap = 0; for (int n=1; n<=13000; ++n) {{\n"
+                                       + loop + 'for (int e: ends) std::printf("%d ", e); std::puts(""); } }')
+    subprocess.run(["clang++", "-std=c++17", "-O1", tmp_path / "loop.cpp", "-o", tmp_path / "loop"], check=True)
+    rows = [list(map(int, line.split())) for line in subprocess.run([tmp_path / "loop"], capture_output=True, text=True, check=True).stdout.splitlines()]
+    for n, ends in enumerate(rows, 1):
+        assert ends[-1] == n and all(0 < b - a <= 4096 for a, b in zip([0, *ends], ends))
+        if cache or not rounded: assert n <= 4 or n - 4 in ends
+        else: assert len(ends) == -(-n // 4096) and (n <= 4096 or min(b - a for a, b in zip([0, *ends], ends)) >= 512)
+
+
+def test_two_parts_of_an_input_are_as_good_as_15_bits():
+    """The numbers of kernel_mp_read_inputs and kernel_mp_read_add. Both parts have to fit into INT8."""
+    import numpy as np
+    r = np.random.default_rng(1)
+    x = r.normal(size=(64, 2048)); x[:, 7] *= 60          # one column with very large inputs
+    w = r.normal(size=(256, 2048)); scale = np.abs(w).max(1, keepdims=True)/127; codes = np.rint(w/scale)
+    step = np.abs(x).max(1, keepdims=True)/16256
+    v = np.clip(np.rint(x/step), -16256, 16256); high = np.rint(v/128); low = v - 128*high
+    assert max(np.abs(high).max(), np.abs(low).max()) <= 127
+    got = ((high @ codes.T).astype(np.float64)*128 + low @ codes.T)*step*scale.T
+    want = x @ (codes*scale).T
+    one = np.rint(x/(step*128)) @ codes.T*step*128*scale.T
+    error = lambda a: np.linalg.norm(a - want)/np.linalg.norm(want)
+    assert error(got) < 1e-3 and error(one) > 20*error(got)
