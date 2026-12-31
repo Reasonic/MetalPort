@@ -132,7 +132,7 @@ Builds target macOS 13.3, the same minimum as the official llama.cpp release. gg
 |---|---|---|
 | Exact and fast mode | Yes | Yes |
 | Matrix unit of the M5 | Those Macs start with macOS 26 | Yes |
-| Fast mode built with `--pieces`, on an M4 Max: faster checks of drafted tokens | Yes | Yes |
+| Fast mode built with `--pieces`, on an M4 Max or M5: faster checks of drafted tokens | Yes | Yes |
 | The same build: long Muse prompts on the Neural Engine too | Off, the GPU reads the whole prompt | Yes |
 
 The Neural Engine part passes 8-bit numbers to Core ML, which needs macOS 26. Checked on 30 December 2026:
@@ -144,12 +144,14 @@ The Neural Engine part passes 8-bit numbers to Core ML, which needs macOS 26. Ch
 
 The same build also keeps Muse's weights [without repeated scales](SPLASH_MUSE.md#weights-without-repeated-scales), which saves memory and about 3 ms per drafting step. That was added after the M2 test and has run on the M4 Max only, there also with the engine told that it runs on macOS 15. `MP_M2_NO=COMPACT` turns it off.
 
-Two more parts came with it on the evening of 30 December, both on the M4 Max only:
+Two more parts came with it on the evening of 30 December, first on the M4 Max:
 
 - **The processor's matrix unit** calculates some rows of Muse's prompts [beside the GPU and the Neural Engine](SPLASH_MUSE.md#the-processor-as-a-third-worker). It belongs to the Neural Engine part and is off with it, so before macOS 26 too. The performance cores are busy while a prompt is read. `--pieces` needs four Core ML models now instead of two.
 - **[A tree of guesses](SPLASH_MUSE.md#a-tree-of-guesses)** gives a drafting step second choices. It does not need the Neural Engine. `MP_DRAFT_TREE=0` turns it off.
 
-Muse then reads up to 4,096 tokens at once. The engine takes about 20.7 GB after a long request, about 2 GB more than before these parts. `batch=2048` in `Engine` takes less memory and reads about 10% slower.
+**On the M5** the same build works since 31 December: the GPU's matrix unit and the Neural Engine read long prompts, checks and the tree help with writing. The processor cores are left out, and Muse reads up to 2,048 tokens at once, because a Mac with 32 GB began to swap with 4,096. [Results for both chips](SPLASH_MUSE.md#where-we-are-faster-than-splash-and-where-not). Only the M5 with 10 GPU cores is tested.
+
+On the M4 Max Muse reads up to 4,096 tokens at once. The engine takes about 20.7 GB after a long request, about 2 GB more than before these parts. `batch=2048` in `Engine` takes less memory and reads about 10% slower.
 
 This test found a real fault. The [attention kernel for a few rows](../validation/gguf/build_t_attn_few.py) ordered its memory with `simdgroup_barrier`. That was right on the M4 Max, but on the M2 four of every eight rows were wrong. With `threadgroup_barrier` both are right, at the same speed. The M2's prompt kernel had the same barrier and always gave the right bits. It has the stronger one now, too. The faulty kernel was never published. Not checked: an M4 Max with an older macOS, and macOS 13 and 14 beyond compiling.
 

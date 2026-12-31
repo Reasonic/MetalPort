@@ -21,6 +21,8 @@ Of the 6.6 s between us and Splash, about 4.9 s are GPU work and 1.6 s the Neura
 
 ## The techniques
 
+The last column describes MetalPort on 29 December. Since then fast mode built with `--pieces` has rows 1 to 5, see [where we are now](#where-we-are-faster-than-splash-and-where-not).
+
 | # | What Splash does | Evidence | MetalPort today |
 |---|---|---|---|
 | 1 | **INT8 inputs.** The M5's matrix unit multiplies INT8 at twice the rate of 16-bit numbers. Splash uses it for prompts and, with this file, for writing too | It states 30 to 32% less GPU time for prompts on an M5 Max. Not measured by us on Muse | Exact mode multiplies 16-bit numbers. Fast mode has INT8 inputs, 1.1 times as fast as our best exact kernel. A trial build reaches 1.4 times, see below |
@@ -147,7 +149,7 @@ What we learned on the way:
 - **Both chips at full load do not slow each other down.** The GPU reads 219 tokens/s beside a busy Neural Engine and 221 alone.
 - **The order alone changes no score bit.** With fused operations off, or with llama.cpp's reordering off, the pieces give the scores of fast mode exactly. With both on, other operations get fused, and fast mode rounds those anyway.
 - **Adding the Neural Engine's results took about 16 ms per layer**, because a few weights were looked up again for every 64 tokens. They are now fetched once for a product, with the same scores.
-- **Pieces of 512 tokens are worse**, 410 tokens/s: the Neural Engine does 7.4 T products/s with them instead of 8.7. More than 15,872 rows also slow it down.
+- **Pieces of 512 tokens are worse**, 410 tokens/s: the Neural Engine does 7.4 T products/s with them instead of 8.7. More than 15,872 rows also slowed it down. Both turned out to be a matter of [block size](#the-neural-engine-in-blocks-of-256-rows-faster-than-splash-on-both-macs).
 - Reading 4,096 tokens at once keeps four pieces under way and gives 480 tokens/s instead of 457, but needs more memory. It was not used in that version, [now it is](#the-processor-as-a-third-worker).
 
 Perplexity rises by 0.17% ± 0.08 on documents and 0.17% ± 0.06 on code (limit 1%). 98.9% and 99.4% of the most likely tokens stay the same. The engine needs 0.7 GB more memory for it. `build_modes --pieces` builds it into fast mode, and the engine turns it on only on an M4 Max with macOS 26. Before that the GPU reads the whole prompt. In that version, prompts with fewer than 615 tokens and short ends of longer prompts stayed on the GPU.
@@ -165,7 +167,7 @@ With prompts in pieces, the GPU and the Neural Engine were both busy nearly all 
 | Gate and up, 19,968 rows | 13,312 | 5,120 | 1,536 |
 | Down, 6,656 rows | 4,352 | 1,792 | 512 |
 
-Before, the Neural Engine had 15,872 and 5,312 rows and the GPU the rest. What brought the time down for 3,921 tokens, prompt only:
+The split of 30 December. [It has changed since](#the-neural-engine-in-blocks-of-256-rows-faster-than-splash-on-both-macs). Before, the Neural Engine had 15,872 and 5,312 rows and the GPU the rest. What brought the time down for 3,921 tokens, prompt only:
 
 | Step | Reading |
 |---|---:|
@@ -179,7 +181,7 @@ Before, the Neural Engine had 15,872 and 5,312 rows and the GPU the rest. What b
 - **Prompts of 641 to 1,280 tokens** are read in two small pieces, with a second pair of Core ML models for 640 tokens. The small models use fewer rows, because the Neural Engine is less efficient there (7.4 T instead of 8.7), and share the unpacked weights with the large ones. 1,218 tokens read at 463 tokens/s instead of about 340.
 - **Prompts of 65 to 429 tokens** stay on the GPU, but the processor takes its 5,120 and 1,792 rows. 199 tokens take 0.96 s instead of 1.11, 256 take 1.08 s instead of 1.26. The Neural Engine does not help there: a model for 640 tokens takes the same time for 256.
 - A first version of this wrote past the end of short products and gave invalid scores. The engine stopped with an error, and a test now checks the bound.
-- A chip without this unit, M1 to M3, gives those rows to the GPU. The option is still for the M4 Max only.
+- A chip without this unit, M1 to M3, gives those rows to the GPU. On the M5 it is left out.
 
 Perplexity against llama.cpp, four texts of 4,096 tokens: +0.13% ± 0.08 on documents and +0.02% ± 0.07 on code with 4,096 rows at a time, +0.11% ± 0.08 and +0.09% ± 0.06 with 1,216. With 200 rows at a time and two texts: +0.04% ± 0.07 and −0.06% ± 0.05. The limit is 1%. In the [harder question test](../validation/gguf/t_muse_questions.py), 488 of 840 answers were right, 483 in exact mode: +0.6 points, with 95% confidence not more than 0.3 points worse (limit 3). The part with the older split had +0.26% ± 0.12 and +0.16% ± 0.09.
 
@@ -270,12 +272,78 @@ Splash with its three-round median: reading 512, whole request 11.9 s, writing 7
 - **Writing is level, not faster.** Both engines read the weights once per step, and both keep about the same number of tokens. Our own kernels for checks bring the most, half as much speed again.
 - Parts overlap, so the losses do not add up.
 
+### The Neural Engine in blocks of 256 rows: faster than Splash on both Macs
+
+Until 31 December 2026 the Neural Engine got its rows of a product in one piece. We then measured one product in many shapes on both chips. **Cut into blocks of 256 rows and 3,328 columns, the same product takes two thirds of the time**, with identical sums:
+
+| One product for 1,024 tokens on the M4 Max | In one piece | Blocks of 256 rows |
+|---|---:|---:|
+| Up or gate, 12,288 rows | 9.6 ms | 6.1 to 6.4 ms |
+| Down, 4,864 rows | 11.8 ms | 8.0 ms |
+| Products per second | 8.7 T | about 13.5 T |
+
+- **Why:** more than about 512 rows of weights at a time are slow. Our explanation is that they no longer fit into the engine's own memory and are then fetched again and again. The traffic fits it: on the M5 an up product moved 538 MB before and 95 to 120 MB in blocks.
+- The speed stays the same for any number of rows, so the engine can take nearly all of them. With pieces of 640 tokens it does 12 T products/s instead of 7.4.
+- The M5 behaves the same way. Four Core ML models now serve both chips.
+
+| Rows for pieces of 1,024 tokens | Neural Engine | Processor | GPU |
+|---|---:|---:|---:|
+| M4 Max, gate and up / down | 15,360 / 5,120 | 3,840 / 1,536 | the rest: 768 / 0 |
+| M5, gate and up / down | 15,360 / 5,120 | 0 / 0 | the rest: 4,608 / 1,536 |
+
+The M5's fewer processor cores were the slowest of the three with any useful share, 556 to 562 tokens/s against 573, so they are left out there. More rows for the Neural Engine brought nothing on either Mac, and many more made them slower.
+
+**What it brings, prompt only:** 597 to 700 tokens/s on the M4 Max and 470 to 573 on the M5, for 3,900 tokens.
+
+Perplexity against llama.cpp (limit 1%, ± one standard error):
+
+| Rows at a time | Documents | Code |
+|---|---:|---:|
+| M4 Max, 4,096 | 0.00% ± 0.13 | +0.07% ± 0.11 |
+| M4 Max, 700 | +0.01% ± 0.15 | |
+| M5, 2,048 | +0.35% ± 0.15 | +0.10% ± 0.12 |
+| M5, 640 | +0.30% ± 0.14 | |
+| M5, 190 | +0.31% ± 0.14 | |
+
+The M5 loses more than the M4 Max, probably because its GPU part multiplies in INT8 too. The harder question test, run on the M4 Max with this build: 484 of 840 answers right, 483 in exact mode, with 95% confidence at most 0.7 points worse (limit 3). It was not run on the M5.
+
+**Short questions on the M5.** The matrix unit works on 256 tokens at a time, and empty places cost as much as full ones. [`build_t_unit_share`](../validation/gguf/build_t_unit_share.py) now gives the last tokens a tile of 64, 128 or 192. The first token of a 190-token question comes after 0.63 s instead of 0.76, with 290 tokens after 0.99 s instead of 1.16. In the comparison below it was 0.60 s, and Splash needed 0.46. Starting the Neural Engine from 200 tokens made the M5 slower.
+
+### Where we are faster than Splash, and where not
+
+Three rounds side by side on each Mac, 31 December 2026, median. Splash 1.9.2, the same model file:
+
+| | M4 Max: Splash | M4 Max: MetalPort | M5: Splash | M5: MetalPort |
+|---|---:|---:|---:|---:|
+| Reading 1,115 tokens, tokens/s | 445 | **539** | 495 | **527** |
+| Reading 3,929 tokens | 515 | **715** | 562 | **597** |
+| First token, short question | 0.85 s | 0.87 s | **0.46 s** | 0.60 s |
+| First token, 3,929 tokens | 7.6 s | **5.5 s** | 7.0 s | **6.6 s** |
+| Writing code / JSON / a story | 69 / 70 / 61 | 69 / 70 / 66 | **39 / 46 / 39** | 38 / 40 / 35 |
+| 3,929 tokens and a 256-token summary | 11.9 s | **10.2 s** | 14.9 s | 14.7 s |
+
+On the M5, other programs had 6 GB in swap before the start, and 0.4 to 1.3 GB more went there during our rounds, none during Splash's. The script calls such times unreliable. Our whole requests took 17.1, 14.1 and 14.7 s, Splash's 13.8, 15.0 and 14.9. So that row is level, not a win.
+
+**Reading: faster on both Macs.** What makes the difference:
+
+1. **Small blocks for the Neural Engine** bring 17% on the M4 Max and 22% on the M5. Without them the M5 would still be behind.
+2. **Nobody waits.** The Neural Engine works on one piece of the prompt while the GPU does the attention of another. On the M4 Max the processor's matrix unit is a third worker.
+3. **One INT8 scale per token** with the few large columns apart. That is our own scheme and lets the GPU, the Neural Engine and the processor share the rows of the very same product.
+
+We have not timed Splash's single layers, so this explains our speed and not its.
+
+**Writing: level on the M4 Max, still behind on the M5.** A step on the M5 takes 133 to 135 ms, Splash's cycle 123 to 124 by its log. Of ours, 90 ms go to the three feed-forward products and 10 to the output matrix, which is read twice: for the check and for the draft. The products read about 129 GB/s inside a step. Alone in a test the same kernel reaches 147 to 154. **So up to about 10 ms per step may be left, and it is not the kernel itself.** After a long prompt the steps were slower still in our runs, 146 to 188 ms, with 6 GB of other programs' memory in swap. Part of that is not explained.
+
+**Checked and not built: a shorter word list for the draft.** The output matrix has about 200,000 rows, and the draft could read the first ones only. With 131,072 rows 1 to 2% of the tokens of English, code and JSON could no longer be guessed, 12% in a small sample of Thai, French, Japanese and German. It would save about 2 of 133 ms.
+
 ## What to do, in this order
 
-1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It also passed a harder question test on 30 December: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. 489 answers were right, 483 in exact mode: +0.7 points, with 95% confidence not more than 0.7 points worse (limit 3). The test excludes heavy damage only. It did not tell `museFlat1` apart either (486 right), which lost 1.6% in perplexity. So for small losses the perplexity above counts.
-2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. First cut the 16 ms between the products, then let the two halves of a prompt overlap. Splash uses a private interface, which Apple can change without notice. Some whole layers gave wrong results on the M2, and the cause is not known. The current plan uses single products only, which were right in every test.
-3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
-4. **On the M4 Max:** pieces of a prompt overlap now, and a drafting step takes 64 to 66 ms. The processor helps with reading, and small pieces with prompts from 641 tokens on. The attention products are the largest part left on the GPU, about 16 of the 30 ms that a piece of 1,024 tokens takes per layer.
+1. **Shorter drafting steps on the M5.** 133 ms against about 124. First find out why the products read 129 GB/s inside a step and 147 to 154 alone, and why steps are slower after a long prompt.
+2. **Short questions on the M5**, 0.60 s against 0.46. The Neural Engine does not help there, and the GPU's products already run at the speed of the bare test.
+3. **On the M4 Max:** prompts of about 400 tokens could start the Neural Engine earlier (247 instead of 222 tokens/s in a trial).
+4. **Make `--pieces` part of a normal build**, after tests on more Macs. Today it is a build option and does nothing on other chips.
+
+Done since the first version of this list: large columns apart, the Neural Engine for the feed-forward layers, overlapping pieces and cheaper cycles.
 
 ## Not known
 
