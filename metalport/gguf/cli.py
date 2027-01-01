@@ -111,9 +111,9 @@ def arguments(parser):
     for cmd in (run, serve):
         cmd.add_argument(
             "--mode",
-            choices=modes.MODES,
+            choices=(modes.AUTO, *modes.MODES),
             default="exact",
-            help="fast trades identical output for speed on tested models",
+            help="fast trades identical output for speed on tested models. auto takes fast where its loss of quality was measured and is small, else exact",
         )
         cmd.add_argument(
             "--allow-untested",
@@ -194,6 +194,8 @@ def serve(args):
 def run(args):
     text = args.file.read_text(encoding="utf-8") if args.file else args.prompt
     if getattr(args, "engine", "server") == "native":
+        if args.verify and args.mode == modes.AUTO:
+            args.mode = "exact"
         if args.verify and args.mode != "exact":
             raise ValueError("Only exact mode can be verified against stock")
         if args.verify and args.stream:
@@ -247,7 +249,7 @@ def run(args):
         or args.draft_rows
         or args.draft_model
         or args.batch
-        or args.mode != "exact"
+        or args.mode == "fast"      # the server engine is always exact, so auto is right too
         or args.allow_untested
     ):
         raise ValueError("Select --engine native to use native execution options")

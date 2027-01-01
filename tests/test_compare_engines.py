@@ -174,7 +174,7 @@ def test_drafting_commands(setup, tmp_path):
     text = lambda model, arm: " ".join(map(str, ce.command(config, model, arm, tmp_path)[0]))
     assert "--spec-draft-n-max 7" in text("muse", "llama-draft@7") and "draft-dflash2" in text("muse", "llama-draft") and "draft-mtp" in text("qwen4", "llama-draft")
     assert "--mode fast --allow-untested" in text("muse", "metalport-fast") and "--allow-untested" not in text("qwen4", "metalport-fast")
-    assert "--mode " not in text("muse", "metalport-draft") and "per_layer_token_embd" not in text("muse", "llama")
+    assert all("--mode exact" in text("muse", arm) for arm in ("metalport", "metalport-m2", "metalport-draft")) and "per_layer_token_embd" not in text("muse", "llama")
 
 
 def test_splash_without_the_neural_engine(setup, tmp_path, monkeypatch):

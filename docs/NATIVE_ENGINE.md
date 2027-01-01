@@ -98,13 +98,14 @@ metalport gguf serve --backend "$backend" --model "$model" --mode fast
 ```
 
 ```python
-with Engine(model, backend=backend, mode="fast") as engine:
+with Engine(model, backend=backend, mode="fast") as engine:     # or "auto"
     engine.generate("Summarize what a compiler does.")
     engine.set_mode("exact")     # reloads the model
 ```
 
 - `python -m validation.gguf.build_modes --source "$src" --release "$release" --out "$backend"` builds both modes from source. `install-modes` combines two builds you already have. `--stock` is only needed for `--verify`.
-- Fast mode only runs architectures that passed a quality test. That is Qwen4 (`qwen4exp`) today. For another model use exact mode, or accept the risk with `--allow-untested`.
+- `--mode auto` takes fast mode where its loss of quality was measured and is small, and exact mode everywhere else. It says at start which one it took and why. That is Muse Glimmer Q4_K and Qwen4 IQ4_XS on an M4 Max and an M5, and Qwen4 IQ4_XS on an M5 Max. An M2 stays exact, because fast mode gains nothing there. Other chips and files were not tested and stay exact too. With `--verify` it takes exact mode.
+- Fast mode only runs architectures that passed a quality test. Those are Qwen4 (`qwen4exp`) and Muse Glimmer (`muse-glimmer`) today. For another model use exact mode, or accept the risk with `--allow-untested`.
 - The two modes are separate libraries. Exact mode refuses a library labelled fast, and fast mode never falls back to exact silently. The label holds the hashes of the files it belongs to.
 - `set_mode` checks the new library first, then reloads the model and drops saved prompts and measured routes. The mode cannot change per request.
 - `--verify` and `calibrate` compare exact answers, so they refuse fast mode.
