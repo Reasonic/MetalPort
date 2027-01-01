@@ -11,7 +11,7 @@ from .build_moe import replace_once
 
 CONTEXT, DEVICE = "ggml-metal-context.m", "ggml-metal-device.m"
 MARK = "static void mp_chain_hold(bool on) {\n"
-FREE = "void ggml_metal_buffer_free(ggml_metal_buffer_t buf) {\n"
+FREE = "void ggml_metal_buffer_free(ggml_metal_buffer_t buf) {\n    @autoreleasepool {\n"
 CODE = """// Before GPU memory goes back, see validation/gguf/build_t_chain_free.py
 static void mp_chain_flush(void);
 void mp_chain_settle(void) {
@@ -25,4 +25,4 @@ void mp_chain_settle(void) {
 
 def apply(src):
     return {**src, CONTEXT: replace_once(src[CONTEXT], MARK, CODE + MARK),
-            DEVICE: replace_once(src[DEVICE], FREE, "void mp_chain_settle(void);\n" + FREE + "    mp_chain_settle();      // queued draft steps may still use it\n")}
+            DEVICE: replace_once(src[DEVICE], FREE, "void mp_chain_settle(void);\n" + FREE + "        mp_chain_settle();      // queued draft steps may still use it\n")}

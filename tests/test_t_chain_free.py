@@ -24,7 +24,7 @@ def body(text, start):
 
 
 def test_every_buffer_waits_before_it_is_freed(sources):
-    text = body(sources[free.DEVICE], free.FREE)
+    text = body(sources[free.DEVICE], "void ggml_metal_buffer_free(ggml_metal_buffer_t buf) {")
     assert text.index("mp_chain_settle();") < text.index("release]")
     assert text.index("mp_chain_settle();") < text.index("ggml_metal_device_rsets_rm(")
 
