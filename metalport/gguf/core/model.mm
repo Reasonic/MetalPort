@@ -103,7 +103,8 @@ const Choice * Model::choose(const char * part, Layer & layer, const char * othe
 void Model::load(Layer & layer) {
     size_t all = 0;
     for (auto & [name, t] : layer.weights) {
-        const size_t size = t.order == "file" ? row_bytes(t.type, t.ne[0])*size_t(t.ne[1]*t.ne[2]) : order_of(t.order).bytes(t);
+        const Order * o = t.order == "file" ? nullptr : &order_of(t.order);
+        const size_t size = !o ? row_bytes(t.type, t.ne[0])*size_t(t.ne[1]*t.ne[2]) : o->sized ? o->sized(t, bytes(layer, name).data()) : o->bytes(t);
         t.data.at = all; all += (size + 16383)/16384*16384;
     }
     id<MTLBuffer> b = engine.room(all);
@@ -211,11 +212,11 @@ void Model::settle(std::initializer_list<const Choice *> last) {
 }
 
 // The buffer of the checks: the whole one, one for each guest, one for the wanted rows, then the lines.
-void Model::send(const std::vector<Part> & parts, int wanted) {
+void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow) {
     constexpr size_t LINES = 1024;
     static_assert((CHATS + 2)*sizeof(Check) <= LINES);
     need(!parts.empty() && parts.size() <= CHATS, "number of chats");
-    need(!going, "a piece of a prompt is still under way");
+    need(reading.empty() && !going, "a piece of a prompt is still under way");
     const double began = now();
     times = {};
     if (!checks) checks = engine.room(LINES + PIECE*sizeof(Line));
@@ -244,7 +245,11 @@ void Model::send(const std::vector<Part> & parts, int wanted) {
     hold(parts, pass.e.held);
     pass.begin();
     encode(pass, parts, guests);
-    if (then) { pass.e.chat(-1); then(pass.e, guests); }
+    if (follow.steps) {
+        if (!pass.e.enc && !engine.trace) pass.open("prompt: draft");       // with CORE_PARTS the last part has closed its encoder
+        pass.e.chat(-1);
+        follow.steps(pass.e, guests, *lend().taken, 0);
+    }
     pass.commit();
     going = std::move(sending);
 }
@@ -278,18 +283,58 @@ const float * Model::check(const std::vector<Part> & parts) {
     count(parts);
     return s;
 }
-void Model::start(Chat & chat, const int32_t * tokens, int count) { piece = {{&chat, tokens, count, false}}; send(piece, 1); }
-bool Model::ready() const { return !going || !going->buffer || going->buffer.status >= MTLCommandBufferStatusCompleted; }
-const float * Model::finish(bool counts) {
-    need(bool(going), "no piece of a prompt is under way");
-    const float * s = wait();
-    if (counts) count(piece);
+void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow) {
+    need(reading.empty(), "a piece of a prompt is still under way");
+    need(count > 0 && count <= piece(count), "number of tokens in a piece");
+    need(chat.stored + count <= chat.room, "no room in the chat for this prompt");
+    if (count >= together_from()) { tokens.assign(ids, ids + count); ids = tokens.data(); later = std::move(follow); }
+    else send({{&chat, ids, count, false}}, 1, follow);
+    reading = {{&chat, ids, count, false}};
+}
+const float * Model::finish(const Stop & stop) {
+    need(!reading.empty(), "no piece of a prompt is under way");
+    const auto parts = std::move(reading);
+    reading.clear();
+    bool wanted = true;
+    const float * s = nullptr;
+    if (going) {
+        if (stop) while (going->buffer && going->buffer.status < MTLCommandBufferStatusCompleted && (wanted = !stop())) usleep(1000);
+        s = wait();
+    } else {
+        const Follow follow = std::move(later);
+        later = {};
+        const double began = now();
+        s = read_together(*parts[0].chat, parts[0].tokens, parts[0].count, follow, stop);
+        times = {}; times.total = now() - began;
+        wanted = s;
+    }
+    if (wanted) count(parts);
+    return wanted ? s : nullptr;
+}
+const float * Model::read(Chat & chat, const int32_t * ids, int all) {
+    const float * s = nullptr;
+    for (int at = 0, n; at < all; at += n) { n = piece(all - at); start(chat, ids + at, n); s = finish(); }
     return s;
 }
-const float * Model::read(Chat & chat, const int32_t * tokens, int all) {
-    const float * s = nullptr;
-    for (int at = 0; at < all; at += most) { start(chat, tokens + at, std::min(most, all - at)); s = finish(); }
-    return s;
+void Model::behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow) {
+    need(rows > 0 && !going, "rows behind a piece");
+    id<MTLBuffer> b = [engine.chip.device newBufferWithLength:1024 + size_t(rows)*sizeof(Line) options:MTLResourceStorageModeShared];
+    auto * c = (Check *) b.contents;
+    c[0] = Check{uint32_t(rows), uint32_t(chat.stored + first), uint32_t(chat.stored + first), 0, 0, 0, 0, 0};
+    c[1] = c[0];
+    auto * line = (Line *) ((char *) b.contents + 1024);
+    for (int r = 0; r < rows; ++r) line[r] = {0, uint32_t(r), uint32_t(std::max(0, r - 1)), ~0u};
+    Places guests;
+    guests.lines = {b, 1024};
+    guests.guests[0] = {0, rows, chat.stored + first + rows, 0};
+    Pass pass{*this, {}, rows, rows, now(), nil, {}};
+    pass.e.engine = &engine; pass.e.checks = {b, 0}; pass.e.counts[0] = pass.e.counts[1] = rows;
+    pass.begin();
+    if (!pass.e.enc && !engine.trace) pass.open("prompt: draft");
+    pass.e.chat(-1);
+    follow.steps(pass.e, guests, streams, first);
+    pass.commit();
+    pass.finish();
 }
 
 std::string Model::used(int rows) const {

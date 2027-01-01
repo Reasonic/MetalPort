@@ -24,8 +24,9 @@ struct Draft : core::Model {
     Draft(core::Engine & engine, const std::string & path, int room, Target target, int rows = ROWS);      // rows: the most of a check
 
     // All of them go into the caller's encoder, behind a target's check that has filled `taken`. They wait inside and behind their last step.
-    // A check of text that nobody guessed: its rows go to the chats' memory, 16 at a time. Encoder::checks as in the check. skip: so many of each chat's first rows aren't needed
-    void store(core::Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip = 0);
+    // A check of text that nobody guessed: its rows go to the chats' memory, 16 at a time. Encoder::checks as in the check. skip: so many of each chat's first rows aren't needed.
+    // from [TAKEN]: where the target's streams are, if not in `taken`
+    void store(core::Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip = 0, const Span * from = nullptr);
     // A round, after the tokens were chosen: the rows that stay go to memory, and each chat gets its next guesses, up to `each` rows with the next token.
     // Leaves Encoder::checks at the next checks
     void guess(core::Encoder & e, const core::Trip & trip, int each, const std::vector<Memory *> & chats);

@@ -27,6 +27,8 @@ struct Engine {
     id<MTLBuffer> room(size_t bytes);               // shared memory, filled with 0
     void report(int checks);                        // times by name, for each check
 
+    std::string models;                             // CORE_MODELS: folder of the Core ML models for long prompts. Empty: without the Neural Engine
+
     std::vector<id<MTLLibrary>> libraries;
     std::unordered_map<std::string, size_t> where;  // function -> library
     std::map<int, std::unordered_map<std::string, id<MTLComputePipelineState>>> made;       // by the number of rows

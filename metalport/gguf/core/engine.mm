@@ -56,6 +56,7 @@ Engine::Engine(const std::vector<std::string> & folders) {
     queue = [device newCommandQueue];
     fence = [device newFence];
     trace = getenv("CORE_TRACE");
+    if (const char * v = getenv("CORE_MODELS")) models = v;
     if (getenv("CORE_PARTS") && !trace) {
         need([device supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary], "this chip has no time stamps");
         for (id<MTLCounterSet> set in device.counterSets) if ([set.name isEqual:MTLCommonCounterSetTimestamp]) {
@@ -139,6 +140,7 @@ void Encoder::step(const char * name, const char * function, std::initializer_li
         alone = [engine->queue commandBuffer]; to = [alone computeCommandEncoder];
         if (!held.empty()) [to useResources:held.data() count:held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     }
+    if (!to) fail("%s: no encoder is open", name);
     [to setComputePipelineState:p];
     if (alone || !bound) [to setBuffer:check.buffer offset:check.at atIndex:0];
     bound = true;
