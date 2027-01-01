@@ -65,8 +65,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
     const size_t words = size_t(model->vocabulary());
     auto chat = model->chat();
     began = now();
-    for (int at = 0; at < prompt; at += ROWS) model->check({{chat.get(), text + at, std::min(ROWS, prompt - at), false}});
-    printf("prompt of %d tokens in checks of %d rows: %.2f s\n", prompt, ROWS, (now() - began)/1e3);
+    model->read(*chat, text, prompt);
+    printf("prompt of %d tokens in pieces of %d rows: %.2f s\n", prompt, model->most, (now() - began)/1e3);
 
     const bool times_only = getenv("CORE_TIMES_ONLY");
     if (!times_only && !engine.trace) {
@@ -128,7 +128,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         same("3 rows after 5 of 8 and then 2", take(model->check({{chat.get(), next + 5, 3, true}}), 3), right.data() + 5*words);
         chat->take_back(3);
         auto other = model->chat();
-        for (int i = 0; i < 48; i += 16) model->check({{other.get(), text + i, 16, false}});
+        model->read(*other, text, 48);
         const auto alone = take(model->check({{other.get(), text + 48, 5, true}}), 5);
         other->take_back(5);
         const auto both = take(model->check({{chat.get(), next + 5, 3, true}, {other.get(), text + 48, 5, true}}), 8);
