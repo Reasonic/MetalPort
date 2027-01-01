@@ -8,8 +8,8 @@
 //            Then a new chat on its memory
 //   wait     the longest call, as nobody else gets the chip before it ends
 //   fault    with two pieces in turns: one of them fails (CORE_FAULT=turn). An error within LIMIT_MS, and every later call fails
-//   product  with the Neural Engine: it fails twice at the first product of the longest prompt (CORE_FAULT=product), in an engine opened anew. The processor calculates it, and the GPU reads alone from the next piece on,
-//            also in the same prompt. The values as from the model directly with the same fault
+//   product  with the Neural Engine: it fails twice at the first product of a prompt (CORE_FAULT=product), in an engine opened anew. The GPU reads alone from then on, also the rest of this prompt. The values as from the model
+//            directly with the same fault. Qwen4: the longest prompt, and the processor calculates that product. Muse: the second one, whose piece is given up, so all of it is as read by the GPU alone
 // Controls: a prompt with one other token has to have other values. CONTROL=place: the engine notes the wrong place of the state on purpose, which has to be seen.
 // CORE_TWO=N: two pieces in turns on the GPU from N tokens on. CORE_LONG=N with CORE_MODELS=FOLDER: with the Neural Engine, both sides. WAIT=SECONDS: most time for its models to load, 60. Ends with 1 if anything differs.
 #include "../../../metalport/gguf/core/engine_c.h"
@@ -55,8 +55,8 @@ static bool same(const Left & is, const Left & should, bool say = true) {
 static bool same_words(const Left & is, const Left & should) { return is.tokens.size() == size_t(WANT) && is.tokens == should.tokens && is.rounds == should.rounds; }
 
 // ---- the model directly
-// failing: two more readings behind all others, the prompt `last` with a product that fails twice, and then `second`, which the GPU reads alone
-static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector<Left> & all, bool failing, size_t last, size_t second) { @autoreleasepool {
+// failing: three more readings behind all others, the prompt `hurt` with a product that fails twice, and then `next` and `hurt` again, which the GPU reads alone
+static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector<Left> & all, bool failing, size_t hurt, size_t next) { @autoreleasepool {
     Engine engine({argv[1]});
     if (getenv("CORE_MODELS")) engine.models = getenv("CORE_MODELS");
     auto model = open_model(engine, argv[2], ROOM, false);
@@ -92,9 +92,10 @@ static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector
     for (const auto & p : prompts) one(p);
     if (!failing) return;
     setenv("CORE_FAULT", "product", 1);
-    one(prompts[last]);
+    one(prompts[hurt]);
     unsetenv("CORE_FAULT");
-    one(prompts[second]);
+    one(prompts[next]);
+    one(prompts[hurt]);
 } }
 
 // ---- through the border
@@ -186,9 +187,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
     const Ids small = stretch(SHORT), other = stretch(OTHER + BLOCK);
     const bool two = getenv("CORE_TWO") || (getenv("CORE_LONG") && getenv("CORE_MODELS"));
     const size_t last = size_t(std::max_element(lengths.begin(), lengths.end()) - lengths.begin()), second = prompts.size() > 1 ? (last ? last - 1 : 1) : 0;
-    const bool failing = getenv("CORE_LONG") && getenv("CORE_MODELS") && !getenv("CORE_TWO") && strstr(argv[2], "wen4");
+    const bool moe = strstr(argv[2], "wen4"), failing = getenv("CORE_MODELS") && !getenv("CORE_TWO") && (!moe || getenv("CORE_LONG"));       // Muse takes the Neural Engine without CORE_LONG
+    const size_t hurt = moe ? last : second, next = moe ? second : 0;       // the GPU alone needs 18 s for Muse's longest prompt
     std::vector<Left> right;
-    directly(argv, prompts, right, failing, last, second);
+    directly(argv, prompts, right, failing, hurt, next);
 
     const auto open = [&] {
         char why[512];
@@ -327,17 +329,20 @@ int main(int argc, char ** argv) { @autoreleasepool {
         open();
         setenv("CORE_FAULT", "product", 1);
         {
-            Talker t(prompts[last]);
+            Talker t(prompts[hurt]);
             const Left is = whole(t);
             unsetenv("CORE_FAULT");
             mp_about(e, &info);
-            printf("  %zu tokens in %.1f ms, %d calls instead of %d, pieces of at most %d from then on\n", prompts[last].size(), is.ms, t.calls, calls[last], info.piece);
-            check(info.piece <= WIDEST && (calls[last] < 2 || t.calls > calls[last]), "the GPU reads alone from then on, also the rest of this prompt");
+            printf("  %zu tokens in %.1f ms, %d calls instead of %d, pieces of at most %d from then on\n", prompts[hurt].size(), is.ms, t.calls, calls[hurt], info.piece);
+            check(info.piece <= WIDEST && ((moe && calls[hurt] < 2) || t.calls > calls[hurt]), "the GPU reads alone from then on, also the rest of this prompt");
             check(same(is, right[prompts.size()]) && same_words(is, right[prompts.size()]), "every value and the answer as from the model directly with the same fault");
-            check(!same(is, right[last], false), "the values aren't those without a fault");
-            Talker behind(prompts[second]);
-            const Left next = whole(behind);
-            check(same(next, right[prompts.size() + 1]) && same_words(next, right[prompts.size() + 1]), "the next prompt, too");
+            check(!same(is, right[hurt], false), "the values aren't those without a fault");
+            const Left & alone = right[prompts.size() + 2];
+            if (moe) printf("  as read by the GPU alone from the start: %s\n", same(is, alone, false) ? "yes" : "no, as the processor calculated a product");
+            else check(same(is, alone) && same_words(is, alone), "every value and the answer as read by the GPU alone from the start");
+            Talker behind(prompts[next]);
+            const Left then = whole(behind);
+            check(same(then, right[prompts.size() + 1]) && same_words(then, right[prompts.size() + 1]), "the next prompt, too");
         }
         mp_close(e);
     }

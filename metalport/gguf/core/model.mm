@@ -485,7 +485,7 @@ const float * Model::finish(const Stop & stop) {
 const float * Model::read(Chat & chat, const int32_t * ids, int all) {
     const float * s = nullptr;
     soon(chat, ids, all);
-    for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n, {}, 0, at + n == all); s = finish(); }
+    for (int at = 0, n; at < all; at += n) { const int before = chat.stored, some = piece(all - at, before); start(chat, ids + at, some, {}, 0, at + some == all); s = finish(); n = chat.stored - before; }       // 0: the Neural Engine failed, so the GPU reads them
     return s;
 }
 Places Model::rows_behind(Encoder & e, id<MTLBuffer> numbers, int first, int rows) {

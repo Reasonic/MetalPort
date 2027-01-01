@@ -117,7 +117,7 @@ typedef struct {
 } mp_gain;
 typedef struct {
     double ms;              /* since it was sent, or since the result before this one if that was later */
-    int32_t stopped;        /* 1: nobody wanted the piece any more, and the chat is as before */
+    int32_t stopped;        /* 1: nobody wanted the piece any more, or the Neural Engine failed, and the chat is as before. To go on, ask mp_cut and read again */
     int32_t parts;
     mp_gain part[MP_CHATS]; /* of a piece: the first token, if it was the last piece, and more if guesses came true */
 } mp_result;
