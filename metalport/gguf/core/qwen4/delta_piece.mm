@@ -15,7 +15,7 @@ Way way(const char * name, bool unit, bool blocks, double error) {
         steps([=](Encoder & e, const Layer & l, const Places & p, int rows) {
             constexpr int ALL = CHANNELS + VALUES*HEAD, SET = 8, OLD = ROWS/SET, PLAN = 144;
             const int room = (rows + 15)/16*16, sets = (rows + SET - 1)/SET;
-            Pieces piece{p.scratch};            // 55 of 64 MB with 512 rows
+            Pieces piece{p.scratch};            // 55 of 64 MB with 512 rows, 110 of 128 with 1,024
             const Span products = piece(int64_t(room)*ALL), ba = piece(room*2*VALUES), gates = piece(rows*2*VALUES), q = piece(room*KEYS*HEAD), k = piece(room*KEYS*HEAD), v = piece(room*VALUES*HEAD),
                 sums = piece(room*VALUES*HEAD), plans = blocks ? piece((OLD + sets)*VALUES*PLAN) : Span{}, gated = piece(room*VALUES*HEAD/2);
             piece_product(e, "delta.input", l["attn_qkv_gate"], p.input16, WIDTH, products, ALL, rows, unit);

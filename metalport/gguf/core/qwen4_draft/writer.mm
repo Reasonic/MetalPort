@@ -7,7 +7,7 @@ using namespace core;
 static Target borrow(Model & m) {
     const auto l = m.lend();
     need(l.start && l.taken, "this model lends nothing to a draft");
-    return {static_cast<const qwen4::Layer &>(*l.start), static_cast<const qwen4::Layer &>(*l.end), l.table};
+    return {static_cast<const qwen4::Layer &>(*l.start), static_cast<const qwen4::Layer &>(*l.end), l.table, l.scratch};
 }
 static Memory & memory(Chat & c) { return static_cast<Memory &>(*c.extra); }
 

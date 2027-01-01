@@ -1,6 +1,7 @@
 // Qwen4's draft, DFlash2 like Muse's: 5 layers that guess 7 tokens in one pass. Here stands only what differs from muse_draft.h: sizes, places and the end of a round.
 //
 //   qdraft.fuse, .keys, .take, .start, .join, .attention, .feed, .join ... .words, .pairs    as the draft.* of Muse
+//   qdraft.prompt                 fuse, keys and take in one, for all rows of a piece of a prompt
 //   draft_copy, draft_luck        Muse's own kernels
 //   qdraft.chain                  the guesses as a chain, and how many of them are worth a row. Qwen4's states and n-gram rows can't do a tree
 //
@@ -29,7 +30,7 @@ struct Places : qwen4::Places {         // input, input16, scores and scratch as
     Span taken[TAKEN];      // [ROWS][WIDTH]    FP32. The target's mixes write their `input` here
     Span sum;               // [ROWS][WIDTH]
     Span fresh;             // [LAYERS][2*SHARED][ROWS][HEAD]    FP16
-    bool text = false;      // for take: every row is taken, from the chat's row `from` on
+    bool text = false;      // for take: every row is taken, from the chat's row `from` on. qdraft.prompt has one chat, and its rows begin there too
     int from = 0;
     Span table[CHATS];
     int chat = 0;
@@ -45,6 +46,9 @@ struct Places : qwen4::Places {         // input, input16, scores and scratch as
                             // `second`, for keys: false for the products, true for what follows them. The engine waits between the two
     bool feed = false;      // for a join: the feed-forward product comes next, not attention
     Span learnt;            // for chain: the chat's Learnt (chain.metal)
+    Span wide;              // for prompt: [rows][WIDE bytes], the target's scratch
+    static constexpr size_t WIDE = TAKEN*WIDTH*2 + WIDTH*4 + WIDTH*2;
+    const qwen4::Layer * layers = nullptr;      // for prompt: all of them
 };
 using Layer = qwen4::Layer;
 template<class F> core::Way::Encode steps(F f) { return core::steps_for<Layer, Places>(f); }

@@ -1,10 +1,11 @@
-// t_prompt CORE_FOLDER MODEL.gguf TOKENS[,TOKENS ...] [LENGTH ...]: how long a new chat's prompt takes until the scores of its last token are there, for a model that takes pieces of up to 512 rows (Qwen4).
+// t_prompt CORE_FOLDER MODEL.gguf TOKENS[,TOKENS ...] [LENGTH ...]: how long a new chat's prompt takes until the scores of its last token are there, for a model that takes pieces of up to 1,024 rows (Qwen4).
 // TOKENS: a text's tokens as numbers. LENGTH: 65, 190, 1100 and 3900 without a list. Each length gets a stretch of the text that no other one has.
-//   cold    the first time that this text is read, so what the processor fetches from the SSD (n-gram rows) isn't in memory yet. Pieces of 256 rows with the first text, 512 with the second, and so on in turns
-//   then    the first text again, TURNS times with pieces of 128, 256 and 512 in turns: the median
+//   cold    the first time that this text is read, so what the processor fetches from the SSD (n-gram rows) isn't in memory yet. Pieces of 512 rows with the first text, 1,024 with the second, and so on in turns
+//   then    the first text again, TURNS times with pieces of 256, 512 and 1,024 in turns: the median
 //   KL      the last token's scores beside those of a chat that was read in checks of 16 rows. More than LIMIT is an error
-// Without a server, a template, a draft and the choice of the token.
-#include "../../../metalport/gguf/core/model.h"
+// DRAFT=FILE: the draft reads along, as in a server. Then also: how long with the draft's rows all at once and in sets of 16, and are its keys and values the same but for rounding? Without a server, a template
+// and the choice of the token.
+#include "../../../metalport/gguf/core/qwen4_draft/writer.h"
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -15,7 +16,7 @@
 #include <unistd.h>
 
 using namespace core;
-constexpr int SIZES[] = {128, 256, 512}, WARM = 600;
+constexpr int SIZES[] = {256, 512, 1024}, WARM = 1100;
 static const int TURNS = getenv("CORE_TURNS") ? atoi(getenv("CORE_TURNS")) : 3;
 constexpr double LIMIT = 1e-2;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -42,19 +43,21 @@ int main(int argc, char ** argv) { @autoreleasepool {
         texts.emplace_back((std::istream_iterator<int32_t>(f)), std::istream_iterator<int32_t>());
         need(int(texts.back().size()) >= all + WARM, "a text is too short for all lengths");
     }
-    setenv("CORE_PIECE", "512", 1);
+    setenv("CORE_PIECE", std::to_string(WIDEST).c_str(), 1);
     Engine engine({argv[1]});
     auto model = open_model(engine, argv[2], longest + ROWS, false);
-    need(model->in_sets() && model->most == WIDEST, "this model takes no pieces of 512 rows");
+    need(model->in_sets() && model->most == WIDEST, "this model takes no pieces of 1,024 rows");
+    std::unique_ptr<qwen4_draft::Writer> writer;
+    if (getenv("DRAFT")) writer = std::make_unique<qwen4_draft::Writer>(engine, *model, getenv("DRAFT"));
     model->list();
     const size_t words = size_t(model->vocabulary());
     for (const auto & t : texts) for (const int32_t id : t) need(id >= 0 && size_t(id) < words, "no such token");
     std::vector<float> scores;
     const auto read = [&](const int32_t * ids, int n, int size) { @autoreleasepool {
-        auto chat = model->chat();
+        auto chat = writer ? writer->chat() : model->chat();
         model->most = size;
         const double from = now();
-        const float * s = model->read(*chat, ids, n);
+        const float * s = writer ? writer->read(*chat, ids, n) : model->read(*chat, ids, n);
         const double ms = now() - from;
         scores.assign(s, s + words);
         return ms;
@@ -110,6 +113,32 @@ int main(int argc, char ** argv) { @autoreleasepool {
             printf(" | pieces of %d: %8.1f ms (%.1f to %.1f), %6.0f tokens/s, KL %.1e", SIZES[s], v[v.size()/2], v.front(), v.back(), 1e3*lengths[i]/v[v.size()/2], far[i][s]);
         }
         printf("\n");
+    }
+    if (writer) for (size_t i = 0; i < lengths.size(); ++i) {
+        std::vector<double> ms[2];
+        std::vector<__fp16> kept[2];
+        model->most = 512;
+        for (int turn = 0; turn < 6; ++turn) @autoreleasepool {
+            const int once = (turn + turn/2)%2;
+            writer->draft.whole = once;
+            auto chat = writer->chat();
+            const double from = now();
+            writer->read(*chat, texts[0].data() + place(i), lengths[i]);
+            ms[once].push_back(now() - from);
+            id<MTLBuffer> b = static_cast<qwen4_draft::Memory &>(*chat->extra).held[0];
+            if (kept[once].empty()) kept[once].assign((const __fp16 *) b.contents, (const __fp16 *) b.contents + b.length/2);
+        }
+        double off = 0; size_t rows = 0;
+        for (size_t at = 0; at + qwen4_draft::HEAD <= kept[0].size(); at += qwen4_draft::HEAD) {
+            double d = 0, n = 0;
+            for (size_t k = at; k < at + qwen4_draft::HEAD; ++k) { const double x = kept[0][k], y = kept[1][k]; d += (x - y)*(x - y); n += x*x; }
+            if (n > 0) ++rows;
+            if (d > 0 || !std::isfinite(d)) off = std::max(off, n > 0 && std::isfinite(d) ? std::sqrt(d/n) : 1e9);
+        }
+        for (auto & v : ms) std::sort(v.begin(), v.end());
+        const bool right = off < 1e-2 && rows == size_t(std::min(lengths[i], qwen4_draft::WINDOW - 1))*qwen4_draft::LAYERS*2*qwen4_draft::SHARED;
+        if (!right) good = false;
+        printf("draft: %4d tokens, in sets of 16 %8.1f ms (%.1f to %.1f), at once %8.1f ms (%.1f to %.1f), %zu keys and values, off by %.1e at most%s\n", lengths[i], ms[0][1], ms[0][0], ms[0][2], ms[1][1], ms[1][0], ms[1][2], rows, off, right ? "" : ", WRONG");
     }
     printf("the same bits for all sizes of pieces: %s\n", other ? "NO" : "yes");
     printf("%s\n", good ? "values good" : "VALUES TOO FAR");         // a distance from checks of ROWS rows. Whether it costs accuracy, only t_prompt_loss can say

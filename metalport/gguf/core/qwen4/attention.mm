@@ -72,30 +72,43 @@ const Register tiles(attention("qwen4.attention.tiles", {4, 2}));
 
 // Pieces of a prompt: 17 to WIDEST rows of one chat, which aren't taken back. Products in and out are steps of their own, in tiles of 32 rows and one of 8, 16 or 24 for the rest.
 // Until the engine sends such pieces nobody calls it
-constexpr size_t ROOM = 64 << 20;           // scratch for a piece
 template<class F> void in_tiles(int rows, F f) {
     if (rows >= 32) f(32, 0, rows/32);
     if (rows%32) f((rows%32 + 7)/8*8, rows/32*32, 1);
 }
-std::vector<std::string> piece_kernels() {
-    std::vector<std::string> all = {"attention_store", "attention_groups", "attention_piece_choose", "attention_look_4_2_4"};
+std::vector<std::string> piece_kernels(const std::string & look, const std::string & join) {
+    std::vector<std::string> all = {"attention_store", "attention_groups", "attention_piece_choose", look};
+    if (!join.empty()) all.push_back(join);
     for (const char * name : {"q", "shared", "index", "scout", "output"}) for (int n : {8, 16, 24, 32}) all.push_back(std::string("attention_piece_") + name + "_" + std::to_string(n));
     return all;
 }
-const Register piece({"qwen4.attention", "qwen4.attention.piece", false, ROWS + 1, WIDEST, true, {}, piece_kernels(),
+// For trials: how many groups the joined lists have in all, and how many lists they are
+Span seen() {
+    static const Span s = {[MTLCreateSystemDefaultDevice() newBufferWithLength:16 options:MTLResourceStorageModeShared], 0};
+    static const int once = atexit([] { const auto * n = (const uint32_t *) s.buffer.contents; if (n[1]) printf("joined lists: %u, %.1f groups each\n", n[1], double(n[0])/n[1]); });
+    (void) once;
+    return s;
+}
+// together: so many rows look at the groups of any of them with 8x8 matrices, 2, 4 or 8. 0: each row for itself
+Way piece(const char * name, int together) {
+    const std::string look = together ? "attention_look_joined_" + std::to_string(together) : "attention_look_4_2_4", join = together ? "attention_join_" + std::to_string(together) : "";
+    return {"qwen4.attention", name, false, ROWS + 1, WIDEST, true, {}, piece_kernels(look, join),
     [](const Chip & c, const core::Layer & l) {
         for (const char * w : {"attn_q", "attn_k", "attn_v", "attn_output"}) if (l[w].type != "Q8_0") return false;
         return c.matrices && l["indexer.k_proj"].type == "BF16" && l["indexer.q_proj"].type == "BF16";
     },
-    steps([](Encoder & e, const Layer & l, const Places & p, int) {
+    steps([=](Encoder & e, const Layer & l, const Places & p, int) {
         constexpr int ONE = SHARED*WIDE, TWO = QUERIES*2*WIDE, FEW = SCOUTS*HEAD, LIST = TOP + 32;
         constexpr size_t F = 4;
         const Guest & g = p.guests[0];
         if (p.chats != 1 || g.tree) throw std::runtime_error("a piece of a prompt is one chat's");
         const int rows = g.rows, full = (rows + 7)/8*8, most = g.tokens/FOUR;
+        const size_t all = core::Places::SCRATCH*(rows > 512 ? 8 : 4);
         const bool chooses = most > TOP;
         Pieces room{p.scratch};
-        const Span q = room(full*TWO), k = room(full*ONE), v = room(full*ONE), key = room(full*HEAD), out = room(full*QUERIES*WIDE), scout = room(chooses ? full*FEW : 1), list = room(chooses ? rows*LIST : 1), scores = room(1);
+        const Span q = room(full*TWO), k = room(full*ONE), v = room(full*ONE), key = room(full*HEAD), out = room(full*QUERIES*WIDE), scout = room(chooses ? full*FEW : 1), list = room(chooses ? rows*LIST : 1);
+        const int sets = together ? (rows + together - 1)/together : 0;
+        const Span joined = room(together && chooses ? sets*(together*(TOP + 1) + 1) : 1), scores = room(1);
         const auto lanes = [](int simds) { return MTLSizeMake(size_t(simds)*32, 1, 1); };
         struct Share { uint32_t at, groups, from; };
         const auto product = [&](const char * name, const char * kernel, const char * weight, Span x, int in, size_t size, Span to, int outputs, int each) {
@@ -118,7 +131,7 @@ const Register piece({"qwen4.attention", "qwen4.attention.piece", false, ROWS + 
                 e.wait();
                 query();
                 // as many rows at once as there is room for their scores
-                const int once = std::min<int>(rows, int((ROOM - (scores.at - p.scratch.at))/(size_t(most)*F)));
+                const int once = std::min<int>(rows, int((all - (scores.at - p.scratch.at))/(size_t(most)*F)));
                 if (once < 1) throw std::runtime_error("the choice of groups has no room for so many tokens");
                 for (int from = 0; from < rows; from += once) {
                     if (from) e.wait();
@@ -126,12 +139,17 @@ const Register piece({"qwen4.attention", "qwen4.attention.piece", false, ROWS + 
                 }
             }
             e.wait();
-            e.step("attention.look", "attention_look_4_2_4", {q, l["attn_q_norm"].data, keep.table, list, out}, groups(QUERIES/4, rows), lanes(4), share);
+            if (together && chooses) { e.step("attention.join", join.c_str(), {list, joined, seen()}, groups(sets), lanes(8)); e.wait(); }
+            if (together) e.step("attention.look", look.c_str(), {q, l["attn_q_norm"].data, keep.table, joined, out}, groups(SHARED, sets), lanes(8), share);
+            else e.step("attention.look", look.c_str(), {q, l["attn_q_norm"].data, keep.table, list, out}, groups(QUERIES/4, rows), lanes(4), share);
         });
         e.wait();
         product("attention.output", "output", "attn_output", out, QUERIES*WIDE, 4, p.owed, WIDTH, 16);
-    }), 3e-3, 1 << 30, WIDEST});
+    }), 3e-3, 1 << 30, WIDEST};
+}
+const Register piece_alone(piece("qwen4.attention.piece", 0));
 #ifdef QWEN4_ATTENTION_ALL
+const Register joined2(piece("qwen4.attention.joined2", 2)), joined4(piece("qwen4.attention.joined4", 4)), joined8(piece("qwen4.attention.joined8", 8));
 const Register a(attention("qwen4.attention.a", {4, 2, 1, true})), b(attention("qwen4.attention.b", {4, 2, 1, true, true})), c(attention("qwen4.attention.c", {4, 2, 2, true, true})), d(attention("qwen4.attention.d", {4, 2, 4, true, true})),
     f(attention("qwen4.attention.f", {8, 1, 2, true, true})), g(attention("qwen4.attention.g", {4, 1, 4, true, true}));
 #endif

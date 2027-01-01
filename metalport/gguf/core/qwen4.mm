@@ -230,7 +230,7 @@ struct Exp : Model {
         settle({last, table});
         const size_t n = size_t(most);
         plan({{&first.streams, n*STREAMS*WIDTH*F}, {&first.added, n*STREAMS*WIDTH*F}, {&first.owed, n*WIDTH*F}, {&first.amount, n*STREAMS*F}, {&first.next, n*STREAMS*F},
-            {&first.input, n*WIDTH*F}, {&first.input16, n*WIDTH*F/2}, {&first.grams, n*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, n*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+            {&first.input, n*WIDTH*F}, {&first.input16, n*WIDTH*F/2}, {&first.grams, n*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, n*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH*size_t(most > ROWS ? std::max(4, most/128) : 1)}});
         walk();
         load(start);
         for (auto & l : layers) load(l);
@@ -383,7 +383,7 @@ struct Exp : Model {
         }
     }
     void lend_states(core::Chat & chat, Span states) override { static_cast<Talk &>(chat).lie(*this, states); }
-    Lent lend() override { return {&start, &end, table, &taken}; }
+    Lent lend() override { return {&start, &end, table, &taken, first.scratch}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);
         // Chat::turn is that of the check whose rows these are

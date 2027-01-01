@@ -58,6 +58,7 @@ static mp_part part(const Chat * c, int left) {
     for (int k = 0; k < info.kinds; ++k) p.table[k] = c->table[k];
     return p;
 }
+static int none, on_purpose;                    /* none: a prompt got no first token, as its scores were no numbers. Only a control may see that */
 /* Reads these tokens behind the chat, with the answer's first token */
 static double read_all(Chat * c, const int32_t * ids, int count) {
     const double began = now();
@@ -71,7 +72,7 @@ static double read_all(Chat * c, const int32_t * ids, int count) {
         must(mp_read(e, &p, c->text + c->stored, n, left - n, left == n, 0, NULL, 0), "a piece");
         must(mp_wait(e, NULL, NULL, &r), "waiting for a piece");
         c->stored += n; left -= n;
-        if (!left) { if (r.part[0].count != 1) { printf("no first token\n"); exit(1); } c->text[c->stored] = r.part[0].tokens[0]; c->count = 1; }
+        if (!left) { if (r.part[0].count != 1) { none = 1; if (!on_purpose) { printf("no first token\n"); exit(1); } return now() - began; } c->text[c->stored] = r.part[0].tokens[0]; c->count = 1; }
     }
     return now() - began;
 }
@@ -163,7 +164,10 @@ static Course course(Chat * a, Chat * c, const int32_t * ids, int broken) {
     for (int i = 0; i < 4; ++i) {
         const int n = i == 1 ? 1100 - a->stored : lengths[i];
         if (broken && i == 2) for (int k = 0; k < info.kinds; ++k) memset(a->at[k][a->stored/info.block], 0x55, info.bytes[k]*(uint64_t) info.block);
+        on_purpose = broken;
         read_all(a, ids, n);
+        on_purpose = 0;
+        if (none) { none = 0; r.rounds[i] = -1; printf("  no first token behind the filled blocks\n"); return r; }
         ids += n;
         if (c) c->count = 1;
         Chat * list[2] = {a, c};
