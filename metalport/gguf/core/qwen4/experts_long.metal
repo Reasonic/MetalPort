@@ -16,7 +16,8 @@ inline ushort lane_of(ushort m, ushort n) { return ((m & 3) << 1) | ((m & 4) << 
 
 // A tile: n rows of one expert, in the sorted order from `at` on. Slot s belongs to row `row[s]` of the piece, and place p (row*8 + k) has slot `slot[p]`.
 struct Tile { uint expert, at, n; };
-struct Sorted { uint glu[4][3], down[4][3]; Tile tile[4][256]; uint row[PLACES], slot[PLACES]; };       // groups first: of each size of tile, for both products
+// Sizes of tiles: 0 to 3 for 8, 16, 24 and 32 rows, 4 for 1 or 2.
+struct Sorted { uint glu[5][3], down[5][3]; Tile tile[5][256]; uint row[PLACES], slot[PLACES]; };       // groups first: of each size of tile, for both products
 
 // ---------------------------------------------------------------- choice and order
 // The 8 best of 256 for each row, a SIMD group a row, best first. Shares: softmax over the chosen ones.
@@ -38,19 +39,21 @@ kernel void experts_long_choice(constant Check & c [[buffer(0)]], device const f
 // One thread group of 256, a thread for each expert. A row takes an expert at most once, so a mask of rows for each expert says everything.
 kernel void experts_long_sort(constant Check & c [[buffer(0)]], device const uint * chosen [[buffer(1)]], device Sorted & to [[buffer(2)]], constant uint & sizes [[buffer(30)]],
         ushort id [[thread_index_in_threadgroup]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup atomic_uint users[256*WORDS]; threadgroup uint first[256], sums[8][5];
+    threadgroup atomic_uint users[256*WORDS]; threadgroup uint first[256], sums[8][6];
     const uint places = c.rows*8; const auto relaxed = memory_order_relaxed;
     FOR_UNROLL (short i = 0; i < WORDS; ++i) atomic_store_explicit(&users[id*WORDS + i], 0, relaxed);
     threadgroup_barrier(mem_flags::mem_threadgroup);
     for (uint p = id; p < places; p += 256) atomic_fetch_or_explicit(&users[chosen[p]*WORDS + p/256], 1u << p/8%32, relaxed);
     threadgroup_barrier(mem_flags::mem_threadgroup);
     uint n = 0; FOR_UNROLL (short i = 0; i < WORDS; ++i) n += popcount(atomic_load_explicit(&users[id*WORDS + i], relaxed));
-    // what this expert adds to each list: its slots, a tile of 8, 16 or 24 for the rest, tiles of 32. Then where its own begin. sizes: bit i for tiles of 8*i rows, bit 4 is always set
-    uint rest = (n%32 + 7)/8; while (rest && !(sizes >> rest & 1)) ++rest;
-    uint mine[5] = {n, uint(rest == 1), uint(rest == 2), uint(rest == 3), n/32 + uint(rest == 4)}, at[5];
-    FOR_UNROLL (short i = 0; i < 5; ++i) { at[i] = simd_prefix_exclusive_sum(mine[i]); const uint all = simd_sum(mine[i]); if (!lane) sums[sg][i] = all; }
+    // what this expert adds to each list: its slots, a tile of 8, 16 or 24, tiles of 32, and a small one for 1 or 2 rows that are left. Then where its own begin.
+    // sizes: bit 0 for small tiles, bit i for tiles of 8*i rows, bit 4 is always set. From bit 8 and from bit 16 on: thread groups of a tile, for glu and for down
+    const uint few = (sizes & 1) && n%8 && n%8 <= 2 ? n%8 : 0, large = n - few;
+    uint rest = (large%32 + 7)/8; while (rest && !(sizes >> rest & 1)) ++rest;
+    uint mine[6] = {n, uint(rest == 1), uint(rest == 2), uint(rest == 3), large/32 + uint(rest == 4), uint(few > 0)}, at[6];
+    FOR_UNROLL (short i = 0; i < 6; ++i) { at[i] = simd_prefix_exclusive_sum(mine[i]); const uint all = simd_sum(mine[i]); if (!lane) sums[sg][i] = all; }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    uint total[5]; FOR_UNROLL (short i = 0; i < 5; ++i) { total[i] = 0; FOR_UNROLL (short s = 0; s < 8; ++s) { if (s < sg) at[i] += sums[s][i]; total[i] += sums[s][i]; } }
+    uint total[6]; FOR_UNROLL (short i = 0; i < 6; ++i) { total[i] = 0; FOR_UNROLL (short s = 0; s < 8; ++s) { if (s < sg) at[i] += sums[s][i]; total[i] += sums[s][i]; } }
     first[id] = at[0];
     threadgroup_barrier(mem_flags::mem_threadgroup);
     for (uint p = id; p < places; p += 256) {
@@ -58,10 +61,11 @@ kernel void experts_long_sort(constant Check & c [[buffer(0)]], device const uin
         for (uint i = 0; i < r/32; ++i) s += popcount(atomic_load_explicit(&users[e*WORDS + i], relaxed));
         to.slot[p] = s; to.row[s] = r;
     }
-    for (uint i = 0; i < n/32; ++i) to.tile[3][at[4] + i] = Tile{id, at[0] + i*32, 32};
-    if (rest) to.tile[rest - 1][at[rest] + (rest == 4 ? n/32 : 0)] = Tile{id, at[0] + n/32*32, n%32};
-    if (id < 4) {
-        to.glu[id][0] = 32; to.down[id][0] = 64; to.glu[id][1] = total[id + 1]; to.down[id][1] = total[id + 1]; to.glu[id][2] = 1; to.down[id][2] = 1;
+    for (uint i = 0; i < large/32; ++i) to.tile[3][at[4] + i] = Tile{id, at[0] + i*32, 32};
+    if (rest) to.tile[rest - 1][at[rest] + (rest == 4 ? large/32 : 0)] = Tile{id, at[0] + large/32*32, large%32};
+    if (few) to.tile[4][at[5]] = Tile{id, at[0] + large, few};
+    if (id < 5) {
+        to.glu[id][0] = id < 4 ? sizes >> 8 & 255 : 16; to.down[id][0] = id < 4 ? sizes >> 16 : 32; to.glu[id][1] = total[id + 1]; to.down[id][1] = total[id + 1]; to.glu[id][2] = 1; to.down[id][2] = 1;
     }
 }
 
@@ -157,18 +161,18 @@ template<short RT> kernel void experts_long_shared_down(constant Check & c [[buf
 constant half2 iq4[256] = {ROW(-127),ROW(-104),ROW(-83),ROW(-65),ROW(-49),ROW(-35),ROW(-22),ROW(-10),ROW(1),ROW(13),ROW(25),ROW(38),ROW(53),ROW(69),ROW(89),ROW(113)};
 #undef ROW
 
-// Gate and up (IQ4_XS, 2048 -> 512) with SwiGLU, 16 outputs of both for a tile. Each SIMD group has 256 inputs: a block of 136 bytes of each output, the factor, 8 scales of 6 bits, then 32 codes in 16
-// bytes, columns 16 to 31 in the high halves. Also leaves the sum of its 16 values for down.
-template<short RT> kernel void experts_long_glu(device const char * gate [[buffer(1)]], device const char * up [[buffer(2)]], device const half4 * x [[buffer(3)]], device const Sorted & list [[buffer(4)]], device half * out [[buffer(5)]],
+// Gate and up (IQ4_XS, 2048 -> 512) with SwiGLU, 8*T outputs of both for a tile. Each SIMD group has 256 inputs: a block of 136 bytes of each output, the factor, 8 scales of 6 bits, then 32 codes in 16
+// bytes, columns 16 to 31 in the high halves. Also leaves the sum of every 8 values for down.
+template<short RT, short T> kernel void experts_long_glu(device const char * gate [[buffer(1)]], device const char * up [[buffer(2)]], device const half4 * x [[buffer(3)]], device const Sorted & list [[buffer(4)]], device half * out [[buffer(5)]],
         device float * sums [[buffer(6)]], uint2 g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float part[8][2][RT*128]; const Tile k = list.tile[RT - 1][g.y]; const short fm = fm_of(lane), fn = fn_of(lane);
+    threadgroup float part[8][2][RT*T*64]; const Tile k = list.tile[RT - 1][g.y]; const short fm = fm_of(lane), fn = fn_of(lane);
     device const half4 * in[RT][2]; FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) in[r][e] = x + list.row[k.at + min(uint(8*r + fn + e), k.n - 1)]*512 + sg*64 + fm;
-    const ulong skip = ulong(k.expert)*(512*1088) + (g.x*16 + fm)*1088 + sg*136; device const uint2 * w[2] = {(device const uint2 *) (gate + skip), (device const uint2 *) (up + skip)};
-    float acc[2][2][RT][2] = {};
+    const ulong skip = ulong(k.expert)*(512*1088) + (g.x*8*T + fm)*1088 + sg*136; device const uint2 * w[2] = {(device const uint2 *) (gate + skip), (device const uint2 *) (up + skip)};
+    float acc[2][T][RT][2] = {};
     for (short b = 0; b < 8; ++b) {
         simdgroup_half8x8 y[RT][4];             // matrix s has inputs s, s + 4, ... s + 28 of the 32
         FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) { const half4 v = in[r][e][8*b]*(1/16.0h); FOR_UNROLL (short s = 0; s < 4; ++s) y[r][s].thread_elements()[e] = v[s]; }
-        FOR_UNROLL (short i = 0; i < 2; ++i) FOR_UNROLL (short t = 0; t < 2; ++t) {
+        FOR_UNROLL (short i = 0; i < 2; ++i) FOR_UNROLL (short t = 0; t < T; ++t) {
             device const uint2 * block = w[i] + t*1088; const uint2 head = block[0], q = block[1 + 2*b + fn/2%2];
             const uchar4 code = as_type<uchar4>(fn >= 4 ? ((q.x >> 4) & 0x0f0f0f0fu) | (q.y & 0xf0f0f0f0u) : (q.x & 0x0f0f0f0fu) | ((q.y & 0x0f0f0f0fu) << 4));
             const float scale = float(as_type<half2>(head.x).x)*float(int(((head.y >> 4*b) & 15) | ((head.x >> (12 + 2*b)) & 48)) - 32);
@@ -180,30 +184,31 @@ template<short RT> kernel void experts_long_glu(device const char * gate [[buffe
             FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) acc[i][t][r][e] = fma(scale, m[r].thread_elements()[e], acc[i][t][r][e]);
         }
     }
-    FOR_UNROLL (short i = 0; i < 2; ++i) FOR_UNROLL (short t = 0; t < 2; ++t) FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) part[sg][i][(r*2 + t)*64 + 2*lane + e] = acc[i][t][r][e];
+    FOR_UNROLL (short i = 0; i < 2; ++i) FOR_UNROLL (short t = 0; t < T; ++t) FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) part[sg][i][(r*T + t)*64 + 2*lane + e] = acc[i][t][r][e];
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint n = 2*sg + lane/16; n < 8*RT; n += 16) {              // a SIMD group: 16 values of two rows
-        const short o = lane%16; const uint place = ((n/8)*2 + o/8)*64 + 2*lane_of(o%8, n%8) + n%2;
+    const short q = lane/8, o = lane%8, rows = 4/T;                 // a SIMD group: 4 times 8 values, of so many rows
+    for (uint n = rows*sg + q/T; n < 8*RT; n += 8*rows) {
+        const uint place = ((n/8)*T + q%T)*64 + 2*lane_of(o, n%8) + n%2;
         float2 v = 0; FOR_UNROLL (short s = 0; s < 8; ++s) v += float2(part[s][0][place], part[s][1][place]);
         v *= 128*16.0f; const half h = half(clamp(silu(v.x)*v.y*(1/256.0f), -272.0f, 272.0f));
-        const float low = simd_sum(lane < 16 ? float(h) : 0.0f), high = simd_sum(lane < 16 ? 0.0f : float(h));
+        const float four = quad_sum(float(h)), eight = four + simd_shuffle_xor(four, 4);
         if (n >= k.n) continue;
-        out[(k.at + n)*512 + g.x*16 + o] = h; if (!o) sums[(k.at + n)*32 + g.x] = lane ? high : low;
+        out[(k.at + n)*512 + (g.x*T + q%T)*8 + o] = h; if (!o) sums[(k.at + n)*64 + g.x*T + q%T] = eight;
     }
 }
 
-// Down (Q4_K, 512 -> 2048), 32 outputs for a tile. Each SIMD group has 64 inputs: two times 32 codes, the second ones in the high halves of the same bytes. Of a block of 144 bytes for 256 inputs the first 16
+// Down (Q4_K, 512 -> 2048), 8*T outputs for a tile. Each SIMD group has 64 inputs: two times 32 codes, the second ones in the high halves of the same bytes. Of a block of 144 bytes for 256 inputs the first 16
 // are two factors, then 8 scales and 8 smallest values of 6 bits.
-template<short RT> kernel void experts_long_down(device const char * weights [[buffer(1)]], device const half4 * x [[buffer(2)]], device const float * sums [[buffer(3)]], device const Sorted & list [[buffer(4)]], device half * out [[buffer(5)]],
+template<short RT, short T> kernel void experts_long_down(device const char * weights [[buffer(1)]], device const half4 * x [[buffer(2)]], device const float * sums [[buffer(3)]], device const Sorted & list [[buffer(4)]], device half * out [[buffer(5)]],
         uint2 g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float part[8][RT*256]; const Tile k = list.tile[RT - 1][g.y]; const short fm = fm_of(lane), fn = fn_of(lane), four = sg%4;
-    device const char * w = weights + ulong(k.expert)*(2048*288) + (g.x*32 + fm)*288 + sg/4*144;
-    simdgroup_half8x8 y[2][RT][4]; float of[2][RT][2], acc[4][RT][2];
+    threadgroup float part[8][RT*T*64]; const Tile k = list.tile[RT - 1][g.y]; const short fm = fm_of(lane), fn = fn_of(lane), four = sg%4;
+    device const char * w = weights + ulong(k.expert)*(2048*288) + (g.x*8*T + fm)*288 + sg/4*144;
+    simdgroup_half8x8 y[2][RT][4]; float of[2][RT][2], acc[T][RT][2];
     FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) {
-        const uint s = k.at + min(uint(8*r + fn + e), k.n - 1); device const float2 * two = (device const float2 *) (sums + s*32) + 2*sg;
-        FOR_UNROLL (short h = 0; h < 2; ++h) { const half4 v = x[s*128 + sg*16 + 8*h + fm]; FOR_UNROLL (short i = 0; i < 4; ++i) y[h][r][i].thread_elements()[e] = v[i]; of[h][r][e] = two[h].x + two[h].y; }
+        const uint s = k.at + min(uint(8*r + fn + e), k.n - 1); device const float4 * two = (device const float4 *) (sums + s*64) + 2*sg;
+        FOR_UNROLL (short h = 0; h < 2; ++h) { const half4 v = x[s*128 + sg*16 + 8*h + fm]; FOR_UNROLL (short i = 0; i < 4; ++i) y[h][r][i].thread_elements()[e] = v[i]; of[h][r][e] = dot(two[h], float4(1)); }
     }
-    for (short t = 0; t < 4; ++t) {
+    for (short t = 0; t < T; ++t) {
         device const uchar * block = (device const uchar *) w + t*8*288; const float2 d = 256*float2(*(device const half2 *) block); const uint2 q = ((device const uint2 *) block)[2 + 4*four + fn/2];
         device const uchar * six = block + 4; FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) acc[t][r][e] = 0;
         FOR_UNROLL (short h = 0; h < 2; ++h) {
@@ -216,21 +221,88 @@ template<short RT> kernel void experts_long_down(device const char * weights [[b
             FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) acc[t][r][e] += fma(by, m[r].thread_elements()[e], under*of[h][r][e]);
         }
     }
-    FOR_UNROLL (short t = 0; t < 4; ++t) FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) part[sg][(r*4 + t)*64 + 2*lane + e] = acc[t][r][e];
+    FOR_UNROLL (short t = 0; t < T; ++t) FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) part[sg][(r*T + t)*64 + 2*lane + e] = acc[t][r][e];
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint n = sg; n < 8*RT; n += 8) {
-        if (n >= k.n) return;
-        const uint place = ((n/8)*4 + lane/8)*64 + 2*lane_of(lane%8, n%8) + n%2; float v = 0; FOR_UNROLL (short s = 0; s < 8; ++s) v += part[s][place];
-        out[(k.at + n)*2048 + g.x*32 + lane] = half(clamp(v, -65504.0f, 65504.0f));
+    const short q = lane/8, o = lane%8, rows = 4/T;
+    for (uint n = rows*sg + q/T; n < 8*RT; n += 8*rows) {
+        const uint place = ((n/8)*T + q%T)*64 + 2*lane_of(o, n%8) + n%2; float v = 0; FOR_UNROLL (short s = 0; s < 8; ++s) v += part[s][place];
+        if (n < k.n) out[(k.at + n)*2048 + (g.x*T + q%T)*8 + o] = half(clamp(v, -65504.0f, 65504.0f));
     }
+}
+// One or two rows, without matrices, as in experts.metal: a SIMD group shares the inputs of 4 outputs (gate and up) or 8 (down).
+struct Values { half4 low, high; };             // of the low halves of four bytes, then of the high halves
+inline Values iq4_take(uint bytes) {
+    const ushort2 even = as_type<ushort2>(bytes & 0x00ff00ffu), odd = as_type<ushort2>((bytes >> 8) & 0x00ff00ffu); const half2 a = iq4[even.x], b = iq4[odd.x], c = iq4[even.y], d = iq4[odd.y];
+    return {half4(a.x, b.x, c.x, d.x), half4(a.y, b.y, c.y, d.y)};
+}
+template<short M> inline void few_glu(device const uint2 * gate, device const uint2 * up, device const half4 * x, device half * out, device const Sorted & list, uint first, uint row, ushort lane) {
+    const short j = (lane%16)/2, side = lane%2; const ushort low = 4*j, high = 12 + 2*j;
+    float2 sum[4*M]; FOR_UNROLL (short i = 0; i < 4*M; ++i) sum[i] = 0;
+    uint from[M]; FOR_UNROLL (short m = 0; m < M; ++m) from[m] = list.row[first + m]*512 + (lane/16)*64 + j*8 + side*2;
+    uint block = (row*8 + lane/16)*17;          // of 256 columns: 17 pairs of 32 bits, the factor and the scales, then two pairs for every 32 columns
+    for (short b = 0; b < 4; ++b) {
+        half4 y[M][4]; FOR_UNROLL (short m = 0; m < M; ++m) { FOR_UNROLL (short i = 0; i < 4; ++i) y[m][i] = x[from[m] + i%2 + i/2*4]*(1/16.0h); from[m] += 128; }
+        _Pragma("clang loop unroll(disable)") for (short r = 0; r < 4; ++r) {
+            const uint begin = block + r*136; float2 scale, part[M];
+            FOR_UNROLL (short g = 0; g < 2; ++g) {
+                device const uint2 * w = g ? up : gate; const uint2 head = w[begin], code = w[begin + 1 + 2*j + side];
+                scale[g] = float(as_type<half2>(head.x).x)*float(int(((head.y >> low) & 15) | ((head.x >> high) & 48)) - 32);
+                const Values a = iq4_take(code.x), c = iq4_take(code.y);
+                FOR_UNROLL (short m = 0; m < M; ++m) part[m][g] = float(dot(a.low, y[m][0])) + float(dot(c.low, y[m][1])) + float(dot(a.high, y[m][2])) + float(dot(c.high, y[m][3]));
+            }
+            FOR_UNROLL (short m = 0; m < M; ++m) sum[r*M + m] = fma(scale, part[m], sum[r*M + m]);
+        }
+        block += 34;
+    }
+    float2 v = 0; FOR_UNROLL (short i = 0; i < 4*M; ++i) { const float2 whole = simd_sum(sum[i]); v = select(v, whole, bool2(lane == i)); }
+    v *= 128*16.0f;
+    if (lane < 4*M) out[(first + lane%M)*512 + row + lane/M] = half(clamp(silu(v.x)*v.y*(1/256.0f), -272.0f, 272.0f));
+}
+kernel void experts_long_glu_2(device const char * gate [[buffer(1)]], device const char * up [[buffer(2)]], device const half4 * x [[buffer(3)]], device const Sorted & list [[buffer(4)]], device half * out [[buffer(5)]],
+        uint2 g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const Tile k = list.tile[4][g.y]; const ulong skip = ulong(k.expert)*(512*1088); device const uint2 * a = (device const uint2 *) (gate + skip), * b = (device const uint2 *) (up + skip); const uint row = g.x*32 + sg*4;
+    if (k.n == 1) few_glu<1>(a, b, x, out, list, k.at, row, lane); else few_glu<2>(a, b, x, out, list, k.at, row, lane);
+}
+template<short M> inline void few_down(device const uint4 * w, device const half4 * x, device half * out, uint slot, uint row, ushort lane) {
+    const short l = lane%16, part = l/2, side = l%2, part4 = part%4, upper = lane/16*4; const ushort shift = 16*(part4%2); const bool high = part4 > 1;
+    half4 y[M][8]; float2 total[M];
+    FOR_UNROLL (short m = 0; m < M; ++m) {
+        const uint from = (slot + m)*128 + part*16 + side*4; float4 a = 0, b = 0;
+        FOR_UNROLL (short i = 0; i < 4; ++i) { y[m][i] = x[from + i]; y[m][4 + i] = x[from + 8 + i]; a += float4(y[m][i]); b += float4(y[m][4 + i]); }
+        total[m] = float2(dot(a, float4(1)), dot(b, float4(1)));
+    }
+    float sum[4*M]; const uint first = ((row + upper)*2 + part/4)*9;
+    _Pragma("clang loop unroll(disable)") for (short r = 0; r < 4; ++r) {
+        const uint4 head = w[first + r*18], code = w[first + r*18 + 1 + 2*part4 + side]; half2 s[M]; FOR_UNROLL (short m = 0; m < M; ++m) s[m] = 0;
+        FOR_UNROLL (short i = 0; i < 4; ++i) {
+            const uint2 c = uint2(code[i], code[i] >> 8);
+            const half4 a = as_type<half4>((c & 0x000f000fu) | 0x64006400u) - 1032, b = (as_type<half4>((c & 0x00f000f0u) | 0x64006400u) - 1152)/16; const half4 v = a.xzyw, u = b.xzyw;
+            FOR_UNROLL (short m = 0; m < M; ++m) { s[m].x += dot(v, y[m][i]); s[m].y += dot(u, y[m][4 + i]); }
+        }
+        const uint3 t = head.yzw >> shift; const uint scales = high ? (t.z & 0x0f0fu) | ((t.x >> 2) & 0x3030u) : t.x & 0x3f3fu, least = high ? ((t.z >> 4) & 0x0f0fu) | ((t.y >> 2) & 0x3030u) : t.y & 0x3f3fu;
+        const float2 d = 256*float2(as_type<half2>(head.x)), by = d.x*float2(as_type<uchar4>(scales).xy), under = d.y*float2(as_type<uchar4>(least).xy) - 8*by;
+        FOR_UNROLL (short m = 0; m < M; ++m) sum[r*M + m] = dot(by, float2(s[m])) - dot(under, total[m]);
+    }
+    FOR_UNROLL (short i = 0; i < 4*M; ++i) { float v = sum[i]; FOR_UNROLL (short k = 1; k < 16; k *= 2) v += simd_shuffle_xor(v, ushort(k)); if (l == i) out[(slot + i%M)*2048 + row + upper + i/M] = half(clamp(v, -65504.0f, 65504.0f)); }
+}
+kernel void experts_long_down_2(device const char * weights [[buffer(1)]], device const half4 * x [[buffer(2)]], device const float * sums [[buffer(3)]], device const Sorted & list [[buffer(4)]], device half * out [[buffer(5)]],
+        uint2 g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const Tile k = list.tile[4][g.y]; device const uint4 * w = (device const uint4 *) (weights + ulong(k.expert)*(2048*288)); const uint row = g.x*64 + sg*8;
+    if (k.n == 1) few_down<1>(w, x, out, k.at, row, lane); else few_down<2>(w, x, out, k.at, row, lane);
 }
 #define SIZES(NAME) template [[host_name(#NAME "_8")]] kernel decltype(NAME<1>) NAME<1>; template [[host_name(#NAME "_16")]] kernel decltype(NAME<2>) NAME<2>; \
     template [[host_name(#NAME "_24")]] kernel decltype(NAME<3>) NAME<3>; template [[host_name(#NAME "_32")]] kernel decltype(NAME<4>) NAME<4>;
 SIZES(experts_long_router)
 SIZES(experts_long_shared)
 SIZES(experts_long_shared_down)
-SIZES(experts_long_glu)
-SIZES(experts_long_down)
+// The same for the experts' products, with 8*T outputs
+#define WIDTHS(HOST, NAME, T) template [[host_name(HOST "_8")]] kernel decltype(NAME<1, T>) NAME<1, T>; template [[host_name(HOST "_16")]] kernel decltype(NAME<2, T>) NAME<2, T>; \
+    template [[host_name(HOST "_24")]] kernel decltype(NAME<3, T>) NAME<3, T>; template [[host_name(HOST "_32")]] kernel decltype(NAME<4, T>) NAME<4, T>;
+WIDTHS("experts_long_glu16", experts_long_glu, 2)
+WIDTHS("experts_long_glu8", experts_long_glu, 1)
+WIDTHS("experts_long_down32", experts_long_down, 4)
+WIDTHS("experts_long_down16", experts_long_down, 2)
+WIDTHS("experts_long_down8", experts_long_down, 1)
 
 // A row's 8 experts by their shares, and the shared expert by its gate. Groups: 2 x rows, a thread has 4 of the 2,048 outputs.
 kernel void experts_long_sum(constant Check & c [[buffer(0)]], device const half4 * x [[buffer(1)]], device const Sorted & list [[buffer(2)]], device const float * share [[buffer(3)]], device const float4 * shared [[buffer(4)]],
