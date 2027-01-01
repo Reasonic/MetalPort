@@ -44,6 +44,7 @@ static void compare(const float * is, const float * should, size_t n, Far & f) {
 }
 
 int main(int argc, char ** argv) { @autoreleasepool {
+    setvbuf(stdout, nullptr, _IOLBF, 0);
     need(argc == 3 || argc == 1, "usage: t_core MODEL REFERENCE");
     std::vector<std::string> folders;
     for (std::string all = getenv("CORE_KERNELS") ? getenv("CORE_KERNELS") : ""; !all.empty();) { const auto at = all.find(':'); folders.push_back(all.substr(0, at)); all = at == std::string::npos ? "" : all.substr(at + 1); }
