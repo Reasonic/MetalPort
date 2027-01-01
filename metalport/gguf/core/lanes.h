@@ -26,7 +26,8 @@ struct Lane {
     uint64_t add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work, id<MTLSharedEvent> also = nil, uint64_t also_after = 0);
     void finish();                              // returns when all jobs are done
     id<MTLSharedEvent> count;
-    std::vector<Time> times;                    // of each job. Read and cleared only after finish()
+    std::vector<Time> times;                    // of each job. Read only after finish()
+    void forget() { std::lock_guard hold(lock); times.clear(); }        // the times so far. A job may still run
 private:
     struct Job { id<MTLSharedEvent> gate, also; uint64_t after, also_after, number; std::string name; std::function<void()> work; };
     void run();
@@ -53,6 +54,7 @@ struct Passes {
     std::vector<Lane::Time> times;              // of each submission, after finish()
     std::map<std::string, std::pair<double, int>> steps;    // with `trace`: seconds and number by name. Every step then is a submission of its own
     bool trace = false;
+    std::string part;                           // with `trace`: stands before each name
     Span check;
     std::vector<id<MTLResource>> held;          // what kernels reach through addresses. To be set before the first step
 private:

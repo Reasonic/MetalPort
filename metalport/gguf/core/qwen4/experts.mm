@@ -18,7 +18,7 @@ const Register four({"qwen4.experts", "qwen4.experts.four", false, 1, 8, false, 
     [](const Chip & c, const core::Layer & l) { return c.matrices && c.threadgroup >= 1024 && as_in_the_file(l); },
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         Pieces piece{p.scratch};
-        const Span logits = piece(rows*EXPERTS), gate = piece(rows), ids = piece(rows*CHOSEN), share = piece(rows*CHOSEN), middle = piece(rows*CHOSEN*INNER/2), both = piece(2*ROWS*INNER), shared = piece(rows*WIDTH);    // middle is FP16
+        const Span logits = piece(rows*EXPERTS), gate = piece(rows), ids = p.chosen, share = piece(rows*CHOSEN), middle = piece(rows*CHOSEN*INNER/2), both = piece(2*ROWS*INNER), shared = piece(rows*WIDTH);    // middle is FP16
         struct Q8 { uint32_t in, out, from, to; };
         const auto q8 = [&](const char * name, const char * function, const char * w, Span x, Span out, Q8 a) { e.step(name, function, {l[w].data, x, out}, groups(a.out/16), MTLSizeMake(256, 1, 1), a); };
         e.step("experts.router", "experts_router", {l["ffn_gate_inp"].data, l["ffn_gate_inp_shexp"].data, p.input, logits, gate}, groups(EXPERTS/4 + 1), MTLSizeMake(128, 1, 1));

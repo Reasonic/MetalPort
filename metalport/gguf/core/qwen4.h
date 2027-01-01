@@ -7,7 +7,8 @@
 //   qwen4.mix        before the experts
 //   qwen4.experts    and so on for every layer
 //   qwen4.ngram      once, before the first mix of layer 1
-//   qwen4.last       a mix without amounts, then the output table
+//   qwen4.last       a mix without amounts
+//   qwen4.table      the output table. The draft uses it too
 //
 // Who adds: a block (delta, attention, experts) never touches the streams. It writes its output to `owed`. The next mix, or `last`, adds it to
 // each stream, times 2*sigmoid(amount). As 2*sigmoid(0) is 1, the first mix is no special case. Only ngram differs: it adds what is owed and its
@@ -34,10 +35,12 @@ struct Places : core::Places {
     Span owed;              // [ROWS][WIDTH]           the last block's output
     Span amount;            // [ROWS][STREAMS]         its weight for each stream, before 2*sigmoid
     Span next;              // [ROWS][STREAMS]         the same for the coming block: a mix reads `amount` and writes `next`, then the engine swaps them
-    Span input;             // [ROWS][WIDTH]           the mixed input of the coming block. In the layers that the draft reads, this is the draft's own place
+    Span input;             // [ROWS][WIDTH]           the mixed input of the coming block, or of the output table. Before delta or attention of the layers that the draft reads, this is the draft's own place
     Span input16;           // [ROWS][WIDTH]           the same in FP16. Its buffer is nil if the coming block does not ask for it, then a mix does not write it
-    Span scores;            // [ROWS][TOKENS]          only for last
+    Span scores;            // [ROWS][TOKENS]          only for table
+    int words = TOKENS;     // for table: only the first so many, a multiple of 32. Two rows of scores are always TOKENS apart
     Span grams;             // [ROWS][HASHES][128]     only for ngram: each token's rows of the large table. They come from the processor, see Grams
+    Span chosen;            // [ROWS][CHOSEN]   int    only for experts: which ones a row takes
     const Keep * keep = nullptr;                    // [chats] for delta, attention and ngram: what guest i keeps of this layer
     bool second = false;    // for a mix: false before delta or attention (hc_attn_*), true before the experts (hc_ffn_*)
 };

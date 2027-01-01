@@ -13,6 +13,7 @@
 #include "../muse.h"
 #include "../units.h"
 #include <atomic>
+#include <cstdlib>
 #include <exception>
 #include <thread>
 
@@ -46,6 +47,8 @@ struct Long {
     bool loaded() const { return done; }
     bool works() const { return done && !broken; }
     void settle();              // waits for them
+    // A tiny product for the Neural Engine and one for the processor, so that both are awake when a prompt needs them. Never waits. For trials: nothing calls it yet
+    void wake();
     static bool fits(const muse::Layer & layer, const muse::Layer & end);       // the large weights have an order that the kernels can read
     // Reads n tokens. Returns the scores of the last `rows` of them, at most 16. Null: stopped, and nothing is under way any more.
     const float * read(const Store & store, const int32_t * ids, int n, int rows);
@@ -53,11 +56,17 @@ struct Long {
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
     // for tests: what the steps of a layer leave, [count] FP32 or FP16. Everything is then waited for
     std::function<void(const char * name, int layer, const void * values, size_t count, bool half)> peek;
+    bool narrow = getenv("CORE_LONG_LISTS") && atoi(getenv("CORE_LONG_LISTS"));       // for trials: up and gate too pick their large columns anew for every 128 tokens. Not for a chip with a matrix unit, which has no kernel for it
     int by = 16;                // the processor takes tokens by so many. 64: for trials, as before
+    bool by_hand = getenv("CORE_LONG_HAND") && atoi(getenv("CORE_LONG_HAND"));        // for comparisons: a chip with a matrix unit looks over the stored tokens without it, as before
+    int look_rows = getenv("CORE_LONG_LOOK") ? atoi(getenv("CORE_LONG_LOOK")) : 64;       // tokens that look over the stored ones at once with the matrix unit. 0: a whole piece
+    // From so many tokens in the chat on, the prompt's own counted, it does so. Up to 1,024 it gained nothing on the M5: 768 tokens +0.1%, 1,024 +1.5%, but 2,048 -5.1% and 3,929 -10.7% (in turns)
+    int look_from = getenv("CORE_LONG_LOOK_FROM") ? atoi(getenv("CORE_LONG_LOOK_FROM")) : 1025;
+    bool all_last = getenv("CORE_LONG_LAST") && atoi(getenv("CORE_LONG_LAST"));      // for comparisons: the last layer calculates all tokens, as before, also those whose scores nobody wants
     std::vector<int> cuts;      // for trials: the pieces of a prompt with just so many tokens. Multiples of 64 but for the last, at most PART
     std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
     Span answers;
-    bool trace = false;
+    bool trace = false, trace_pieces = false;       // trace_pieces: with "PIECE w|" or "PIECE a|" before the name, for layers with a window and those that see all tokens
     std::map<std::string, std::pair<double, int>> steps;
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
     int neural_products = 0, repeated = 0, replaced = 0;    // repeated: failed at first, replaced: failed twice and were done by the processor
@@ -66,13 +75,12 @@ struct Long {
 private:
     struct Weight { Span data, scales; int K = 0, M = 0; bool rows32 = false; };        // rows32: in this order, else q4.tiles16
     struct Parts { Weight q, k, v, gate, out, feed_gate, feed_up, feed_down; Span attn_norm, attn_post, q_norm, k_norm, feed_norm, feed_post; bool window; };
-    struct Piece { int first, n; Span stream, owed; };
+    struct Piece { int first, n; Span stream, owed; int at = 0; };      // at: its number in the prompt
     // One size of a product on the Neural Engine, and the rows that each unit has with it.
     struct Size { core::Neural model; int N = 0, neural = 0, graphics = 0; };
     struct Kind {                       // 0: gate and up, 1: down
         int K, M, most, cores = 0, whole = 0, widest = 0, graphics = 0;     // whole: lines of weights the models take. widest: most rows of the Neural Engine, graphics: most of the GPU
         std::vector<Size> sizes;        // from small to large
-        bool one() const { return K <= 8192; }       // one list of large columns for all tokens
     };
     // A layer's INT8 weights for the Neural Engine and the processor. The GPU reads its rows as they are loaded.
     // With a matrix unit in the GPU the processor makes them, two layers' memory in turns: last is the Neural Engine's newest job with them, ready the processor's job that makes them.
@@ -90,6 +98,8 @@ private:
     Weight weight(const core::Tensor & t);
     Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
     void product(core::Passes & p, const char * name, const char * kernel, const Weight & w, Span x, Span factor, Span sums, int n, Span out, int bytes);       // on the GPU without a matrix unit: the whole weight
+    int batch() const;            // tokens that look over the stored ones at once with the matrix unit
+    int group(int K) const;       // tokens that have one list of large columns
     void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels, Span sizes = {});
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. The kernel picks the large columns' weights itself.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart, const char * whose = "large columns");
@@ -101,7 +111,7 @@ private:
     void ready_rows(core::Passes & p, const Kind & kind, const Weight & w, Rows & to);
     void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products);
     void take(core::Passes & p, const Slot & slot);
-    void attention(core::Passes & p, int number, Piece & piece, const Keep & keep);
+    void attention(core::Passes & p, int number, Piece & piece, const Keep & keep, bool stored_only = false);       // stored_only: ends when keys and values are stored
     void show(core::Passes & p, const char * name, int layer, Span values, size_t count, bool half);
 
     core::Engine & engine;
@@ -118,11 +128,14 @@ private:
     std::thread loader;
     std::atomic<bool> done{false};
     std::exception_ptr broken;
+    Span looks_checks;          // the Check of each batch of tokens that looks over the stored ones [piece][PART]
     Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
     int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
+    bool unit_looks = false;            // and this prompt looks over the stored tokens with it
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes;
+    core::Shared wake_codes, wake_sums;
 public:
     core::Lane neural, cores;           // the last members: their jobs use the others
 };
