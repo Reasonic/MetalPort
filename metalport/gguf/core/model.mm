@@ -1,0 +1,221 @@
+#include "model.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+namespace core {
+
+static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+
+std::vector<Kind> & kinds() { static std::vector<Kind> list; return list; }
+std::unique_ptr<Model> open_model(Engine & engine, const std::string & path, int room, bool exact) {
+    const std::string name = File(path).texts["general.architecture"];
+    for (const auto & k : kinds()) if (name == k.architecture) return k.make(engine, path, room, exact);
+    fail("this engine has no model for %s", name.c_str());
+}
+
+// CORE_NO and CORE_ONLY, see core.h
+static bool listed(const char * variable, const std::string & name) {
+    const char * v = getenv(variable);
+    return v && ("," + std::string(v) + ",").find("," + name + ",") != std::string::npos;
+}
+static bool allowed(const Way & w) {
+    if (listed("CORE_NO", w.name)) return false;
+    const char * only = getenv("CORE_ONLY");
+    return !only || ("," + std::string(only)).find("," + std::string(w.part) + ".") == std::string::npos || listed("CORE_ONLY", w.name);
+}
+static bool same_orders(const Way & a, const Way & b) {
+    auto in = [](const Way & x, const Way & y) {
+        for (const auto & [name, order] : x.orders) { auto it = y.orders.find(name); if ((it == y.orders.end() ? "file" : it->second) != order) return false; }
+        return true;
+    };
+    return in(a, b) && in(b, a);
+}
+static const Order & order_of(const std::string & name) {
+    for (const auto & o : orders()) if (name == o.name) return o;
+    fail("no order %s", name.c_str());
+}
+
+void Model::expect(const char * front, const std::map<std::string, double> & values) const {
+    for (const auto & [key, value] : values) {
+        auto it = file.numbers.find(front + key);
+        if (it == file.numbers.end() || std::abs(it->second - value) > 1e-6*std::abs(value)) fail("this engine doesn't fit the file: %s", key.c_str());
+    }
+}
+
+static std::string name_in_layer(std::string name) {
+    for (const std::string tail : {".weight", ".bias"}) if (name.size() > tail.size() && name.compare(name.size() - tail.size(), std::string::npos, tail) == 0) { name.resize(name.size() - tail.size()); break; }
+    return name;
+}
+void Model::fill(std::vector<Layer *> layers, Layer & end, const char * last) {
+    for (size_t i = 0; i < layers.size(); ++i) layers[i]->number = int(i);
+    end.number = -1;
+    for (const auto & [name, p] : file.tensors) {
+        int n = -1, used = 0;
+        const bool inside = sscanf(name.c_str(), "blk.%d.%n", &n, &used) == 1 && used;
+        if (inside ? n >= int(layers.size()) : name.rfind(last, 0) != 0) continue;
+        Tensor t; t.type = p.type; std::copy(p.ne, p.ne + 3, t.ne);
+        (inside ? *layers[size_t(n)] : end).weights[name_in_layer(name.substr(size_t(used)))] = t;
+    }
+}
+const File::Place & Model::place(const Layer & layer, const std::string & name) const {
+    const std::string front = layer.number < 0 ? "" : "blk." + std::to_string(layer.number) + ".";
+    for (const char * tail : {".weight", ".bias", ""}) if (auto it = file.tensors.find(front + name + tail); it != file.tensors.end()) return it->second;
+    fail("the file has no %s%s", front.c_str(), name.c_str());
+}
+const std::vector<uint8_t> & Model::bytes(const Layer & layer, const std::string & name) {
+    auto & b = read[name];
+    if (b.empty()) { const auto & p = place(layer, name); b.resize(p.bytes); file.read(p, b.data()); }
+    return b;
+}
+bool Model::orders_fit(const Way & way, const Layer & layer) {
+    for (const auto & [name, order] : way.orders) {
+        if (order == "file") continue;
+        const auto & o = order_of(order);
+        if (o.fits && !o.fits(layer[name.c_str()], bytes(layer, name).data())) return false;
+    }
+    return true;
+}
+
+// The order of the weights follows from the best way at 8 rows, then 4, 2, 1 and the rest: every other way of the part has to use the same.
+const Choice * Model::choose(const char * part, Layer & layer) {
+    choices.push_back(std::make_unique<Choice>(Choice{part}));
+    auto & c = *choices.back();
+    std::vector<const Way *> list;
+    for (const auto & w : ways()) if (!strcmp(w.part, part) && (!exact || w.exact) && w.tokens >= room && allowed(w) && engine.has(w) && w.fits(engine.chip, layer) && orders_fit(w, layer)) list.push_back(&w);
+    std::vector<int> sizes = {8, 4, 2, 1};
+    for (int rows = 3; rows <= PIECE; ++rows) if (rows != 4 && rows != 8) sizes.push_back(rows);
+    const Way * leader = nullptr;
+    for (int rows : sizes) for (const Way * w : list) {
+        if (rows < w->from || rows > w->to || (leader && !same_orders(*w, *leader))) continue;
+        if (!leader) leader = w;
+        c.at[rows] = w;
+        break;
+    }
+    if (!leader) fail("no way for %s in layer %d", part, layer.number);
+    for (const auto & [name, order] : leader->orders) if (auto it = layer.weights.find(name); it != layer.weights.end()) it->second.order = order;
+    return &c;
+}
+
+void Model::load(Layer & layer) {
+    size_t all = 0;
+    for (auto & [name, t] : layer.weights) {
+        const size_t size = t.order == "file" ? row_bytes(t.type, t.ne[0])*size_t(t.ne[1]*t.ne[2]) : order_of(t.order).bytes(t);
+        t.data.at = all; all += (size + 16383)/16384*16384;
+    }
+    id<MTLBuffer> b = engine.room(all);
+    resident += all;
+    std::vector<std::pair<const std::string *, Tensor *>> ordered;
+    for (auto & [name, t] : layer.weights) {
+        t.data.buffer = b;
+        if (t.order == "file") file.read(place(layer, name), (uint8_t *) b.contents + t.data.at);
+        else { bytes(layer, name); ordered.push_back({&name, &t}); }
+    }
+    const bool test = getenv("CORE_CHECK_ORDER");
+    dispatch_apply(ordered.size(), DISPATCH_APPLY_AUTO, ^(size_t i) {
+        const auto & [name, t] = ordered[i];
+        const auto & from = read.at(*name);
+        const auto & o = order_of(t->order);
+        auto * to = (uint8_t *) b.contents + t->data.at;
+        o.make(engine.chip, *t, from.data(), to);
+        if (!test) return;
+        std::vector<uint8_t> back(from.size());
+        o.back(engine.chip, *t, to, back.data());
+        if (back != from) fail("order %s loses something of %s", t->order.c_str(), name->c_str());
+    });
+    read.clear();
+}
+
+void Model::plan(std::vector<std::pair<Span *, size_t>> places) {
+    size_t all = 0;
+    for (auto & [s, n] : places) { s->at = all; all += (n + 16383)/16384*16384; }
+    id<MTLBuffer> b = engine.room(all);
+    for (auto & [s, n] : places) s->buffer = b;
+    resident += all;
+}
+
+void Model::Pass::begin() {
+    if (model.engine.trace) return;
+    buffer = [model.engine.queue commandBufferWithUnretainedReferences];
+    e.enc = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+    [e.enc waitForFence:model.engine.fence];
+    if (!e.held.empty()) [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    e.open = e.bound = false;
+}
+void Model::Pass::finish() {
+    if (model.engine.trace) return;
+    [e.enc updateFence:model.engine.fence];
+    [e.enc endEncoding]; [buffer commit];
+    model.times.sent = now() - began;
+    [buffer waitUntilCompleted];
+    if (buffer.error) fail("a check failed: %s", buffer.error.localizedDescription.UTF8String);
+    model.times.chip += (buffer.GPUEndTime - buffer.GPUStartTime)*1e3;
+}
+void Model::Pass::part(const Choice * c, const Layer & l, const Places & p) {
+    const Way * w = c->at[rows];
+    if (!w) fail("no way for %s with %d rows", c->part, rows);
+    e.round = w->round;
+    e.chat(-1);
+    w->encode(e, l, p, rows);
+    e.wait();
+    if (model.watch) { finish(); begin(); }
+}
+void Model::Pass::show(const char * name, int layer, Span v, int width) { if (model.watch) model.watch(name, layer, values(v), width); }
+
+// The buffer of the checks: the whole one, one for each guest, then the lines.
+const float * Model::repeat(const std::vector<Part> & parts) {
+    need(!parts.empty() && parts.size() <= CHATS, "number of chats");
+    const double began = now();
+    times = {};
+    if (!checks) checks = engine.room(4096);
+    static_assert((CHATS + 1)*sizeof(Check) <= 1024 && ROWS*sizeof(Line) <= 1024);
+    Pass pass{*this, {}, 0, began, nil};
+    Places guests;
+    guests.chats = int(parts.size());
+    guests.lines = {checks, 1024};
+    auto * c = (Check *) checks.contents;
+    auto * line = (Line *) ((char *) checks.contents + 1024);
+    for (size_t i = 0; i < parts.size(); ++i) {
+        const auto & p = parts[i];
+        need(p.count > 0 && pass.rows + p.count <= ROWS, "number of rows");
+        need(p.chat->stored + p.count <= p.chat->room, "no room in the chat for these rows");
+        c[i + 1] = {uint32_t(p.count), uint32_t(p.chat->stored), uint32_t(p.chat->stored), uint32_t(p.chat->kept), uint32_t(1 - p.chat->turn), p.open, uint32_t(pass.rows), 0};
+        guests.guests[i] = {pass.rows, p.count, p.chat->stored + p.count, 1 - p.chat->turn};
+        for (int r = 0; r < p.count; ++r) *line++ = {uint32_t(p.tokens[r]), uint32_t(r), uint32_t(std::max(0, r - 1)), (2u << r) - 1};
+        pass.e.counts[i + 1] = p.count;
+        pass.rows += p.count;
+    }
+    c[0] = {}; c[0].rows = uint32_t(pass.rows); c[0].open = c[1].open;
+    pass.e.engine = &engine; pass.e.checks = {checks, 0}; pass.e.counts[0] = pass.rows;
+    hold(parts, pass.e.held);
+    pass.begin();
+    encode(pass, parts, guests);
+    pass.finish();
+    times.steps = pass.e.steps; times.waits = pass.e.waits;
+    times.total = now() - began;
+    return scores();
+}
+const float * Model::check(const std::vector<Part> & parts) {
+    const float * s = repeat(parts);
+    for (const auto & p : parts) { p.chat->turn ^= 1; p.chat->stored += p.count; p.chat->kept = p.open ? p.count : 0; }
+    return s;
+}
+
+void Model::list() const {
+    std::vector<std::string> seen;
+    for (const auto & c : choices) {
+        std::string line = c->part;
+        for (int rows = 1, from = 1; rows <= PIECE; ++rows) {
+            if (rows < PIECE && c->at[rows + 1] == c->at[rows]) continue;
+            if (c->at[rows]) line += "  " + std::to_string(from) + "-" + std::to_string(rows) + " " + c->at[rows]->name;
+            from = rows + 1;
+        }
+        if (c->at[8]) for (const auto & [name, order] : c->at[8]->orders) line += "  (" + name + ": " + order + ")";
+        if (std::find(seen.begin(), seen.end(), line) == seen.end()) seen.push_back(line);
+    }
+    for (const auto & line : seen) printf("  %s\n", line.c_str());
+}
+
+}  // namespace core

@@ -1,0 +1,73 @@
+// What every model needs: choosing the ways, loading the weights, and sending a check. A model's file adds its sizes, its chats, and the list of parts.
+#pragma once
+#include "engine.h"
+#include <memory>
+
+namespace core {
+
+struct Times { double total = 0, sent = 0, chip = 0; int steps = 0, waits = 0; };       // ms, of the last check
+
+// What belongs to a chat. A model adds its memory. The last open rows can be taken back: the next check overwrites them.
+struct Chat {
+    const int room;                                 // most tokens
+    int stored = 0, kept = 0, turn = 0;             // after the last whole check: tokens that count, its open rows that count, its place
+    explicit Chat(int room) : room(room) {}
+    virtual ~Chat() = default;
+    virtual void forget() { stored = kept = turn = 0; }
+    void take_back(int rows) { need(rows >= 0 && rows <= kept, "only open rows can be taken back"); kept -= rows; stored -= rows; }
+};
+struct Part { Chat * chat; const int32_t * tokens; int count; bool open; };     // a chat's rows in a check. open: they can still be taken back
+
+struct Choice { const char * part; const Way * at[PIECE + 1] = {}; };
+
+struct Model {
+    Engine & engine;
+    File file;
+    const bool exact;
+    const int room;                                 // most tokens of a chat: a way that can't do so many is not chosen
+    size_t resident = 0;                            // bytes of weights and places
+    Times times;
+    // For tests: values of all rows after a part, under the names that llama.cpp uses. The check then goes in pieces, so its times mean nothing
+    std::function<void(const char * name, int layer, const float * values, int width)> watch;
+
+    Model(Engine & engine, const std::string & path, int room, bool exact) : engine(engine), file(path), exact(exact), room((room + 255)/256*256) {}
+    virtual ~Model() = default;
+    virtual std::unique_ptr<Chat> chat() = 0;
+    virtual int vocabulary() const = 0;
+    const float * check(const std::vector<Part> & parts);       // scores [rows][vocabulary], valid until the next check
+    const float * repeat(const std::vector<Part> & parts);      // the same without counting it
+    void list() const;                              // prints the chosen ways
+
+protected:
+    struct Pass {                                   // one submission
+        Model & model; Encoder e; int rows = 0; double began = 0; id<MTLCommandBuffer> buffer = nil;
+        void part(const Choice * c, const Layer & l, const Places & p);
+        void show(const char * name, int layer, Span values, int width);        // only after a part
+        void begin(); void finish();
+    };
+    virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
+    virtual const float * scores() const = 0;
+    virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses
+
+    void expect(const char * front, const std::map<std::string, double> & values) const;        // the file's keys have to have these values
+    void fill(std::vector<Layer *> layers, Layer & end, const char * last);                     // each layer's list of weights. `last`: front of the names after the layers
+    const Choice * choose(const char * part, Layer & layer);    // before load: it decides the order of the weights
+    void load(Layer & layer);
+    void plan(std::vector<std::pair<Span *, size_t>> places);   // one buffer for values that go from part to part
+    static float * values(const Span & s) { return (float *) ((char *) s.buffer.contents + s.at); }
+private:
+    std::vector<std::unique_ptr<Choice>> choices;
+    std::map<std::string, std::vector<uint8_t>> read;           // of the layer that is being loaded
+    id<MTLBuffer> checks = nil;
+    const std::vector<uint8_t> & bytes(const Layer & layer, const std::string & name);
+    const File::Place & place(const Layer & layer, const std::string & name) const;
+    bool orders_fit(const Way & way, const Layer & layer);
+};
+
+// Models by the name of their architecture in the file.
+struct Kind { const char * architecture; std::function<std::unique_ptr<Model>(Engine &, const std::string & path, int room, bool exact)> make; };
+std::vector<Kind> & kinds();
+struct Known { Known(Kind k) { kinds().push_back(std::move(k)); } };
+std::unique_ptr<Model> open_model(Engine & engine, const std::string & path, int room, bool exact);
+
+}  // namespace core
