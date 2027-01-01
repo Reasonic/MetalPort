@@ -2,6 +2,7 @@
 // PROMPTS: a line "name id id ..." for each (t_core_tokens). Greedy. For every text: tokens, tokens a round, ms a round, tokens/s from the first token on.
 // PLAIN=3: the first three texts are also written row by row without a draft, and compared. PAIRS=1: then two chats at once, 8 rows each if ROWS is 16.
 // TEMPERATURE=70: in hundredths, with seed SEED=1; TOP_K=64, TOP_P=95 (hundredths). PLAIN then compares with the processor's own choice, with the same noise. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text. SKIP=0: the draft runs even if its guesses are not used.
+// PAUSE=12 PAUSE_AT=6: waits 12 s before the seventh text. GAPS=1: the rounds' times in each quarter of a text
 // CORE_PARTS=1: how long check, choice and the rest take in a round, and the parts of the prompts. TEXTS=n: only the first n. SHOW=1: the tokens of each answer
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include "../../../metalport/gguf/core/muse_draft/copy.h"
@@ -10,6 +11,7 @@
 #include <cstdio>
 #include <fstream>
 #include <sstream>
+#include <unistd.h>
 
 using namespace core;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -107,11 +109,18 @@ int main(int argc, char ** argv) { @autoreleasepool {
     write(writer, {prompts[0]}, 24, rows);              // pipelines
     engine.times.clear();
     for (size_t i = 0; i < names.size(); ++i) @autoreleasepool {
+        if (setting("PAUSE", 0) && int(i) == setting("PAUSE_AT", 0)) { printf("pause of %d s\n", setting("PAUSE", 0)); usleep(useconds_t(setting("PAUSE", 0))*1000000); }
         const auto a = write(writer, {prompts[i]}, want, rows)[0];
         const double rate = double(a.tokens.size() - 1)/a.ms*1e3;
         rates.push_back(rate); gaps.insert(gaps.end(), a.gaps.begin() + std::min<size_t>(a.gaps.size(), 2), a.gaps.end()); tokens += int(a.tokens.size()) - 1; rounds += a.rounds;
         printf("%-8s prompt %3zu in %4.0f ms, %3zu tokens in %2d rounds: %.2f a round, %.1f ms a round, %.1f tokens/s", names[i].c_str(), prompts[i].size(), a.first, a.tokens.size(), a.rounds, double(a.tokens.size() - 1)/a.rounds, median(a.gaps), rate);
         if (a.copies) printf(", %d rounds copied, %d of their %d guesses right", a.copies, a.kept, a.guesses);
+        if (getenv("GAPS")) {           // the middle round of each quarter of the text, and what the system says about heat (0 to 3)
+            const size_t n = a.gaps.size();
+            printf(", quarters");
+            for (size_t q = 0; q < 4 && n >= 12; ++q) printf(" %.1f", median({a.gaps.begin() + long(q*n/4), a.gaps.begin() + long((q + 1)*n/4)}));
+            printf(" ms, heat %d", int(NSProcessInfo.processInfo.thermalState));
+        }
         if (int(i) < setting("PLAIN", 0)) {
             std::string note;
             const auto b = plain(*target, prompts[i], want, a.tokens, note);
