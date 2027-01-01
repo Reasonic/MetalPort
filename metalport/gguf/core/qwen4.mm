@@ -211,6 +211,16 @@ struct Exp : Model {
         for (auto & l : layers) all.push_back(&l);
         fill({}, start, "token_embd");
         fill(all, end, "output");
+        no_more({"token_embd.", "output", "per_layer_token_embd."}, int(file.numbers["qwen4exp.block_count"]));
+        std::vector<double> states, ratios, hashed;            // which layers are of which kind: the weights say it, and the keys have to agree
+        for (const auto & l : layers) {
+            const bool a = l.weights.count("attn_q");
+            states.push_back(!a); ratios.push_back(a ? FOUR : 0);
+            if (l.weights.count("ple_key")) hashed.push_back(l.number);
+        }
+        expect("qwen4exp.", "attention.recurrent_layers", states);
+        expect("qwen4exp.", "attention.compress_ratios", ratios);
+        expect("qwen4exp.", "ple.layers", hashed);
         constexpr int LANE = STREAMS*WIDTH, DOWN = LOW + STREAMS;
         agree({&start}, {{"token_embd", {WIDTH, TOKENS}, "Q5_K"}});
         agree({&end}, {{"output", {WIDTH, TOKENS}, "Q6_K"}, {"output_hc_down", {LANE, LOW}, "Q8_0"}, {"output_hc_norm", {LANE}, "F32"}, {"output_hc_up", {LOW, LANE}, "Q8_0"}});

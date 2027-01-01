@@ -18,6 +18,9 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     expect("dflash.", {{"block_count", LAYERS}, {"block_size", PLACES}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED}, {"attention.key_length", HEAD},
         {"attention.value_length", HEAD}, {"attention.sliding_window", WINDOW}, {"attention.layer_norm_rms_epsilon", EPS}, {"attention.causal", 0}, {"rope.freq_base", ROPE}, {"conv_group_size", GROUP}, {"conv_kernel_size", 2},
         {"selector_rank", RANK}, {"selector_top_k", BEST}});
+    expect("dflash.", "target_layers", std::vector<double>(TAKEN_LAYERS, TAKEN_LAYERS + TAKEN));
+    expect("dflash.", "attention.sliding_window_pattern", std::vector<double>(LAYERS, 1));
+    no_more({""}, LAYERS);
     need(file.numbers["tokenizer.ggml.mask_token_id"] == MASK, "the draft has another mask token");
     need(t.start["token_embd"].order == "file", "the draft reads the embedding in the order of the file");
     std::vector<core::Layer *> all;
