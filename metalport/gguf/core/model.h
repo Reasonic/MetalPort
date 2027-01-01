@@ -2,6 +2,7 @@
 #pragma once
 #include "engine.h"
 #include <algorithm>
+#include <cstring>
 #include <memory>
 
 namespace core {

@@ -58,6 +58,17 @@ int main(int argc, char ** argv) { @autoreleasepool {
         return ms;
     } };
     for (const int size : SIZES) read(texts[0].data() + all, WARM, size);           // the kernels are ready, and the chip is awake
+    if (engine.stamps) {                            // CORE_PARTS=1: only where the time goes, by length
+        for (const int n : lengths) {
+            read(texts[0].data(), n, WIDEST);
+            engine.times.clear();
+            double ms = 0;
+            for (int i = 0; i < 3; ++i) ms += read(texts[0].data(), n, WIDEST)/3;
+            printf("%d tokens, %.1f ms\n", n, ms);
+            engine.report(3);
+        }
+        return 0;
+    }
 
     bool good = true;
     const auto place = [&](size_t i) { int at = 0; for (size_t k = 0; k < i; ++k) at += lengths[k]; return at; };
