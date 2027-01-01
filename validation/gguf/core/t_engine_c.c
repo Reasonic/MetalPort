@@ -146,6 +146,42 @@ static int same(const Chat * a, const Chat * b) {
 static int alike(const Chat * a, const Chat * b) { return a->count == b->count && same(a, b) == a->count; }
 static int soon(void * asked) { return ++*(int *) asked > 3; }
 
+/* FIRST=N: no test, but the time from a prompt to the first token that a reader sees, N times for each prompt, in a new chat each time. Once read in full, once with the beginning that all
+   prompts share already stored (the system's text). The header of the answer before goes behind the prompt as a guess, and a round follows if no visible token came with the prompt. */
+static int seen(const Chat * c, int * header) {         /* the first visible token of the answer, or -1. 200022 begins a header, 200023 ends it, and a prompt ends inside one */
+    int inside = 1;
+    for (int i = c->stored + 1 - c->count; i <= c->stored; ++i) {
+        const int t = c->text[i];
+        if (t == 200022) inside = 1; else if (t == 200023) inside = 0; else if (t < 200000 && !inside) { *header = i - (c->stored + 1 - c->count); return t; }
+    }
+    return -1;
+}
+static void first_text(const Prompt * prompts, int known, int repeats) {
+    int kept = 0, guesses = 0, header = 0;
+    int32_t guess[MP_ROWS];
+    for (int same = 1; same; ) { for (int i = 1; i < known; ++i) same &= kept + 1 < prompts[i].count && prompts[i].ids[kept] == prompts[0].ids[kept]; same &= kept + 1 < prompts[0].count; kept += same; }
+    printf("all %d prompts begin with the same %d tokens\n", known, kept);
+    for (int warm = 1; warm >= 0; --warm) for (int i = 0; i < (warm ? 1 : known); ++i) {
+        double ms[2][64]; int token = -1, rounds = 0;
+        for (int r = 0; r < (warm ? 4 : repeats) && r < 32; ++r) for (int half = 0; half < 2; ++half) {
+            Chat * c = chat();
+            if (half && kept) { Prompt head = prompts[i]; head.count = kept; while (c->stored < kept) { const int n = kept - c->stored < info.piece ? kept - c->stored : info.piece; room(c, c->stored + n); const mp_part a = part(c, 1); mp_result x;
+                must(mp_read(e, &a, head.ids + c->stored, n, 1, 0, 0, NULL, 0), "the beginning"); must(mp_wait(e, NULL, NULL, &x), "waiting for the beginning"); memcpy(c->text + c->stored, head.ids + c->stored, (size_t) n*4); c->stored += n; } }
+            const double began = now();
+            read_guessed(c, &prompts[i], guess, guesses, 64, 0);
+            while ((token = seen(c, &header)) < 0 && !c->over) { go_on(&c, 1, 64, 1); ++rounds; }
+            ms[half][r] = now() - began;
+            if (token >= 0 && header < MP_ROWS) { guesses = header; memcpy(guess, c->text + c->stored + 1 - c->count, (size_t) guesses*4); }
+            leave(c);
+        }
+        if (warm) { printf("the answer's header:"); for (int k = 0; k < guesses; ++k) printf(" %d", guess[k]); printf("\n"); continue; }
+        for (int half = 0; half < 2; ++half) {
+            double * v = ms[half];
+            for (int x = 1; x < repeats; ++x) for (int y = x; y && v[y] < v[y - 1]; --y) { const double z = v[y]; v[y] = v[y - 1]; v[y - 1] = z; }
+            printf("%-10s %4d tokens%s: first visible text after %.1f ms (%.1f to %.1f), token %d, %.1f rounds\n", prompts[i].name, half ? prompts[i].count - kept : prompts[i].count, half ? " behind a kept beginning" : ", read in full       ", v[repeats/2], v[0], v[repeats - 1], token, rounds/2.0/repeats);
+        }
+    }
+}
 int main(int argc, char ** argv) {
     static Prompt prompts[16], all;
     static char line[1 << 20];
@@ -175,6 +211,7 @@ int main(int argc, char ** argv) {
     printf("\n");
     if (info.context > MOST) return 1;
 
+    if (getenv("FIRST")) { const int n = atoi(getenv("FIRST")); first_text(prompts, known, n < 1 ? 1 : n > 32 ? 32 : n); mp_close(e); return 0; }
     leave(written(&prompts[0], 16, 0));          /* pipelines */
     Chat * a = written(&prompts[0], want, 1), * b = written(&prompts[1], want, 1);
 
