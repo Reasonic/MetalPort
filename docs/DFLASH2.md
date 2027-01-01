@@ -60,7 +60,16 @@ The trial below ran with the plain average, so its verdict has to be checked aga
 | DFlash2, always 3 guesses | 110.7 | 114 | 117 | **109** | 125 | **105** | 104 | 111 | 104 |
 | **DFlash2, the engine chooses** | **113.8** | **119** | **128** | 106 | **129** | 103 | **109** | 114 | **108** |
 
-**Why answers can differ in fast mode:** its scores change in the last digits with the number of rows checked together (by at most 0.003 in a test of 48 positions), and that number follows measured times, so two almost equal tokens can change places from run to run. With always 8 rows four runs gave the same eight answers. In exact mode, also with always 8 rows, all eight answers of 160 tokens and the three mixed ones of 500 equal plain generation.
+**Drafting in fast mode can change a Qwen4 answer, not only the last digits of its scores. Exact mode does not.** A check of several rows rounds differently from one row, and such a tiny difference can change which experts are chosen where two are almost tied, which moves the scores by tenths. Example, a shell question on the M4 Max: plain generation writes token 271 at place 195 of the answer, drafting in fast mode writes 198, with DFlash2 and with Qwen4's own predictor alike. Unchanged llama.cpp b13044 switches between the same two when it reads the same tokens in other groups (48 prompt tokens, then the answer):
+
+| Prompt read as | Then rows at a time | Lead of 271 over 198 |
+|---|---:|---:|
+| 44 + 4, as in our worker | 1 | +0.089 |
+| 44 + 4 | 2 | -0.188 |
+| 44 + 4 | 4 or 8 | +0.090 |
+| in one piece | 1 | -0.198 |
+
+We saw a switch of experts directly for the prompt in one piece (position 45, layer 19, where the last chosen expert leads by 0.002 or less). We have not yet repeated the exact checks of the drafted answer. In fast mode with always 8 rows, 7 of 8 answers of 200 tokens equal plain generation. In exact mode with always 8 rows all did: eight of 160 tokens, three mixed ones of 500, and this one of 200.
 
 **Memory:** Qwen4 needs less with DFlash2 than with its own predictor, probably because the predictor's layers then stay unloaded: 21.7 against 23.3 GB at the peak with a context of 4,096, and 21.7 against 23.9 GB with 16,384 (M4 Max, 2,880 tokens read, 300 written, one run).
 
@@ -100,6 +109,14 @@ Later changes of the same day are measured one by one, each against the version 
 | 8 rows 22 ms | 129.6 | +2.0% | -1.3% | -3.8% |
 | Hoped for: 8 rows 18.5 ms, 16 rows 30 ms | 141.4 | +5.5% | +2.0% | -0.6% |
 | Splash's steps: 18.9 ms with 8 rows, 24.9 with 16 | 176.5 | +6.2% | +1.9% | -1.6% |
+
+**A second choice only at the weakest place does not pay either.** Calculated again with the newer times of a check in fast mode (1 to 8 rows: 17.2, 15.6, 17.8, 19.2, 20.8, 22.5, 24.7, 26.3 ms, plus 3.3 ms for the draft and the rest), at most 8 rows, eight texts:
+
+| Guesses | Tokens per step | Tokens/s, branching free | Branching 0.8 ms |
+|---|---:|---:|---:|
+| Chain, depth by our rule | 3.14 | 126.9 | |
+| Chain and one second choice with what follows it | 3.31 | +1.0% | +0.1% |
+| Tree, up to 4 choices per place | 3.33 | +1.4% | +0.2% |
 
 - A tree saves steps, but it fills every check. The chain checks few rows where the draft is unsure, and that saves nearly as much time.
 - Up to 15 guesses were never better than up to 7 here.
