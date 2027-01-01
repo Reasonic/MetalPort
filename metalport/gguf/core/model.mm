@@ -103,8 +103,7 @@ const Choice * Model::choose(const char * part, Layer & layer, const char * othe
 void Model::load(Layer & layer) {
     size_t all = 0;
     for (auto & [name, t] : layer.weights) {
-        const Order * o = t.order == "file" ? nullptr : &order_of(t.order);
-        const size_t size = !o ? row_bytes(t.type, t.ne[0])*size_t(t.ne[1]*t.ne[2]) : o->sized ? o->sized(t, bytes(layer, name).data()) : o->bytes(t);
+        const size_t size = t.order == "file" ? row_bytes(t.type, t.ne[0])*size_t(t.ne[1]*t.ne[2]) : order_of(t.order).bytes(t);
         t.data.at = all; all += (size + 16383)/16384*16384;
     }
     id<MTLBuffer> b = engine.room(all);

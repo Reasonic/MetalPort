@@ -132,7 +132,6 @@ struct Order {
     std::function<size_t(const Tensor &)> bytes;
     std::function<void(const Chip &, const Tensor &, const uint8_t * file, uint8_t * to)> make, back;
     std::function<bool(const Tensor &, const uint8_t * file)> fits = nullptr;
-    std::function<size_t(const Tensor &, const uint8_t * file)> sized = nullptr;    // instead of `bytes` (then nullptr), if the size depends on the numbers
 };
 std::vector<Order> & orders();
 
