@@ -1,0 +1,23 @@
+# Our own Metal engine
+
+Notes for the engine in `metalport/gguf/core`. It is still being built, and the [released engine](NATIVE_ENGINE.md) doesn't use it yet.
+
+## Weights stay ready
+
+macOS takes a model's weights out of the GPU's reach 1 to 2 seconds after the last work, and the next question then waits until they are back. So the engine asks for them again twice a second, for 180 seconds after the last work. After that it lets go, and the next question waits once.
+
+| First word after 5 s of rest | Kept ready | Not kept |
+|---|---:|---:|
+| Qwen4, 50 tokens, M4 Max | 91 ms | 350 ms |
+| Muse, 190 tokens, M4 Max | 700 ms | 903 ms |
+| Muse, 180 tokens, M5 | 1,258 ms | 1,384 ms |
+
+These times are for the engine alone, without a server. The Muse rows come from an earlier build, so only compare the two columns.
+
+**What it costs**
+
+- **Memory:** the whole model stays in memory during those 180 seconds, about 20 GB for Qwen4, so other programs have less. How macOS shares it out when memory runs short hasn't been tested.
+- **Processor:** 0.07 ms per request for Muse on the M4 Max, twice a second. That is about 0.014% of one core (calculated).
+- **Power, and the speed of writing:** not measured yet.
+
+`CORE_KEEP=seconds` changes the 180 seconds. `CORE_KEEP=0` turns it off, so macOS can take the memory back sooner. Before macOS 15 the system has no such request, so this part does nothing there.
