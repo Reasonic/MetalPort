@@ -3,7 +3,7 @@
 // The system keeps compiled kernels by their content, for all programs. A first start needs kernels that it has not seen: a copy of CORE_FOLDER with "#define rows rows_NUMBER" in
 // core.metal, in front of the structures, with a new number each time. The functions' constant then has another name, and nothing else changes.
 // In order: the engine, the model, the draft, then at once the first question, and the same again. ALL=1: then all lengths of a prompt's piece, two to eight chats, a temperature, a long
-// chat. Fails if any of them needed a kernel that was not prepared, unless CORE_PREPARE=0 turns that off.
+// chat. Fails if any of them needed a kernel that was not prepared, unless CORE_PREPARE=0 turns that off. Without a word about it, this test prepares them.
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include <algorithm>
 #include <chrono>
@@ -16,6 +16,7 @@ static double now() { return std::chrono::duration<double, std::milli>(std::chro
 
 int main(int argc, char ** argv) { @autoreleasepool {
     const double began = now();
+    setenv("CORE_PREPARE", "1", 0);
     if (argc < 5) fail("usage: CORE_FOLDER TARGET DRAFT PROMPTS");
     setvbuf(stdout, nullptr, _IOLBF, 0);
     std::vector<std::vector<int32_t>> prompts;
