@@ -179,9 +179,9 @@ def test_drafting_commands(setup, tmp_path):
     assert "--plugin dflash2 --predictor draft --draft-model" in dflash and "--depth 5 --mode fast" in dflash and "--allow-untested" not in dflash
     assert "metalport-dflash" not in ce.ARMS["qwen4"] and "--depth" not in text("qwen4", "metalport-dflash")
     assert ce.missing(config, "qwen4", "metalport-dflash") is None
+    assert all("--mode exact" in text("muse", arm) for arm in ("metalport", "metalport-m2", "metalport-draft")) and "per_layer_token_embd" not in text("muse", "llama")
     del config["models"]["qwen4"]["draft"]
     assert "DFlash2 GGUF" in ce.missing(config, "qwen4", "metalport-dflash") and ce.missing(config, "qwen4", "metalport-fast") is None
-    assert "--mode " not in text("muse", "metalport-draft") and "per_layer_token_embd" not in text("muse", "llama")
 
 
 def test_splash_without_the_neural_engine(setup, tmp_path, monkeypatch):

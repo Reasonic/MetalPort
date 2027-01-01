@@ -185,6 +185,8 @@ class Engine:
     known to keep them, see drafting_off, and else generates directly
     and reports a "fallback" in the stats. mode="fast" uses rounded arithmetic,
     so answers can differ. It is limited to tested models unless allow_untested.
+    mode="auto" takes fast where its loss of quality was measured on this chip with
+    this model and is small, else exact. The attribute mode says which one runs.
 
     plugin="dflash2" with draft_model=PATH and predictor="draft" proposes tokens
     from a separate DFlash2 GGUF. draft_sure is an optional minimum probability.
@@ -204,6 +206,7 @@ class Engine:
     """
 
     mode = "exact"
+    _choice = None      # why mode="auto" took this mode
 
     _switches = ()
 
@@ -298,6 +301,10 @@ class Engine:
         self._lock = threading.Lock()
         self._proc = None
         self._allow_untested = allow_untested
+        if mode == modes.AUTO:
+            if allow_untested is not False:
+                raise ValueError("allow_untested applies to fast mode only")
+            mode, self._choice = modes.choose(backend, variant, path, " ".join(_chip()[1:]))
         self._start(mode, self._prepare(mode, allow_untested))
 
     def _prepare(self, mode, allow_untested=False):
@@ -447,7 +454,7 @@ class Engine:
     def notices(self):
         """What a user should read at start: parts of this mode that are off here."""
         test = "Test switches are set: " + ", ".join(self._switches) if self._switches else None
-        return [n for n in (self.capabilities.get("notice"), self.drafting_off, test) if n]
+        return [n for n in (self._choice, self.capabilities.get("notice"), self.drafting_off, test) if n]
 
     def _exchange(self, req, result=None):
         if not self._lock.acquire(blocking=False):
@@ -664,6 +671,7 @@ class Engine:
                 self.close()
                 self._start(mode, prepared)
             self._allow_untested = allow_untested
+            self._choice = None     # the user's own choice now
         finally:
             self._lock.release()
 

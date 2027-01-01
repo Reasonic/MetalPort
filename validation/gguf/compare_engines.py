@@ -180,8 +180,10 @@ def command(setup, model, arm, home):
         cmd += ["--plugin", "qwen4-mtp", "--predictor", "mtp", "--replay"] if model == "qwen4" and kind != "metalport-dflash" else ["--plugin", "dflash2", "--predictor", "draft", "--draft-model", path["draft"]]
         if depth:
             cmd += ["--depth", depth]
-    if kind in ("metalport-fast", "metalport-dflash"):
-        cmd += ["--mode", "fast"] + ["--allow-untested"]*(model != "qwen4")
+    fast = kind in ("metalport-fast", "metalport-dflash")
+    cmd += ["--mode", "fast" if fast else "exact"]      # named, so that the default does not matter
+    if fast:
+        cmd += ["--allow-untested"]*(model != "qwen4")
     return cmd, {"PYTHONPATH": str(ROOT), **({"MP_M2_UNIT": "1"} if kind in ("metalport-m2", "metalport-draft") else {})}, None
 
 
