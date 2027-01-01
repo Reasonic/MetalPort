@@ -183,14 +183,22 @@ struct Glimmer : Model {
         Places p = first;
         std::copy(guests.guests, guests.guests + CHATS, p.guests);
         p.chats = guests.chats; p.lines = guests.lines;
-        const int rows = pass.rows, skipped = rows - pass.wanted;
+        const int rows = pass.rows;
+        // Of a piece of a prompt only the last rows give scores, and behind the last attention no row sees another. So the last feed-forward is for those alone
+        const bool few = !exact && !watch && rows > ROWS && pass.wanted < rows;
+        int skipped = 0;                        // rows that are left out from here on
+        auto skip = [&](Places & p) {
+            skipped = rows - pass.wanted; const size_t n = size_t(skipped);
+            p.stream = p.stream + n*WIDTH*F; p.owed = p.owed + n*WIDTH*F; p.input = p.input + n*WIDTH*F; p.input16 = p.input16 + n*WIDTH*F/2; p.factor = p.factor + n*F; p.sums = p.sums + n*(WIDTH/256)*F;
+        };
         pass.part(embed, start, p);
         auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm, Span to = {}) {
-            p.added = to.buffer ? to : p.stream.buffer == first.stream.buffer && p.stream.at == first.stream.at ? first.added : first.stream;
+            const size_t gone = size_t(skipped)*WIDTH*F;
+            p.added = to.buffer ? to : (p.stream.buffer == first.stream.buffer && p.stream.at == first.stream.at + gone ? first.added : first.stream) + gone;
             p.post = post.data; p.norm = norm.data;
-            const Way * w = next->at[next == table ? pass.wanted : rows];
+            const Way * w = next->at[next == table || skipped ? pass.wanted : rows];
             p.input16.buffer = w && w->input16 ? first.input16.buffer : nil;
-            pass.part(joined, l, p);
+            pass.part(joined, l, p, skipped);
             p.stream = p.added;
         };
         for (int i = 0; i < LAYERS; ++i) {
@@ -203,19 +211,19 @@ struct Glimmer : Model {
             for (size_t c = 0; c < parts.size(); ++c) p.keep[c] = static_cast<Talk *>(parts[c].chat)->keep(i);
             pass.part(attention[i], l, p);
             pass.show("attn_o_proj", i, p.owed, WIDTH);
+            if (few && i == LAYERS - 1) skip(p);
             p.second = true;
             before(feed[i], join[i], l, l["post_attention_norm"], l["ffn_norm"]);
             pass.show("ffn_inp", i, p.stream, WIDTH);
             pass.show("ffn_norm", i, p.input, WIDTH);
-            pass.part(feed[i], l, p);
+            pass.part(feed[i], l, p, skipped);
             pass.show("ffn_out", i, p.owed, WIDTH);
         }
         p.second = false;
         before(table, join[LAYERS], end, layers[LAYERS - 1]["post_ffw_norm"], end["output_norm"]);
         pass.show("l_out", LAYERS - 1, p.stream, WIDTH);
         pass.show("result_norm", -1, p.input, WIDTH);
-        const size_t n = size_t(skipped);
-        p.input = p.input + n*WIDTH*F; p.input16 = p.input16 + n*WIDTH*F/2; p.factor = p.factor + n*F; p.sums = p.sums + n*(WIDTH/256)*F;
+        if (!skipped) skip(p);
         pass.part(table, end, p, true);
     }
 };
