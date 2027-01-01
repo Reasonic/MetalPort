@@ -1,7 +1,9 @@
-// The INT8 products of muse/long_unit.metal with made-up bytes: right sums, and how fast each size of a threadgroup is. t_long_unit KERNELS. 0.4 GB, no model.
+// The INT8 products of muse/long_unit.metal with made-up weights: right sums, and how fast each size of a threadgroup is. t_long_unit KERNELS. 0.4 GB, no model.
+// At 256, 512 and 1,024 tokens: weights opened in the kernel against INT8 weights in memory, in turns. The time of writing those is not in it.
 #include "../../../metalport/gguf/core/lanes.h"
 #include "../../../metalport/gguf/core/engine.h"
 #include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <random>
 
@@ -10,40 +12,68 @@ int main(int argc, char ** argv) { @autoreleasepool {
     setvbuf(stdout, nullptr, _IOLBF, 0);
     core::Engine engine({argv[1], std::string(argv[1]) + "/muse"});
     if (!engine.chip.unit) { printf("no matrix unit in this GPU\n"); return 0; }
-    struct Unit { int K, M, N, most, group, row, pitch, lines; };
+    struct Unit { int K, M, N, most, group, row, pitch, halves, first; };
     std::mt19937 dice(3);
     bool good = true;
     const auto room = [&](size_t bytes) { return core::Span{[engine.chip.device newBufferWithLength:bytes options:MTLResourceStorageModeShared], 0}; };
     for (const auto & [K, M, most, group] : {std::array{6656, 4096, 64, 1024}, {19968, 1536, 128, 128}}) {
-        constexpr int N = 1024;
-        const size_t k = size_t(K), m = size_t(M), l = size_t(most), lists = size_t(N/group);
-        const auto x = room(N*k), w = room(m*k), apart = room(lists*m*l*2), large = room(N*l*2), steps = room(N*8), scales = room(m*4), out = room(N*m*4);
+        constexpr int ALL = 1024;
+        const size_t k = size_t(K), m = size_t(M), l = size_t(most), lists = size_t(ALL/group);
+        const auto x = room(ALL*k), w = room(m*k), packed = room(m/32*(k/256)*4224), apart = room(lists*m*l*2), large = room(ALL*l*2), steps = room(ALL*8), scales = room(m*4), out = room(ALL*m*4);
         const auto bytes = [&](const core::Span & s, size_t n) { auto * p = (int8_t *) s.buffer.contents; for (size_t i = 0; i < n; ++i) p[i] = int8_t(int(dice()%255) - 127); return p; };
-        const auto * xs = bytes(x, N*k), * ws = bytes(w, m*k);
+        const auto * xs = bytes(x, ALL*k);
+        auto * ws = (int8_t *) w.buffer.contents;
         auto * as = (__fp16 *) apart.buffer.contents, * ls = (__fp16 *) large.buffer.contents;
         auto * ss = (float *) steps.buffer.contents, * cs = (float *) scales.buffer.contents, * ys = (float *) out.buffer.contents;
         for (size_t i = 0; i < lists*m*l; ++i) as[i] = __fp16(int(dice()%255) - 127);
-        for (size_t i = 0; i < N*l; ++i) ls[i] = __fp16(float(dice()%2000)/1000 - 1);
-        for (size_t i = 0; i < N; ++i) { ss[2*i] = 0.01f + float(i%7)*0.001f; ss[2*i + 1] = 1 + float(i%5); }
-        for (size_t i = 0; i < m; ++i) cs[i] = 0.001f*float(1 + i%3);
-        for (const char * size : {"256_32_4", "128_64_4", "128_32_2", "64_64_2", "128_32_4", "256_64_8", "64_32_1"}) for (const char * order : {"", "t"}) {
-            int T, R, S;
-            sscanf(size, "%d_%d_%d", &T, &R, &S);
-            if (T > group) continue;
+        for (size_t i = 0; i < ALL*l; ++i) ls[i] = __fp16(float(dice()%2000)/1000 - 1);
+        for (size_t i = 0; i < ALL; ++i) { ss[2*i] = 0.01f + float(i%7)*0.001f; ss[2*i + 1] = 1 + float(i%5); }
+        // Weights in the order q4.rows32, and the same in INT8 as the kernels round them (q4_rows32.metalh)
+        auto * ps = (uint8_t *) packed.buffer.contents;
+        for (size_t i = 0; i < m/32*(k/256)*4224; ++i) ps[i] = uint8_t(dice());
+        for (size_t r = 0; r < m; ++r) {
+            const auto pair = [&](size_t b) { return (__fp16 *) (ps + (r/32*(k/256) + b)*4224 + 4096) + r%32*2; };
+            float top = 0;
+            for (size_t b = 0; b < k/256; ++b) {
+                auto * p = pair(b);
+                p[0] = __fp16(0.001f + float(dice()%1000)*1e-6f); p[1] = __fp16((float(dice()%1000) - 500)*2e-6f);
+                top = std::max(top, 7.5f*float(p[0]) + std::abs(float(p[1])));
+            }
+            cs[r] = top/127;
+            for (size_t b = 0; b < k/256; ++b) {
+                const float scale = pair(b)[0], minimum = 7.5f*scale - float(pair(b)[1]);
+                const auto a = uint16_t(std::rint(scale*(256/cs[r]))), z = uint16_t(std::rint(128*256 + 128 - minimum*(256/cs[r])));
+                for (size_t c = 0; c < 256; ++c) {
+                    const uint8_t two = ps[(r/32*(k/256) + b)*4224 + c/64*1024 + r%32*32 + c%32];
+                    ws[r*k + b*256 + c] = int8_t(((uint16_t(c%64 < 32 ? two & 15 : two >> 4)*a + z) >> 8 & 255) - 128);
+                }
+            }
+        }
+        for (const int N : {1024, 512, 256, 190, 1000}) for (int turn = 0; turn < (N == 1024 ? 1 : 2); ++turn) for (const char * size : {"open", "256_32_4", "128_64_4", "128_32_2", "64_64_2", "128_32_4", "256_64_8", "64_32_1"}) for (const char * order : {"", "t"}) {
+            int T = 256, R = 32, S = 4;
+            const bool open = !strcmp(size, "open"), today = !strcmp(size, K > 8192 ? "128_64_4" : "256_32_4") && !*order;
+            if (!open) sscanf(size, "%d_%d_%d", &T, &R, &S);
+            if ((!open && T > group) || (open && *order) || (N != 1024 && !open && !today)) continue;
             std::vector<double> ms;
-            core::Passes p(engine.queue, [&](std::string_view f) { return engine.pipeline(f, 1); }, 2);
+            core::Passes p(engine.queue, engine.fence, [&](std::string_view f) { return engine.pipeline(f, 1); }, 2);
             const std::string name = std::string("long_unit_") + size + order;
-            memset(ys, 0, N*m*4);
+            memset(ys, 0, size_t(N)*m*4);
             for (int i = 0; i < 6; ++i) {
                 p.times.clear();
-                p.step("product", name.c_str(), {w, x, apart, large, steps, scales, out}, MTLSizeMake(size_t(N/T*(M/R)), 1, 1), MTLSizeMake(size_t(S*32), 1, 1), Unit{K, M, N, most, group, 0, M, 0});
+                if (open) {
+                    const auto tiles = [&](int some, int first, int count) {
+                        p.step("product", ("long_open_" + std::to_string(some) + (K > 8192 ? "_lists" : "")).c_str(), {packed, x, apart, large, steps, scales, out}, MTLSizeMake(size_t(count), size_t(M/32), 1), MTLSizeMake(128, 1, 1), Unit{K, M, N, most, group, 0, M, 0, first});
+                    };
+                    if (N >= 256) tiles(256, 0, N/256);
+                    if (N%256) tiles((N%256 + 63)/64*64, N/256*256, 1);
+                } else p.step("product", name.c_str(), {w, x, apart, large, steps, scales, out}, MTLSizeMake(size_t((N + T - 1)/T*(M/R)), 1, 1), MTLSizeMake(size_t(S*32), 1, 1), Unit{K, M, N, most, group, 0, M, 0, 0});
                 p.finish();
                 ms.push_back((p.times[0].to - p.times[0].from)*1e3);
             }
             std::sort(ms.begin(), ms.end());
             double far = 0;
             for (int i = 0; i < 400; ++i) {
-                const size_t n = dice()%N, r = dice()%m;
+                const size_t n = dice()%size_t(N), r = dice()%m;
                 int sum = 0;
                 double few = 0;
                 for (size_t c = 0; c < k; ++c) sum += xs[n*k + c]*ws[r*k + c];
@@ -51,7 +81,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 const double want = (sum*double(ss[2*n]) + few*double(ss[2*n + 1]))*double(cs[r]), off = std::abs(double(ys[n*m + r]) - want);
                 far = std::isfinite(off) ? std::max(far, off/(std::abs(want) + 0.1)) : 1e9;
             }
-            printf("%5d x %4d, %s%-2s %.2f ms, best %.2f, %.1f T products/s, error %.1e\n", K, M, size, order, ms[3], ms[0], double(N)*K*M/ms[3]*1e-9, far);
+            printf("%4d tokens, %5d x %4d, %8s%-2s %.2f ms, best %.2f, %.1f T products/s, error %.1e\n", N, K, M, size, order, ms[3], ms[0], double(N)*K*M/ms[3]*1e-9, far);
             good = good && far < 1e-3;
         }
     }

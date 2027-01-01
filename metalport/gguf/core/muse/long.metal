@@ -4,19 +4,8 @@
 // chip with a matrix unit long_unit.metal. Inputs of a product are in FP16: [token][columns].
 #include "unpack.metalh"
 #include "q4_tiles16.metalh"
+#include "q4_rows32.metalh"
 struct Long { int K, M, N, row, pitch, first, window; float pre, post; };       // where weights are read, pitch is the number of all their outputs
-// q4_rows32.mm describes this order.
-struct Rows32 {
-    device const uchar * w;
-    uint blocks;                    // inputs/256
-    Rows32(device const uchar * w, uint inputs, uint) : w(w), blocks(inputs/256) {}
-    device const uchar * place(uint m, uint b) const { return w + ulong(m*blocks + b)*4224; }      // outputs m*32 to m*32 + 31, inputs b*256 to b*256 + 255
-    // scale and minimum: weight = scale*code - minimum
-    float2 scales(uint row, uint b) const { const float2 p = float2(((device const half2 *) (place(row/32, b) + 4096))[row%32]); return float2(p.x, 7.5f*p.x - p.y); }
-    // the codes of 4 neighbours among 64 inputs, and of those 32 behind them. four: in fours, row: one of all
-    uint word(uint row, uint four) const { const uint k = four%64; return ((device const uint *) (place(row/32, four/64) + k/16*1024 + row%32*32))[k%8]; }
-    uint code(uint row, uint column) const { const uint v = place(row/32, column/256)[column%256/64*1024 + row%32*32 + column%32]; return column%64 < 32 ? v & 15 : v >> 4; }
-};
 // The same for q4.tiles16.
 struct Tiles {
     Tiles16 w;
@@ -142,10 +131,6 @@ struct Part { int K, M, N, most, group, row, pitch; };      // pitch: of the res
 constant uint NONE = 0xffffffff;
 
 static inline device const half4 * place4(device const half * from, int K, uint token, int column) { return (device const half4 *) (from + ulong(token)*K + column); }
-// A weight's INT8 value from its code is (code*x + y)/256 - 128: x and y from the scale and the minimum of its 256 columns, and 256/(the row's INT8 step).
-static inline ushort2 pace(float2 pair, float to_codes) { const float2 p = pair*to_codes; return ushort2(ushort(rint(p.x)), ushort(rint(128*256 + 128 - p.y))); }
-static inline char4 to_int8(ushort4 codes, ushort2 p) { return as_type<char4>(uchar4((codes*p.x + p.y) >> 8) ^ uchar4(128)); }
-
 // 1/length of each token. One SIMD group for a token.
 kernel void long_sizes(constant Part & a [[buffer(30)]], device const half * text [[buffer(1)]], device float * sizes [[buffer(2)]],
         uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
