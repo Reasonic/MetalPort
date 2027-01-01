@@ -386,6 +386,7 @@ const float * Model::finish(const Stop & stop) {
 }
 const float * Model::read(Chat & chat, const int32_t * ids, int all) {
     const float * s = nullptr;
+    soon(chat, ids, all);
     for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n); s = finish(); }
     return s;
 }
