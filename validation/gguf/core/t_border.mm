@@ -233,23 +233,24 @@ int main(int argc, char ** argv) { @autoreleasepool {
     }
 
     // A piece that didn't count leaves values behind the chat's last token. Nobody reads them, but they lie in the block that is only partly full. So first OTHER tokens, where that block doesn't count, and
-    // then as many as fill it: there every byte does
+    // then as many as fill it: there every byte does. The first time it's given up after MIDDLE ms, when only the first layers have written anything, then behind 60% of the longest call, and then close to its end, where the draft reads
     for (int turn = 0, turns = 1; turn < turns; ++turn) {
         Talker t(prompts[last]);
         const bool first = mp_cut(e, 0, int(t.prompt.size()), 0) == int(t.prompt.size());
         printf("giving up in the %s piece\n", first ? "first" : "second");
         if (!first) t.piece();
         const int before = t.stored;
-        static double began, gave_up;           // after MIDDLE ms, when the chip is at work
+        static double began, gave_up, patience;
+        patience = turn ? longest*(turn == 1 ? 0.6 : 0.97) : MIDDLE;
         began = now(); gave_up = 0;
-        t.piece([](void *) -> int32_t { if (!gave_up && now() - began > MIDDLE) gave_up = now(); return gave_up > 0; });
+        t.piece([](void *) -> int32_t { if (!gave_up && now() - began > patience) gave_up = now(); return gave_up > 0; });
         const double ended = now();
         if (gave_up) printf("  given up %.0f ms after the call began, and it ended %.1f ms later, %s\n", gave_up - began, ended - gave_up, t.stopped ? "and doesn't count" : "and counts");
         else printf("  the call ended %.0f ms after it began. Nobody was asked whether to stop, and it counts\n", ended - began);
         Left is;
         if (t.stopped) {
             check(mp_back(e, t.state.place, before), "the chat is where it was");
-            turns = 2;
+            turns = 3;
             const int goes_on = turn ? (before + OTHER + BLOCK - 1)/BLOCK*BLOCK - before : OTHER;
             const Ids rest = t.prompt;
             t.prompt.resize(size_t(before)); t.prompt.insert(t.prompt.end(), other.begin(), other.begin() + goes_on);
