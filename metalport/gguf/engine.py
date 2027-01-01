@@ -178,6 +178,13 @@ def _pieces(root, env):
     return more
 
 
+def _limits(metal, env):
+    """Kernels of this library that are off on chips where nobody measured them. MP_M2_NO in the environment replaces this choice."""
+    if b"GATEROWS" in metal and "MP_M2_NO" not in env and not _is_m4_max():
+        return {"MP_M2_NO": "GATEROWS"}         # Qwen4's gate of 2 to 4 rows in one kernel
+    return {}
+
+
 class Engine:
     """Local single-sequence inference. Each instance owns one isolated session.
 
@@ -355,6 +362,7 @@ class Engine:
             if b"MP_MTP_RETAIN_FIRST" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker to retain the first draft row")
             env["MP_MTP_RETAIN_FIRST"] = "1"
+        env.update(_limits(metal, env))
         env.update(_pieces(root, env))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
