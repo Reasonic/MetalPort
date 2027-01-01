@@ -42,7 +42,11 @@ def test_it_can_be_turned_off_and_is_only_for_prompts_in_one_piece(raw):
 def test_weights_go_where_the_short_model_reads_them(raw):
     """A model uses the last rows of the memory. Written to its start, the answers were wrong."""
     host = build_modes.patch_sources(raw, "fastTileChain", pieces=True)[HOST]
-    assert host.count("{a.weights, ahead}") == 2 and "{a.weights, 0}" not in host
+    assert host.count("{a.weights, ahead}") == 2
+    # Only Qwen4's hand-over writes to the start. Its models take all rows, in memory of their own (build_t_qwen4_pieces).
+    start = host.index("struct mp_read_work {")
+    qwen4 = host[start:host.index("\n};\n", start)]
+    assert qwen4.count("{a.weights, 0}") == host.count("{a.weights, 0}") == 1
     assert "v.ahead = p ? 0 : size_t(a.idle)*K;" in host
 
 
