@@ -57,7 +57,7 @@ curl http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/jso
 
 The loopback API implements text-only chat completions and `GET /v1/models`. It is unauthenticated, serial and intended for a trusted local client. Requests that arrive together wait for each other. Sampling, tools, images, parallel requests and remote deployment are outside this version.
 
-**MetalPort's own engine** (on trial, Muse Glimmer only, a worker folder made with `validation/gguf/install_own.py`) answers up to eight requests at once and can choose tokens with a temperature:
+**[MetalPort's own engine](#metalports-own-engine)** answers up to eight requests at once and can choose tokens with a temperature:
 
 | Setting | Range | If it is not named |
 |---|---|---|
@@ -170,6 +170,90 @@ with Engine(model, backend=backend, mode="fast") as engine:     # or "auto"
 
   Stock's differences are tiny: at most 0.002 per score, KL at most 1.1e-11, and always the same most likely token. Exact mode was slower than stock here from 5 tokens on: 48 ms against 33 for 8 tokens.
 - On the M5 Max, fast mode read a 16K prompt at 5,899 tokens/s and exact mode at 4,221. See [the M5 Max results](M5_MAX_FINAL.md) for quality and complete request times. Those numbers come from separate builds. The [check before the beta](../evidence/beta/README.md) used exact mode only.
+
+### MetalPort's own engine
+
+In fast mode two engines can answer. One is built on llama.cpp, and exact mode always uses it. The other is our own, written from scratch for Metal. It runs the model, the draft and the chats itself, and takes only the tokenizer and the chat templates from llama.cpp.
+
+**This is not released yet.** It is the state of the branch `metalport/new-engine`. It becomes the default for a chip and a model when [all checks below](#what-is-checked-and-what-is-not) have passed there.
+
+| `--fast-engine` | What answers in fast mode |
+|---|---|
+| `auto` (default) | Our own engine where it is on the list below and has all settings you gave. Otherwise, or if it does not start, llama.cpp's |
+| `metalport` | Our own engine, on any chip. If it does not start, the command ends with the reason |
+| `llama.cpp` | The engine of the releases until now |
+
+| On the list for `auto` | M4 Max | M5 |
+|---|---|---|
+| Muse Glimmer Q4_K, macOS 26 or later | yes | yes |
+| Qwen4 IQ4_XS | no: it reads a whole chat again for each question | no: the same, and it reads long prompts far slower than llama.cpp's engine (19 against about 2.8 s for 3,900 tokens) |
+
+Everything else stays with llama.cpp's engine: exact mode, other models, other files of these models, other chips, and macOS 13 to 15.
+
+**Which one answers** is in the start message with the reason if it isn't our own, and in `GET /v1/engine`:
+
+```json
+{"object": "engine", "engine": "llama.cpp", "mode": "fast", "reason": "it was not tested with this muse-glimmer file on this chip (M2)", "left_out": []}
+```
+
+`left_out` names kernel files of our own engine that this Mac cannot compile. It then uses slower ways for these parts.
+
+**The way back.** Our own engine is given up in these cases:
+- Its files are damaged, missing or changed. Their hashes are compared before it starts.
+- It refuses to start, for example because memory is short, or it ends without a word.
+- It is not ready after 120 seconds.
+- It stops later. The answers under way end with an error. From the next question on llama.cpp's engine answers, until you start the program again. One answer never holds text of both.
+
+Its process has always ended before llama.cpp's engine loads the model, so the model is never in memory twice.
+
+**What is new with it**
+- Up to eight requests at once. With llama.cpp's engine they wait for each other.
+- `temperature`, `top_p`, `top_k`, `seed` and `stop` in a request.
+- Muse's chats are kept in memory on an M5 too, in up to 1 GiB.
+
+**What it does not have.** With one of these settings `auto` takes llama.cpp's engine:
+- drafting with a model's own predictor (`--plugin qwen4-mtp`), lookup, or no drafting
+- `--depth`, `--draft-sure`, `--batch`, `--cache-mb`, `--shared-mb`, `--gpu-select`
+
+It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
+
+**Build and add it** to an installed backend that has both modes:
+
+```sh
+zsh validation/gguf/build_own.sh "$own" "$src" "$libs"      # $src: sources of llama.cpp b13044, $libs: a build of them without Metal
+python -m validation.gguf.install_own "$backend" "$own" "$new_backend"
+```
+
+`metalport gguf install-modes` takes it with `--own "$own"`. It lies in a folder of its own, `own`, and nothing else in the backend changes. Its kernels are source files that macOS compiles at start.
+
+#### What is checked and what is not
+
+**Accuracy of Muse Glimmer Q4_K**, against stock llama.cpp b13044. It is fast mode: scores are rounded and answers can differ. Change of perplexity, where more is worse. The limit was set before: the change plus two standard errors must stay below 1%.
+
+| What was read | Mac | Change | With two standard errors |
+|---|---|---|---|
+| 64 prompts of 1,024 tokens (code, documents, German, Thai), GPU only, in pieces of 33 to 256 | M5 | -0.06% | +0.23% |
+| The same 64 prompts with the Neural Engine | M5 | +0.25% | +0.36% |
+| 8 prompts of 3,072 tokens (code, documents) with the Neural Engine | M5 | +0.18% | +0.39% |
+| 1,024 tokens behind 1,024 stored ones, the four kinds of text | M4 Max | +0.09% | +0.17% |
+| Answers inside 12 chats, read in one go / turn by turn | M5 | not noted | +0.20% / +0.22% |
+| Answers inside chats, read in one go / turn by turn | M4 Max | +0.07% / +0.04% | not noted |
+
+On the M5 the first 16 tokens of an answer are clearly a little worse turn by turn than in llama.cpp's fast mode. On the M4 Max, chats read in one go are further from stock than there (mean KL 8.8e-4 against 7.8e-4).
+
+These were measured on builds of the morning of 1 January 2027, not repeated with the build that is packed.
+
+**Not measured:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
+
+#### Comparing it with Splash
+
+The comparison of Muse Glimmer with Splash 1.9.3 on an M5 is not complete, so there is no result here yet. It asks both programs 24 questions, each twice in three rounds with the order changed, 256 tokens for each answer.
+
+**How to read it.** Both programs get the same question, but mostly don't write the same answer. In the first 3 of 12 jobs (interim), 29 of 36 pairs part ways somewhere and 7 are the same word for word. A single text therefore doesn't compare the same work. Only the mean over all 24 texts counts, and its range comes from the spread between the texts.
+
+#### How it was designed
+
+The code is our own. Parts of the design were informed by a written description of the public source of Splash 1.9.3 (Apache-2.0). Its author wrote no code of the engine, and the description held no code. Those who wrote the engine did not open that source, and no code was copied. By mistake, one of them once saw nine lines of this description in a search result. They wrote no new kernels from then on. The comparisons with Splash used its public program from outside only.
 
 ### Drafting with a second model
 
