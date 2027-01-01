@@ -26,7 +26,7 @@ TESTED = {
 }
 # Where exact mode gives the same score digests when a prompt is read in two parts, the first being the chat template's own beginning.
 # Shown with Muse Glimmer for 170, 190, 1,115 and 3,929 tokens (validation/gguf/t_shared_prompt.py).
-SPLIT_EQUAL = {"M5": {"muse-glimmer": 14}}
+SPLIT_EQUAL = {"M4 Max": {"muse-glimmer": 14}, "M5": {"muse-glimmer": 14}}
 FAST = "fast"
 LABEL = "metalport-mode.json"
 BOUND = ("libggml-metal.1.dylib", "libllama.1.dylib", "metalport-engine")
