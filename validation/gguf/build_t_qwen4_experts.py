@@ -98,13 +98,13 @@ template<short M> inline void mp_few_down(device const uint4 * w, device const h
         const uint4 head = w[first + r*18], code = w[first + r*18 + 1 + 2*part4 + side];
         half2 s[M]; FOR_UNROLL (short m = 0; m < M; ++m) s[m] = 0;
         FOR_UNROLL (short i = 0; i < 4; ++i) {
-            const uint2 c = uint2(code[i], code[i] >> 8);           // the code becomes the fraction of an FP16 number between 1024 and 2048
-            const half4 a = as_type<half4>((c & 0x000f000fu) | 0x64006400u) - 1024, b = (as_type<half4>((c & 0x00f000f0u) | 0x64006400u) - 1024)/16;
+            const uint2 c = uint2(code[i], code[i] >> 8);           // the code becomes the fraction of an FP16 number from 1024 on; then -8 to 7
+            const half4 a = as_type<half4>((c & 0x000f000fu) | 0x64006400u) - 1032, b = (as_type<half4>((c & 0x00f000f0u) | 0x64006400u) - 1152)/16;
             FOR_UNROLL (short m = 0; m < M; ++m) { s[m].x += dot(a.xzyw, y[m][i]); s[m].y += dot(b.xzyw, y[m][4 + i]); }
         }
         const uint3 t = head.yzw >> shift;              // six bits each: the scale and the smallest value of both groups of 32 columns
         const uint scales = high ? (t.z & 0x0f0fu) | ((t.x >> 2) & 0x3030u) : t.x & 0x3f3fu, least = high ? ((t.z >> 4) & 0x0f0fu) | ((t.y >> 2) & 0x3030u) : t.y & 0x3f3fu;
-        const float2 d = @KEEP@*float2(as_type<half2>(head.x)), by = d.x*float2(as_type<uchar4>(scales).xy), under = d.y*float2(as_type<uchar4>(least).xy);
+        const float2 d = @KEEP@*float2(as_type<half2>(head.x)), by = d.x*float2(as_type<uchar4>(scales).xy), under = d.y*float2(as_type<uchar4>(least).xy) - 8*by;
         FOR_UNROLL (short m = 0; m < M; ++m) sum[r*M + m] = dot(by, float2(s[m])) - dot(under, total[m]);
     }
     FOR_UNROLL (short i = 0; i < 4*M; ++i) {
