@@ -133,7 +133,13 @@ void Encoder::step(const char * name, const char * function, std::initializer_li
     int i = 1;
     for (const auto & s : spans) { if (s.buffer) [to setBuffer:s.buffer offset:s.at atIndex:i]; ++i; }
     if (size) [to setBytes:bytes length:size atIndex:30];
-    [to dispatchThreadgroups:groups threadsPerThreadgroup:threads];
+    if (gate && !alone) {
+        need(gate->count < gate->most, "too many steps behind a gate");
+        const size_t at = size_t(gate->count++)*12;
+        const uint32_t n[3] = {uint32_t(groups.width), uint32_t(groups.height), uint32_t(groups.depth)};
+        memcpy((char *) gate->wanted.buffer.contents + gate->wanted.at + at, n, 12);
+        [to dispatchThreadgroupsWithIndirectBuffer:gate->real.buffer indirectBufferOffset:gate->real.at + at threadsPerThreadgroup:threads];
+    } else [to dispatchThreadgroups:groups threadsPerThreadgroup:threads];
     ++steps;
     open = true;
     if (!alone) return;

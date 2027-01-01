@@ -1,7 +1,7 @@
 // Products of the matrix unit (M5) with Q4_K weights in the order q4.rows32, for #include. For 1 to 16 rows, `rows` of core.metal.
 //
 // A thread group makes 32 outputs of all rows. Its SIMD groups take the inputs in turns, 64 each time, and the caller adds up their shares. The
-// 4-bit codes become FP16 weights by moving bits: a code as FP16 is 8 + code/2. The products are of FP16 numbers, the sums are FP32. The unit says which
+// 4-bit codes become FP16 weights by moving bits: a code as FP16 is 8 + code/2. Less 11.75 that is (code - 7.5)/2, still exact. The products are of FP16 numbers, the sums are FP32. The unit says which
 // lane holds which number; only that four neighbours of a lane are four inputs behind each other is taken for granted.
 #include <metal_tensor>
 #include <MetalPerformancePrimitives/MetalPerformancePrimitives.h>
@@ -15,15 +15,14 @@ struct Weights {        // 64 inputs of 32 outputs, as a lane needs them
     void load(device const uchar * row, int g, thread const ushort (& column)[2], thread const ushort (& out)[4]) {
         device const uchar * place = row + g/4*PLACE;
         EVERY (short i = 0; i < 4; ++i) {
-            const float2 s = float2(((device const half2 *) (place + 4096))[out[i]]);
             EVERY (short j = 0; j < 2; ++j) four[j][i] = *(device const uint *) (place + g%4*1024 + out[i]*32 + column[j]);
-            pair[i] = half2(2*s.x, -16*s.x - s.y);
+            pair[i] = ((device const half2 *) (place + 4096))[out[i]]*half2(2, 1);
         }
     }
     half4 open(ushort i, short side) const {            // side: inputs 0 to 31, or 32 to 63
         const uint word = four[i/4][i%4], low = side ? word << 2 : word << 6, high = side ? word >> 6 : word >> 2;
         const half2 p = as_type<half2>((low & 0x03c003c0u) | 0x48004800u), q = as_type<half2>((high & 0x03c003c0u) | 0x48004800u);
-        return fma(half4(p.x, q.x, p.y, q.y), half4(pair[i%4].x), half4(pair[i%4].y));
+        return fma(half4(p.x, q.x, p.y, q.y) - 11.75h, half4(pair[i%4].x), half4(pair[i%4].y));
     }
 };
 
