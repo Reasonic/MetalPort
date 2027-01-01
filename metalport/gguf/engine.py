@@ -179,10 +179,13 @@ def _pieces(root, env):
 
 
 def _limits(metal, env):
-    """Kernels of this library that are off on chips where nobody measured them. MP_M2_NO in the environment replaces this choice."""
-    if b"GATEROWS" in metal and "MP_M2_NO" not in env and not _is_m4_max():
-        return {"MP_M2_NO": "GATEROWS"}         # Qwen4's gate of 2 to 4 rows in one kernel
-    return {}
+    """Parts of the fast library and its drafting that are off on chips where nobody measured them, or where they did not gain.
+    Their switches in the environment replace this choice. The exact library has none of them."""
+    more = {}
+    if b"GATEROWS" in metal and not _is_m4_max():
+        more["MP_M2_NO"] = "GATEROWS"       # Qwen4's gate of 2 to 4 rows in one kernel
+        more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones wrote twelve texts 1.6% slower on an M5
+    return {k: v for k, v in more.items() if k not in env}
 
 
 class Engine:

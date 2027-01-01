@@ -252,7 +252,7 @@ A draft is often unsure between two words. A chain has to pick one, and if that 
 - **The answers are the same.** All 12 had the same 256 tokens as with the chain. The model decides about every token as before, only the guesses differ. Rows sit in another order in the cache, so other answers can round differently, as fast mode does anyway.
 - **Which guesses:** the most likely ones first, counting the whole branch. A sure passage gives a chain, an unsure one more branches. Recorded drafts predicted 4.26 instead of 3.95 tokens per step for seven guesses.
 - **More than eight rows** need a second pass over the weights here, 98 instead of 53 ms, and pay off rarely.
-- **On the M5 the draft's probabilities are flattened first.** Muse's draft is too sure of itself: guesses it gave 83% were right in 68%. With flatter ones the tree puts some guesses less deep. Every check there has 16 rows, so nothing else changes.
+- **Flattening the draft's probabilities first is in the build, but off.** Muse's draft is too sure of itself: guesses it gave 83% were right in 68%. With flatter ones the tree puts some guesses less deep. In the merge check on the M5, twelve texts were written 1.6% slower with it (52.6 against 53.4 tokens/s, one visit each, 8 of 12 slower). `MP_DRAFT_TREE=2` turns it on.
 
   | M5, 31 December 2026, two rounds in turns | Tokens per step | Tokens/s |
   |---|---:|---:|
