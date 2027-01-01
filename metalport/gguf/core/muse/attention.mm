@@ -42,6 +42,7 @@ Way attention() {
 // unit: the products on the matrix unit, 1: in FP16, 32 rows at a time and 16 for the rest, 2: in INT8, all rows at once. The rest is the same there.
 Way pieces(int unit = 0) {
     const char * q4 = unit ? "q4.rows32" : "q4.tiles16"; std::vector<std::string> kernels = {"mu_prompt_store", "mu_prompt_attend", "mu_prompt_attend_copy", "mu_prompt_gate_sums"};
+    if (unit) kernels.push_back("mu_unit_prompt_attend");
     if (unit == 2) for (const auto & n : kernels8({"muse_eight_half_", "muse_eight_float_"})) kernels.push_back(n);
     else if (unit) for (const char * n : {"mu_unit_rows_half_16", "mu_unit_rows_half_32", "mu_unit_rows_float_16", "mu_unit_rows_float_32"}) kernels.push_back(n);
     else for (const char * n : {"mu_prompt_query_", "mu_prompt_output_"}) for (int i = 1; i <= 4; ++i) kernels.push_back(n + std::to_string(i));
@@ -49,7 +50,7 @@ Way pieces(int unit = 0) {
         [unit](const Chip & c, const core::Layer &) { return c.matrices && c.unit == (unit > 0); },
         steps([unit](Encoder & e, const Layer & l, const Places & p, int rows) {
             int stored = 0; for (int i = 0; i < p.chats; ++i) stored = std::max(stored, p.guests[i].tokens - p.guests[i].rows);
-            const int parts = CUT ? CUT : stored < 1000 ? 1 : 4, width = WIDE ? WIDE : 8; const bool copy = COPY;          // one run on an M4 Max: within 1% of the best at 32, 64, 128 and 256 rows after 0, 2,000 and 8,000 tokens; the border of 1,000 is a guess
+            const int parts = CUT ? CUT : stored < 1000 ? 1 : 4, width = WIDE ? WIDE : unit ? 1 : 8; const bool copy = COPY;          // one run on an M4 Max: within 1% of the best at 32, 64, 128 and 256 rows after 0, 2,000 and 8,000 tokens; the border of 1,000 is a guess
             const size_t room = size_t(rows + 31)/32*32; Span at = p.scratch; auto place = [&](size_t values, size_t bytes) { const Span s = at; at = at + (room*values*bytes + 255)/256*256; return s; };
             const Span q = place(ALL, 2), gate = place(ALL, 2), k = place(FEW, 2), v = place(FEW, 2), mid = place(ALL, 2), factor = place(1, 4), sums = place(ALL/256, 4), ends = place(size_t(HEADS)*parts, 4), out = place(size_t(ALL)*parts, 2);        // 15 MB with 4 parts, and 4 MB for INT8 inputs
             std::unique_ptr<Inputs8> text, looked; if (unit == 2) { text = std::make_unique<Inputs8>(at, WIDTH, 64, PIECE, true); looked = std::make_unique<Inputs8>(at, ALL, 64, PIECE, true); text->make(e, p.input16, p.factor, rows, true); e.wait(); }
@@ -68,8 +69,9 @@ Way pieces(int unit = 0) {
             e.wait();
             each([&](int i, size_t row) { e.step("attention.store", "mu_prompt_store", {k + row*FEW*2, v + row*FEW*2, l["attn_k_norm"].data, p.keep[i].table}, MTLSizeMake(p.guests[i].rows, SHARED, 1), MTLSizeMake(32, 1, 1), Share{int(p.keep[i].at/2), l.window ? WINDOW : 0}); });
             e.wait();
-            each([&](int i, size_t row) { const int n = 2*p.guests[i].rows, groups = std::min(width, n);
-                e.step("attention.look", copy ? "mu_prompt_attend_copy" : "mu_prompt_attend", {q + row*ALL*2, l["attn_q_norm"].data, p.lines, p.keep[i].table, out + row*ALL*parts*2, ends + row*HEADS*parts*4}, MTLSizeMake(parts, SHARED, (n + groups - 1)/groups), MTLSizeMake(32*groups, 1, 1), Share{int(p.keep[i].at/2), l.window ? WINDOW : 0}); });
+            each([&](int i, size_t row) { const int n = 2*p.guests[i].rows, groups = std::min(width, n); const Share share{int(p.keep[i].at/2), l.window ? WINDOW : 0};
+                if (width == 1) { e.step("attention.look", "mu_unit_prompt_attend", {q + row*ALL*2, l["attn_q_norm"].data, p.lines, p.keep[i].table, out + row*ALL*parts*2, ends + row*HEADS*parts*4}, MTLSizeMake(parts, SHARED, n/2), MTLSizeMake(32, 1, 1), share); return; }      // the matrix unit
+                e.step("attention.look", copy ? "mu_prompt_attend_copy" : "mu_prompt_attend", {q + row*ALL*2, l["attn_q_norm"].data, p.lines, p.keep[i].table, out + row*ALL*parts*2, ends + row*HEADS*parts*4}, MTLSizeMake(parts, SHARED, (n + groups - 1)/groups), MTLSizeMake(32*groups, 1, 1), share); });
             e.wait();
             e.step("attention.gated", "mu_prompt_gate_sums", {out, ends, gate, mid, factor, sums}, MTLSizeMake(rows, HEADS/2, 1), MTLSizeMake(64, 1, 1), parts);
             e.wait();
