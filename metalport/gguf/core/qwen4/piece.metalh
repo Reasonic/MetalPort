@@ -1,0 +1,83 @@
+// Products for pieces of a prompt with 8x8 matrices, weights in the file's order, for #include. Inputs and weights are FP16, all sums FP32. For an M5 see piece_unit.metalh.
+//
+// A thread group has 8*R rows, R is 1 to 4. So the weights are fetched and opened once for all of them, and an input is loaded once for 8*T outputs. Nothing here knows how many rows a piece has.
+//     const Rows<R> in(x + first*K, K, lane);          // 8*R rows from `first` on, K values from row to row
+//     Sums<T, R> sum;
+//     multiply<Q8_0>(sum, in, w, line, sg, GROUPS, K/32, lane);          // w: the line of the first output, line: bytes of an output
+//     share(sum, parts[sg], lane);  threadgroup_barrier(...);
+//     for (short k = sg; k < T*R; k += GROUPS) { const float2 v = total(parts, k, lane); ... }         // rows row_of<R>(k, lane) and the next one, of output output_of<R>(k, lane)
+// Needs EVERY. See tiles.metalh for the matrices and for what a lane has of them.
+#include "qwen4/tiles.metalh"
+inline simdgroup_half8x8 short_held(half a, half b) { simdgroup_half8x8 m; m.thread_elements()[0] = a; m.thread_elements()[1] = b; return m; }
+inline ushort lane_of(ushort m, ushort n) { return ((m & 3) << 1) | ((m & 4) << 2) | ((n >> 1) & 1) | ((n & 4) << 1); }
+
+template<short R> struct Rows {
+    device const half4 * x[R][2];
+    Rows(device const half * from, int line, ushort lane) { EVERY (short r = 0; r < R; ++r) EVERY (short e = 0; e < 2; ++e) x[r][e] = (device const half4 *) (from + (8*r + fn_of(lane) + e)*line) + fm_of(lane); }
+};
+template<short T, short R> struct Sums {
+    simdgroup_float8x8 of[T][R];
+    Sums() { EVERY (short t = 0; t < T; ++t) EVERY (short r = 0; r < R; ++r) of[t][r] = zero(); }
+    // 32 inputs, block b of them
+    void add(thread const half4 (& w)[T][2], thread const Rows<R> & in, int b) {
+        half4 x[R][2];
+        EVERY (short r = 0; r < R; ++r) EVERY (short e = 0; e < 2; ++e) x[r][e] = in.x[r][e][8*b];
+        EVERY (short s = 0; s < 4; ++s) {
+            simdgroup_half8x8 v[R];
+            EVERY (short r = 0; r < R; ++r) v[r] = short_held(x[r][0][s], x[r][1][s]);
+            EVERY (short t = 0; t < T; ++t) { const simdgroup_half8x8 m = short_held(w[t][0][s], w[t][1][s]); EVERY (short r = 0; r < R; ++r) simdgroup_multiply_accumulate(of[t][r], m, v[r], of[t][r]); }
+        }
+    }
+};
+inline uint2 eight(device const uchar * at) { return as_type<uint2>(ushort4(*(device const packed_ushort4 *) at)); }
+
+// What a lane needs of 8*T lines of weights: EACH times 32 inputs with one load, then 32 of them at a time
+template<short T> struct Q8_0 {
+    enum { EACH = 1 };
+    half4 w[T][2];
+    void load(device const uchar * at, int line, int b, ushort lane) {
+        EVERY (short t = 0; t < T; ++t) {
+            device const uchar * block = at + (8*t + fm_of(lane))*line + b*34;
+            const half d = *(device const half *) block;
+            const uint2 q = eight(block + 2 + 4*fn_of(lane));
+            w[t][0] = d*half4(as_type<char4>(q.x)); w[t][1] = d*half4(as_type<char4>(q.y));
+        }
+    }
+    void open(short, thread half4 (& to)[T][2]) const { EVERY (short t = 0; t < T; ++t) { to[t][0] = w[t][0]; to[t][1] = w[t][1]; } }
+};
+// 256 inputs are 210 bytes: 128 with low bits, 64 with high bits, 16 scales, and a scale of all. One load is good for 128 inputs
+template<short T> struct Q6_K {
+    enum { EACH = 4 };
+    uint2 a[T], b[T], c[T]; half f[T][4];
+    void load(device const uchar * at, int line, int n, ushort lane) {
+        const short part = n/4%2, fn = fn_of(lane);
+        EVERY (short t = 0; t < T; ++t) {
+            device const uchar * y = at + (8*t + fm_of(lane))*line + n/8*210;
+            a[t] = eight(y + 64*part + 4*fn); b[t] = eight(y + 64*part + 32 + 4*fn); c[t] = eight(y + 128 + 32*part + 4*fn);
+            const float d = *(device const half *) (y + 208);
+            EVERY (short g = 0; g < 4; ++g) f[t][g] = half(d*((device const char *) y)[192 + 8*part + 2*g + fn/4]);
+        }
+    }
+    void open(short g, thread half4 (& to)[T][2]) const {
+        EVERY (short t = 0; t < T; ++t) {
+            const uint2 low = g == 0 ? a[t] : g == 1 ? b[t] : g == 2 ? a[t] >> 4 : b[t] >> 4, high = g == 0 ? c[t] << 4 : g == 1 ? c[t] << 2 : g == 2 ? c[t] : c[t] >> 2;
+            const uint2 code = (low & 0x0f0f0f0fu) | (high & 0x30303030u);
+            to[t][0] = f[t][g]*(half4(as_type<uchar4>(code.x)) - 32); to[t][1] = f[t][g]*(half4(as_type<uchar4>(code.y)) - 32);
+        }
+    }
+};
+// The inputs `from`, from + step, ... of a line, counted in EACH*32
+template<template<short> class Q, short T, short R> inline void multiply(thread Sums<T, R> & sum, thread const Rows<R> & in, device const uchar * w, int line, int from, int step, int inputs, ushort lane) {
+    for (int n = from; n < inputs/(32*Q<T>::EACH); n += step) {
+        Q<T> q;
+        q.load(w, line, n*Q<T>::EACH, lane);
+        EVERY (short g = 0; g < Q<T>::EACH; ++g) { half4 m[T][2]; q.open(g, m); sum.add(m, in, n*Q<T>::EACH + g); }
+    }
+}
+template<short T, short R> inline void share(thread const Sums<T, R> & sum, threadgroup float2 (& to)[T*R][32], ushort lane) {
+    EVERY (short t = 0; t < T; ++t) EVERY (short r = 0; r < R; ++r) to[t*R + r][lane] = float2(sum.of[t][r].thread_elements()[0], sum.of[t][r].thread_elements()[1]);
+}
+template<short GROUPS, short TILES> inline float2 total(threadgroup const float2 (& parts)[GROUPS][TILES][32], short k, ushort lane) { float2 v = 0; EVERY (short i = 0; i < GROUPS; ++i) v += parts[i][k][lane]; return v; }
+template<short R> inline int row_of(short k, ushort lane) { return k%R*8 + fn_of(lane); }
+template<short R> inline int output_of(short k, ushort lane) { return k/R*8 + fm_of(lane); }
+#define NAMED(NAME, KERNEL, ...) template [[host_name(NAME)]] kernel decltype(KERNEL<__VA_ARGS__>) KERNEL<__VA_ARGS__>;
