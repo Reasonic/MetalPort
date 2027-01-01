@@ -287,6 +287,12 @@ template<int ROWS> kernel void attention_join(constant Check & c [[buffer(0)]], 
         have[r] = list[row*LIST + TOP]; open[r] = total%FOUR ? total/FOUR : NUMBER;
     }
     joined += at*(ROWS*JOINED + 1);
+    const uint last = min(c.stored + at*ROWS + ROWS, c.stored + c.rows) - 1;
+    if ((last + 1)/FOUR <= uint(TOP)) {             // every row has all its groups: the same order as in a piece that doesn't choose
+        for (uint n = sg*32 + lane; n <= last/FOUR; n += sgs*32) joined[1 + n] = n | ~NUMBER;
+        if (sg == 0 && lane == 0) joined[0] = last/FOUR + 1;
+        return;
+    }
     uint mine = 0;
     EVERY (short r = 0; r < ROWS; ++r) {
         device const uint * own = list + min(at*ROWS + r, c.rows - 1)*LIST;
