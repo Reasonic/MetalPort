@@ -140,6 +140,7 @@ void Encoder::step(const char * name, const char * function, std::initializer_li
         alone = [engine->queue commandBuffer]; to = [alone computeCommandEncoder];
         if (!held.empty()) [to useResources:held.data() count:held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     }
+    if (!to) fail("%s: no encoder is open", name);
     [to setComputePipelineState:p];
     if (alone || !bound) [to setBuffer:check.buffer offset:check.at atIndex:0];
     bound = true;

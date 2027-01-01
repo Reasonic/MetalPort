@@ -36,7 +36,7 @@ Long::Weight Long::weight(const core::Tensor & t) {
         for (size_t b = 0; b < blocks; ++b) {
             const auto * p = (const __fp16 *) (pairs + (m*blocks + b)*pitch);
             for (size_t r = 0; r < side; ++r) {
-                const float scale = p[2*r], least = rows32 ? 7.5f*scale - float(p[2*r + 1]) : float(p[2*r + 1]);
+                const float scale = p[2*r], least = 7.5f*scale - float(p[2*r + 1]);
                 top[r] = std::max({top[r], std::abs(least), std::abs(15*scale - least)});
             }
         }

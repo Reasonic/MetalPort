@@ -245,7 +245,11 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
     hold(parts, pass.e.held);
     pass.begin();
     encode(pass, parts, guests);
-    if (follow.steps) { pass.e.chat(-1); follow.steps(pass.e, guests, *lend().taken, 0); }
+    if (follow.steps) {
+        if (!pass.e.enc && !engine.trace) pass.open("prompt: draft");       // with CORE_PARTS the last part has closed its encoder
+        pass.e.chat(-1);
+        follow.steps(pass.e, guests, *lend().taken, 0);
+    }
     pass.commit();
     going = std::move(sending);
 }
