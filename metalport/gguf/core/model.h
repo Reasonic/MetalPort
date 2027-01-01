@@ -91,6 +91,8 @@ struct Model {
     virtual void answer(const std::vector<Question> &) {}
     virtual void text(Chat &, int /*at*/, const int32_t * /*tokens*/, int /*count*/) {}         // tokens of the chat from place `at` on, if the model wants them. The same ones may come again
     virtual bool states() const { return false; }               // its chats keep states with two places (Check.turn)
+    virtual bool trees() const { return true; }                 // guesses of a round may be a tree. Without, its parts take the faster way for chains in rounds, and the writer must not make one
+    virtual void stay(Chat &, int /*before*/, const std::vector<int> & /*path*/) {}             // of a tree's rows, which began at place `before`, only this path stays (keep): what the processor has of them moves together
     virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants

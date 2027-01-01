@@ -1,0 +1,27 @@
+// Products with 8x8 matrices, for #include.
+//
+// A matrix has 8 outputs or 8 inputs by 8 rows, so an input is loaded once for 8 outputs. Column j of matrix s are the inputs 4*j + s of a block of 32: then a lane's
+// weights lie behind each other in the file, and so do its inputs.
+// What lane l has of a matrix: row fm, columns fn and fn + 1
+inline short fm_of(ushort l) { return ((l/4) & 4) + ((l/2) % 4); }
+inline short fn_of(ushort l) { return ((l/4) & 2)*2 + (l % 2)*2; }
+inline simdgroup_float8x8 held(float a, float b) { simdgroup_float8x8 m; m.thread_elements()[0] = a; m.thread_elements()[1] = b; return m; }
+inline simdgroup_float8x8 zero() { return make_filled_simdgroup_matrix<float, 8>(0.0f); }
+
+// Where a lane finds its inputs: row fn + e of 8 rows from `first` on, `line` values from row to row. A row behind the last one is the last one again
+struct Inputs {
+    device const float4 * x[2];
+    Inputs(device const float * all, int first, int line, ushort lane) { _Pragma("clang loop unroll(full)") for (short e = 0; e < 2; ++e) x[e] = (device const float4 *) (all + min(first + fn_of(lane) + e, rows - 1)*line) + fm_of(lane); }
+};
+// The blocks `from`, from + step, ... of 32 inputs of a line of Q8_0, for the lane's output: w is that output's line. Sums of 8 outputs x 8 rows
+inline simdgroup_float8x8 q8_tile(device const uchar * w, Inputs in, short from, short step, short blocks, ushort lane) {
+    simdgroup_float8x8 sum = zero();
+    for (short b = from; b < blocks; b += step) {
+        device const uchar * block = w + b*34;
+        const float d = *(device const half *) block;
+        const ushort4 q = *(device const packed_ushort4 *) (block + 2 + 4*fn_of(lane));
+        const float4 m0 = d*float4(as_type<char4>(q.xy)), m1 = d*float4(as_type<char4>(q.zw)), x0 = in.x[0][8*b], x1 = in.x[1][8*b];
+        _Pragma("clang loop unroll(full)") for (short s = 0; s < 4; ++s) simdgroup_multiply_accumulate(sum, held(m0[s], m1[s]), held(x0[s], x1[s]), sum);
+    }
+    return sum;
+}

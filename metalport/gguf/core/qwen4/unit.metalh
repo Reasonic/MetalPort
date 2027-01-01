@@ -1,0 +1,29 @@
+// Products of the matrix unit (M5) with weights in the file's order, for #include: FP16 inputs and weights, FP32 sums. See q4_unit.metalh for the unit.
+#include "q4_unit.metalh"
+constant int GROUPS = 4;
+// A thread group has 32 outputs of all rows, its SIMD groups take the inputs in turns. What a lane holds of the unit's matrices: on the right 4 outputs (out) at 2 times 4 inputs (column), on
+// the left 4 times 4 inputs (from) of a row
+struct Hands {
+    ushort out[4], column[2], from[4], row[4];
+    template<class L, class R> Hands(thread const L & l, thread const R & r) {
+        EVERY (ushort i = 0; i < 4; ++i) out[i] = r.get_multidimensional_index(ushort(4*i))[1];
+        EVERY (ushort i = 0; i < 2; ++i) column[i] = r.get_multidimensional_index(ushort(16*i))[0];
+        EVERY (ushort i = 0; i < 4; ++i) { const auto at = l.get_multidimensional_index(ushort(4*i)); from[i] = at[0]; row[i] = at[1]; }
+    }
+};
+// The unit, its tensors, and no sum yet
+#define BEGIN_UNIT(l, r, c, have) \
+    threadgroup float keep[GROUPS][16*32]; \
+    Unit unit; \
+    auto l = unit.get_left_input_cooperative_tensor<half, half, float>(); \
+    auto r = unit.get_right_input_cooperative_tensor<half, half, float>(); \
+    auto c = unit.get_destination_cooperative_tensor<decltype(l), decltype(r), float>(); \
+    const Hands have(l, r); \
+    EVERY (ushort i = 0; i < 16; ++i) c[i] = 0;
+// 32 inputs for the lanes of the left matrix, `line` values from row to row
+#define LEFT_INPUTS(l, have, x, line) EVERY (ushort i = 0; i < 4; ++i) { const half4 n = have.row[i] < rows ? *(device const half4 *) ((x) + have.row[i]*(line) + have.from[i]) : half4(0); EVERY (ushort e = 0; e < 4; ++e) l[4*i + e] = n[e]; }
+// Each SIMD group leaves its sums in keep, then all lanes add them up
+#define SUM_UP(c, out, line) \
+    EVERY (ushort i = 0; i < 16; ++i) { const auto to = c.get_multidimensional_index(i); keep[sg][int(to[1])*32 + int(to[0])] = c[i]; } \
+    threadgroup_barrier(mem_flags::mem_threadgroup); \
+    for (int n = id; n < rows*32; n += GROUPS*32) { float v = 0; EVERY (short i = 0; i < GROUPS; ++i) v += keep[i][n]; (out)[n/32*(line) + n%32] = v; }

@@ -78,6 +78,11 @@ struct Keep {
     Span table; uint32_t at = 0;            // attention
     Span grams[2];          // [GRAMS + ROWS][STREAMS*WIDTH]       ngram: 9 rows before the check, then the check's rows, before the convolution
 };
+// Steps that belong to one chat: f(what it keeps, guest, its lines), with buffer 0 and `rows` of that chat
+template<class F> void each(core::Encoder & e, const Places & p, F f) {
+    for (int i = 0; i < p.chats; ++i) { e.chat(i); f(p.keep[i], p.guests[i], p.lines + size_t(p.guests[i].row)*sizeof(core::Line)); }
+    e.chat(-1);
+}
 constexpr size_t KEYS_AT = 0, VALUES_AT = size_t(BLOCK)*SHARED*WIDE*2, INDEX_AT = 2*VALUES_AT, GROUPS_AT = INDEX_AT + size_t(BLOCK)*HEAD*2, SHARE = GROUPS_AT + size_t(BLOCK/FOUR)*HEAD*2;
 
 struct Layer : core::Layer {
@@ -86,5 +91,6 @@ struct Layer : core::Layer {
 
 // The encode function of a way: steps([](Encoder & e, const Layer & l, const Places & p, int rows) { ... })
 template<class F> core::Way::Encode steps(F f) { return core::steps_for<Layer, Places>(f); }
+void plain_delta(core::Encoder & e, const Layer & l, const Places & p, int rows);      // the plain delta net, for the checks that a faster way can't do
 
 }  // namespace qwen4

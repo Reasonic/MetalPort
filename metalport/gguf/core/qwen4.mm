@@ -33,11 +33,6 @@ Register r_mix({"qwen4.mix", "qwen4.mix.plain", false, 1, ROWS, false, {}, {"pla
     }), 1e-4});
 
 constexpr size_t F = 4;
-// Steps that belong to one chat: f(guest's number, guest, its lines), with buffer 0 and `rows` of that chat
-template<class G> void each(Encoder & e, const Places & p, G f) {
-    for (int i = 0; i < p.chats; ++i) { e.chat(i); f(p.keep[i], p.guests[i], p.lines + size_t(p.guests[i].row)*sizeof(Line)); }
-    e.chat(-1);
-}
 
 Register r_embed({"qwen4.embed", "qwen4.embed.plain", false, 1, ROWS, false, {}, {"plain_embed_Q5_K", "plain_embed_Q4_K"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
@@ -45,36 +40,39 @@ Register r_embed({"qwen4.embed", "qwen4.embed.plain", false, 1, ROWS, false, {},
         e.step("embed", ("plain_embed_" + w.type).c_str(), {w.data, p.lines, p.owed, p.streams, p.amount}, groups(rows), LANES);
     }), 1e-4});
 
+}   // it is asked for by delta.mm too
+void plain_delta(Encoder & e, const Layer & l, const Places & p, int rows) {
+    Pieces piece{p.scratch};
+    constexpr int ALL = CHANNELS + VALUES*HEAD;
+    const Span qkvz = piece(rows*ALL), ba = piece(rows*2*VALUES), q = piece(rows*KEYS*HEAD), out = piece(rows*VALUES*HEAD), gated = piece(rows*VALUES*HEAD);
+    product(e, "delta.input", l["attn_qkv_gate"], p.input, WIDTH, qkvz, ALL, rows);
+    product(e, "delta.ba", l["ssm_beta_alpha"], p.input, WIDTH, ba, 2*VALUES, rows);
+    e.wait();
+    each(e, p, [&](const Keep & k, const Guest & g, Span) {
+        const size_t row = size_t(g.row)*F;
+        e.step("delta.window", "plain_delta_window", {qkvz + row*ALL, k.window[1 - g.turn], k.window[g.turn]}, groups(CHANNELS/256, WINDOW + g.rows), LANES);
+        e.step("delta.gates", "plain_delta_gates", {ba + row*2*VALUES, l["ssm_dt"].data, l["ssm_a"].data, k.gates[g.turn]}, groups(g.rows), LANES, uint32_t(ROWS));
+    });
+    e.wait();
+    each(e, p, [&](const Keep & k, const Guest & g, Span lines) {
+        e.step("delta.heads", "plain_delta_heads", {k.window[g.turn], l["ssm_conv1d"].data, lines, q + size_t(g.row)*KEYS*HEAD*F, k.keys[g.turn], k.values[g.turn]}, groups(CHANNELS/HEAD, g.rows), LANES);
+    });
+    e.wait();
+    each(e, p, [&](const Keep & k, const Guest & g, Span lines) {
+        const int now = g.turn, old = 1 - now;
+        e.step("delta.state", "plain_delta_state", {k.state[old], k.keys[old], k.values[old], k.gates[old], q + size_t(g.row)*KEYS*HEAD*F, k.keys[now], k.values[now], k.gates[now], k.state[now],
+            out + size_t(g.row)*VALUES*HEAD*F, lines}, groups(VALUES), MTLSizeMake(HEAD, 1, 1), uint32_t(ROWS));
+        e.step("delta.front", "plain_delta_front", {k.window[now]}, groups(CHANNELS/256), LANES);
+    });
+    e.wait();
+    e.step("delta.gate", "plain_delta_gate", {out, l["ssm_norm"].data, qkvz, gated}, groups(VALUES, rows), LANES);
+    e.wait();
+    product(e, "delta.output", l["ssm_out"], gated, VALUES*HEAD, p.owed, WIDTH, rows);
+}
+namespace {
 Register r_delta({"qwen4.delta", "qwen4.delta.plain", false, 1, ROWS, false, {}, {"plain_product_Q5_K", "plain_product_Q8_0", "plain_delta_window", "plain_delta_heads", "plain_delta_gates", "plain_delta_state", "plain_delta_gate",
     "plain_delta_front"}, always,
-    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
-        Pieces piece{p.scratch};
-        constexpr int ALL = CHANNELS + VALUES*HEAD;
-        const Span qkvz = piece(rows*ALL), ba = piece(rows*2*VALUES), q = piece(rows*KEYS*HEAD), out = piece(rows*VALUES*HEAD), gated = piece(rows*VALUES*HEAD);
-        product(e, "delta.input", l["attn_qkv_gate"], p.input, WIDTH, qkvz, ALL, rows);
-        product(e, "delta.ba", l["ssm_beta_alpha"], p.input, WIDTH, ba, 2*VALUES, rows);
-        e.wait();
-        each(e, p, [&](const Keep & k, const Guest & g, Span) {
-            const size_t row = size_t(g.row)*F;
-            e.step("delta.window", "plain_delta_window", {qkvz + row*ALL, k.window[1 - g.turn], k.window[g.turn]}, groups(CHANNELS/256, WINDOW + g.rows), LANES);
-            e.step("delta.gates", "plain_delta_gates", {ba + row*2*VALUES, l["ssm_dt"].data, l["ssm_a"].data, k.gates[g.turn]}, groups(g.rows), LANES, uint32_t(ROWS));
-        });
-        e.wait();
-        each(e, p, [&](const Keep & k, const Guest & g, Span lines) {
-            e.step("delta.heads", "plain_delta_heads", {k.window[g.turn], l["ssm_conv1d"].data, lines, q + size_t(g.row)*KEYS*HEAD*F, k.keys[g.turn], k.values[g.turn]}, groups(CHANNELS/HEAD, g.rows), LANES);
-        });
-        e.wait();
-        each(e, p, [&](const Keep & k, const Guest & g, Span lines) {
-            const int now = g.turn, old = 1 - now;
-            e.step("delta.state", "plain_delta_state", {k.state[old], k.keys[old], k.values[old], k.gates[old], q + size_t(g.row)*KEYS*HEAD*F, k.keys[now], k.values[now], k.gates[now], k.state[now],
-                out + size_t(g.row)*VALUES*HEAD*F, lines}, groups(VALUES), MTLSizeMake(HEAD, 1, 1), uint32_t(ROWS));
-            e.step("delta.front", "plain_delta_front", {k.window[now]}, groups(CHANNELS/256), LANES);
-        });
-        e.wait();
-        e.step("delta.gate", "plain_delta_gate", {out, l["ssm_norm"].data, qkvz, gated}, groups(VALUES, rows), LANES);
-        e.wait();
-        product(e, "delta.output", l["ssm_out"], gated, VALUES*HEAD, p.owed, WIDTH, rows);
-    }), 1e-4});
+    steps(plain_delta), 1e-4});
 
 // The choice compares each group with each other one, so a long chat is slow
 Register r_attention({"qwen4.attention", "qwen4.attention.plain", false, 1, ROWS, false, {}, {"plain_product_Q8_0", "plain_product_BF16", "plain_attention_query", "plain_attention_store", "plain_attention_groups", "plain_attention_own",
@@ -244,7 +242,12 @@ struct Exp : Model {
             auto & text = static_cast<Talk *>(parts[c].chat)->text;
             const size_t old = size_t(parts[c].chat->stored), n = size_t(parts[c].count);
             this->text(*parts[c].chat, int(old), parts[c].tokens, int(n));
-            grams->rows(text.data(), old, n, values(p.grams) + size_t(p.guests[c].row)*WIDTH);
+            float * to = values(p.grams) + size_t(p.guests[c].row)*WIDTH;
+            const int * parents = parts[c].parents;
+            if (!parents) { grams->rows(text.data(), old, n, to); continue; }
+            // in a tree a row's older tokens are those on its path
+            const auto older = [&](int row, int back) { for (; back && row; --back) row = parents[row]; const int64_t at = int64_t(old) + row - back; return at < 0 ? int64_t(-1) : int64_t(text[size_t(at)]); };
+            for (int r = 0; r < int(n); ++r) grams->row(text[old + size_t(r)], older(r, 1), older(r, 2), to + size_t(r)*WIDTH);
         }
         Keep keep[CHATS];
         p.keep = keep;
@@ -273,6 +276,12 @@ struct Exp : Model {
     }
     bool asks() const override { return ngram; }
     bool states() const override { return true; }
+    bool trees() const override { return false; }
+    void stay(Chat & chat, int before, const std::vector<int> & path) override {
+        if (!ngram) return;
+        auto & text = static_cast<Talk &>(chat).text;
+        for (size_t i = 0; i < path.size(); ++i) text[size_t(before) + i] = text[size_t(before + path[i])];
+    }
     void text(Chat & chat, int at, const int32_t * tokens, int count) override {
         if (!ngram) return;
         auto & text = static_cast<Talk &>(chat).text;
