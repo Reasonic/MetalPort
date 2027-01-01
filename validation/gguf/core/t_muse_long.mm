@@ -224,7 +224,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 const bool same = std::max_element(a.begin(), a.begin() + muse::TOKENS) - a.begin() == std::max_element(b.begin(), b.begin() + muse::TOKENS) - b.begin();
                 good = good && std::isfinite(kl) && (which == "last" || which == "batch" ? a == b : kl < 0.02);
                 printf("%5d tokens: before %.0f ms, now %.0f ms, %+.1f%%. GPU %.0f and %.0f, Neural Engine %.0f and %.0f. %s, KL %.1e, %s best token. Each:", length, middle(t[1]), middle(t[0]), 100*(middle(t[0])/middle(t[1]) - 1),
-                    middle(chip[1]), middle(chip[0]), middle(neural[1]), middle(neural[0]), a == b ? "same bits" : "other bits", kl, same ? "same" : "OTHER");
+                    middle(chip[1]), middle(chip[0]), middle(neural[1]), middle(neural[0]), a == b ? "same bits" : std::equal(a.begin(), a.begin() + muse::TOKENS, b.begin()) ? "same bits, but not for the token behind it" : "other bits", kl, same ? "same" : "OTHER");
                 if (which == "last") {          // the stream before the attention of three layers, as a draft gets it
                     uint64_t sums[2] = {};
                     auto & taken = *whole->lend().taken;
