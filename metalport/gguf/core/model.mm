@@ -150,11 +150,12 @@ struct Model::Chain {
     bool closed = false, halted = false;
     void more() { while (!halted && sent < all.size() && sent - done < 2) [all[sent++] commit]; }        // `lock` is held
     bool over() const { return halted ? done == sent : closed && done == all.size(); }
-    // When it is over: those that were never sent hold the chain, and it them. They also hold the fence's last update, which then never comes. Nothing is under way, so a new fence is right
+    // When it is over: those that were never sent hold the chain, and it them. Their end calls their handlers, so `lock` must be free then
     void drop(Engine & engine) {
-        const std::lock_guard<std::mutex> hold(lock);
-        if (sent < all.size()) engine.fence = [engine.chip.device newFence];
-        all.resize(sent);
+        std::vector<id<MTLCommandBuffer>> never;
+        { const std::lock_guard<std::mutex> hold(lock); never.assign(all.begin() + long(sent), all.end()); all.resize(sent); }
+        static const bool old = getenv("CORE_OLD_FENCE");           // for one trial: is the old fence still good after updates that were never sent?
+        if (!never.empty() && !old) engine.fence = [engine.chip.device newFence];
     }
     static void add(std::shared_ptr<Chain> c, id<MTLCommandBuffer> b) {       // by value: a block keeps a reference as a reference, and this one outlives its caller
         [b addCompletedHandler:^(id<MTLCommandBuffer>) { const std::lock_guard<std::mutex> hold(c->lock); ++c->done; c->more(); c->change.notify_all(); }];
