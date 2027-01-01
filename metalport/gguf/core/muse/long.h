@@ -13,6 +13,7 @@
 #include "../muse.h"
 #include "../units.h"
 #include <atomic>
+#include <cstdlib>
 #include <exception>
 #include <thread>
 
@@ -55,6 +56,7 @@ struct Long {
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
     // for tests: what the steps of a layer leave, [count] FP32 or FP16. Everything is then waited for
     std::function<void(const char * name, int layer, const void * values, size_t count, bool half)> peek;
+    bool narrow = getenv("CORE_LONG_LISTS") && atoi(getenv("CORE_LONG_LISTS"));       // for trials: up and gate too pick their large columns anew for every 128 tokens. Not for a chip with a matrix unit, which has no kernel for it
     std::vector<int> cuts;      // for trials: the pieces of a prompt with just so many tokens. Multiples of 64 but for the last, at most PART
     std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
     Span answers;
@@ -73,7 +75,6 @@ private:
     struct Kind {                       // 0: gate and up, 1: down
         int K, M, most, cores = 0, whole = 0, widest = 0, graphics = 0;     // whole: lines of weights the models take. widest: most rows of the Neural Engine, graphics: most of the GPU
         std::vector<Size> sizes;        // from small to large
-        bool one() const { return K <= 8192; }       // one list of large columns for all tokens
     };
     // A layer's INT8 weights for the Neural Engine and the processor. The GPU reads its rows as they are loaded.
     // With a matrix unit in the GPU the processor makes them, two layers' memory in turns: last is the Neural Engine's newest job with them, ready the processor's job that makes them.
@@ -91,6 +92,7 @@ private:
     Weight weight(const core::Tensor & t);
     Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
     void product(core::Passes & p, const char * name, const char * kernel, const Weight & w, Span x, Span factor, Span sums, int n, Span out, int bytes);       // on the GPU without a matrix unit: the whole weight
+    int group(int K) const;       // tokens that have one list of large columns
     void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels, Span sizes = {});
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. The kernel picks the large columns' weights itself.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart, const char * whose = "large columns");

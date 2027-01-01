@@ -166,9 +166,11 @@ void Long::product(Passes & p, const char * name, const char * kernel, const Wei
         p.step(name, (kernel + std::to_string(some/8)).c_str(), {w.data, x + r*size_t(w.K)*2, factor + r*4, sums + r*size_t(w.K/256)*4, out + r*size_t(w.M*bytes)}, grid(w.M/16, tiles), eight, size);
     });
 }
+int Long::group(int K) const { return K <= 8192 && !narrow ? PART : 128; }
 void Long::ready_inputs(Passes & p, int K, int most, Inputs & s, Span x, Span codes, int n, bool panels, Span sizes) {
-    const bool one = K <= 8192;         // one list of large columns for all tokens
-    const Part a{K, 0, n, most, one ? PART : 128, 0, 0};
+    const int some = group(K), lists = (n + some - 1)/some;         // one list of large columns for so many tokens
+    const bool one = some == PART;
+    const Part a{K, 0, n, most, some, 0, 0};
     const size_t k = size_t(K), N = PART;
     const auto once = [&](Span & to, size_t bytes) { if (!to.buffer) to = room_for(bytes); };
     once(s.sizes, N*4); once(s.classes, 8*k*2); once(s.bits, 8*k/8); once(s.list, size_t(8*most)*4); once(s.large, N*size_t(most)*2); once(s.steps, N*8);
@@ -181,18 +183,19 @@ void Long::ready_inputs(Passes & p, int K, int most, Inputs & s, Span x, Span co
     p.step("inputs: peaks", "long_peaks", {x, sizes, s.classes}, grid(K/256, (n + 127)/128), lanes, a);
     p.wait();
     if (one) { p.step("inputs: widest", "long_widest", {s.classes}, each(K/256), MTLSizeMake(64, 1, 1), a); p.wait(); }
-    p.step("inputs: pick", "long_pick", {s.classes, s.bits, s.list}, each(one ? 1 : (n + 127)/128), lanes, a);
+    p.step("inputs: pick", "long_pick", {s.classes, s.bits, s.list}, each(lists), lanes, a);
     p.wait();
     p.step("inputs: codes", panels ? "long_codes_panels" : "long_codes", {x, s.bits, s.list, codes, s.large, s.steps, s.panels}, each(n), lanes, a);
 }
 void Long::columns(Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart, const char * whose) {
-    const bool one = w.K <= 8192;
-    if (!apart.buffer) apart = room_for(size_t((one ? 1 : 8)*w.M*most)*2);
-    p.step(whose, w.rows32 ? "long_apart_32" : "long_apart", {w.data, in.list, w.scales, apart}, each(rows), lanes, Part{w.K, rows, n, most, one ? PART : 128, from, w.M});
+    const int some = group(w.K);
+    if (!apart.buffer) apart = room_for(size_t(PART/some*w.M*most)*2);
+    p.step(whose, w.rows32 ? "long_apart_32" : "long_apart", {w.data, in.list, w.scales, apart}, each(rows), lanes, Part{w.K, rows, n, most, some, from, w.M});
 }
 // The GPU's own rows with its matrix unit: whole tiles of 256 tokens, then one of 64 to 256 for the rest.
 void Long::unit_product(Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, int rows, int n, Span out, int pitch, bool halves) {
-    const bool lists = w.K > 8192;
+    const bool lists = group(w.K) < PART;
+    need(!lists || w.K > 8192, "no kernel of the matrix unit picks these columns for 128 tokens");
     const auto tiles = [&](int some, int first, int count) {
         p.step(name, ("long_open_" + std::to_string(some) + (lists ? "_lists" : "")).c_str(), {w.data, codes, in.list, in.large, in.steps, w.scales, out}, grid(count, rows/32), MTLSizeMake(128, 1, 1),
             Unit{w.K, rows, n, most, lists ? 128 : PART, 0, pitch, halves, first});
@@ -402,7 +405,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         }
         const auto add = [&](int rows, int from, const Span & up, const Span & gate, const Span & sums_up, const Span & sums_gate) {
             p.step("SwiGLU", "long_glu_add", {up, gate, s.large, s.steps, l.feed_up.scales, l.feed_gate.scales, sums_up, sums_gate, s.wide}, grid((c.n + 63)/64, rows/32), lanes,
-                Part{kind.K, rows, c.n, kind.most, PART, from, INNER});
+                Part{kind.K, rows, c.n, kind.most, group(kind.K), from, INNER});
         };
         if (s.size->neural) add(s.size->neural, end - s.size->neural, s.sums[0].apart_neural, s.sums[1].apart_neural, s.sums[0].neural.at(s.size->N).span, s.sums[1].neural.at(s.size->N).span);
         if (kind.cores) add(kind.cores, end, s.sums[0].apart_cores, s.sums[1].apart_cores, s.sums[0].cores, s.sums[1].cores);
