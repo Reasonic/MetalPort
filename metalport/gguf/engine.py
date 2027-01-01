@@ -181,9 +181,12 @@ def _pieces(root, env):
 
 
 def _limits(metal, env):
-    """Parts of the fast library and its drafting that are off on chips where nobody measured them, or where they did not gain.
-    Their switches in the environment replace this choice. The exact library has none of them."""
+    """Parts that are off on chips where nobody measured them, or where they did not gain. Their switches in the environment replace this choice.
+    The exact library has only one of them, FRONT: a convolution and two norms in one step. An M4 Max reads 0.3 to 0.6% faster with it, but writes 0.4% slower with MTP,
+    with equal answers. Writing takes longer than reading there, so it stays off."""
     more = {}
+    if b"FRONT" in metal and _is_m4_max():
+        more["MP_M2_NO"] = "FRONT"
     if b"STREAMGATE" in metal and not _is_m4_max():
         # For Qwen4's checks of a few rows: the gate in one kernel and experts two rows at a time (both also measured on an M5), and the matrix before the delta net for 2 and 3 rows. HALF: the delta net of long prompts in 16 bits, measured on an M5 only.
         more["MP_M2_NO"] = "NET2" if _is_m5() else "STREAMGATE,EXPERTS,NET2,HALF"
