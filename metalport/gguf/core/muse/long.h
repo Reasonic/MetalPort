@@ -44,10 +44,14 @@ struct Long {
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
     // for tests: what the steps of a layer leave, [count] FP32 or FP16. Everything is then waited for
     std::function<void(const char * name, int layer, const void * values, size_t count, bool half)> peek;
+    std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
+    Span answers;
     bool trace = false;
     std::map<std::string, std::pair<double, int>> steps;
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
-    int neural_products = 0;
+    int neural_products = 0, repeated = 0, replaced = 0;    // repeated: failed at first, replaced: failed twice and were done by the processor
+    std::function<bool(int product, int attempt, const core::Shared & y)> spoil;       // for tests: true lets this attempt fail
+    std::vector<core::Lane::Time> graphics_times;                       // of the last prompt's submissions. Those of the others: neural.times, cores.times
 private:
     struct Weight { Span data, scales; int K = 0, M = 0; bool rows32 = false; };        // rows32: in this order, else q4.tiles16
     struct Parts { Weight q, k, v, gate, out, feed_gate, feed_up, feed_down; Span attn_norm, attn_post, q_norm, k_norm, feed_norm, feed_post; bool window; };
@@ -59,27 +63,32 @@ private:
         std::vector<Size> sizes;        // from small to large
         bool one() const { return K <= 8192; }       // one list of large columns for all tokens
     };
-    // A layer's INT8 weights for the Neural Engine and the processor. graphics: the GPU's rows, FP16 in tiles, or INT8 [row][K] on a GPU with a matrix unit.
-    struct Rows { core::Shared lines; Span panels, graphics; };
+    // A layer's INT8 weights for the Neural Engine and the processor. The GPU reads its rows as they are loaded.
+    // With a matrix unit in the GPU the processor makes them, two layers' memory in turns: last is the Neural Engine's newest job with them, ready the processor's job that makes them.
+    struct Rows { core::Shared lines; Span panels; uint64_t last = 0, ready = 0; };
     struct Sums { std::map<int, core::Shared> neural; Span cores, apart_neural, apart_cores, apart_graphics, graphics; };
     struct Inputs { Span panels, sizes, classes, bits, list, large, steps; };      // of INT8 products: see long.metal
     struct Slot : Inputs {              // a product under way, from its inputs to its sums
         std::map<int, core::Shared> codes;   // by the model's tokens
         Sums sums[2];
+        Span wide, shares;              // of the first two: SwiGLU, the inputs of the last product [token][INNER] in FP16, and the sum of each 16 of them
         const Size * size = nullptr;
         int n = 0;
         uint64_t neural = 0, cores = 0;
     };
     Weight weight(const core::Tensor & t);
     Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
-    void product(core::Passes & p, const char * name, int K, int rows, Span half, Span x, int n, Span out, int pitch, bool halves = false);
-    void unpack(core::Passes & p, const Weight & w, int rows, Span to);                  // for the GPU's own products: the first rows, in the form that it multiplies
+    void product(core::Passes & p, const char * name, const char * kernel, const Weight & w, Span x, Span factor, Span sums, int n, Span out, int bytes);       // on the GPU without a matrix unit: the whole weight
     void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels);
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. `apart` is room for the large columns of the weights.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart);
-    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span lines, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
+    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
+    // What the chips with a matrix unit do differently. M5, 1,024 tokens, in turns: ahead 2.12 -> 1.99 s (with a warm chip 2.13 -> 2.08), halves 15 ms less work for the GPU. wide, the widest
+    // model for down too, makes the Neural Engine the limit: 2.12 -> 2.22 s. CORE_LONG_M5=ahead,wide,halves tries others
+    struct { bool ahead = true, wide = false, halves = true; } m5;
+    void prepare(const Kind & kind, const Weight & w, Rows & to, const char * name);
     void ready_rows(core::Passes & p, const Kind & kind, const Weight & w, Rows & to);
-    void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, std::initializer_list<std::pair<const Weight *, Rows *>> products);
+    void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products);
     void take(core::Passes & p, const Slot & slot);
     void attention(core::Passes & p, int number, Piece & piece, const Keep & keep);
     void show(core::Passes & p, const char * name, int layer, Span values, size_t count, bool half);
@@ -93,11 +102,12 @@ private:
     Rows rows[2][3];                    // for even and odd layers: up, gate, down
     std::vector<Slot> opened, closing;  // first two products under way, and last ones
     std::vector<Piece> pieces;
-    Span checks, scores, tiles, q, k, v, gate, seen, ends, wide, own_q, own_k, own_v, own_gate, own_out;
+    Span checks, scores, text, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
+    int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes, apart[5];
-    std::atomic<int> failed{0};
+public:
     core::Lane neural, cores;           // the last members: their jobs use the others
 };
 

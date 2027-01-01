@@ -1,22 +1,11 @@
-// Muse's prompts from about 65 tokens on: kernels for many rows, written for the GPU of an M1 to M4 (matrix tiles of 8 x 8). Fast mode only.
+// Muse's prompts from about 65 tokens on: what the GPU does for products that other units of the chip calculate, and the joins. Fast mode only.
 // How they follow each other is in long.mm. The large weights are in the order q4.tiles16, on a chip with a matrix unit in q4.rows32 (kernels with _32 at the end),
-// the embedding's as in the file. The attention itself is in attention.metal. Inputs of a product lie in tiles:
-// [64 tokens][columns/8][token][8 columns], in FP16.
+// the embedding's as in the file. The GPU's own products are those for short prompts: attention.metal and feed.metal, which has SwiGLU of its rows too, or on a
+// chip with a matrix unit long_unit.metal. Inputs of a product are in FP16: [token][columns].
 #include "unpack.metalh"
 #include "q4_tiles16.metalh"
+#include "q4_rows32.metalh"
 struct Long { int K, M, N, row, pitch, first, window; float pre, post; };       // where weights are read, pitch is the number of all their outputs
-// q4_rows32.mm describes this order.
-struct Rows32 {
-    device const uchar * w;
-    uint blocks;                    // inputs/256
-    Rows32(device const uchar * w, uint inputs, uint) : w(w), blocks(inputs/256) {}
-    device const uchar * place(uint m, uint b) const { return w + ulong(m*blocks + b)*4224; }      // outputs m*32 to m*32 + 31, inputs b*256 to b*256 + 255
-    // scale and minimum: weight = scale*code - minimum
-    float2 scales(uint row, uint b) const { const float2 p = float2(((device const half2 *) (place(row/32, b) + 4096))[row%32]); return float2(p.x, 7.5f*p.x - p.y); }
-    // the codes of 4 neighbours among 64 inputs, and of those 32 behind them. four: in fours, row: one of all
-    uint word(uint row, uint four) const { const uint k = four%64; return ((device const uint *) (place(row/32, four/64) + k/16*1024 + row%32*32))[k%8]; }
-    uint code(uint row, uint column) const { const uint v = place(row/32, column/256)[column%256/64*1024 + row%32*32 + column%32]; return column%64 < 32 ? v & 15 : v >> 4; }
-};
 // The same for q4.tiles16.
 struct Tiles {
     Tiles16 w;
@@ -31,9 +20,7 @@ struct Tiles {
 // The codes of a word of q4.tiles16: eight neighbouring columns of one row.
 static inline uint4 first4(uint word) { return uint4(word, word >> 4, word >> 8, word >> 12) & 15; }
 static inline uint4 last4(uint word) { return uint4(word >> 16, word >> 20, word >> 24, word >> 28) & 15; }
-static inline device half4 * tile(device half * to, int K, uint token, int column) {
-    return (device half4 *) (to + ulong(token/64)*64*K + column/8*512 + token%64*8 + column%8);
-}
+static inline device half4 * place4(device half * to, int K, uint token, int column) { return (device half4 *) (to + ulong(token)*K + column); }
 
 // The stream of a prompt: each token's row of the table, normed. One SIMD group for a token.
 kernel void long_embed(constant Long & a [[buffer(30)]], device const uint * ids [[buffer(1)]], device const uchar * table [[buffer(2)]], device float * stream [[buffer(3)]],
@@ -45,11 +32,11 @@ kernel void long_embed(constant Long & a [[buffer(30)]], device const uint * ids
     for (int c = lane; c < a.K/32; c += 32) { Q4_K::get(table, c, v); for (short i = 0; i < 32; ++i) stream[ulong(n)*a.K + 32*c + i] = v[i]*scale; }
 }
 
-// Adds what the last part owes, and norms the sum for the next one. One SIMD group for a token. The first join of a prompt has nothing to add.
+// Adds what the last part owes, and norms the sum for the next one. That also gets the sum of each 256 values, and a factor of 1, for the kernels of short prompts. One SIMD group for a token. The first join of a prompt has nothing to add.
 template<bool FIRST>
 kernel void long_join(constant Long & a [[buffer(30)]], device const float4 * stream [[buffer(1)]], device const float4 * owed [[buffer(2)]], device const float4 * post [[buffer(3)]],
-        device const float4 * norm [[buffer(4)]], device float4 * added [[buffer(5)]], device half * tiles [[buffer(6)]],
-        uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+        device const float4 * norm [[buffer(4)]], device float4 * added [[buffer(5)]], device half * text [[buffer(6)]],
+        device float * factor [[buffer(7)]], device float * sums [[buffer(8)]], uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const int fours = a.K/4;
     stream += ulong(n)*fours; owed += ulong(n)*fours; added += ulong(n)*fours;
     float scale = 0, sum = 0;
@@ -65,7 +52,13 @@ kernel void long_join(constant Long & a [[buffer(30)]], device const float4 * st
         sum += length_squared(v);
     }
     scale = 1/sqrt(simd_sum(sum)/a.K + a.pre);
-    for (int i = lane; i < fours; i += 32) *tile(tiles, a.K, n, 4*i) = half4(added[i]*scale*norm[i]);
+    for (int b = 0; b < a.K/256; ++b) {
+        float4 all = 0;
+        UNROLL (short j = 0; j < 2; ++j) { const int i = b*64 + j*32 + lane; const half4 v = half4(added[i]*scale*norm[i]); *place4(text, a.K, n, 4*i) = v; all += float4(v); }
+        const float one = simd_sum(dot(all, float4(1)));
+        if (lane == 0) sums[ulong(n)*(a.K/256) + b] = one;
+    }
+    if (lane == 0) factor[n] = 1;
 }
 template [[host_name("long_join")]] kernel decltype(long_join<false>) long_join<false>;
 template [[host_name("long_join_first")]] kernel decltype(long_join<true>) long_join<true>;
@@ -75,63 +68,24 @@ kernel void long_taken(constant Long & a [[buffer(30)]], device const float4 * s
     for (int i = lane; i < a.K/4; i += 32) to[ulong(n)*(a.K/4) + i] = stream[ulong(n)*(a.K/4) + i];
 }
 
-// Weights as FP16 in tiles: [32 rows][columns/8][row][8 columns]. One SIMD group for 16 rows x 256 columns. A word has eight neighbours of a row, which are written together.
-kernel void long_unpack(constant Long & a [[buffer(30)]], device const uchar * w [[buffer(1)]], device half4 * out [[buffer(2)]],
-        uint2 tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
-    const Tiles from(w, a.K, a.pitch);
-    const int fm = fm_of(lane), octet = tg.x*32 + fn_of(lane)/2;
-    UNROLL (short c = 0; c < 4; ++c) {
-        const uint4 q = (from.tile(a.row/16 + tg.y, tg.x) + lane)[32*c];
-        UNROLL (short i = 0; i < 4; ++i) {
-            const int row = tg.y*16 + i/2*8 + fm;
-            const float2 pair = from.scales(a.row + row, tg.x);
-            device half4 * to = out + ulong(row/32)*(8*a.K) + (octet + 8*c + i%2*4)*64 + row%32*2;
-            to[0] = half4(pair.x*float4(first4(q[i])) - pair.y);
-            to[1] = half4(pair.x*float4(last4(q[i])) - pair.y);
-        }
-    }
-}
-
-template<typename OUT> static inline simdgroup_matrix<OUT, 8, 8> as(simdgroup_float8x8 m) {
-    simdgroup_matrix<OUT, 8, 8> to;
-    UNROLL (short e = 0; e < 2; ++e) to.thread_elements()[e] = OUT(m.thread_elements()[e]);
-    return to;
-}
-// 64 tokens x 32 rows for a SIMD group: [tokens][pitch].
-template<typename OUT>
-kernel void long_product(constant Long & a [[buffer(30)]], device const half * w [[buffer(1)]], device const half * x [[buffer(2)]], device OUT * out [[buffer(3)]],
-        uint2 tg [[threadgroup_position_in_grid]]) {
-    simdgroup_float8x8 sum[32];
-    UNROLL (short i = 0; i < 32; ++i) sum[i] = make_filled_simdgroup_matrix<float, 8>(0.f);
-    w += ulong(tg.y)*32*a.K; x += ulong(tg.x)*64*a.K;
-    for (int k = 0; k < a.K; k += 8, w += 256, x += 512) {
-        simdgroup_half8x8 ws[4], xs[8];
-        UNROLL (short i = 0; i < 4; ++i) simdgroup_load(ws[i], w + 64*i, 8, 0, true);
-        UNROLL (short i = 0; i < 8; ++i) simdgroup_load(xs[i], x + 64*i, 8, 0, false);
-        UNROLL (short i = 0; i < 32; ++i) simdgroup_multiply_accumulate(sum[i], xs[i/4], ws[i%4], sum[i]);
-    }
-    out += ulong(tg.x)*64*a.pitch + tg.y*32;
-    UNROLL (short i = 0; i < 32; ++i) simdgroup_store(as<OUT>(sum[i]), out + 8*(i%4) + ulong(8)*a.pitch*(i/4), a.pitch, 0, false);
-}
-template [[host_name("long_product")]] kernel decltype(long_product<float>) long_product<float>;
-template [[host_name("long_product_half")]] kernel decltype(long_product<half>) long_product<half>;
-
-// The attention's gate, and the input of its output product. One SIMD group for a token.
-kernel void long_gate(constant Long & a [[buffer(30)]], device const half4 * x [[buffer(1)]], device const half4 * gate [[buffer(2)]], device half * tiles [[buffer(3)]],
-        uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
-    x += ulong(n)*(a.K/4); gate += ulong(n)*(a.K/4);
-    for (int i = lane; i < a.K/4; i += 32) *tile(tiles, a.K, n, 4*i) = half4(float4(x[i])/(1 + exp(-float4(gate[i]))));
-}
-
-// SwiGLU of the first a.M rows, [token][pitch], into the tiles of the last product's inputs.
-kernel void long_glu(constant Long & a [[buffer(30)]], device const float4 * up [[buffer(1)]], device const float4 * gate [[buffer(2)]], device half * tiles [[buffer(3)]],
+// SwiGLU of the first a.M rows, [token][pitch], into the last product's inputs.
+template<class F>
+kernel void long_glu(constant Long & a [[buffer(30)]], device const F * up [[buffer(1)]], device const F * gate [[buffer(2)]], device half * text [[buffer(3)]],
         uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     up += ulong(n)*(a.pitch/4); gate += ulong(n)*(a.pitch/4);
-    for (int i = lane; i < a.M/4; i += 32) *tile(tiles, a.K, n, 4*i) = half4(clamp(gate[i]/(1 + exp(-gate[i]))*up[i], -65000.f, 65000.f));
+    for (int i = lane; i < a.M/4; i += 32) { const float4 g = float4(gate[i]); *place4(text, a.K, n, 4*i) = half4(clamp(g/(1 + exp(-g))*float4(up[i]), -65000.f, 65000.f)); }
+}
+template [[host_name("long_glu")]] kernel decltype(long_glu<float4>) long_glu<float4>;
+template [[host_name("long_glu_half")]] kernel decltype(long_glu<half4>) long_glu<half4>;
+
+// The sum of each 16 inputs of the last product, for the rows from a.row on: feed.metal leaves those of the rows before. One SIMD group for a token.
+kernel void long_shares(constant Long & a [[buffer(30)]], device const half4 * text [[buffer(1)]], device float * shares [[buffer(2)]], uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    text += ulong(n)*(a.K/4); shares += ulong(n)*(a.K/16);
+    for (int i = a.row/16 + lane; i < a.K/16; i += 32) shares[i] = dot(float4(text[4*i]) + float4(text[4*i + 1]) + float4(text[4*i + 2]) + float4(text[4*i + 3]), float4(1));
 }
 
-// The output table for a few tokens: one SIMD group for 16 rows of the table and one token. Inputs in tiles, a.row is the first token.
-kernel void long_table(constant Long & a [[buffer(30)]], device const uchar * table [[buffer(1)]], device const half * tiles [[buffer(2)]], device float * scores [[buffer(3)]],
+// The output table for a few tokens: one SIMD group for 16 rows of the table and one token. a.row is the first token.
+kernel void long_table(constant Long & a [[buffer(30)]], device const uchar * table [[buffer(1)]], device const half * text [[buffer(2)]], device float * scores [[buffer(3)]],
         uint2 tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const Tiles from(table, a.K, a.pitch);
     const short fm = fm_of(lane);
@@ -140,7 +94,7 @@ kernel void long_table(constant Long & a [[buffer(30)]], device const uchar * ta
         UNROLL (short c = 0; c < 4; ++c) {
             const uint4 q = (from.tile(tg.x, b) + lane)[32*c];
             UNROLL (short i = 0; i < 4; ++i) {
-                device const half4 * x = (device const half4 *) tile((device half *) tiles, a.K, a.row + tg.y, b*256 + c*64 + i%2*32 + fn_of(lane)*4);
+                device const half4 * x = (device const half4 *) place4((device half *) text, a.K, a.row + tg.y, b*256 + c*64 + i%2*32 + fn_of(lane)*4);
                 const float4 x0 = float4(x[0]), x1 = float4(x[1]);
                 const float2 pair = from.scales(tg.x*16 + i/2*8 + fm, b);
                 sum[i/2] += pair.x*(dot(float4(first4(q[i])), x0) + dot(float4(last4(q[i])), x1)) - pair.y*dot(x0 + x1, float4(1));
@@ -154,7 +108,7 @@ kernel void long_table(constant Long & a [[buffer(30)]], device const uchar * ta
 }
 
 // One row of the table for a lane's 64 of every 256 inputs: lanes 0 to 15 have the first half of the codes, 16 to 31 the second.
-kernel void long_table_32(constant Long & a [[buffer(30)]], device const uchar * table [[buffer(1)]], device const half * tiles [[buffer(2)]], device float * scores [[buffer(3)]],
+kernel void long_table_32(constant Long & a [[buffer(30)]], device const uchar * table [[buffer(1)]], device const half * text [[buffer(2)]], device float * scores [[buffer(3)]],
         uint2 tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const Rows32 from(table, a.K, a.pitch);
     const uint row = tg.x*16 + lane%16;
@@ -164,7 +118,7 @@ kernel void long_table_32(constant Long & a [[buffer(30)]], device const uchar *
         UNROLL (short c = 0; c < 2; ++c) UNROLL (short k = 0; k < 8; ++k) {
             const int four = b*64 + (lane/16*2 + c)*16 + k;
             const uint word = from.word(row, four);
-            const float4 x0 = float4(*tile((device half *) tiles, a.K, a.row + tg.y, 4*four)), x1 = float4(*tile((device half *) tiles, a.K, a.row + tg.y, 4*four + 32));
+            const float4 x0 = float4(*place4((device half *) text, a.K, a.row + tg.y, 4*four)), x1 = float4(*place4((device half *) text, a.K, a.row + tg.y, 4*four + 32));
             sum += pair.x*(dot(float4(as_type<uchar4>(word & 0x0f0f0f0fu)), x0) + dot(float4(as_type<uchar4>(word >> 4 & 0x0f0f0f0fu)), x1)) - pair.y*dot(x0 + x1, float4(1));
         }
     }
@@ -179,28 +133,22 @@ struct Part { int K, M, N, most, group, row, pitch; };      // pitch: of the res
 // M rows from `row` on, N tokens, `group` tokens with one list of columns
 constant uint NONE = 0xffffffff;
 
-static inline device const half4 * tile(device const half * from, int K, uint token, int column) {
-    return (device const half4 *) (from + ulong(token/64)*64*K + column/8*512 + token%64*8 + column%8);
-}
-// A weight's INT8 value from its code is (code*x + y)/256 - 128: x and y from the scale and the minimum of its 256 columns, and 256/(the row's INT8 step).
-static inline ushort2 pace(float2 pair, float to_codes) { const float2 p = pair*to_codes; return ushort2(ushort(rint(p.x)), ushort(rint(128*256 + 128 - p.y))); }
-static inline char4 to_int8(ushort4 codes, ushort2 p) { return as_type<char4>(uchar4((codes*p.x + p.y) >> 8) ^ uchar4(128)); }
-
+static inline device const half4 * place4(device const half * from, int K, uint token, int column) { return (device const half4 *) (from + ulong(token)*K + column); }
 // 1/length of each token. One SIMD group for a token.
-kernel void long_sizes(constant Part & a [[buffer(30)]], device const half * tiles [[buffer(1)]], device float * sizes [[buffer(2)]],
+kernel void long_sizes(constant Part & a [[buffer(30)]], device const half * text [[buffer(1)]], device float * sizes [[buffer(2)]],
         uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     float total = 0;
-    for (int c = 4*lane; c < a.K; c += 128) total += length_squared(float4(*tile(tiles, a.K, n, c)));
+    for (int c = 4*lane; c < a.K; c += 128) total += length_squared(float4(*place4(text, a.K, n, c)));
     const float all = simd_sum(total);
     if (lane == 0) sizes[n] = all > 1e-30f ? 1/sqrt(all) : 0;
 }
 // The largest share of each column in 128 tokens, in classes of 1/32 of a power of two. One SIMD group for 256 columns.
-kernel void long_peaks(constant Part & a [[buffer(30)]], device const half * tiles [[buffer(1)]], device const float * sizes [[buffer(2)]], device ushort * classes [[buffer(3)]],
+kernel void long_peaks(constant Part & a [[buffer(30)]], device const half * text [[buffer(1)]], device const float * sizes [[buffer(2)]], device ushort * classes [[buffer(3)]],
         uint2 tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const int first = tg.y*128, tokens = min(128, a.N - first), column = tg.x*256 + 8*lane;
     float4 low = 0, high = 0;
     for (int n = first; n < first + tokens; ++n) {
-        device const half4 * x = tile(tiles, a.K, n, column);
+        device const half4 * x = place4(text, a.K, n, column);
         low = max(low, abs(float4(x[0]))*sizes[n]);
         high = max(high, abs(float4(x[1]))*sizes[n]);
     }
@@ -240,29 +188,29 @@ kernel void long_pick(constant Part & a [[buffer(30)]], device const ushort * cl
     }
     for (uint i = (at + 31 - lane)/32*32 + lane; i < uint(a.most); i += 32) list[i] = NONE;
 }
-static inline float4 left(device const half * tiles, device const uint * bits, int K, uint n, int c) {       // four columns from c on, without those taken out
-    return select(float4(*tile(tiles, K, n, c)), float4(0), bool4(uint4(bits[c/32] >> (c%32)) & uint4(1, 2, 4, 8)));
+static inline float4 left(device const half * text, device const uint * bits, int K, uint n, int c) {       // four columns from c on, without those taken out
+    return select(float4(*place4(text, K, n, c)), float4(0), bool4(uint4(bits[c/32] >> (c%32)) & uint4(1, 2, 4, 8)));
 }
-static inline float taken(device const half * tiles, int K, uint n, uint c) { return ((device const half *) tile(tiles, K, n, c/4*4))[c%4]; }
+static inline float taken(device const half * text, int K, uint n, uint c) { return ((device const half *) place4(text, K, n, c/4*4))[c%4]; }
 // INT8 inputs without the columns taken out, those columns in FP16, and steps: the size of one INT8 step, and of the largest value taken out.
 // codes: [token][K]. panels: the same bytes as the processor reads them, [16 tokens][K/4][token][4 columns], if PANELS. One SIMD group for a token.
 template<bool PANELS>
-kernel void long_codes(constant Part & a [[buffer(30)]], device const half * tiles [[buffer(1)]], device const uint * bits [[buffer(2)]], device const uint * list [[buffer(3)]],
+kernel void long_codes(constant Part & a [[buffer(30)]], device const half * text [[buffer(1)]], device const uint * bits [[buffer(2)]], device const uint * list [[buffer(3)]],
         device char4 * codes [[buffer(4)]], device half * large [[buffer(5)]], device float2 * steps [[buffer(6)]], device char4 * panels [[buffer(7)]],
         uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     bits += ulong(n/a.group)*(a.K/32); list += ulong(n/a.group)*a.most;
     large += ulong(n)*a.most;
     float top = 0, peak = 0;
-    for (int c = 4*lane; c < a.K; c += 128) { const float4 v = abs(left(tiles, bits, a.K, n, c)); top = max(top, max(max(v.x, v.y), max(v.z, v.w))); }
+    for (int c = 4*lane; c < a.K; c += 128) { const float4 v = abs(left(text, bits, a.K, n, c)); top = max(top, max(max(v.x, v.y), max(v.z, v.w))); }
     const float step = max(simd_max(top), 1e-30f)/127, scale = 1/step;
     for (int c = 4*lane; c < a.K; c += 128) {
-        const char4 v = char4(clamp(rint(left(tiles, bits, a.K, n, c)*scale), -127.f, 127.f));
+        const char4 v = char4(clamp(rint(left(text, bits, a.K, n, c)*scale), -127.f, 127.f));
         codes[(ulong(n)*a.K + c)/4] = v;
         if (PANELS) panels[ulong(n/16)*4*a.K + c/4*16 + n%16] = v;
     }
-    for (int i = lane; i < a.most; i += 32) if (list[i] != NONE) peak = max(peak, abs(taken(tiles, a.K, n, list[i])));
+    for (int i = lane; i < a.most; i += 32) if (list[i] != NONE) peak = max(peak, abs(taken(text, a.K, n, list[i])));
     peak = max(simd_max(peak), 1e-30f);
-    for (int i = lane; i < a.most; i += 32) large[i] = list[i] == NONE ? half(0) : half(taken(tiles, a.K, n, list[i])/peak);
+    for (int i = lane; i < a.most; i += 32) large[i] = list[i] == NONE ? half(0) : half(taken(text, a.K, n, list[i])/peak);
     if (lane == 0) steps[n] = float2(step, peak);
 }
 template [[host_name("long_codes")]] kernel decltype(long_codes<false>) long_codes<false>;
@@ -356,10 +304,10 @@ kernel void long_add(constant Part & a [[buffer(30)]], device const half * apart
         out[(n*a.pitch + a.row + row)/4 + four] = (float4(sums[(n*a.M + row)/4 + four])*32768*steps[n].x + ((threadgroup const float4 *) (few + 32*t))[four]*steps[n].y)*scale;
     }
 }
-// SwiGLU from the whole sums of both products, straight into the tiles of the last product's inputs.
+// SwiGLU from the whole sums of both products, straight into the last product's inputs.
 kernel void long_glu_add(constant Part & a [[buffer(30)]], device const half * apart_up [[buffer(1)]], device const half * apart_gate [[buffer(2)]], device const half * large [[buffer(3)]],
         device const float2 * steps [[buffer(4)]], device const float4 * scales_up [[buffer(5)]], device const float4 * scales_gate [[buffer(6)]],
-        device const half4 * sums_up [[buffer(7)]], device const half4 * sums_gate [[buffer(8)]], device half * tiles [[buffer(9)]],
+        device const half4 * sums_up [[buffer(7)]], device const half4 * sums_gate [[buffer(8)]], device half * text [[buffer(9)]],
         uint2 tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     threadgroup float few[4096];
     const int row = tg.y*32, token = tg.x*64;
@@ -374,6 +322,6 @@ kernel void long_glu_add(constant Part & a [[buffer(30)]], device const half * a
         const ulong at = (n*a.M + row)/4 + four;
         const float4 u = (float4(sums_up[at])*32768*steps[n].x + ((threadgroup const float4 *) (few + 32*t))[four]*steps[n].y)*su;
         const float4 g = (float4(sums_gate[at])*32768*steps[n].x + ((threadgroup const float4 *) (few + 2048 + 32*t))[four]*steps[n].y)*sg;
-        *tile(tiles, a.pitch, n, a.row + row + 4*four) = half4(clamp(g/(1 + exp(-g))*u, -65000.f, 65000.f));
+        *place4(text, a.pitch, n, a.row + row + 4*four) = half4(clamp(g/(1 + exp(-g))*u, -65000.f, 65000.f));
     }
 }

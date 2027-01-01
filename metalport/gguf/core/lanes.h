@@ -17,15 +17,17 @@
 namespace core {
 
 struct Lane {
-    struct Time { double from, to; };           // seconds, the clock of MTLCommandBuffer's GPUStartTime
+    struct Time { double from, to; std::string name; double ready = 0, scheduled = 0; };      // seconds, the clock of MTLCommandBuffer's GPUStartTime
+    // ready: when the lane looked for this job's start signal, or when a submission was committed. scheduled: when the system was through with that one
     explicit Lane(id<MTLDevice> device);
     ~Lane();                                    // waits for its jobs
-    uint64_t add(id<MTLSharedEvent> gate, uint64_t after, std::function<void()> work);
+    // `also`: a second count to wait for
+    uint64_t add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work, id<MTLSharedEvent> also = nil, uint64_t also_after = 0);
     void finish();                              // returns when all jobs are done
     id<MTLSharedEvent> count;
     std::vector<Time> times;                    // of each job. Read and cleared only after finish()
 private:
-    struct Job { id<MTLSharedEvent> gate; uint64_t after, number; std::function<void()> work; };
+    struct Job { id<MTLSharedEvent> gate, also; uint64_t after, also_after, number; std::string name; std::function<void()> work; };
     void run();
     std::deque<Job> jobs;
     std::mutex lock;
@@ -44,7 +46,7 @@ struct Passes {
     template<class A> void step(const char * name, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const A & a) { step(name, function, spans, groups, threads, &a, sizeof(a)); }
     void wait();                                // later steps of this submission see everything written before
     uint64_t give();
-    void take(const Lane & lane, uint64_t number);
+    void take(const Lane & lane, uint64_t number, const char * name);
     void finish();                              // returns when the GPU is done. Ends the program if a submission failed
     id<MTLSharedEvent> count;
     std::vector<Lane::Time> times;              // of each submission, after finish()
@@ -56,7 +58,7 @@ private:
     void begin();
     void end(bool signal);
     void settle();
-    struct Sent { id<MTLCommandBuffer> buffer; std::string name; };
+    struct Sent { id<MTLCommandBuffer> buffer; std::string name, what; double at; };
     id<MTLCommandQueue> queue;
     id<MTLFence> fence;
     Find pipeline;
@@ -64,7 +66,7 @@ private:
     id<MTLCommandBuffer> buffer = nil;
     id<MTLComputeCommandEncoder> encoder = nil;
     std::deque<Sent> sent;
-    std::string name;
+    std::string name, waits, first, last;       // of this submission: what it waits for, its first and its last step
     uint64_t value = 0;
     bool open = false;
 };
