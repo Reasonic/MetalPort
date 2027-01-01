@@ -44,7 +44,7 @@ Way pieces() {
         [](const Chip & c, const core::Layer &) { return c.matrices && !c.unit; },
         steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
             int stored = 0; for (int i = 0; i < p.chats; ++i) stored = std::max(stored, p.guests[i].tokens - p.guests[i].rows);
-            const int parts = CUT ? CUT : stored < 1000 ? 1 : 4, width = WIDE ? WIDE : 8; const bool copy = COPY;          // measured on an M4 Max, within 1% of the best for 32 to 256 rows
+            const int parts = CUT ? CUT : stored < 1000 ? 1 : 4, width = WIDE ? WIDE : 8; const bool copy = COPY;          // one run on an M4 Max: within 1% of the best at 32, 64, 128 and 256 rows after 0, 2,000 and 8,000 tokens; the border of 1,000 is a guess
             const size_t room = size_t(rows + 31)/32*32; Span at = p.scratch; auto place = [&](size_t values, size_t bytes) { const Span s = at; at = at + (room*values*bytes + 255)/256*256; return s; };
             const Span q = place(ALL, 2), gate = place(ALL, 2), k = place(FEW, 2), v = place(FEW, 2), mid = place(ALL, 2), factor = place(1, 4), sums = place(ALL/256, 4), ends = place(size_t(HEADS)*parts, 4), out = place(size_t(ALL)*parts, 2);        // 15 MB with 4 parts
             auto product = [&](const char * name, const std::string & kernel, const char * weights, Span x, Span f, Span s, int inputs, Span to, int outputs, size_t bytes) {        // whole tiles of 32 rows, then one of 8 to 32 for the rest
