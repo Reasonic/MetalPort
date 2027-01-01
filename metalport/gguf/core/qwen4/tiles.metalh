@@ -25,3 +25,11 @@ inline simdgroup_float8x8 q8_tile(device const uchar * w, Inputs in, short from,
     }
     return sum;
 }
+// The end of a thread group with TILES matrices of sums, whose GROUPS SIMD groups took the inputs in turns: adds up their parts, [SIMD group][tile][lane], and writes the rows from `first` on
+template<short TILES, short GROUPS> inline void tiles_end(threadgroup float2 (& parts)[GROUPS][TILES][32], device float * out, int line, int first, ushort lane, ushort sg) {
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (sg >= TILES) return;
+    float2 v = 0;
+    _Pragma("clang loop unroll(full)") for (short i = 0; i < GROUPS; ++i) v += parts[i][sg][lane];
+    _Pragma("clang loop unroll(full)") for (short e = 0; e < 2; ++e) { const int row = first + fn_of(lane) + e; if (row < rows) out[row*line + sg*8 + fm_of(lane)] = v[e]; }
+}

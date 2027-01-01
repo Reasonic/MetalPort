@@ -11,14 +11,6 @@ constant float EPS = 1e-6f;
 #include "qwen4/q5.metalh"
 constant int INPUT_LINE = WIDTH/256*Q5::BYTES, OUTPUT_LINE = VALUES*HEAD/32*34;
 
-// The sums of all SIMD groups, [tiles][lane's two rows]
-template<short TILES, short GROUPS> inline void tiles_end(threadgroup float2 (& parts)[GROUPS][TILES][32], device float * out, int line, int first, ushort lane, ushort sg) {
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (sg >= TILES) return;
-    float2 v = 0;
-    EVERY (short i = 0; i < GROUPS; ++i) v += parts[i][sg][lane];
-    EVERY (short e = 0; e < 2; ++e) { const int row = first + fn_of(lane) + e; if (row < rows) out[row*line + sg*8 + fm_of(lane)] = v[e]; }
-}
 // All codes of a block are loaded before the first product (with dots that won 15% on an M4 Max). Groups: PRODUCTS/8/TILES x sets of 8 rows
 template<short TILES, short GROUPS> kernel void delta_input_tiles(device const uchar * w [[buffer(1)]], device const float * x [[buffer(2)]], device float * out [[buffer(3)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {

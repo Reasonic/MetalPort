@@ -166,11 +166,12 @@ Register r_experts({"qwen4.experts", "qwen4.experts.plain", false, 1, ROWS, fals
         e.step("experts.down", "plain_expert_down", {l["ffn_down_exps"].data, chosen, share, up, l["ffn_down_shexp"].data, both, gate, p.owed}, groups(WIDTH, rows), LANES);
     }), 1e-4});
 
-Register r_last({"qwen4.last", "qwen4.last.plain", false, 1, ROWS, false, {}, {"plain_mix_norm", "plain_mix_low", "plain_mix_gate", "plain_product_Q8_0", "plain_product_Q6_K"}, always,
+Register r_last({"qwen4.last", "qwen4.last.plain", false, 1, ROWS, false, {}, {"plain_mix_norm", "plain_mix_low", "plain_mix_gate", "plain_product_Q8_0"}, always,
+    steps([](Encoder & e, const Layer & l, const Places & p, int rows) { mix(e, p, rows, l["output_hc_norm"], l["output_hc_down"], l["output_hc_up"], false); }), 1e-4});
+
+Register r_table({"qwen4.table", "qwen4.table.plain", false, 1, ROWS, false, {}, {"plain_product_Q6_K"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
-        mix(e, p, rows, l["output_hc_norm"], l["output_hc_down"], l["output_hc_up"], false);
-        e.wait();
-        product(e, "last.output", l["output"], p.input, WIDTH, p.scores, TOKENS, rows);
+        e.step("table", "plain_product_Q6_K", {l["output"].data, p.input, p.scores}, groups(p.words, rows), LANES, Product{WIDTH, WIDTH, TOKENS});
     }), 1e-4});
 
 struct Exp;
@@ -189,10 +190,10 @@ struct Exp : Model {
     std::vector<Layer> layers;
     Layer start, end;
     std::vector<const Choice *> mixes, blocks, experts;
-    const Choice * embed, * last, * ngram = nullptr;
+    const Choice * embed, * last, * table, * ngram = nullptr;
     Places first;                           // where a check starts. The swaps of a check are made on a copy
     std::unique_ptr<Grams> grams;
-    std::map<int, Span> taken;              // layers whose mixed input the draft reads, and its places for it
+    std::map<int, Span> taken;              // layers whose first mixed input the draft reads, and its places for it [ROWS][WIDTH]
     int whole = 0;                          // layers with attention
 
     Exp(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
@@ -220,8 +221,9 @@ struct Exp : Model {
         }
         shelves = {{size_t(whole)*SHARE/BLOCK, 0}};
         last = choose("qwen4.last", end);
+        table = choose("qwen4.table", end);
         load(end);
-        settle({last});
+        settle({last, table});
         need(most == ROWS, "longer pieces of a prompt are not built yet");
         plan({{&first.streams, ROWS*STREAMS*WIDTH*F}, {&first.added, ROWS*STREAMS*WIDTH*F}, {&first.owed, ROWS*WIDTH*F}, {&first.amount, ROWS*STREAMS*F}, {&first.next, ROWS*STREAMS*F},
             {&first.input, ROWS*WIDTH*F}, {&first.input16, ROWS*WIDTH*F/2}, {&first.grams, ROWS*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH}});
@@ -258,6 +260,8 @@ struct Exp : Model {
             if (l.grams) { if (pass.e.pause) pass.e.pause(pass.e); pass.part(ngram, l, p); std::swap(p.streams, p.added); }
             for (int half = 0; half < 2; ++half) {
                 const Choice * block = half ? experts[i] : blocks[i];
+                const auto wanted = half ? taken.end() : taken.find(int(i));
+                p.input = wanted == taken.end() ? first.input : wanted->second;
                 p.second = half;
                 p.input16.buffer = block->at[rows] && block->at[rows]->input16 ? first.input16.buffer : nil;
                 pass.part(mixes[i], l, p);
@@ -271,8 +275,10 @@ struct Exp : Model {
         p.input16.buffer = nil;
         const size_t skipped = size_t(rows - pass.wanted)*F;         // of a piece of a prompt only the last rows give scores
         p.streams = p.streams + skipped*STREAMS*WIDTH; p.added = p.added + skipped*STREAMS*WIDTH; p.owed = p.owed + skipped*WIDTH; p.amount = p.amount + skipped*STREAMS; p.input = p.input + skipped*WIDTH;
+        if (const Way * w = table->at[pass.wanted]; w && w->input16) p.input16 = first.input16 + skipped*WIDTH/2;
         pass.part(last, end, p, true);
         if (pass.wanted == rows) pass.show("result_norm", -1, p.input, WIDTH);
+        pass.part(table, end, p, true);
     }
     bool asks() const override { return ngram; }
     bool states() const override { return true; }
@@ -302,7 +308,7 @@ struct Exp : Model {
             text.resize(old + 1);
         }
     }
-    Lent lend() override { return {&start, &end, last, &taken}; }
+    Lent lend() override { return {&start, &end, table, &taken}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);
         // Chat::turn is that of the check whose rows these are
