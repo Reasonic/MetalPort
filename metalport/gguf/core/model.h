@@ -14,6 +14,8 @@ struct Chat {
     explicit Chat(int room) : room(room) {}
     virtual ~Chat() = default;
     virtual void forget() { stored = kept = turn = 0; }
+    // For tests: the memory of the tokens stored so far, always in the same order of pieces, so that a file made from it stays good
+    virtual std::vector<std::pair<char *, size_t>> memory() const { fail("this chat can't be written to a file"); }
     void take_back(int rows) { need(rows >= 0 && rows <= kept, "only open rows can be taken back"); kept -= rows; stored -= rows; }
 };
 struct Part { Chat * chat; const int32_t * tokens; int count; bool open; };     // a chat's rows in a check. open: they can still be taken back
@@ -39,6 +41,7 @@ struct Model {
     const float * read(Chat & chat, const int32_t * tokens, int count);         // a prompt, in pieces of `most` rows. Scores of its last token [vocabulary]
     int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many
     void list() const;                              // prints the chosen ways
+    std::string used(int rows) const;               // their names for a check of so many rows
 
 protected:
     struct Pass {                                   // one submission
@@ -46,6 +49,8 @@ protected:
         void part(const Choice * c, const Layer & l, const Places & p, bool last = false);      // last: only the wanted rows. The places have to begin at them
         void show(const char * name, int layer, Span values, int width);        // only after a part
         void begin(); void finish();
+        std::vector<const char *> stamped;          // with CORE_PARTS: the parts in order
+        void open(const char * name);
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     virtual const float * scores() const = 0;
