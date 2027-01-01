@@ -301,7 +301,7 @@ int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t co
         states_of(e, CHATS);
         busy(e, e->seats[CHATS], 1);
         e->seats[CHATS].text = mixed(b.text, tokens, e->place ? count : 0);
-        e->writer->start(chat, tokens, count, more, guesses);
+        e->writer->start(chat, tokens, count, more, guesses, last);
         e->reading = true; e->last = last; e->wish = w; e->count = count;
         e->sent = {{now(), made}};
         e->stopped = false;

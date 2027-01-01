@@ -24,7 +24,7 @@ struct Writer {
     const float * read(Chat & chat, const int32_t * tokens, int count);                     // a prompt. Scores of its last token
     // A piece of a prompt without waiting, then target.finish(). more: tokens of the same prompt that come later. Chats that are writing go on afterwards
     // guesses: so many of these tokens, the last ones, are only guessed (Model::start)
-    void start(Chat & chat, const int32_t * tokens, int count, int more = 0, int guesses = 0);
+    void start(Chat & chat, const int32_t * tokens, int count, int more = 0, int guesses = 0, bool scores = true);       // scores: as in Model::start
 
     struct Start { Chat * chat; Wish wish; int left; uint32_t token; };                     // token: the last one known, not stored yet. left: tokens still wanted
     void begin(const std::vector<Start> & chats, int each);     // each: rows a chat has in a check, at most ROWS together. Sends at most the first guesses

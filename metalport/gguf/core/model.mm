@@ -307,7 +307,7 @@ void Model::walk() {
     });
 }
 
-void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow) {
+void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow, bool silent) {
     need(!parts.empty() && parts.size() <= CHATS, "number of chats");
     need(reading.empty() && !going, "a piece of a prompt is still under way");
     const double began = now();
@@ -315,6 +315,7 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
     if (!checks) checks = engine.room(SET_LINES + WIDEST*sizeof(Line));
     auto sending = std::make_unique<Pass>(Pass{*this, {}, 0, 0, began, nil, {}});
     Pass & pass = *sending;
+    pass.silent = silent && !watch;
     Places guests;
     guests.chats = int(parts.size());
     guests.lines = {checks, LINES};
@@ -418,14 +419,14 @@ const float * Model::check(const std::vector<Part> & parts) {
     count(parts);
     return s;
 }
-void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow, int guesses) {
+void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow, int guesses, bool scores) {
     need(reading.empty(), "a piece of a prompt is still under way");
     need(count > 0 && count <= piece(count, chat.stored), "number of tokens in a piece");
     need(chat.stored + count <= chat.room, "no room in the chat for this prompt");
     need(!guesses || (can_guess() && guesses > 0 && guesses < std::min(count, ROWS)), "number of guesses");
     guessed = guesses;
     if (count >= long_from(chat.stored)) { tokens.assign(ids, ids + count); ids = tokens.data(); later = std::move(follow); }
-    else send({{&chat, ids, count, false}}, 1 + guesses, follow);
+    else send({{&chat, ids, count, false}}, 1 + guesses, follow, !scores && !guesses);
     reading = {{&chat, ids, count, false}};
 }
 const float * Model::finish(const Stop & stop) {
@@ -453,7 +454,7 @@ const float * Model::finish(const Stop & stop) {
 const float * Model::read(Chat & chat, const int32_t * ids, int all) {
     const float * s = nullptr;
     soon(chat, ids, all);
-    for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n); s = finish(); }
+    for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n, {}, 0, at + n == all); s = finish(); }
     return s;
 }
 void Model::behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow) {

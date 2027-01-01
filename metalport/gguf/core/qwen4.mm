@@ -293,6 +293,7 @@ struct Exp : Model {
             for (int half = 0; half < 2; ++half) {
                 const Choice * block = half ? experts[i] : blocks[i];
                 const auto wanted = half ? taken.end() : taken.find(int(i));
+                if (half && i + 1 == layers.size() && pass.silent) return;       // what follows, no later token sees
                 if (half && i + 1 == layers.size() && skipped && !watch) skip();
                 const int now = few ? pass.wanted : rows;
                 const size_t ahead = few ? skipped*WIDTH : 0;

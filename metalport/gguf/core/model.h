@@ -70,7 +70,7 @@ struct Model {
     // units of the chip read together only begins in `finish`
     // guesses: so many of these tokens, the last ones, are guessed beginnings of the answer. `finish` then gives the scores of the last 1 + guesses tokens, and the
     // caller takes back what was wrong (Chat::take_back). So a likely beginning costs no check of its own
-    void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {}, int guesses = 0);
+    void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {}, int guesses = 0, bool scores = true);        // scores = false: more of the prompt follows and nobody looks at them, so finish may return old ones
     virtual bool can_guess() const { return false; }            // a state that can't be taken back would keep wrong guesses
     const float * finish(const Stop & stop = nullptr);
     int piece(int left, int stored) const { return left >= long_from(stored) ? std::min(left, LONGEST) : left <= most ? left : first_of(left); }       // tokens of the next piece behind so many stored ones, if so many are left
@@ -116,7 +116,7 @@ struct Model {
 
 protected:
     struct Pass {                                   // one submission
-        Model & model; Encoder e; int rows = 0, wanted = 0; double began = 0; id<MTLCommandBuffer> buffer = nil;       // wanted: the last rows whose scores are wanted
+        Model & model; Encoder e; int rows = 0, wanted = 0; double began = 0; id<MTLCommandBuffer> buffer = nil; bool silent = false;       // wanted: the last rows whose scores are wanted. silent: not even those, a model may leave out what only they need
         ~Pass();                                    // after an error: an encoder has to be ended before it goes
         void part(const Choice * c, const Layer & l, const Places & p, bool last = false);      // last: only the wanted rows. The places have to begin at them
         void show(const char * name, int layer, Span values, int width);        // only after a part
@@ -165,7 +165,7 @@ private:
     int guessed = 0;                                            // its last tokens that are guesses
     Follow later;                                               // of a long piece that has not begun
     std::vector<int32_t> tokens;
-    void send(const std::vector<Part> & parts, int wanted, const Follow & follow = {});
+    void send(const std::vector<Part> & parts, int wanted, const Follow & follow = {}, bool silent = false);
     const float * wait();
     void count(const std::vector<Part> & parts);
     const std::vector<uint8_t> & bytes(const Layer & layer, const std::string & name);
