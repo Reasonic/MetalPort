@@ -16,7 +16,6 @@ struct Resident::State {
     double idle() const { const int64_t last_work = int64_t(last); return double(int64_t(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) - last_work)*1e-9; }       // may be below 0: another thread sends work meanwhile
     bool gone = false;                                  // the owner is. Only on the queue
     std::atomic<bool> renew{!getenv("CORE_RENEW") || atoi(getenv("CORE_RENEW"))};
-    id<MTLCommandQueue> work;
     std::atomic<uint64_t> times{0}, processor{0}, whole{0};
     static void watch(std::shared_ptr<State> s);       // by value: a block keeps a reference as a reference, and this one outlives its caller
 };
@@ -27,16 +26,14 @@ double Resident::keep() {
 }
 static void end_all(NSArray * sets) { if (@available(macOS 15, *)) for (id<MTLResidencySet> set in sets) [set endResidency]; }
 
-Resident::Resident(id<MTLDevice> device, id<MTLCommandQueue> queue) : state(std::make_shared<State>()) {
+Resident::Resident(id<MTLDevice> device) : state(std::make_shared<State>()) {
     state->device = device;
-    if (getenv("CORE_QUEUE_SETS") && atoi(getenv("CORE_QUEUE_SETS"))) state->work = queue;
 }
 void Resident::renew(bool on) { state->renew = on; }
 Resident::Cost Resident::cost() const { return {state->times, state->processor, state->whole}; }
 Resident::~Resident() {
     const auto s = state;       // what still watches holds the state too, so it must not hold the weights any longer
     dispatch_sync(s->queue, ^{ if (s->held) end_all(s->sets); s->held = false; s->gone = true;
-        if (@available(macOS 15, *)) for (id<MTLResidencySet> set in s->sets) [s->work removeResidencySet:set];
         [s->sets removeAllObjects]; });
 }
 void Resident::add(const std::vector<id<MTLBuffer>> & together) {
@@ -47,7 +44,7 @@ void Resident::add(const std::vector<id<MTLBuffer>> & together) {
         for (id<MTLBuffer> b : together) if (b) [set addAllocation:b];
         [set commit];
         const auto s = state;
-        dispatch_sync(s->queue, ^{ [s->sets addObject:set]; [s->work addResidencySet:set]; if (s->held) [set requestResidency]; });
+        dispatch_sync(s->queue, ^{ [s->sets addObject:set]; if (s->held) [set requestResidency]; });
     }
 }
 static uint64_t now() { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
