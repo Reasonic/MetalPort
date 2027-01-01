@@ -14,6 +14,7 @@ inline void need(bool ok, const char * what) { if (!ok) fail("%s", what); }
 struct Engine {
     Chip chip;
     id<MTLCommandQueue> queue = nil;
+    id<MTLFence> fence = nil;   // every encoder waits for it at its start and updates it at its end, as our buffers are untracked: submissions then run one after the other
     bool trace = false;     // every step alone in its own command buffer, with its time. Nothing overlaps then
 
     explicit Engine(const std::vector<std::string> & folders);

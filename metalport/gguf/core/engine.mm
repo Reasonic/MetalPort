@@ -52,6 +52,7 @@ Engine::Engine(const std::vector<std::string> & folders) {
     chip.cores = gpu_cores();
     chip.threadgroup = int(device.maxThreadgroupMemoryLength);
     queue = [device newCommandQueue];
+    fence = [device newFence];
     trace = getenv("CORE_TRACE");
     NSString * common = text_of(folders[0] + "/core.metal");
     NSRegularExpression * include = [NSRegularExpression regularExpressionWithPattern:@"^#include \"([^\"]+)\"$" options:NSRegularExpressionAnchorsMatchLines error:nil];

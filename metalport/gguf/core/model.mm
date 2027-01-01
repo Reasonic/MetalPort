@@ -135,11 +135,13 @@ void Model::Pass::begin() {
     if (model.engine.trace) return;
     buffer = [model.engine.queue commandBufferWithUnretainedReferences];
     e.enc = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+    [e.enc waitForFence:model.engine.fence];
     if (!e.held.empty()) [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     e.open = e.bound = false;
 }
 void Model::Pass::finish() {
     if (model.engine.trace) return;
+    [e.enc updateFence:model.engine.fence];
     [e.enc endEncoding]; [buffer commit];
     model.times.sent = now() - began;
     [buffer waitUntilCompleted];
@@ -180,7 +182,7 @@ const float * Model::repeat(const std::vector<Part> & parts) {
         pass.e.counts[i + 1] = p.count;
         pass.rows += p.count;
     }
-    c[0] = c[1]; c[0].rows = uint32_t(pass.rows);
+    c[0] = {}; c[0].rows = uint32_t(pass.rows); c[0].open = c[1].open;
     pass.e.engine = &engine; pass.e.checks = {checks, 0}; pass.e.counts[0] = pass.rows;
     hold(parts, pass.e.held);
     pass.begin();

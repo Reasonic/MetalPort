@@ -4,12 +4,16 @@
 //   OUT.tokens  int32: PROMPT, number of widths, the widths, then the text's tokens
 //   OUT.scores  the raw scores of every row
 //   OUT.values  of the first check of each width: name (24 bytes), layer, rows, width, 0, then the numbers
+// With "-" for OUT it only takes the times of 20 checks of each width. In one of our fast builds (MP_M2_UNIT=1) that is today's engine, with its
+// smaller weights if it has them.
 #include "llama.h"
 #include "ggml-backend.h"
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <dlfcn.h>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -46,6 +50,13 @@ int main(int argc, char ** argv) {
     llama_backend_init();
     auto mp = llama_model_default_params();
     mp.n_gpu_layers = 99;
+    const bool times = to == "-";
+    const auto names = reinterpret_cast<const char * (*)(const char *)>(dlsym(RTLD_DEFAULT, "mp_compact_names"));
+    const auto type = reinterpret_cast<ggml_backend_buffer_type_t (*)()>(dlsym(RTLD_DEFAULT, "mp_compact_type"));
+    const char * smaller = times && names && type ? names(argv[1]) : nullptr;
+    const llama_model_tensor_buft_override places[] = {{smaller, smaller ? type() : nullptr}, {nullptr, nullptr}};
+    mp.tensor_buft_overrides = places;
+    mp.load_mode = smaller ? LLAMA_LOAD_MODE_DIRECT_IO : LLAMA_LOAD_MODE_MMAP; mp.lazy_mode = LLAMA_LAZY_MODE_ON;
     auto * model = llama_model_load_from_file(argv[1], mp);
     need(model, "model failed to load");
     const auto * vocab = llama_model_get_vocab(model);
@@ -54,7 +65,8 @@ int main(int argc, char ** argv) {
     const int n = llama_tokenize(vocab, text.c_str(), int(text.size()), ids.data(), int(ids.size()), true, false);
     auto cp = llama_context_default_params();
     cp.n_ctx = 4096; cp.n_batch = 4096; cp.n_ubatch = 512; cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED; cp.kv_unified = false;
-    cp.n_outputs_max = cp.n_outputs_max_per_seq = 16; cp.cb_eval = watch;
+    cp.n_outputs_max = cp.n_outputs_max_per_seq = 16;
+    if (!times) cp.cb_eval = watch;
     auto * ctx = llama_init_from_model(model, cp);
     need(ctx, "context failed");
     auto * batch = llama_batch_ext_init(ctx);
@@ -71,6 +83,21 @@ int main(int argc, char ** argv) {
         llama_synchronize(ctx);
     };
     submit(0, prompt, false);
+    if (times) {
+        int at = prompt;
+        printf("rows     ms a check    best      %s weights\n", smaller ? "smaller" : "usual");
+        for (const int rows : widths) {
+            std::vector<double> ms;
+            for (int i = 0; i < 23; ++i, at += rows) {
+                const auto began = std::chrono::steady_clock::now();
+                submit(at, rows, true);
+                if (i >= 3) ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count());
+            }
+            std::sort(ms.begin(), ms.end());
+            printf("%4d %14.2f %7.2f\n", rows, ms[ms.size()/2], ms[0]);
+        }
+        return 0;
+    }
     FILE * scores = fopen((to + ".scores").c_str(), "wb"), * values = fopen((to + ".values").c_str(), "wb"), * tokens = fopen((to + ".tokens").c_str(), "wb");
     need(scores && values && tokens, "cannot write the files");
     int at = prompt;
