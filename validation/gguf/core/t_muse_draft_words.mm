@@ -6,6 +6,7 @@
 #include "../../../metalport/gguf/core/engine.h"
 #include "../../../metalport/gguf/core/muse_draft.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -124,6 +125,20 @@ int main(int argc, char ** argv) { @autoreleasepool {
         for (const auto & [name, t] : engine.times) printf("  %s %.0f", name.c_str(), t.first/t.second*1e6);
         puts("");
         engine.trace = false;
+    }
+    // WATTS=5: each way for so many seconds without a break, in turns, with the times of day, to find the power in a log of the chip (words_joules.py)
+    if (const double seconds = getenv("WATTS") ? atof(getenv("WATTS")) : 0; seconds > 0) {
+        set(100, 16);
+        for (int turn = 0; turn < 8; ++turn) {
+            const bool first = turn%4 == 0 || turn%4 == 3;
+            const Way & w = first ? small : plain;
+            const int each = first ? 24 : 8;
+            const auto day = [](std::chrono::system_clock::time_point t) { const time_t c = std::chrono::system_clock::to_time_t(t); char b[16]; strftime(b, sizeof b, "%H:%M:%S", localtime(&c)); return std::string(b); };
+            const auto start = std::chrono::system_clock::now();
+            auto end = start; int passes = 0;
+            while (std::chrono::duration<double>(end - start).count() < seconds) { run(w, 16, each); passes += each; end = std::chrono::system_clock::now(); }
+            printf("watts %s %s %s %d %.4f\n", w.name, day(start).c_str(), day(end).c_str(), passes, std::chrono::duration<double>(end - start).count()*1e3/passes);
+        }
     }
     puts(bad ? "FAILED" : "all right");
     return bad;
