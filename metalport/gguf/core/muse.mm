@@ -137,7 +137,6 @@ struct Glimmer : Model {
     }
     int vocabulary() const override { return TOKENS; }
     Span score_place() const override { return first.scores; }
-    // CORE_LONG: tokens from which on a prompt is read by all units together. Without it never, until the best number is measured
     // CORE_LONG_ROWS=up,down,late: see Split in muse/long.h
     Long * together() {
         if (whole) return whole.get();
@@ -149,11 +148,14 @@ struct Glimmer : Model {
         whole = std::make_unique<Long>(engine, start, layers, LAYERS, end, split);
         return whole.get();
     }
+    // Tokens from which on a prompt is read by all units together. Measured on an M4 Max: 190 tokens take longer that way, 286 as long, 1,002 little more than half the time.
+    // The GPU alone gains nothing there. Chips with a matrix unit: not measured yet, so never. CORE_LONG=N sets it
     int together_from() const override {
-        static const int from = getenv("CORE_LONG") ? std::max(1, atoi(getenv("CORE_LONG"))) : 1 << 30;
-        return exact || !Long::fits(layers[0], end) ? 1 << 30 : from;
+        if (exact || !Long::fits(layers[0], end)) return 1 << 30;
+        if (const char * v = getenv("CORE_LONG")) return std::max(1, atoi(v));
+        return !engine.chip.unit && !engine.models.empty() && core::cores_ready() ? 300 : 1 << 30;
     }
-    const float * read_together(Chat & chat, const int32_t * tokens, int n, const Follow & follow, const Stop & stop) override {
+    const float * read_together(Chat & chat, const int32_t * tokens, int n, int scores, const Follow & follow, const Stop & stop) override {
         need(together(), "this model has no long prompts");
         const auto & talk = static_cast<const Talk &>(chat);
         Store store{[&](int layer) { return talk.keep(layer); }, talk.held, chat.stored, {}, std::min(n, follow.from), stop};
@@ -163,10 +165,11 @@ struct Glimmer : Model {
             size_t i = 0;
             for (const auto & t : taken) store.taken[t.first] = streams + each*i++;
         }
-        const float * s = whole->read(store, tokens, n, 1);
+        const float * s = whole->read(store, tokens, n, scores);
         if (s && rows) behind(chat, store.from, int(rows), store.taken, follow);
         return s;
     }
+    bool can_guess() const override { return true; }        // keys and values of wrong guesses are overwritten
     Lent lend() override { return {&start, &end, table, &taken}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);
