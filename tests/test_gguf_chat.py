@@ -513,8 +513,21 @@ def test_saved_chats_go_when_memory_is_short(pairs):
                 time.sleep(0.2)
             w.send(pressure=short)
             stats = ask(w, TALKS[0][:3], chats_mb=-1)[1]
-            assert stats["switched"] == (short == 1) and 0 < stats["chats_room"] <= 4 * 2**30
+            assert stats["switched"] == (short == 1) and 0 < stats["chats_room"] <= 2**30
             assert stats["chats_bytes"] == 0 or short == 1
+
+
+@needs_libs
+@pytest.mark.parametrize("look_ms, left", [(0, 0), (10**9, 2)])
+def test_saved_chats_also_go_while_an_answer_is_written(pairs, look_ms, left):
+    """Memory gets short within a request. The chat that answers stays, also if its copy was just brought back."""
+    with Chats(pairs) as fresh, Chats(pairs) as w:
+        for talk in TALKS:
+            ask(w, talk[:1], chats_mb=64)
+            time.sleep(0.2)
+        w.send(pressure=2, look_ms=look_ms)
+        got, stats = ask(w, TALKS[0][:3], chats_mb=64)
+        assert stats["switched"] and stats["chats_n"] == left and got == ask(fresh, TALKS[0][:3])[0]
 
 
 @needs_libs

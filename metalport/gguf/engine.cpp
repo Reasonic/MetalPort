@@ -504,6 +504,14 @@ struct Runtime {
         others = SavedChats{};
         return true;
     }
+    // Also within a long request, where nobody else would notice it.
+    Clock::time_point looked = Clock::now();
+    int look_ms = 1000;
+    void look() {
+        if (others.list.empty() || ms(looked) < look_ms) return;
+        looked = Clock::now();
+        tight();
+    }
     void keep() {
         if (!chats_most || now.ids.empty() || now.saved || tight()) return;
         const auto t = Clock::now();
@@ -995,6 +1003,7 @@ Json Runtime::run(const Json & req) {
     if (head) plugin->read_once(rounded && !audit);
     for (int end: ends) {
         if (end <= pos) continue;
+        look();
         batch_at = pos;
         if (head) replay_ms+=plugin->prefill(input,pos,end);
         else target.submit_prompt(input,pos,end);
@@ -1053,6 +1062,7 @@ Json Runtime::run(const Json & req) {
     static const auto tree_drop = reinterpret_cast<void (*)(const int32_t *,int32_t)>(dlsym(RTLD_DEFAULT,"mp_tree_drop"));
     if (source) source->branch(tree_rows && tree_drop && rounded && !hybrid && !audit && !target.greedy);
     while (!done) {
+        look();
         auto start = Clock::now();
         int width=std::min(budget,n+limit-int(history.size())-1);
         // b13044 pads a dense KV cache to 256 positions. Crossing a page
@@ -1315,7 +1325,8 @@ int main(int argc, char ** argv) try {
             }
             if (req.contains("pressure")) {         // only tests use it
                 runtime.pressed = req.at("pressure");
-                runtime.tight();
+                runtime.look_ms = req.value("look_ms",1000);
+                if (!req.contains("look_ms")) runtime.tight();         // else the next request has to notice it
                 send({{"pressure",true}});
                 continue;
             }
