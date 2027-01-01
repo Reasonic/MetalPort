@@ -155,17 +155,21 @@ template<bool BOTH> __arm_new("za") __arm_locally_streaming SME static void squa
 }
 void cores_pack(int K, int lines, const int8_t * from, int8_t * to) { each(lines/16, ^(int i) { const size_t at = size_t(i)*16*size_t(K); pack(from + at, K, to + at); }); }
 void cores_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y) {
-    // A chip has one or two matrix units for these threads. With whole strips of 32 tokens one of them would wait for the last strip of the other, so the rows are divided too. All tokens with the
-    // first quarter of the rows, then with the next: about 7 MB of weights stay in the processor's memory for all strips. The other way round, 190 tokens of Muse took 29 ms longer (M4 Max)
-    const int band = (M/4 + 31)/32*32, bands = (M + band - 1)/band, strips = (N + 31)/32;
-    each(strips*bands, ^(int i) {
-        const int n = i%strips*32, first = i/strips*band, last = std::min(M, first + band);
+    // A chip has one or two matrix units for these threads. Whole strips of 32 tokens go in pairs. What is left behind the last pair would keep one unit waiting for the other, so that is divided
+    // by rows as well. Dividing everything by rows took longer where there is nothing left: 190 tokens of Muse 667 ms instead of 640 (M4 Max)
+    const auto part = [=](int n, int first, int last) {
         const int8_t * tokens = x + size_t(n)*size_t(K);
         for (int m = first; m < last; m += 32) {
             const int8_t * rows = w + size_t(m)*size_t(K);
             __fp16 * to = y + size_t(n)*size_t(M) + m;
             if (N - n > 16) square<true>(tokens, rows, K, to, size_t(M)); else square<false>(tokens, rows, K, to, size_t(M));
         }
+    };
+    const int whole = N/64*2, left = (N - whole*32 + 31)/32, band = (M/4 + 31)/32*32, bands = (M + band - 1)/band;
+    each(whole + left*bands, ^(int i) {
+        if (i < whole) return part(i*32, 0, M);
+        const int first = (i - whole)/left*band;
+        part((whole + (i - whole)%left)*32, first, std::min(M, first + band));
     });
 }
 }  // namespace core
