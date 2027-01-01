@@ -1,9 +1,12 @@
 """One long-lived native greedy worker per local Engine instance."""
 
 import codecs
+from collections import deque
 import json
 import os
 from pathlib import Path
+import queue
+import secrets
 import subprocess
 import tempfile
 import threading
@@ -203,6 +206,124 @@ def _without_graphs(env, useful=False):
     return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
 
 
+class Stop:
+    """Ends one answer early, also while its prompt is still read: pass it as stop= and call set() from any thread.
+
+    The answer then ends as usual, with finish_reason "cancelled" in Engine.last_result. Later calls do nothing.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._send = None
+        self.asked = False
+
+    def set(self):
+        with self._lock:
+            if not self.asked and self._send:
+                self._send()
+            self.asked = True
+
+    def _use(self, send):
+        """The engine's way to reach the worker while the request runs there, None afterwards."""
+        with self._lock:
+            self._send = send
+            if self.asked and send:
+                send()
+
+
+CHOICE = ("temperature", "top_p", "top_k", "seed")
+
+
+def token_choice(asked):
+    """How tokens are chosen, checked. None stands for a setting that is not named. Empty if the best token is always taken."""
+    given = {k: v for k, v in asked.items() if v is not None}
+    for name, number, low, high in (("temperature", (int, float), 0, 2), ("top_p", (int, float), 0, 1), ("top_k", (int,), 0, 2**31 - 1), ("seed", (int,), 0, 2**64 - 1)):
+        v = given.get(name, high)
+        if isinstance(v, bool) or not isinstance(v, number) or not low <= v <= high or (name == "top_p" and not v):
+            raise ValueError(f"{name} is a {'whole number' if float not in number else 'number'} {'above 0 and up' if name == 'top_p' else 'from 0'} to {high}")
+    if set(given) - set(CHOICE):
+        raise ValueError("Unknown setting: " + ", ".join(sorted(set(given) - set(CHOICE))))
+    if not given.get("temperature"):
+        return {}
+    return dict(given, seed=given.get("seed", secrets.randbits(64)))
+
+
+class _Lanes:
+    """Several requests at once in one worker that can do that, each with a number. One thread reads the worker's lines and hands each to
+    the request that it names. Settings and resets have no number, and the worker answers them in their order."""
+
+    def __init__(self, proc, read):
+        self._proc, self._readline = proc, read
+        self._lock = threading.Lock()
+        self._lanes, self._plain = {}, deque()
+        self._number, self._end = 0, None
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self):
+        try:
+            while True:
+                line = self._readline()
+                with self._lock:
+                    number = line.get("request")
+                    lane = self._lanes.get(number) if number is not None else self._plain.popleft() if self._plain else None
+                    if number is not None and "bytes" not in line:
+                        self._lanes.pop(number, None)
+                if lane:
+                    lane.put(line)
+        except Exception as exc:        # the worker has ended, and every request hears why
+            with self._lock:
+                self._end = str(exc)
+                for lane in (*self._lanes.values(), *self._plain):
+                    lane.put(None)
+
+    def _line(self, lane):
+        line = lane.get()
+        if line is None:
+            raise RuntimeError(self._end)
+        return line
+
+    def ask(self, req, numbered=True):
+        """Sends a line. Returns what reads the lines of its answer, one a call."""
+        lane = queue.SimpleQueue()
+        with self._lock:
+            if self._end is not None:
+                raise RuntimeError(self._end)
+            if numbered:
+                self._number += 1
+                req["id"] = self._number
+                self._lanes[self._number] = lane
+            else:
+                self._plain.append(lane)
+            self._write(req)
+        return lambda: self._line(lane)
+
+    def cancel(self, number):
+        with self._lock:
+            if number in self._lanes:
+                self._write(dict(cancel=number))
+
+    def _write(self, line):
+        try:
+            self._proc.stdin.write(json.dumps(line).encode() + b"\n")
+            self._proc.stdin.flush()
+        except (OSError, ValueError):
+            pass        # the worker has ended, and the thread that reads tells everybody
+
+    @property
+    def ended(self):
+        return self._end is not None
+
+    @property
+    def running(self):
+        with self._lock:
+            return len(self._lanes) + len(self._plain)
+
+    def close(self):
+        """After the worker has ended."""
+        self._thread.join()
+
+
 class Engine:
     """Local single-sequence inference. Each instance owns one isolated session.
 
@@ -258,6 +379,7 @@ class Engine:
     _choice = None      # why mode="auto" took this mode
 
     _switches = ()
+    _lanes = None       # for a worker that answers several requests at once
 
     def __init__(
         self,
@@ -452,7 +574,7 @@ class Engine:
         """Load the model in a new worker."""
         root, env, self.can_verify = prepared
         self._log = tempfile.TemporaryFile()
-        self._proc = None
+        self._proc = self._lanes = None
         self.mode = mode
         # The most tokens of one draft. A separate draft model picks the depth itself up to this limit.
         usual = 3
@@ -489,7 +611,8 @@ class Engine:
                 )
             if self.chats_dir and mode == "fast":
                 if not self.capabilities.get("chats_folder"):
-                    raise RuntimeError("Rebuild the worker to keep chats in files")
+                    own = self.capabilities.get("engine") == "own"
+                    raise RuntimeError("Chats of this model cannot be kept in files yet" if own else "Rebuild the worker to keep chats in files")
                 # The worker's manifest holds the hashes of all its libraries. Files of another build are not loaded.
                 build = gguf.sha(Path(root) / (WORKER + ".json"))
                 self._tell(dict(chats_folder=str(self.chats_dir), most_mb=self.chats_disk_mb, build=build))
@@ -498,6 +621,9 @@ class Engine:
             ):
                 draft = self.predictor in ("mtp", "draft")
                 self._ask_beginning(dict(rounded=mode == "fast", predictor="mtp" if draft else "direct"))
+            if self.capabilities.get("turns"):
+                proc = self._proc
+                self._lanes = _Lanes(proc, lambda: self._read(proc))
         except BaseException:
             self.close()
             raise
@@ -509,12 +635,19 @@ class Engine:
         self._tell(dict(beginning=ask))
 
     def _tell(self, setting):
+        if self._lanes:
+            return self._lanes.ask(setting, numbered=False)()
         self._proc.stdin.write(json.dumps(setting).encode() + b"\n")
         self._proc.stdin.flush()
         return self._read()
 
-    def _read(self):
-        line = self._proc.stdout.readline()
+    @property
+    def several(self):
+        """Whether this engine answers several requests at once, each from a thread of its own."""
+        return self._lanes is not None
+
+    def _read(self, proc=None):
+        line = (proc or self._proc).stdout.readline()
         if not line:
             self._log.seek(0, os.SEEK_END)
             self._log.seek(max(0, self._log.tell() - 1024))
@@ -556,10 +689,25 @@ class Engine:
         test = "Test switches are set: " + ", ".join(self._switches) if self._switches else None
         return [n for n in (self._choice, self.capabilities.get("notice"), self.drafting_off, test) if n]
 
-    def _exchange(self, req, result=None):
+    def _exchange(self, req, result=None, stop=None):
+        lanes = self._lanes
+        if lanes:
+            yield from self._beside(lanes, req, result, stop or Stop())
+            return
         if not self._lock.acquire(blocking=False):
             raise RuntimeError("Engine is busy")
-        completed = False
+        completed = running = False
+        stop = stop or Stop()
+        if self.capabilities.get("cancel"):     # an older worker cannot
+            req["id"] = 1       # one request at a time, and the worker ignores what comes too late
+
+        def cancel():
+            try:
+                self._proc.stdin.write(json.dumps(dict(cancel=req["id"])).encode() + b"\n")
+                self._proc.stdin.flush()
+            except (OSError, ValueError):
+                pass        # the worker stopped, and reading says why
+
         try:
             self.last_result = None
             if self._proc is None:
@@ -571,37 +719,71 @@ class Engine:
                 # The worker stopped since the last request. Its log says why.
                 self._read()
                 raise RuntimeError("Worker exited early") from None
-            decoder = codecs.getincrementaldecoder("utf-8")("replace")
-            while True:
-                event = self._read()
-                if "bytes" not in event:
-                    completed = True
-                    if "invalid" in event:
-                        raise ValueError(event["invalid"])
-                    if not req.get("reset"):
-                        if result is not None:
-                            result.update(event)
-                        self.last_result = event
-                        tail = decoder.decode(b"", final=True)
-                        if tail:
-                            yield ("content", tail) if req.get("reasoning") else tail
-                    break
-                if "parts" in event:
-                    # reasoning_content comes before content.
-                    yield from sorted(event["parts"].items(), reverse=True)
-                    continue
-                piece = decoder.decode(bytes(event["bytes"]))
-                if piece:
-                    yield ("content", piece) if req.get("reasoning") else piece
+            running = True
+            if "id" in req:
+                stop._use(cancel)
+
+            def ended():
+                nonlocal completed
+                completed = True
+                stop._use(None)
+            yield from self._texts(self._read, req, result, ended)
+        except GeneratorExit:
+            # Nobody reads on. The worker ends this answer and is ready for the next one.
+            if running and "id" in req:
+                stop.set()
+                while "bytes" in self._read():
+                    pass
+                completed = True
+            raise
         finally:
             try:
+                stop._use(None)
                 if not completed:
                     self.close()
             finally:
                 self._lock.release()
 
+    def _texts(self, read, req, result, ended):
+        """The texts of one answer from the worker's lines. ended is called before the last of them."""
+        decoder = codecs.getincrementaldecoder("utf-8")("replace")
+        while "bytes" in (event := read()):
+            if "parts" in event:
+                # reasoning_content comes before content.
+                yield from sorted(event["parts"].items(), reverse=True)
+                continue
+            piece = decoder.decode(bytes(event["bytes"]))
+            if piece:
+                yield ("content", piece) if req.get("reasoning") else piece
+        ended()
+        if "invalid" in event:
+            raise ValueError(event["invalid"])
+        if not req.get("reset"):
+            if result is not None:
+                result.update(event)
+            self.last_result = event
+            tail = decoder.decode(b"", final=True)
+            if tail:
+                yield ("content", tail) if req.get("reasoning") else tail
+
+    def _beside(self, lanes, req, result, stop):
+        """The same as _exchange in a worker that does several at once."""
+        if self._proc is None:
+            raise RuntimeError("Engine is closed")
+        numbered = not req.get("reset")
+        read = lanes.ask(req, numbered)
+        if numbered:
+            stop._use(lambda: lanes.cancel(req["id"]))
+        try:
+            yield from self._texts(read, req, result, lambda: stop._use(None))
+        except BaseException:       # nobody reads on, and the worker drops the rest
+            stop.set()
+            raise
+        finally:
+            stop._use(None)
+
     def _request(
-        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None
+        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None, choice=None, stop_texts=None
     ):
         mode = self.predictor if predictor is None else predictor
         if mode == "draft":
@@ -657,14 +839,29 @@ class Engine:
             req["reasoning"] = reasoning
         if cache_salt:
             req["cache_salt"] = cache_salt
-        return req
+        choice = token_choice(choice or {})
+        if choice and not self.samples:
+            raise ValueError("This engine always takes the best token")
+        if stop_texts:
+            if not self.capabilities.get("stop_texts"):
+                raise ValueError("This engine knows no stop texts")
+            req["stop_texts"] = list(stop_texts)
+        return dict(req, **choice)
 
-    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
+    @property
+    def samples(self):
+        """Whether answers may have a temperature, see generate."""
+        return bool(self.capabilities.get("samples"))
+
+    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop_texts=None, stop=None, result=None):
         """Return the raw text. With reasoning set, last_result["message"] may hold
-        the reasoning and the answer apart, see stream."""
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
-        result = {}
-        list(self._exchange(req, result))
+        the reasoning and the answer apart, see stream. A Stop given as stop can end it early. A dict given as result gets what last_result
+        gets, which is that of another request if several run at once. choice: a dict with any of temperature, top_p, top_k and seed, for engines
+        with samples. Without a temperature the best token is always taken, and the others have no effect. Without a seed each answer has its own.
+        stop_texts: the answer ends before the first of these texts. They are looked for behind the reasoning, if that comes apart."""
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice, stop_texts=stop_texts)
+        result = {} if result is None else result
+        list(self._exchange(req, result, stop))
         return result["text"]
 
     def generate_ids(
@@ -747,18 +944,19 @@ class Engine:
         """Measured proposal limits per workload. Absent routes use direct generation."""
         return self._route_depths.copy()
 
-    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
-        """Yield pieces of the raw text.
+    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop_texts=None, stop=None, result=None):
+        """Yield pieces of the raw text. stop_texts: see generate. No piece ever has a part of one.
 
         With reasoning set, yield ("reasoning_content" or "content", text) instead.
         "auto" separates the two for models whose chat template supports reasoning,
         such as Muse Glimmer and Qwen3.5. "split" also reads the answers of all
         other models with their chat format. "raw" never does. A worker built before
         this option existed returns raw text as content.
+        A Stop given as stop can end the answer early. So does closing this generator, if the worker can do that. choice and result: see generate.
         """
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice, stop_texts=stop_texts)
         req["stream"] = True
-        return self._exchange(req)
+        return self._exchange(req, result, stop)
 
     def set_mode(self, mode, *, allow_untested=False):
         """Reload the model in the other mode. Drops saved prompts and routes.
@@ -771,6 +969,8 @@ class Engine:
         try:
             if self._proc is None:
                 raise RuntimeError("Engine is closed")
+            if self._lanes and self._lanes.running:
+                raise RuntimeError("Engine is busy")
             prepared = self._prepare(mode, allow_untested)
             if mode != self.mode:
                 self.close()
@@ -785,10 +985,11 @@ class Engine:
 
         Checks the library again. Drops saved prompts and measured routes.
         """
-        if not self._lock.acquire(blocking=False):
+        # With several requests at once the first of them starts it, and the others wait for that.
+        if not self._lock.acquire(blocking=bool(self.capabilities.get("turns"))):
             raise RuntimeError("Engine is busy")
         try:
-            if self._proc is not None and self._proc.poll() is None:
+            if self._proc is not None and self._proc.poll() is None and not (self._lanes and self._lanes.ended):
                 return False
             self.close()
             self._start(self.mode, self._prepare(self.mode, self._allow_untested))
@@ -814,6 +1015,8 @@ class Engine:
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+            if self._lanes:
+                self._lanes.close()
             proc.stdout.close()
         self._log.close()
 

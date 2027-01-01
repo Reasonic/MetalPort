@@ -57,6 +57,24 @@ curl http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/jso
 
 The loopback API implements text-only chat completions and `GET /v1/models`. It is unauthenticated, serial and intended for a trusted local client. Requests that arrive together wait for each other. Sampling, tools, images, parallel requests and remote deployment are outside this version.
 
+**MetalPort's own engine** (on trial, Muse Glimmer only, a worker folder made with `validation/gguf/install_own.py`) answers up to eight requests at once and can choose tokens with a temperature:
+
+| Setting | Range | If it is not named |
+|---|---|---|
+| `temperature` | 0 to 2 | 0: always the best token. The other three then have no effect |
+| `top_p` | above 0 up to 1 | 1, off |
+| `top_k` | whole number from 0 | 0, off |
+| `seed` | whole number from 0 to 2^64-1 | another one for each answer |
+| `stop` | a text, or a list of up to four | no stop text |
+
+With the same seed a question gets the same answer, except for the case below. Values outside the range get HTTP 400 with the name of the setting. The worker built on llama.cpp refuses all five, except `temperature: 0` and an empty `stop`.
+
+An answer ends before the first stop text, also when that text spans several tokens, and a stream never sends a part of it. Stop texts are looked for behind the reasoning.
+
+**Settings that many programs always send** cause no error if they change nothing: `null`, penalties of 0, `n: 1`, `logprobs: false`, an empty `tools` list, `tool_choice: "auto"` and the like. Other penalties and real tools are refused. The `content` of a message may be a list of text parts, which are joined as they are. Pictures and sound are refused. This holds for both workers.
+
+**The same question can get a slightly different answer** when two words are practically tied. In fast mode the last digits of the calculation depend on how many tokens the chip handles together, and that changes with kept beginnings, guesses and other chats. In one trial on an M5, MetalPort's own engine and Splash 1.9.3 each wrote another text when the same question was asked again.
+
 **Reasoning.** `--reasoning auto` returns the reasoning of models that think in its own field, `reasoning_content`. `split` always tries to, `raw` leaves the text as the model wrote it. The split uses llama.cpp's parser for the model's chat template.
 
 **Shared beginnings.** `--shared-mb 64` lets chats with the same system prompt read it once. The number limits the memory for this. It is off by default, because equal score digests are shown only on an M2 with Qwen3.5 0.8B and a 2-bit Muse Glimmer. It only works on a server that nobody else can reach. 64 MiB hold one beginning of 365 tokens on Qwen3.5 9B (64.7 of 67.1 MB), so give larger models more. Not tested with Qwen4.
@@ -73,7 +91,7 @@ The loopback API implements text-only chat completions and `GET /v1/models`. It 
 - The copies take half of the memory that the graphics chip has left after the model, at most 1 GiB. `--chats-mb` sets another limit, also a higher one, which also never goes beyond what is left. The oldest chats leave first. When macOS runs short of memory, all copies go, within about a second while an answer is written and within 5 seconds otherwise. A Mac with little memory left keeps fewer chats or none. 0 reads every prompt in full.
 - **With reasoning on, a follow-up takes longer.** The chat templates of Muse Glimmer and Qwen4 leave out the reasoning of earlier answers, so the last visible answer has to be read again with the new question. Qwen4 with DFlash2 on an M5, chats of 1,000 and 4,000 tokens, first text: 217 to 228 ms with 40 new tokens, 255 to 304 ms with 102 and 351 to 396 ms with 189 (measured with a build before this release, other chats in between). Read in full it took about 0.8 and 2.5 s. An answer of 200 visible tokens alone therefore adds about 0.15 s, a longer one more.
 - `--read-ahead 32` reads that answer right after the answer, 32 tokens at a time, and stops when a request comes. Another chat then waits for one such piece at most. A program that sends the reasoning back for the first time in a chat gains nothing: that answer is read once more. Off by default, because it is not measured yet.
-- The batches differ from those of a new chat, so an answer can differ in fast mode's usual way. Exact mode does not keep chats.
+- The batches differ from those of a new chat, so an answer can differ slightly where two words are practically tied. Exact mode does not keep chats.
 - Chats stay in the engine's memory and are not written to a file. `curl -X DELETE http://127.0.0.1:8080/v1/chats` forgets them, and so does the end of the server. Web pages cannot call it.
 - `--chats-dir FOLDER` also keeps the chats in files, so that they outlive the server and more of them fit. **The text of the chats is then on the disk, and the files are not encrypted.** Only your user can read them, but a backup of the folder, for example with Time Machine, contains the chats. A folder that the server creates is for your user only too. One that was there before keeps its rights. Files are written after five seconds without a request. They take at most 8 GiB, or `--chats-disk-mb`, and the oldest leave first. Files of another model or build are not loaded. They count for the limit too. `DELETE /v1/chats` deletes the files of every model in that folder.
 - Answer times show whether a text was read before. Programs that serve several people can send a `cache_salt` with each request: different salts share no chat. Only the model's own system prompt stays shared.
