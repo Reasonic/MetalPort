@@ -216,6 +216,7 @@ Two more parts came with it on the evening of 30 December, first on the M4 Max:
 
   - **M5, prompts above 2,048 tokens:** a loss of more than 1% cannot be excluded there. These are 16 answers of 10 chats.
   - **M5, by kind of text**, read in full, three chats each: Thai +1.09% and German +0.92% lose most, documents +0.57%, code +0.42% least. All 12 chats came out worse, and the mean is 7 standard errors above zero. On plain texts we had seen no such loss.
+  - **Not new on the M5:** the build before this release (`backend29`) gives the same score at every one of these tokens, in both ways of reading.
   - Kept chats are not the cause: with them the M5 comes out 0.15% ± 0.11 better than without. Most likely it is the M5's rounding when it reads many tokens at once, because its scores differ from the first token behind the prompt on. The parts were not measured one by one.
   - On the M4 Max reading the prompt did not round in our tests: in pieces of 41, 100, 190 and 2,048 tokens, all 2,047 scores of a document had the bits of stock. Smaller groups of tokens do round, as in the checks of drafted tokens, and so answers differ slightly.
   - **What was scored:** stock's own answers, always with its most likely next word, up to 1,024 tokens each. They were read in groups of 8 tokens, from the 129th on of 128, and not written. On such answers almost any change counts as a loss, so this is no proof of worse answers. Programs that send the reasoning of all earlier answers back are not covered.
