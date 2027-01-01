@@ -127,6 +127,8 @@ void Model::load(Layer & layer) {
         if (back != from) fail("order %s loses something of %s", t->order.c_str(), name->c_str());
     });
     raw.clear();
+    engine.ready->add({b});
+    engine.ready->touch();          // the first question comes soon after the model opens, or not for a long time
 }
 
 void Model::plan(std::vector<std::pair<Span *, size_t>> places) {
@@ -161,6 +163,7 @@ void Model::Pass::commit() {
     if (model.engine.trace) return;
     if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
     [buffer commit];
+    model.engine.ready->touch();
     model.times.sent = now() - began;
 }
 void Model::Pass::finish() {

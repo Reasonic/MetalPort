@@ -20,6 +20,7 @@
 #include <mach/mach.h>
 #include <sys/resource.h>
 #include <sys/sysctl.h>
+#include <time.h>
 #include <unistd.h>
 #include <sstream>
 
@@ -46,12 +47,22 @@ int main(int argc, char ** argv) { @autoreleasepool {
     else { ids = prompt; for (int r = 0; r < rows; ++r) at[size_t(r)] = n - rows + r; }
     core::Engine engine({argv[2]});
     setenv("CORE_LONG", f ? "1" : "100", 1);
+    const auto now = [] { return double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW))*1e-9; };
+    // All of the Mac's memory: what nobody can take from the one who has it, and what is free or can be had at once
+    const auto wired = [] { vm_statistics64_data_t v = {}; mach_msg_type_number_t size = HOST_VM_INFO64_COUNT; host_statistics64(mach_host_self(), HOST_VM_INFO64, (host_info64_t) &v, &size);
+        const double page = double(vm_kernel_page_size)/1048576; printf("     the Mac's memory: %.0f MB held fast, %.0f MB free or quickly given back\n", v.wire_count*page, double(v.free_count + v.external_page_count + v.purgeable_count)*page); };
+    if (what == "times") wired();
+    const double opening = now();
     const auto whole = core::open_model(engine, argv[1], n, false);
+    const double opened = now();
+    size_t kernels = 0;
     const auto memory = [&] { return double(engine.chip.device.currentAllocatedSize)/1e6; };
     const double before = memory();
     auto * made = muse::long_of(*whole);
     if (!made || layers != muse::LAYERS) { printf("this model has no long prompts here\n"); return 1; }
     muse::Long & model = *made;
+    if (what == "times") printf("opening the model %.2f s, then long prompts %.2f s\n", opened - opening, now() - opened);
+    kernels = engine.made[1].size();
     const auto chat = whole->chat();
     if (!f && what != "times") {
         int row = 0, seen = 0;                  // first token of the piece, and its tokens
@@ -110,6 +121,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         for (const auto * times : {&model.graphics_times, &model.neural.times, &model.cores.times}) if (!times->empty()) start = std::min(start, times->front().from);
         const auto put = [&](const char * unit, const auto & times) { for (const auto & w : times) fprintf(o, "%s\t%.3f\t%.3f\t%s\n", unit, (w.from - start)*1e3, (w.to - start)*1e3, w.name.c_str()); };
         put("GPU", model.graphics_times); put("Neural Engine", model.neural.times); put("processor", model.cores.times);
+        for (const auto & w : model.graphics_times) fprintf(o, "GPU sent\t%.3f\t%.3f\t%s\n", (w.ready - start)*1e3, (w.scheduled - start)*1e3, w.name.c_str());
         fclose(o);
     };
     if (what == "fail") {
@@ -194,16 +206,18 @@ int main(int argc, char ** argv) { @autoreleasepool {
             read();
             printf("%s %d tokens: %.0f ms, %.0f tokens/s\n", i ? "  " : "first", n, model.total*1e3, n/model.total);
             units();
-            if (what == "times") { around(); if (const char * to = getenv("LONG_TIMES")) write_times(std::string(to) + "-" + std::to_string(i)); }
+            if (what == "times") { if (!i) printf("     %zu kernels made since long prompts were set up\n", engine.made[1].size() - kernels); around(); if (const char * to = getenv("LONG_TIMES")) write_times(std::string(to) + "-" + std::to_string(i)); }
             if (model.trace && i == 1) break;
         }
         room();
         if (what == "times") {          // nothing may look for work that isn't there
+            wired();
             const double from = used();
             sleep(5);
             const double busy = used() - from;
             printf("5 s after the last prompt: %.3f s of processor time, %s\n", busy, busy < 0.05 ? "at rest" : "NOT AT REST");
             good = good && busy < 0.05;
+            wired();
         }
         if (what == "waits" || what == "both") {
             struct Work { const char * unit; core::Lane::Time t; double gap; };

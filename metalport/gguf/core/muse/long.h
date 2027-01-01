@@ -79,9 +79,9 @@ private:
     Weight weight(const core::Tensor & t);
     Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
     void product(core::Passes & p, const char * name, const char * kernel, const Weight & w, Span x, Span factor, Span sums, int n, Span out, int bytes);       // on the GPU without a matrix unit: the whole weight
-    void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels);
+    void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels, Span sizes = {});
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. `apart` is room for the large columns of the weights.
-    void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart);
+    void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart, const char * whose = "large columns");
     void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
     // What the chips with a matrix unit do differently. M5, 1,024 tokens, in turns: ahead 2.12 -> 1.99 s (with a warm chip 2.13 -> 2.08), halves 15 ms less work for the GPU. wide, the widest
     // model for down too, makes the Neural Engine the limit: 2.12 -> 2.22 s. CORE_LONG_M5=ahead,wide,halves tries others
@@ -102,7 +102,8 @@ private:
     Rows rows[2][3];                    // for even and odd layers: up, gate, down
     std::vector<Slot> opened, closing;  // first two products under way, and last ones
     std::vector<Piece> pieces;
-    Span checks, scores, text, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
+    void build();
+    Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
     int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     Inputs look, answer;                // of the attention's products

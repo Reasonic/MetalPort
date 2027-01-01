@@ -83,6 +83,7 @@ bool Rounds::send() {
         [e.enc endEncoding];
         [cb encodeSignalEvent:event value:++sent];
         [cb commit];
+        engine.ready->touch();
         buffers[size_t(slot)] = cb;
     }
     return true;
