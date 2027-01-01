@@ -19,7 +19,7 @@ bool as_in_the_file(const core::Layer & l) {
 // full: the chosen experts in FP32, for its error. Otherwise inputs, products and the values between the two steps are FP16.
 core::Way way(const char * name, bool full, double error) {
     const char * glu = full ? "experts_glu_full" : "experts_glu_half", * down = full ? "experts_down_full" : "experts_down_half";
-    return {"qwen4.experts", name, false, 1, ROWS, !full, {}, {"experts_router_few", "experts_router_tiles", "experts_q8", "experts_q8_glu", "experts_choice", glu, down},
+    return {"qwen4.experts", name, false, 1, ROWS, !full, {}, {"experts_router", "experts_q8", "experts_q8_glu", "experts_choice", glu, down},
     [](const Chip & c, const core::Layer & l) { return c.matrices && c.threadgroup >= 1024 && as_in_the_file(l); },
     steps([full, glu, down](Encoder & e, const Layer & l, const Places & p, int rows) {
         constexpr int SET = 8;
@@ -35,8 +35,7 @@ core::Way way(const char * name, bool full, double error) {
         struct Asked { uint32_t from, rows, chats; };
         const auto q8 = [&](const char * name, const char * function, const char * w, Span x, Span out, Q8 a) { e.step(name, function, {l[w].data, x, out}, groups(a.out/16), MTLSizeMake(256, 1, 1), a); };
         for (const Set & s : sets) {
-            const bool few = all <= 4;
-            e.step("experts.router", few ? "experts_router_few" : "experts_router_tiles", {l["ffn_gate_inp"].data, l["ffn_gate_inp_shexp"].data, s.input, s.logits, s.gate}, groups(few ? EXPERTS/4 + 1 : EXPERTS/8 + 1), MTLSizeMake(few ? 128 : 256, 1, 1));
+            e.step("experts.router", "experts_router", {l["ffn_gate_inp"].data, l["ffn_gate_inp_shexp"].data, s.input, s.logits, s.gate}, groups(EXPERTS/8 + 1), MTLSizeMake(256, 1, 1));
             q8("experts.shared_gate", "experts_q8", "ffn_gate_shexp", s.input, s.both, {WIDTH, INNER, WIDTH, INNER});
             q8("experts.shared_up", "experts_q8", "ffn_up_shexp", s.input, s.both + size_t(SET)*INNER*4, {WIDTH, INNER, WIDTH, INNER});
         }

@@ -1,5 +1,8 @@
 // Qwen4's experts, fast only: router and choice, the shared expert, then the chosen experts in 2 steps. What they calculate is in qwen4_plain.metal, the steps are in experts.mm.
 //
+// A row's sums are made in the same order however many rows a check has, so that guesses and other chats can't change an answer: another order alone turned 7 of 960 words in 40 layers (8 rows against 1).
+// So no kernel here may have a way of its own for few rows.
+//
 // The chip makes the list of the work itself. Rows of text with the same expert share a pass in pairs, so that its weights are unpacked once for two.
 //
 // Measured on an M4 Max, us for a layer, both products together at 4 / 8 rows: 126 / 197. Only reading the same weights: 116 / 176, calculating with weights from the cache: 110 / 190.
@@ -10,10 +13,9 @@ constant int W = rows < 8 ? rows : 8;
 // A lane of an 8 x 8 matrix holds row `lane_row` and the columns `lane_col` and `lane_col` + 1.
 inline short lane_row(ushort l) { return ((l/4) & 4) + ((l/2) % 4); }
 inline short lane_col(ushort l) { return ((l/4) & 2)*2 + (l % 2)*2; }
-inline float lanes_of_row(float v) { v += simd_shuffle_xor(v, 1); return v + simd_shuffle_xor(v, 8); }        // over the 4 lanes with the same lane_row
 
 // ---------------------------------------------------------------- products with Q8_0
-// One thread group takes 16 outputs, each of its 8 SIMD groups an eighth of the inputs. 2 to 8 rows of text: 8 x 8 matrices. One row: a lane has 8 inputs of every 32.
+// One thread group takes 16 outputs, each of its 8 SIMD groups an eighth of the inputs, in 8 x 8 matrices.
 struct Product { uint in, out, from, to; };      // number of inputs and outputs, values from one row of text to the next
 inline void q8_codes(device const ushort * q, thread half2 * f) {        // 8 codes: columns 0 and 2, 1 and 3, 4 and 6, 5 and 7
     FOR_UNROLL (short a = 0; a < 2; ++a) {
@@ -29,21 +31,6 @@ template<bool GLU, typename V> inline V q8_input(device const float * x, uint at
 }
 template<bool GLU> inline void q8_product(device const char * w, device const float * x, device float * out, constant Product & a, threadgroup float * part, uint g, ushort lane, ushort sg) {
     const short fm = lane_row(lane), fn = lane_col(lane), blocks = a.in/256; const uint row = g*16, pitch = a.in/32*34, first = sg*blocks, up = 8*a.from;
-    if (W == 1) {
-        float acc[2] = {0, 0}; const uint at = first*32 + 4*fn;
-        for (short b = 0; b < blocks; ++b) {
-            const float4 v0 = q8_input<GLU, float4>(x, at + b*32, up), v1 = q8_input<GLU, float4>(x, at + b*32 + 4, up);
-            FOR_UNROLL (short t = 0; t < 2; ++t) {
-                device const char * block = w + (row + 8*t + fm)*pitch + (first + b)*34; half2 f[4]; q8_codes((device const ushort *) (block + 2 + 4*fn), f);
-                acc[t] += float(*(device const half *) block)*(dot(float4(half4(f[0], f[1])), v0.xzyw) + dot(float4(half4(f[2], f[3])), v1.xzyw));
-            }
-        }
-        FOR_UNROLL (short t = 0; t < 2; ++t) { const float v = lanes_of_row(acc[t]); if (!fn) part[(sg*2 + t)*8 + fm] = v; }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-        if (sg || lane >= 16) return;
-        float all = 0; FOR_UNROLL (short s = 0; s < 8; ++s) all += part[s*16 + lane];
-        out[row + lane] = all; return;
-    }
     float acc[2][2] = {{0, 0}, {0, 0}}; uint at[2]; FOR_UNROLL (short e = 0; e < 2; ++e) at[e] = min(fn + e, W - 1)*a.from + first*32 + 8*(fm/2) + 2*(fm%2);
     for (short b = 0; b < blocks; ++b) {
         float2 v[2][2]; FOR_UNROLL (short e = 0; e < 2; ++e) FOR_UNROLL (short i = 0; i < 2; ++i) v[e][i] = q8_input<GLU, float2>(x, at[e] + b*32 + 4*i, up);
@@ -70,19 +57,9 @@ Q8(experts_q8, false)
 Q8(experts_q8_glu, true)
 
 // ---------------------------------------------------------------- router, choice and the list of work
-// Router (FP32, 2048 -> 256) and the shared expert's gate, a single output with its own weights. For up to 4 rows: a SIMD group has one output. 4 outputs for each load of the inputs weren't faster.
-kernel void experts_router_few(device const float4 * w [[buffer(1)]], device const float4 * shared [[buffer(2)]], device const float4 * x [[buffer(3)]], device float * out [[buffer(4)]], device float * gate [[buffer(5)]],
-        uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    const uint o = g*4 + sg; if (o > 256) return;
-    device const float4 * v = (o == 256 ? shared : w + o*512) + lane; float sum[4]; FOR_UNROLL (short t = 0; t < 4; ++t) sum[t] = 0;
-    for (short i = 0; i < 16; i += 4) {
-        float4 a[4]; FOR_UNROLL (short k = 0; k < 4; ++k) a[k] = v[(i + k)*32];
-        FOR_UNROLL (short t = 0; t < 4; ++t) if (t < W) FOR_UNROLL (short k = 0; k < 4; ++k) sum[t] += dot(a[k], x[t*512 + (i + k)*32 + lane]);
-    }
-    FOR_UNROLL (short t = 0; t < 4; ++t) if (t < W) { const float s = simd_sum(sum[t]); if (!lane) { if (o == 256) gate[t] = s; else out[t*256 + o] = s; } }
-}
-// The same in 8x8 tiles, better from 5 rows on. A thread group has 8 outputs, each of its 8 SIMD groups an eighth of the inputs. The last group has the shared gate.
-kernel void experts_router_tiles(device const float * w [[buffer(1)]], device const float * shared [[buffer(2)]], device const float * x [[buffer(3)]], device float * out [[buffer(4)]], device float * gate [[buffer(5)]],
+// Router (FP32, 2048 -> 256) in 8x8 tiles, and the shared expert's gate, a single output with its own weights. A thread group has 8 outputs, each of its 8 SIMD groups an eighth of the inputs. The last group
+// has the shared gate. Inputs of rows that nobody asked for are read too, their places are there.
+kernel void experts_router(device const float * w [[buffer(1)]], device const float * shared [[buffer(2)]], device const float * x [[buffer(3)]], device float * out [[buffer(4)]], device float * gate [[buffer(5)]],
         uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     threadgroup float part[8][64]; x += sg*256;
     if (g == 32) {
