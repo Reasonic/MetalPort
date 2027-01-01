@@ -30,7 +30,7 @@ struct Tiles {
 
 // The codes of a word of q4.tiles16: eight neighbouring columns of one row.
 static inline uint4 first4(uint word) { return uint4(word, word >> 4, word >> 8, word >> 12) & 15; }
-static inline uint4 last4(uint word) { return uint4(word >> 16, word >> 20, word >> 24, word >> 28); }
+static inline uint4 last4(uint word) { return uint4(word >> 16, word >> 20, word >> 24, word >> 28) & 15; }
 static inline device half4 * tile(device half * to, int K, uint token, int column) {
     return (device half4 *) (to + ulong(token/64)*64*K + column/8*512 + token%64*8 + column%8);
 }
