@@ -7,7 +7,7 @@
 //   waits   every handover on its own: how long the GPU waits for the product, what it loses beside that, how fast a product starts, and whether the GPU gets slower beside the Neural Engine (then the same
 //           with jobs that do nothing, whose scores mean nothing)
 //   memory  what a prompt of the last length takes: this process (now and its peak) and the whole Mac, behind two prompts and after 13 s. Run it once with CORE_MODELS and once without: the difference counts
-//   faults  a product that fails once, one that fails twice, and a Mac short of memory (only the sign for it, not the shortage itself)
+//   faults  the processor's sums beside the Neural Engine's for one product of every layer, a product that fails once, one that fails twice, and a Mac short of memory (only the sign for it, not the shortage itself)
 // CORE_MODELS: folder of the models, needed for all but `bits`. DRAFT=FILE: the draft reads along. WIDE: most tokens of a piece, 512. Ends with 1 if something is wrong; a distance above LIMIT counts as wrong, too.
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
 #include "../../../metalport/gguf/core/qwen4/neural.h"
@@ -18,6 +18,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <random>
 #include <sstream>
 #include <libproc.h>
 #include <mach/mach.h>
@@ -230,11 +231,54 @@ int main(int argc, char ** argv) { @autoreleasepool {
     }
     if (wanted("faults")) {
         const int n = lengths.back();
+        // The same product once on the Neural Engine and once on the processor, with the layer's weights and made-up inputs, some columns 20 times as large. The limit is that of t_units
+        {
+            const int rows = 975;
+            id<MTLDevice> device = engine.chip.device;
+            const auto shared = [&](size_t bytes) { return Span{[device newBufferWithLength:bytes options:MTLResourceStorageModeShared]}; };
+            const Span x = shared(size_t(rows)*qwen4::Neural::INPUTS*2), check = shared(1024), out[2] = {shared(size_t(rows)*qwen4::Neural::OUTPUTS*4), shared(size_t(rows)*qwen4::Neural::OUTPUTS*4)};
+            std::mt19937 dice(7);
+            std::normal_distribution<float> normal;
+            for (size_t i = 0; i < size_t(rows)*qwen4::Neural::INPUTS; ++i) ((__fp16 *) x.buffer.contents)[i] = __fp16(normal(dice)*(i%qwen4::Neural::INPUTS%97 ? 1 : 20));
+            const auto encode = [&](auto f) {
+                id<MTLCommandBuffer> b = [engine.queue commandBuffer];
+                Encoder e; e.engine = &engine; e.check = check; e.rows = 1; e.enc = [b computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+                f(e);
+                [e.enc endEncoding]; [b commit]; [b waitUntilCompleted];
+                need(!b.error, "the GPU failed");
+            };
+            need(neural->begin({rows}), "no room for a product");
+            neural->spoil = [](int product, int) { return product%2 == 1; };
+            id<MTLSharedEvent> gate = [device newSharedEvent];
+            double worst = 0, middling = 0;
+            int layers = 0;
+            for (int layer = 0; layer < qwen4::LAYERS; ++layer) if (neural->has(layer)) {
+                for (const Span & to : out) {
+                    memset(to.buffer.contents, 0, to.buffer.length);
+                    encode([&](Encoder & e) { neural->open(e, 0, layer, x, rows); });
+                    neural->start(0, gate, 0);
+                    neural->lane.finish();
+                    encode([&](Encoder & e) { neural->add(e, 0, to); });
+                }
+                const float * unit = (const float *) out[0].buffer.contents, * cores = (const float *) out[1].buffer.contents;
+                double far = 0, most = 0, off = 0, all = 0;
+                for (size_t i = 0; i < size_t(rows)*qwen4::Neural::OUTPUTS; ++i) { const double d = double(unit[i]) - double(cores[i]); far = std::max(far, std::abs(d)); most = std::max(most, std::abs(double(cores[i]))); off += d*d; all += double(cores[i])*double(cores[i]); }
+                need(most > 0 && std::isfinite(all) && std::isfinite(off), "a product is empty or not a number");
+                worst = std::max(worst, far/most); middling = std::max(middling, std::sqrt(off/all)); ++layers;
+            }
+            const int replaced = neural->replaced;
+            neural->end();
+            neural->spoil = nullptr;
+            const bool fine = layers && replaced == layers && worst <= 2e-3;
+            printf("faults: the processor's sums beside the Neural Engine's, %d layers: %s: at most %.1e of the largest, %.1e of all in the worst layer (root of the squares)\n", layers, fine ? "fine" : "NOT GOOD", worst, middling);
+            good = good && fine;
+        }
         const auto right = read(NEURAL, 0, n, true), today = read(TODAY, 0, n, true);
         const auto check = [&](const char * what, const Read & r, const Read & should, int repeated, int replaced) {
-            // the processor may round a sum's last bit in FP16 another way
+            // Replaced: the processor may round a sum's last bit in FP16 another way (the products above show how far). The last token then moves as far as with any other change of bits: 975 rows with other neighbours
+            // on the GPU alone moved it by 6.9e-3, the Neural Engine by up to 6.0e-2 (M4 Max). So this limit only finds a product that is plainly wrong
             const bool bits = same(r.scores, should.scores) && same(r.kept, should.kept) && same(r.next, should.next);
-            const bool fine = (bits || (replaced && distance(r.scores, should.scores) < 1e-3)) && neural->repeated == repeated && neural->replaced == replaced;
+            const bool fine = (bits || (replaced && distance(r.scores, should.scores) < 5e-2)) && neural->repeated == repeated && neural->replaced == replaced;
             printf("faults: %s: %s%s (%.1f ms, %d repeated, %d replaced, KL %.1e)\n", what, fine ? "fine" : "NOT GOOD", bits ? ", the same bits" : ", other bits", r.ms, neural->repeated.load(), neural->replaced.load(), distance(r.scores, should.scores));
             good = good && fine;
         };
