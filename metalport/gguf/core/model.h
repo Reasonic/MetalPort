@@ -47,8 +47,8 @@ struct Model {
     virtual Span score_place() const = 0;
     virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
-    virtual Lent lend() { return {}; }              // for a draft: the embedding, the output table with its way, and where it can say which layers' inputs it wants
-    std::function<void(Encoder &, const Places & guests)> then;         // more steps behind every check, in the same submission
+    virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants
+    std::function<void(Encoder &, const Places & guests)> then;         // for the draft alone: more steps behind every check, in the same submission
     int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many
     void list() const;                              // prints the chosen ways
     std::string used(int rows) const;               // their names for a check of so many rows
