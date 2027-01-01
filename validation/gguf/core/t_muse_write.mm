@@ -1,7 +1,7 @@
 // t_muse_write CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS [TOKENS] [ROWS]: Muse writes answers on the engine, with its draft, rounds sent ahead.
 // PROMPTS: a line "name id id ..." for each (t_core_tokens). Greedy. For every text: tokens, tokens a round, ms a round, tokens/s from the first token on.
 // PLAIN=3: the first three texts are also written row by row without a draft, and compared. PAIRS=1: then two chats at once, 8 rows each if ROWS is 16.
-// TEMPERATURE=70: in hundredths, with seed 1. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text. SKIP=0: the draft runs even if its guesses are not used.
+// TEMPERATURE=70: in hundredths, with seed SEED=1; TOP_K=64, TOP_P=95 (hundredths). PLAIN then compares with the processor's own choice, with the same noise. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text. SKIP=0: the draft runs even if its guesses are not used.
 // CORE_PARTS=1: how long check, choice and the rest take in a round, and the parts of the prompts. TEXTS=n: only the first n. SHOW=1: the tokens of each answer
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include <algorithm>
@@ -14,13 +14,14 @@ using namespace core;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static int setting(const char * name, int other) { const char * v = getenv(name); return v ? atoi(v) : other; }
 static const std::vector<int> ENDS = {200001, 200008};
+static Wish wanted(int words) { return wish(words, setting("TEMPERATURE", 0)/100.0, setting("TOP_K", 0), setting("TOP_P", 100)/100.0, 0, uint64_t(setting("SEED", 1)), ENDS); }
 
 struct Answer { std::vector<int> tokens; int rounds = 0; double first = 0, ms = 0; std::vector<double> gaps; };
 static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::vector<int32_t>> & prompts, int want, int rows) {
     std::vector<Answer> out(prompts.size());
     std::vector<std::unique_ptr<Chat>> chats;
     std::vector<muse_draft::Writer::Start> starts;
-    const Wish wish = core::wish(w.target.vocabulary(), setting("TEMPERATURE", 0)/100.0, 0, 1, 0, 1, ENDS);
+    const Wish wish = wanted(w.target.vocabulary());
     for (size_t i = 0; i < prompts.size(); ++i) {
         chats.push_back(w.chat());
         const double began = now();
@@ -50,12 +51,34 @@ static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::
     }
     return out;
 }
-static std::vector<int> plain(Model & m, const std::vector<int32_t> & prompt, int want) {
+// Row by row, chosen on the processor. other: what the rounds wrote. At the first place where it is another token, says how far the two were apart
+static std::vector<int> plain(Model & m, const std::vector<int32_t> & prompt, int want, const std::vector<int> & other, std::string & note) {
     auto chat = m.chat();
-    const Wish wish = core::wish(m.vocabulary(), 0, 0, 1, 0, 1, ENDS);
-    std::vector<int> out = {choose(m.read(*chat, prompt.data(), int(prompt.size())), wish, 0)};
-    while (int(out.size()) < want && std::find(ENDS.begin(), ENDS.end(), out.back()) == ENDS.end()) { const int32_t t = out.back(); out.push_back(choose(m.check({{chat.get(), &t, 1, false}}), wish, 0)); }
-    return out;
+    const Wish wish = wanted(m.vocabulary());
+    std::vector<int> out;
+    const float * s = m.read(*chat, prompt.data(), int(prompt.size()));
+    while (true) {
+        const size_t n = out.size(); const auto place = uint32_t(prompt.size() + n);
+        const int t = choose(s, wish, place);
+        need(t >= 0, "a score is no number");
+        if (note.empty() && n < other.size() && other[n] != t) {
+            const int o = other[n]; char text[200];
+            snprintf(text, sizeof text, "%d and not %d, scores %.4f apart", o, t, double(s[t] - s[o]));
+            note = text;
+            if (wish.cold) {
+                const Allowed * mine = nullptr, * theirs = nullptr; const auto all = allowed(s, wish);
+                for (const auto & one : all) { if (int(one.token) == t) mine = &one; if (int(one.token) == o) theirs = &one; }
+                auto value = [&](const Allowed & one) { return round_luck(one.far, one.token, place, wish.seed[0], wish.seed[1])/double(ROUND_ONE); };
+                if (theirs) snprintf(text, sizeof text, ", with the noise %.4f", value(*mine) - value(*theirs));
+                else snprintf(text, sizeof text, ", which a filter cuts away here: %.4f behind the best, the last one left %.4f", double(round_gap(round_fixed(s[all[0].token]), round_fixed(s[o])))/1048576, all.back().gap/1048576.0);
+                note += text;
+            }
+        }
+        out.push_back(t);
+        if (int(out.size()) >= want || std::find(ENDS.begin(), ENDS.end(), t) != ENDS.end()) return out;
+        const int32_t next = t;
+        s = m.check({{chat.get(), &next, 1, false}});
+    }
 }
 static std::string parts(const Answer & a, const Answer & b) {      // "yes", or from which token on not
     if (a.tokens == b.tokens) return "yes";
@@ -87,10 +110,11 @@ int main(int argc, char ** argv) { @autoreleasepool {
         rates.push_back(rate); gaps.insert(gaps.end(), a.gaps.begin() + std::min<size_t>(a.gaps.size(), 2), a.gaps.end()); tokens += int(a.tokens.size()) - 1; rounds += a.rounds;
         printf("%-8s prompt %3zu in %4.0f ms, %3zu tokens in %2d rounds: %.2f a round, %.1f ms a round, %.1f tokens/s", names[i].c_str(), prompts[i].size(), a.first, a.tokens.size(), a.rounds, double(a.tokens.size() - 1)/a.rounds, median(a.gaps), rate);
         if (int(i) < setting("PLAIN", 0)) {
-            const auto b = plain(*target, prompts[i], want);
+            std::string note;
+            const auto b = plain(*target, prompts[i], want, a.tokens, note);
             const auto n = size_t(std::mismatch(a.tokens.begin(), a.tokens.begin() + long(std::min(a.tokens.size(), b.size())), b.begin()).first - a.tokens.begin());
             ++compared; same += n == a.tokens.size() && n == b.size();
-            if (n == a.tokens.size() && n == b.size()) printf(", same as row by row"); else printf(", other than row by row from token %zu", n);
+            if (n == a.tokens.size() && n == b.size()) printf(", same as row by row"); else printf(", other than row by row from token %zu: %s", n, note.c_str());
         }
         printf("\n");
         if (getenv("SHOW")) { for (int t : a.tokens) printf(" %d", t); printf("\n"); }
