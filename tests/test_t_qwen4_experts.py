@@ -133,7 +133,7 @@ def test_the_kernels_equal_a_plain_calculation(tmp_path):
     done = subprocess.run([str(tmp_path / "few")], capture_output=True, text=True)
     assert not done.returncode, done.stdout
     far = [float(v) for v in done.stdout.split()]
-    assert max(far) < 1e-3, far          # relative, over all values. Measured 4.8e-4: inputs, products and the values in between are FP16, one rounding is up to 4.9e-4.
+    assert max(far) < 4e-4, far          # relative, over all values. Measured 3.4e-4. With codes 0 to 15 in down and sums of 16 products in gate/up it was 4.8e-4, and three times that on real text.
 
 
 def test_rows_and_switch():
