@@ -4,6 +4,7 @@
 // The weights are in the order q4.tiles16: a tile of 16 outputs x 256 inputs is what one SIMD group multiplies, in the order in which its lanes
 // load it. The 4-bit codes become the FP16 numbers 8 + code/2 by moving bits. A tile's scales are applied once, at its end:
 //     sum(x*(scale*code - minimum)) = 2*scale*sum(x*(8 + code/2)) - (16*scale + minimum)*sum(x)
+// In memory 7.5*scale - minimum stands for the minimum.
 // The products are of FP16 numbers, the sums are FP32.
 #define FOR_UNROLL(x) _Pragma("clang loop unroll(full)") for (x)
 constant int WIDTH = 6656, INNER = 19968, TILE = 2048;
@@ -45,7 +46,7 @@ template<short RT> inline void tile(thread float (& acc)[RT][2][2], device const
     }
     FOR_UNROLL (short t = 0; t < 2; ++t) {
         const float2 scale = float2(scales[8*t]);
-        const float rest = -16*scale.x - scale.y;
+        const float rest = scale.y - 23.5f*scale.x;
         FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) acc[r][t][e] = fma(2*scale.x, sum[t][r].thread_elements()[e], fma(rest, of[r][e], acc[r][t][e]));
     }
 }
