@@ -133,9 +133,11 @@ protected:
         std::function<void()> later;
         void halt();
         // For two pieces that take turns. pause: sends what is encoded so far, and `tell` gets this value when it is through. resume: what follows begins when `until` has its value, and behind all that was sent before
+        // If that submission fails, `tell` jumps to its end, so that nobody waits for a value that never comes. What the others then calculate is lost, and `finish` says so
         void pause(id<MTLSharedEvent> tell, uint64_t value);
         void resume(id<MTLSharedEvent> until = nil, uint64_t value = 0);
         std::vector<id<MTLCommandBuffer>> sent;
+        bool lost = false;                          // a test left a value out
     };
     // Writes the numbers of a check or piece into `checks`, which is made if it isn't there, and gets the pass ready for `encode`
     Places number(Pass & pass, id<MTLBuffer> __strong & checks, const std::vector<Part> & parts, int wanted);

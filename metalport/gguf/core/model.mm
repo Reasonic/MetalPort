@@ -204,7 +204,10 @@ void Model::Pass::halt() {
 }
 void Model::Pass::pause(id<MTLSharedEvent> tell, uint64_t value) {
     if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
-    [buffer encodeSignalEvent:tell value:value];
+    const bool gone = fault("turn");
+    lost = lost || gone;
+    if (!gone) [buffer encodeSignalEvent:tell value:value];
+    [buffer addCompletedHandler:^(id<MTLCommandBuffer> b) { if (gone || b.error) tell.signaledValue = uint64_t(1) << 62; }];
     [buffer commit];
     model.engine.ready->touch();
     sent.push_back(buffer);
@@ -224,6 +227,7 @@ void Model::Pass::finish() {
         model.times.chip += (b.GPUEndTime - b.GPUStartTime)*1e3;
     }
     sent.clear();
+    need(!lost, "a part of a piece was lost: a test wants it");
     if (stamped.empty()) return;
     NSData * data = [model.engine.stamps resolveCounterRange:NSMakeRange(0, 2*stamped.size())];
     const auto * s = (const MTLCounterResultTimestamp *) data.bytes;

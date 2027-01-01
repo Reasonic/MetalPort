@@ -243,6 +243,7 @@ struct Exp : Model {
         for (auto & l : layers) load(l);
         load(end);
         // Only ways for long pieces know products of somebody else, and only from the M4 on the Neural Engine is fast enough
+        if (const char * v = getenv("CORE_TWO")) { trial.gpu = true; together = atoi(v); }          // for tests, from so many tokens on: two pieces in turns as below, but all on the GPU, which has to give the same bits
         // As long as it's off by default, only CORE_LONG asks for it: otherwise every start would load the models for nothing
         if (getenv("CORE_LONG") && !exact && !engine.models.empty() && can_together() && cores_ready()) {
             std::vector<const Tensor *> weights;
@@ -389,8 +390,9 @@ struct Exp : Model {
     int together_from(int) const override { static const int from = getenv("CORE_LONG") ? atoi(getenv("CORE_LONG")) : NEVER; return can_together() && neural && neural->works() ? std::max(ROWS + 1, from) : NEVER; }
     // At most two pieces at once. A chat with states can't go back, so a prompt that is given up ends behind them. It costs next to nothing, as pairs don't overlap anyway. Equal shares, see pieces_of
     int longest_of(int left) const override {
-        if (!trial.pieces.empty() || !neural || !neural->works()) return std::min(left, LONGEST);
-        const int both = std::min(LONGEST, 2*std::min(trial.widest ? std::min(trial.widest, most) : most, neural->most())), times = (left + both - 1)/both;
+        const bool unit = !trial.gpu && neural && neural->works();
+        if (!trial.pieces.empty() || (!unit && !trial.gpu)) return std::min(left, LONGEST);
+        const int both = std::min(LONGEST, 2*std::min(trial.widest ? std::min(trial.widest, most) : most, unit ? neural->most() : most)), times = (left + both - 1)/both;
         return (left + times - 1)/times;
     }
     // One after the other: whole pieces and the rest, which gets some tokens of the one before it if it would be shorter than what one check can do.
