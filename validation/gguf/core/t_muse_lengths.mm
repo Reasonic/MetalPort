@@ -31,7 +31,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     int best = 0;
     const int stored = getenv("STORED") ? atoi(getenv("STORED")) : 0;
     if (stored) { core::need(stored > 0 && stored < int(ids.size()), "STORED"); setenv("CORE_LONG", "1", 1); whole->read(*chat, ids.data(), stored); printf("behind %d stored tokens\n", stored); }
-    const auto read = [&](int n, bool together) {
+    const auto read = [&](int n, bool together, double rest) {
         setenv("CORE_LONG", together ? "1" : "1000000", 1);
         if (stored) { chat->stored = stored; chat->kept = 0; } else chat->forget();
         usleep(useconds_t(rest*1e6));
@@ -47,8 +47,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (n < 2 || stored + n > int(ids.size())) { printf("%d tokens: not in the file\n", n); return 1; }
         std::vector<double> ms[2];
         int token[2] = {};
-        for (int i = 0; i < 2; ++i) read(n, i);         // the first time makes the memory
-        for (int r = 0; r < runs; ++r) for (int i = 0; i < 2; ++i) { ms[i].push_back(read(n, i)); token[i] = best; }
+        for (int i = 0; i < 2; ++i) read(n, i, 0);      // the first time makes the memory
+        for (int r = 0; r < runs; ++r) for (int i = 0; i < 2; ++i) { ms[i].push_back(read(n, i, rest)); token[i] = best; }
         for (auto & v : ms) std::sort(v.begin(), v.end());
         const double pieces = ms[0][size_t(runs/2)], together = ms[1][size_t(runs/2)];
         printf("%5d tokens, %.1f s of rest: pieces %6.0f ms (%.0f to %.0f), together %6.0f ms (%.0f to %.0f), %+.0f%%, best token %s\n", n, rest, pieces, ms[0].front(), ms[0].back(), together, ms[1].front(), ms[1].back(),
