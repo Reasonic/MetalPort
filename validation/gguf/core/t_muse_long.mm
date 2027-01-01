@@ -22,7 +22,6 @@ int main(int argc, char ** argv) { @autoreleasepool {
     want(ids); want(at); want(stream); want(scores);
     fclose(f);
     core::Engine engine({argv[2], std::string(argv[2]) + "/muse"});
-    engine.rows = 1;
     muse::Split split;
     const char * models = getenv("LONG_MODELS"), * parts = getenv("LONG_ROWS"), * late = getenv("LONG_LATE");
     if (models) split.models = models; else split.up = split.down = 0;

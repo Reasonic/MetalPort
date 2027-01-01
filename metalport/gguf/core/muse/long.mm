@@ -11,46 +11,42 @@ struct Args { int K, M, N, row, pitch, first, window; float pre = PRE, post = PO
 struct Part { int K, M, N, most, group, row, pitch; };
 static int whole(int n) { return (n + STRIPE - 1)/STRIPE*STRIPE; }
 
-// The order "row" of Q4_K: a row's codes, then one (scale, minimum) for each 256 columns. Only for files in which all eight groups of a block have
-// the same scale and minimum, as in Muse's.
-static void to_rows(const uint8_t * from, uint8_t * to, int K) {
-    const int blocks = K/256;
-    for (int b = 0; b < blocks; ++b, from += 144) {
-        const auto six = [&](int j) { return j < 4 ? from[j] & 63 : (from[j + 4] & 15) | (from[j - 4] >> 6) << 4; };
-        const auto low = [&](int j) { return j < 4 ? from[j + 4] & 63 : from[j + 4] >> 4 | (from[j] >> 6) << 4; };
-        for (int j = 1; j < 8; ++j) need(six(j) == six(0) && low(j) == low(0), "a block with several scales");
-        __fp16 d, least;
-        memcpy(&d, from + 12, 2); memcpy(&least, from + 14, 2);
-        const __fp16 pair[2] = {__fp16(float(d)*float(six(0))), __fp16(float(least)*float(low(0)))};
-        memcpy(to + b*128, from + 16, 128);
-        memcpy(to + blocks*128 + b*4, pair, 4);
-    }
-}
-
 Span Long::room_for(size_t bytes) {      // tracked by Metal, as the submissions of a prompt overlap
     id<MTLBuffer> b = [engine.chip.device newBufferWithLength:(bytes + 16383)/16384*16384 options:MTLResourceStorageModeShared];
     if (!b) core::fail("no memory for %.1f MB", double(bytes)/1e6);
     return {b, 0};
 }
-Long::Weight Long::load(const std::string & name) {
+Long::Weight Long::load(const std::string & name, const char * order) {
     const auto it = file.tensors.find(name + ".weight");
     if (it == file.tensors.end() || it->second.type != "Q4_K") core::fail("need %s in Q4_K", name.c_str());
-    Weight w{{}, {}, int(it->second.ne[0]), int(it->second.ne[1])};
-    const size_t row = size_t(w.K)/256*132, old = size_t(w.K)/256*144;
-    w.data = {engine.room(row*size_t(w.M)), 0};
+    Weight w;
+    w.K = int(it->second.ne[0]); w.M = int(it->second.ne[1]);
     std::vector<uint8_t> bytes(it->second.bytes);
     file.read(it->second, bytes.data());
+    const auto & all = core::orders();
+    const auto way = std::find_if(all.begin(), all.end(), [&](const auto & o) { return !strcmp(o.name, order); });
+    if (way == all.end()) {             // as it is in the file
+        w.data = {engine.room(bytes.size()), 0};
+        memcpy(w.data.buffer.contents, bytes.data(), bytes.size());
+        return w;
+    }
+    const core::Tensor t{{}, "Q4_K", {w.K, w.M, 1}, order};
+    need(way->fits(t, bytes.data()), "a block with several scales");
+    w.data = {engine.room(way->bytes(t)), 0};
+    way->make(engine.chip, t, bytes.data(), (uint8_t *) w.data.buffer.contents);
+    // A row's largest weight is 127 in INT8.
     w.scales = {engine.room(size_t(w.M)*4), 0};
-    auto * to = (uint8_t *) w.data.buffer.contents; const auto * from = bytes.data(); auto * scales = (float *) w.scales.buffer.contents; const int K = w.K, M = w.M;
-    dispatch_apply(size_t((M + 255)/256), dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t part) {
-        for (int m = int(part)*256; m < std::min(M, int(part)*256 + 256); ++m) {
-            to_rows(from + size_t(m)*old, to + size_t(m)*row, K);
-            const auto * pairs = (const __fp16 *) (to + size_t(m)*row + size_t(K)/2);
-            float top = 1e-30f;         // the row's largest weight is 127 in INT8
-            for (int b = 0; b < K/256; ++b) top = std::max({top, std::abs(float(pairs[2*b + 1])), std::abs(15*float(pairs[2*b]) - float(pairs[2*b + 1]))});
-            scales[m] = top/127;
+    auto * scales = (float *) w.scales.buffer.contents;
+    const int blocks = w.K/256;
+    const auto * pairs = (const __fp16 *) ((const char *) w.data.buffer.contents + size_t(blocks)*size_t(w.M)/16*2048);
+    for (int m = 0; m < w.M; ++m) {
+        float top = 1e-30f;
+        for (int b = 0; b < blocks; ++b) {
+            const auto * p = pairs + (size_t(m/16*blocks + b)*16 + size_t(m%16))*2;
+            top = std::max({top, std::abs(float(p[1])), std::abs(15*float(p[0]) - float(p[1]))});
         }
-    });
+        scales[m] = top/127;
+    }
     return w;
 }
 Span Long::plain(const std::string & name) {
@@ -81,7 +77,7 @@ Long::Long(core::Engine & engine, const std::string & path, int count, int room,
         if (it == file.numbers.end() || it->second != value) core::fail("this engine doesn't fit the model: %s", key.c_str());
     }
     need(count > 0 && count <= LAYERS, "number of layers");
-    table = load("token_embd"); output = load("output"); output_norm = plain("output_norm");
+    table = load("token_embd", "file"); output = load("output"); output_norm = plain("output_norm");
     for (int i = 0; i < count; ++i) {
         const std::string b = "blk." + std::to_string(i) + ".";
         layers[size_t(i)] = {load(b + "attn_q"), load(b + "attn_k"), load(b + "attn_v"), load(b + "attn_gate"), load(b + "attn_output"), load(b + "ffn_gate"), load(b + "ffn_up"), load(b + "ffn_down"),
@@ -135,9 +131,9 @@ static MTLSize grid(int a, int b) { return MTLSizeMake(NSUInteger(a), NSUInteger
 // A layer's weights of one product, for the units that share it.
 void Long::ready_rows(Passes & p, const Kind & kind, const Weight & w, Rows & to) {
     const int end = kind.M - kind.cores;
-    if (kind.graphics) p.step("weights, FP16", "long_unpack", {w.data, to.half}, grid(kind.K/256, kind.graphics/8), MTLSizeMake(16, 1, 1), Args{kind.K, kind.graphics, 0, 0, 0, 0, 0});
-    if (kind.whole) p.step("weights, INT8", "long_rows", {w.data, w.scales, to.lines.span + size_t(kind.whole - kind.widest)*size_t(kind.K)}, each(kind.widest), lanes, Part{kind.K, kind.widest, 0, 0, 0, end - kind.widest, 0});
-    if (kind.cores) p.step("weights, INT8", "long_rows_panels", {w.data, w.scales, to.panels}, each(kind.cores), lanes, Part{kind.K, kind.cores, 0, 0, 0, end, 0});
+    if (kind.graphics) p.step("weights, FP16", "long_unpack", {w.data, to.half}, grid(kind.K/256, kind.graphics/16), lanes, Args{kind.K, kind.graphics, 0, 0, kind.M, 0, 0});
+    if (kind.whole) p.step("weights, INT8", "long_rows", {w.data, w.scales, to.lines.span + size_t(kind.whole - kind.widest)*size_t(kind.K)}, grid(kind.K/256, kind.widest/16), lanes, Part{kind.K, kind.widest, 0, 0, 0, end - kind.widest, kind.M});
+    if (kind.cores) p.step("weights, INT8", "long_rows_panels", {w.data, w.scales, to.panels}, grid(kind.K/256, kind.cores/16), lanes, Part{kind.K, kind.cores, 0, 0, 0, end, kind.M});
 }
 
 // Gives products with the same inputs (in tiles) to all units. The GPU's own rows follow behind the cut.
@@ -190,11 +186,11 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, std::initializ
         const int end = kind.M - kind.cores;
         if (size.neural) {
             once(sums.apart_neural, size_t((kind.one() ? 1 : 8)*kind.widest*kind.most)*2);
-            p.step("large columns", "long_apart", {w.data, s.list, w.scales, sums.apart_neural}, each(size.neural), lanes, Part{K, size.neural, n, kind.most, group, end - size.neural, 0});
+            p.step("large columns", "long_apart", {w.data, s.list, w.scales, sums.apart_neural}, each(size.neural), lanes, Part{K, size.neural, n, kind.most, group, end - size.neural, kind.M});
         }
         if (kind.cores) {
             once(sums.apart_cores, size_t((kind.one() ? 1 : 8)*kind.cores*kind.most)*2);
-            p.step("large columns", "long_apart", {w.data, s.list, w.scales, sums.apart_cores}, each(kind.cores), lanes, Part{K, kind.cores, n, kind.most, group, end, 0});
+            p.step("large columns", "long_apart", {w.data, s.list, w.scales, sums.apart_cores}, each(kind.cores), lanes, Part{K, kind.cores, n, kind.most, group, end, kind.M});
         }
     }
 }
@@ -234,7 +230,7 @@ const float * Long::read(const int32_t * ids, int n, int rows_wanted) {
     neural.times.clear(); cores.times.clear();
 
     const auto began = std::chrono::steady_clock::now();
-    Passes p(engine.queue, [this](std::string_view f) { return engine.pipeline(f); }, 8);
+    Passes p(engine.queue, [this](std::string_view f) { return engine.pipeline(f, 1); }, 8);
     p.trace = trace;
     for (int j = 0; j < count; ++j) {
         const auto & c = pieces[size_t(j)];
@@ -316,7 +312,7 @@ const float * Long::read(const int32_t * ids, int n, int rows_wanted) {
         }
         const Layer & l = layers[size_t(number)];
         if (!piece) for (const auto & [w, to] : {std::pair{&l.q, half_q}, {&l.k, half_k}, {&l.v, half_v}, {&l.gate, half_gate}, {&l.out, half_out}})
-            p.step("weights, FP16", "long_unpack", {w->data, to}, grid(w->K/256, w->M/8), MTLSizeMake(16, 1, 1), Args{w->K, w->M, 0, 0, 0, 0, 0});
+            p.step("weights, FP16", "long_unpack", {w->data, to}, grid(w->K/256, w->M/16), lanes, Args{w->K, w->M, 0, 0, w->M, 0, 0});
         join(pieces[size_t(piece)], number ? layers[size_t(number) - 1].feed_post : Span{}, l.attn_norm, number == 0);
         if (number) look(number - 1, piece);
         attention(p, number, pieces[size_t(piece)]);
@@ -324,7 +320,7 @@ const float * Long::read(const int32_t * ids, int n, int rows_wanted) {
         open(step);
         if (!after) middle(step);
     }
-    p.step("table", "long_table", {output.data, tiles, scores}, each(TOKENS), lanes, Args{WIDTH, TOKENS, rows_wanted, pieces[size_t(count) - 1].n - rows_wanted, 0, 0, 0});
+    p.step("table", "long_table", {output.data, tiles, scores}, grid(TOKENS/16, rows_wanted), lanes, Args{WIDTH, TOKENS, rows_wanted, pieces[size_t(count) - 1].n - rows_wanted, TOKENS, 0, 0});
     p.finish();
     neural.finish(); cores.finish();
     total = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();

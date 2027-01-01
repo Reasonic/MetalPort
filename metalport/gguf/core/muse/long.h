@@ -1,5 +1,5 @@
 // Muse's prompts from about 65 tokens on, read by all units of the chip together: the GPU, the Neural Engine and the processor's matrix unit share the rows
-// of the feed-forward products. Fast mode only. Still to come: blocks for keys and values in place of one long stretch, the weights' new order, the M5's GPU steps.
+// of the feed-forward products. Fast mode only. Still to come: blocks for keys and values in place of one long stretch, the M5's GPU steps.
 //
 // A prompt goes through the layers in pieces of up to 1,024 tokens, one step for each piece and layer. So that the other units always have work while the
 // GPU does something else, a piece's feed-forward part is spread over later steps. In step i, with piece k and layer l:
@@ -53,7 +53,7 @@ private:
         int n = 0;
         uint64_t neural = 0, cores = 0;
     };
-    Weight load(const std::string & name);
+    Weight load(const std::string & name, const char * order = "q4.tiles16");
     Span plain(const std::string & name);
     Span room_for(size_t bytes);
     void product(core::Passes & p, const char * name, int K, int rows, Span half, Span x, int n, Span out, int pitch);

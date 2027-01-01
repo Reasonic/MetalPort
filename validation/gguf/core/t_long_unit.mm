@@ -31,7 +31,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             sscanf(size, "%d_%d_%d", &T, &R, &S);
             if (T > group) continue;
             std::vector<double> ms;
-            core::Passes p(engine.queue, [&](std::string_view f) { return engine.pipeline(f); }, 2);
+            core::Passes p(engine.queue, [&](std::string_view f) { return engine.pipeline(f, 1); }, 2);
             const std::string name = std::string("long_unit_") + size + order;
             memset(ys, 0, N*m*4);
             for (int i = 0; i < 6; ++i) {
