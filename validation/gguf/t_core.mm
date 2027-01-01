@@ -129,6 +129,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             Far far;
             for (int check = 0; check < 3; ++check, at += rows) {
                 if (!check) model->watch = [&](const char * name, int layer, const float * v, int width) {
+                    if (!strcmp(name, "experts")) return;           // which experts a row took are whole numbers, and the reference doesn't have them
                     auto it = record.find({name, layer});
                     if (it == record.end() || it->second.width != width || it->second.rows != rows) fail("no such values in the reference: %s of layer %d", name, layer);
                     double most = 0;
