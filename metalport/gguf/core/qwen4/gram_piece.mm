@@ -8,7 +8,7 @@ using namespace core;
 Way way(const char * name, bool unit, double error) {
     std::vector<std::string> functions{"gram_piece_window", "gram_piece_gate", "gram_piece_conv", "gram_piece_conv_tree", "gram_piece_front", "plain_gram_front"};
     for (const auto & f : tile_names(product_name("BF16", unit), unit ? 16 : 8)) functions.push_back(f);
-    return {"qwen4.ngram", name, false, 1, PIECE, false, {}, functions,
+    return {"qwen4.ngram", name, false, 1, WIDEST, false, {}, functions,
         [=](const Chip & c, const core::Layer & l) { return (unit ? c.unit : c.matrices) && l["ple_key"].type == "BF16" && l["ple_value"].type == "BF16" && l["ple_conv1d"].type == "F16"; },
         steps([=](Encoder & e, const Layer & l, const Places & p, int rows) {
             constexpr int ALL = STREAMS*WIDTH;
@@ -37,7 +37,7 @@ Way way(const char * name, bool unit, double error) {
             if (piece_of_prompt) return;
             e.wait();               // up to 16 rows the same place is read and written, and only after a prompt
             each(e, p, [&](const Keep & k, const Guest & g, Span) { e.step("ngram.front", "plain_gram_front", {k.grams[g.turn]}, groups(ALL/256), LANES); });
-        }), error, 1 << 30, PIECE};
+        }), error, 1 << 30, WIDEST};
 }
 const Register unit(way("qwen4.ngram.tiles_unit", true, 3e-3)), tiles(way("qwen4.ngram.tiles", false, 3e-3));
 } }

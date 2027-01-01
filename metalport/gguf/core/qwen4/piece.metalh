@@ -8,6 +8,7 @@
 //     for (short k = sg; k < T*R; k += GROUPS) { const float2 v = total(parts, k, lane); ... }         // rows row_of<R>(k, lane) and the next one, of output output_of<R>(k, lane)
 // Needs EVERY. See tiles.metalh for the matrices and for what a lane has of them.
 #include "qwen4/tiles.metalh"
+#include "qwen4/q5.metalh"
 inline simdgroup_half8x8 short_held(half a, half b) { simdgroup_half8x8 m; m.thread_elements()[0] = a; m.thread_elements()[1] = b; return m; }
 inline ushort lane_of(ushort m, ushort n) { return ((m & 3) << 1) | ((m & 4) << 2) | ((n >> 1) & 1) | ((n & 4) << 1); }
 
@@ -64,6 +65,25 @@ template<short T> struct Q6_K {
             const uint2 low = g == 0 ? a[t] : g == 1 ? b[t] : g == 2 ? a[t] >> 4 : b[t] >> 4, high = g == 0 ? c[t] << 4 : g == 1 ? c[t] << 2 : g == 2 ? c[t] : c[t] >> 2;
             const uint2 code = (low & 0x0f0f0f0fu) | (high & 0x30303030u);
             to[t][0] = f[t][g]*(half4(as_type<uchar4>(code.x)) - 32); to[t][1] = f[t][g]*(half4(as_type<uchar4>(code.y)) - 32);
+        }
+    }
+};
+// A block of 256 inputs is opened once: its scales, minimums and fifth bits are for all of them
+template<short T> struct Q5_K {
+    enum { EACH = 8 };
+    Q5 q[T]; uint2 high[T], low[T][4];
+    void load(device const uchar * at, int line, int n, ushort lane) {
+        EVERY (short t = 0; t < T; ++t) {
+            device const uchar * z = at + (8*t + fm_of(lane))*line + n/8*Q5::BYTES;
+            q[t] = Q5(z); high[t] = eight(z + Q5::HIGH + 4*fn_of(lane));
+            EVERY (short p = 0; p < 4; ++p) low[t][p] = eight(z + Q5::LOW + 32*p + 4*fn_of(lane));
+        }
+    }
+    void open(short g, thread half4 (& to)[T][2]) const {
+        EVERY (short t = 0; t < T; ++t) {
+            const half2 p = half2(q[t].pair(g));
+            const uint2 code = Q5::codes(low[t][g/2], high[t], g);
+            to[t][0] = fma(half4(as_type<uchar4>(code.x)), p.x, -p.y); to[t][1] = fma(half4(as_type<uchar4>(code.y)), p.x, -p.y);
         }
     }
 };

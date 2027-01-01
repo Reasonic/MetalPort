@@ -13,3 +13,4 @@ template<class Q, ushort SETS, class X> kernel void piece_product_unit(device co
 NAMED("piece_unit_Q8_0_16", piece_product_unit, Q8_0, 1, half) NAMED("piece_unit_Q8_0_32", piece_product_unit, Q8_0, 2, half)
 NAMED("piece_unit_Q6_K_16", piece_product_unit, Q6_K, 1, half) NAMED("piece_unit_Q6_K_32", piece_product_unit, Q6_K, 2, half)
 NAMED("piece_unit_wide_BF16_16", piece_product_unit, BF16, 1, float) NAMED("piece_unit_wide_BF16_32", piece_product_unit, BF16, 2, float)
+NAMED("piece_unit_Q5_K_16", piece_product_unit, Q5_K, 1, half) NAMED("piece_unit_Q5_K_32", piece_product_unit, Q5_K, 2, half)

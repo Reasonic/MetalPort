@@ -5,6 +5,7 @@
 //     multiply_unit<Q8_0, SETS>(keep[sg], w, line, x, far, sg, GROUPS, K/32);        // w: the line of the first output, line: bytes of an output, far: values from row to row of x
 //     threadgroup_barrier(...);          // then keep[...][row*32 + output] are the shares
 #include "qwen4/unit.metalh"
+#include "qwen4/q5.metalh"
 // 32 outputs: EACH times 32 inputs with one load, then 32 of them at a time
 struct Q8_0 {
     enum { EACH = 1 };
@@ -40,6 +41,19 @@ struct Q6_K {
         const uint code = (bits & 0x0f0f0f0fu) | ((g == 0 ? h << 4 : g == 1 ? h << 2 : g == 2 ? h : h >> 2) & 0x30303030u);
         return (half4(as_type<uchar4>(code)) - 32)*f[g][i][j];
     }
+};
+// 256 inputs with one load: scales, minimums and fifth bits are for all of them
+struct Q5_K {
+    enum { EACH = 8 };
+    Q5 q[4]; uint high[4][2], low[4][4][2];
+    void load(device const uchar * at, int line, int n, thread const Hands & have) {
+        EVERY (ushort i = 0; i < 4; ++i) {
+            device const uchar * z = at + have.out[i]*line + n/8*Q5::BYTES;
+            q[i] = Q5(z);
+            EVERY (ushort j = 0; j < 2; ++j) { high[i][j] = *(device const uint *) (z + Q5::HIGH + have.column[j]); EVERY (short p = 0; p < 4; ++p) low[p][i][j] = *(device const uint *) (z + Q5::LOW + 32*p + have.column[j]); }
+        }
+    }
+    half4 open(short g, ushort j, ushort i, thread const Hands &) const { const half2 p = half2(q[i].pair(g)); return fma(half4(as_type<uchar4>(Q5::codes(low[g/2][i][j], high[i][j], g))), p.x, -p.y); }
 };
 struct BF16 {
     enum { EACH = 1 };

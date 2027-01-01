@@ -22,3 +22,4 @@ template<template<short> class Q, short R, class X> kernel void piece_product(de
 NAMED("piece_Q8_0_8", piece_product, Q8_0, 1, half) NAMED("piece_Q8_0_16", piece_product, Q8_0, 2, half) NAMED("piece_Q8_0_24", piece_product, Q8_0, 3, half) NAMED("piece_Q8_0_32", piece_product, Q8_0, 4, half)
 NAMED("piece_Q6_K_8", piece_product, Q6_K, 1, half) NAMED("piece_Q6_K_16", piece_product, Q6_K, 2, half) NAMED("piece_Q6_K_24", piece_product, Q6_K, 3, half) NAMED("piece_Q6_K_32", piece_product, Q6_K, 4, half)
 NAMED("piece_wide_BF16_8", piece_product, BF16, 1, float) NAMED("piece_wide_BF16_16", piece_product, BF16, 2, float) NAMED("piece_wide_BF16_24", piece_product, BF16, 3, float) NAMED("piece_wide_BF16_32", piece_product, BF16, 4, float)
+NAMED("piece_Q5_K_8", piece_product, Q5_K, 1, half) NAMED("piece_Q5_K_16", piece_product, Q5_K, 2, half) NAMED("piece_Q5_K_24", piece_product, Q5_K, 3, half) NAMED("piece_Q5_K_32", piece_product, Q5_K, 4, half)
