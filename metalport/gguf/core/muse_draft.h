@@ -42,7 +42,8 @@ struct Places : muse::Places {          // stream, added, owed, input, input16, 
     Span taken[TAKEN];      // [ROWS][WIDTH]    FP32. The target's joins write their `added` here
     Span sum;               // [ROWS][WIDTH]    FP32
     Span fresh;             // [LAYERS][2*SHARED][ROWS][HEAD]    FP16, in the order of a block, all chats' rows. Turned for the row's own position
-    bool text = false;      // for take: every row of the check is taken (a prompt). Otherwise `path` of the chat's Record says which ones
+    bool text = false;      // for take: every row is taken (a prompt, one chat at a time). Otherwise `path` of the chat's Record says which ones
+    int from = 0;           // for take, with text: these rows begin so many behind the chat's first
     Span path[CHATS];       // for take: [ROWS] uint
     Span table[CHATS];      // the chats' blocks for the draft: one address for 256 tokens
 

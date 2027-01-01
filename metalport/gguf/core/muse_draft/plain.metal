@@ -72,13 +72,13 @@ kernel void draft_fresh(constant Check & c [[buffer(0)]], device const float * p
     }
 }
 // Accepted rows to the chat's blocks. Behind a round Check is the next one: `stored` counts them already, `kept` is their number, and `path` says which rows
-// they are. Text that nobody guessed (a prompt) is taken whole, and Check is its own. Groups: 80 heads x ROWS
-struct Take { uint text; };
+// they are. Text that nobody guessed (a prompt) is taken whole, `from` is the chat's first row among these, and Check is its own. Groups: 80 heads x ROWS
+struct Take { uint text, from, count; };
 struct Block { device half * at; };
 kernel void draft_take(constant Check & c [[buffer(0)]], device const half * fresh [[buffer(1)]], device const uint * path [[buffer(2)]], device const Block * table [[buffer(3)]],
         constant Take & a [[buffer(30)]], uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
-    if (at.y >= (a.text ? c.rows : c.kept)) return;
-    const uint t = a.text ? c.stored + at.y : c.stored - c.kept + at.y, row = a.text ? at.y : path[at.y];
+    if (at.y >= (a.text ? a.count : c.kept)) return;
+    const uint t = a.text ? c.stored + a.from + at.y : c.stored - c.kept + at.y, row = a.text ? at.y : path[at.y];
     device const half4 * from = (device const half4 *) (fresh + (at.x*16 + row)*HEAD);
     device half4 * to = (device half4 *) (table[t/BLOCK].at + (at.x*BLOCK + t%BLOCK)*HEAD);
     to[lane] = from[lane];

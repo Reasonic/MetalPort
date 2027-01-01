@@ -14,6 +14,8 @@ struct Chat {
     explicit Chat(int room) : room(room) {}
     virtual ~Chat() = default;
     virtual void forget() { stored = kept = turn = 0; }
+    struct Extra { virtual ~Extra() = default; };
+    std::unique_ptr<Extra> extra;                   // what a draft keeps for it
     void take_back(int rows) { need(rows >= 0 && rows <= kept, "only open rows can be taken back"); kept -= rows; stored -= rows; }
 };
 struct Part { Chat * chat; const int32_t * tokens; int count; bool open; };     // a chat's rows in a check. open: they can still be taken back
@@ -37,6 +39,14 @@ struct Model {
     const float * check(const std::vector<Part> & parts);       // scores [rows][vocabulary], valid until the next check
     const float * repeat(const std::vector<Part> & parts);      // the same without counting it
     const float * read(Chat & chat, const int32_t * tokens, int count);         // a prompt, in pieces of `most` rows. Scores of its last token [vocabulary]
+    // A check as a part of somebody else's submission, for Rounds: `each` rows for every chat, whose numbers and lines are written later. tokens: the most that
+    // each chat can have by then, with these rows. Its scores are at score_place()
+    void ride(Encoder & e, const std::vector<Chat *> & chats, int each, const std::vector<int> & tokens, Span checks, Span lines);
+    virtual Span score_place() const = 0;
+    virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
+    struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
+    virtual Lent lend() { return {}; }              // for a draft: the embedding, the output table with its way, and where it can say which layers' inputs it wants
+    std::function<void(Encoder &, const Places & guests)> then;         // more steps behind every check, in the same submission
     int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many
     void list() const;                              // prints the chosen ways
 
@@ -48,7 +58,7 @@ protected:
         void begin(); void finish();
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
-    virtual const float * scores() const = 0;
+    const float * scores() const { return values(score_place()); }
     virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses
 
     void expect(const char * front, const std::map<std::string, double> & values) const;        // the file's keys have to have these values

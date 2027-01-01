@@ -22,7 +22,7 @@ struct Few : Model {
     std::unique_ptr<Chat> chat() override { return nullptr; }
     int vocabulary() const override { return 0; }
     void encode(Pass &, const std::vector<Part> &, const Places &) override {}
-    const float * scores() const override { return nullptr; }
+    Span score_place() const override { return {}; }
 };
 
 struct Recorded { int rows, columns; const float * x; };
@@ -60,8 +60,8 @@ struct Bench {
         for (int i = 0; i < rows; ++i) { inputs(r, i, from + i); in<Line>(1024)[i] = {0, uint32_t(i), uint32_t(std::max(0, i - 1)), (2u << i) - 1}; }
         in<Check>(0)[0] = in<Check>(0)[1] = {uint32_t(rows), uint32_t(from), uint32_t(from), 0, 0, 0, 0, 0};
         e.checks = span(0); e.counts[0] = e.counts[1] = rows;
-        Guest g; g.rows = rows;
-        return run([&] { draft.store(e, span(1024), {g}, {&m}); });
+        core::Places check; check.guests[0].rows = rows; check.lines = span(1024);
+        return run([&] { draft.store(e, check, {&m}); });
     }
     void prepare(int at, int token, int count, D::Memory & m, D::Places & p) {
         in<Check>(2048)[0] = in<Check>(2048)[1] = {uint32_t(count), uint32_t(at), uint32_t(at), 0, 0, 1, 0, 0};

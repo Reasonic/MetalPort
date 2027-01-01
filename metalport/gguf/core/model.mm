@@ -158,7 +158,7 @@ void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool
     const Way * w = c->at[n];
     if (!w) fail("no way for %s with %d rows", c->part, n);
     e.round = w->round;
-    if (last) { e.check = e.checks + (CHATS + 1)*sizeof(Check); e.rows = n; e.bound = false; }
+    if (last && wanted < rows) { e.check = e.checks + (CHATS + 1)*sizeof(Check); e.rows = n; e.bound = false; }
     else e.chat(-1);
     w->encode(e, l, p, n);
     e.wait();
@@ -203,10 +203,27 @@ const float * Model::send(const std::vector<Part> & parts, int wanted) {
     hold(parts, pass.e.held);
     pass.begin();
     encode(pass, parts, guests);
+    if (then) { pass.e.chat(-1); then(pass.e, guests); }
     pass.finish();
     times.steps = pass.e.steps; times.waits = pass.e.waits;
     times.total = now() - began;
     return scores();
+}
+void Model::ride(Encoder & e, const std::vector<Chat *> & chats, int each, const std::vector<int> & tokens, Span checks, Span lines) {
+    const int rows = int(chats.size())*each;
+    Pass pass{*this, e, rows, rows, 0, nil};
+    Places guests;
+    guests.chats = int(chats.size());
+    guests.lines = lines;
+    pass.e.checks = checks;
+    std::vector<Part> parts;
+    for (size_t i = 0; i < chats.size(); ++i) { parts.push_back({chats[i], nullptr, each, true}); guests.guests[i] = {int(i)*each, each, tokens[i], 0, true}; }
+    std::vector<id<MTLResource>> held;
+    hold(parts, held);
+    if (!engine.trace) [e.enc useResources:held.data() count:held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    pass.e.held.insert(pass.e.held.end(), held.begin(), held.end());
+    encode(pass, parts, guests);
+    e = pass.e;
 }
 void Model::count(const std::vector<Part> & parts) { for (const auto & p : parts) { p.chat->turn ^= 1; p.chat->stored += p.count; p.chat->kept = p.open ? p.count : 0; } }
 const float * Model::repeat(const std::vector<Part> & parts) { return send(parts, 0); }

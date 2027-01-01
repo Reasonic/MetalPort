@@ -10,19 +10,21 @@ namespace muse_draft {
 struct Target { const muse::Layer & start, & end; const core::Choice * table; };
 
 // What a chat keeps for the draft
-struct Memory { id<MTLBuffer> blocks = nil, table = nil; Memory(core::Engine & engine, int room); };
+struct Memory : core::Chat::Extra { id<MTLBuffer> blocks = nil, table = nil; Memory(core::Engine & engine, int room); };
 
 struct Draft : core::Model {
-    Span taken[TAKEN];                          // places for the target's joins, in layers TAKEN_LAYERS
+    Span taken[TAKEN];                          // places for the target's joins, in layers TAKEN_LAYERS. Room for `rows` rows each
 
-    Draft(core::Engine & engine, const std::string & path, int room, Target target);
+    Draft(core::Engine & engine, const std::string & path, int room, Target target, int rows = ROWS);      // rows: the most of a check
 
-    // All three go into the caller's encoder, behind a target's check that has filled `taken`. They wait inside and behind their last step.
-    // A check of text that nobody guessed: its rows go to the chats' memory. Encoder::checks as in the check
-    void store(core::Encoder & e, Span lines, const std::vector<core::Guest> & guests, const std::vector<Memory *> & chats);
+    // All of them go into the caller's encoder, behind a target's check that has filled `taken`. They wait inside and behind their last step.
+    // A check of text that nobody guessed: its rows go to the chats' memory, 16 at a time. Encoder::checks as in the check. skip: so many of each chat's first rows aren't needed
+    void store(core::Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip = 0);
     // A round, after the tokens were chosen: the rows that stay go to memory, and each chat gets its next guesses, up to `each` rows with the next token.
     // Leaves Encoder::checks at the next checks
     void guess(core::Encoder & e, const core::Trip & trip, int each, const std::vector<Memory *> & chats);
+    // Only the guesses: for the first round after a prompt
+    void aim(core::Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats);
 
     Places places;                              // for tests
     std::function<void(const char * name, int layer, Span values)> seen;        // for tests: after the step that made them, which is not finished yet
@@ -38,7 +40,7 @@ private:
     std::unique_ptr<core::Chat> chat() override { core::fail("a draft has no chats of its own"); }
     int vocabulary() const override { return TOKENS; }
     void encode(Pass &, const std::vector<core::Part> &, const core::Places &) override { core::fail("a draft has no check of its own"); }
-    const float * scores() const override { return nullptr; }
+    Span score_place() const override { return places.scores; }
 };
 
 }  // namespace muse_draft

@@ -46,10 +46,11 @@ Register keys(plain("draft.keys", "draft.keys.plain", {"draft_fresh"}, steps([](
     e.chat(-1);
 })));
 Register take(plain("draft.take", "draft.take.plain", {"draft_take"}, steps([](Encoder & e, const Layer &, const Places & p, int) {
-    const uint32_t text = p.text;
+    struct { uint32_t text, from, count; } a = {p.text, uint32_t(p.from), 0};
     for (int i = 0; i < p.chats; ++i) {
+        a.count = uint32_t(p.guests[i].rows);
         e.chat(i);
-        e.step("draft.take", "draft_take", {p.fresh + size_t(p.guests[i].row)*HEAD*2, p.text ? p.fresh : p.path[i], p.table[i]}, groups(LAYERS*2*SHARED, p.guests[i].rows), LANES, text);
+        e.step("draft.take", "draft_take", {p.fresh + size_t(p.guests[i].row)*HEAD*2, p.text ? p.fresh : p.path[i], p.table[i]}, groups(LAYERS*2*SHARED, p.guests[i].rows), LANES, a);
     }
     e.chat(-1);
 })));

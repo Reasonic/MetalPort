@@ -27,6 +27,7 @@ struct Rounds {
     const Record * next();
     void halt(int chat);                        // nobody wants this answer any more. Up to two more rounds may still have tokens for it: throw them away
     void finish();                              // waits for all that was sent, and forgets it
+    Trip coming() const { return {checks[sent%SLOTS], lines[sent%SLOTS], {}, {}, {}}; }      // between begin and the first send: what the first round will read. Each chat has one row, and may get more
     int under_way() const { return int(sent - read); }
 
     Chooser chooser;

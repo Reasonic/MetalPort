@@ -125,7 +125,14 @@ struct Glimmer : Model {
     }
     std::unique_ptr<Chat> chat() override { return std::make_unique<Talk>(engine, room); }
     int vocabulary() const override { return TOKENS; }
-    const float * scores() const override { return values(first.scores); }
+    Span score_place() const override { return first.scores; }
+    Lent lend() override { return {&start, &end, table, &taken}; }
+    void gather(Encoder & e, core::Chat & chat, Span record) override {
+        const auto & talk = static_cast<Talk &>(chat);
+        struct { uint32_t block, bytes; } const size = {BLOCK, HEAD*2};
+        const int all = LAYERS/4;
+        for (int layer : {0, 3}) e.step("settle", "round_settle", {record, talk.keep(layer).table}, groups(1, layer ? all : LAYERS - all), {2*SHARED, 1, 1}, size);       // one layer of each kind: both begin their blocks
+    }
     void hold(const std::vector<Part> & parts, std::vector<id<MTLResource>> & list) override { for (const auto & p : parts) list.push_back(static_cast<Talk *>(p.chat)->blocks); }
 
     void encode(Pass & pass, const std::vector<Part> & parts, const core::Places & guests) override {

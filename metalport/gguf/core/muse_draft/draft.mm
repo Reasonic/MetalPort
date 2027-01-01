@@ -1,4 +1,5 @@
 #include "draft.h"
+#include <algorithm>
 #include <cstddef>
 
 namespace muse_draft {
@@ -11,7 +12,7 @@ Memory::Memory(Engine & engine, int room) {
     for (size_t i = 0; i < count; ++i) ((uint64_t *) table.contents)[i] = blocks.gpuAddress + i*block;
 }
 
-Draft::Draft(Engine & engine, const std::string & path, int room, Target t) : Model(engine, path, room, false), target(t) {
+Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int rows) : Model(engine, path, room, false), target(t) {
     expect("dflash.", {{"block_count", LAYERS}, {"block_size", PLACES}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED}, {"attention.key_length", HEAD},
         {"attention.value_length", HEAD}, {"attention.sliding_window", WINDOW}, {"attention.layer_norm_rms_epsilon", EPS}, {"attention.causal", 0}, {"rope.freq_base", ROPE}, {"conv_group_size", GROUP}, {"conv_kernel_size", 2},
         {"selector_rank", RANK}, {"selector_top_k", BEST}});
@@ -44,7 +45,7 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t) : Mo
     auto & p = places;
     std::vector<std::pair<Span *, size_t>> list = {{&p.stream, PLACES*ROW}, {&p.added, PLACES*ROW}, {&p.owed, PLACES*ROW}, {&p.input, PLACES*ROW}, {&p.input16, PLACES*ROW/2}, {&p.factor, PLACES*4}, {&p.sums, PLACES*ROW/256},
         {&p.scores, size_t(PLACES)*TOKENS*4}, {&p.scratch, Places::SCRATCH}, {&p.sum, ROWS*ROW}, {&p.fresh, size_t(LAYERS)*2*SHARED*ROWS*HEAD*2}, {&p.mix, size_t(2)*PLACES*4*GROUPS*4}, {&p.ids, PLACES*BEST*4}, {&p.pairs, PLACES*BEST*BEST*4}};
-    for (auto & s : taken) list.push_back({&s, ROWS*ROW});
+    for (auto & s : taken) list.push_back({&s, size_t(rows)*ROW});
     plan(list);
     for (int k = 0; k < TAKEN; ++k) p.taken[k] = taken[k];
     p.soften = engine.chip.unit;
@@ -68,15 +69,29 @@ void Draft::fresh(Encoder & e, int rows, const Places & given) {
     for (int i = 0; i < LAYERS; ++i) part(e, keys[i], rows, layers[i], p);
 }
 
-void Draft::store(Encoder & e, Span lines, const std::vector<Guest> & guests, const std::vector<Memory *> & chats) {
-    Places p = places;
-    p.lines = lines;
-    p.chats = int(guests.size());
-    int rows = 0;
-    for (size_t i = 0; i < guests.size(); ++i) { p.guests[i] = guests[i]; p.table[i] = {chats[i]->table, 0}; rows += guests[i].rows; }
-    fresh(e, rows, p);
-    p.text = true;
-    part(e, take, rows, end, p);
+void Draft::store(Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip) {
+    const std::vector<int> counts(e.counts, e.counts + CHATS + 1);
+    for (int i = 0; i < check.chats; ++i) for (int from = skip; from < check.guests[i].rows; from += ROWS) {
+        const int n = std::min(ROWS, check.guests[i].rows - from);
+        const size_t row = size_t(check.guests[i].row + from);
+        // for the parts this is a check of one chat and n rows
+        const Span all = e.checks;
+        Places p = places;
+        p.chats = 1;
+        p.guests[0].rows = n;
+        p.lines = check.lines + row*sizeof(Line);
+        p.table[0] = {chats[size_t(i)]->table, 0};
+        for (auto & t : p.taken) t = t + row*WIDTH*4;
+        p.text = true;
+        p.from = from;
+        e.checks = all + size_t(i)*sizeof(Check);           // so its Check is number 0, and that of chat 0 is the same
+        e.counts[0] = e.counts[1] = n;
+        fresh(e, n, p);
+        part(e, take, n, end, p);
+        e.checks = all;
+    }
+    std::copy(counts.begin(), counts.end(), e.counts);
+    e.chat(-1);
 }
 
 void Draft::guess(Encoder & e, const Trip & trip, int each, const std::vector<Memory *> & chats) {
@@ -93,12 +108,19 @@ void Draft::guess(Encoder & e, const Trip & trip, int each, const std::vector<Me
     e.checks = trip.next_checks;
     e.chat(-1);
     part(e, take, p.chats*each, end, p);
-    const int count = each > 8 ? 16 : 8;            // a shorter tree never goes deeper than the pass
+    aim(e, trip.next_checks, trip.next_lines, each, chats);
+}
+
+void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats) {
+    Places p = places;
     p.guesses = each;
-    std::vector<int> counts(e.counts, e.counts + CHATS + 1);
-    for (int i = 0; i < p.chats; ++i) {
+    const int count = each > 8 ? 16 : 8;            // a shorter tree never goes deeper than the pass
+    const std::vector<int> counts(e.counts, e.counts + CHATS + 1);
+    e.checks = checks;
+    for (int i = 0; i < int(chats.size()); ++i) {
         p.chat = i;
-        p.next = trip.next_lines + size_t(i)*size_t(each)*sizeof(Line);
+        p.table[i] = {chats[size_t(i)]->table, 0};
+        p.next = lines + size_t(i)*size_t(each)*sizeof(Line);
         e.counts[i + 1] = count;
         e.chat(i);
         pass(e, count, p);
