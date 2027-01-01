@@ -28,7 +28,7 @@ Way way(const char * name, bool unit, double error) {
             e.step("mix.amounts", "mix_piece_amounts", {w_down, normed, p.next}, groups(rows), MTLSizeMake(STREAMS*32, 1, 1));
             e.wait();
             const bool half = p.input16.buffer;
-            struct Up { uint32_t full_too, half_too; } which = {1, half};           // full_too: until Places says who wants FP32
+            struct Up { uint32_t full_too, half_too; } which = {p.input32, half};
             in_tiles(rows, by, [&](int t, int first, int tiles) {
                 const size_t at = size_t(first);
                 e.step("mix.up", (up + std::to_string(t)).c_str(), {w_up, low + at*LOW*2, normed + at*ALL*2, p.input + at*WIDTH*4, half ? p.input16 + at*WIDTH*2 : unused}, groups(WIDTH/outputs, tiles), MTLSizeMake(128, 1, 1), which);

@@ -26,26 +26,6 @@ template<class F> void in_tiles(int rows, F f) {
 }
 std::string sized(const char * name, int rows) { return std::string("experts_long_") + name + "_" + std::to_string(rows); }
 
-// A step whose number of groups an earlier step has written. Only until Encoder::step takes a span for it (core's part of the long pieces)
-void counted(Encoder & e, const char * name, const std::string & function, std::initializer_list<Span> spans, Span number) {
-    id<MTLComputePipelineState> p = e.engine->pipeline(function, (e.rows + e.round - 1)/e.round*e.round);
-    if (e.engine->walking) return;
-    need(!e.gate, "a step with counted groups in a round");
-    id<MTLCommandBuffer> alone = nil;
-    auto to = e.enc;
-    if (e.engine->trace) { alone = [e.engine->queue commandBuffer]; to = [alone computeCommandEncoder]; }
-    [to setComputePipelineState:p];
-    [to setBuffer:e.check.buffer offset:e.check.at atIndex:0];
-    int i = 1;
-    for (const auto & s : spans) [to setBuffer:s.buffer offset:s.at atIndex:NSUInteger(i++)];
-    [to dispatchThreadgroupsWithIndirectBuffer:number.buffer indirectBufferOffset:number.at threadsPerThreadgroup:GROUP];
-    ++e.steps; e.open = true;
-    if (!alone) return;
-    [to endEncoding]; [alone commit]; [alone waitUntilCompleted];
-    if (alone.error) fail("%s: %s", name, alone.error.localizedDescription.UTF8String);
-    auto & t = e.engine->times[name]; t.first += alone.GPUEndTime - alone.GPUStartTime; ++t.second;
-}
-
 // Six waves: router and shared gate and up, choice and shared down, the order by experts, gate and up, down, the sum.
 const Register longer{{
     "qwen4.experts", "qwen4.experts.long", /*exact*/ false, /*from*/ ROWS + 1, /*to*/ WIDEST, /*input16*/ true, {}, kernels(),
@@ -68,9 +48,9 @@ const Register longer{{
         e.wait();
         e.step("experts.sort", "experts_long_sort", {p.chosen, list}, MTLSizeMake(1, 1, 1), GROUP, sizes);
         e.wait();
-        for (int i = 0; i < 4; ++i) if (sizes >> (i + 1) & 1) counted(e, "experts.glu", sized("glu", 8*i + 8), {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, p.input16, list, middle, sums}, list + size_t(i)*12);
+        for (int i = 0; i < 4; ++i) if (sizes >> (i + 1) & 1) e.step("experts.glu", sized("glu", 8*i + 8).c_str(), {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, p.input16, list, middle, sums}, list + size_t(i)*12, GROUP);
         e.wait();
-        for (int i = 0; i < 4; ++i) if (sizes >> (i + 1) & 1) counted(e, "experts.down", sized("down", 8*i + 8), {l["ffn_down_exps"].data, middle, sums, list, down}, list + size_t(4 + i)*12);
+        for (int i = 0; i < 4; ++i) if (sizes >> (i + 1) & 1) e.step("experts.down", sized("down", 8*i + 8).c_str(), {l["ffn_down_exps"].data, middle, sums, list, down}, list + size_t(4 + i)*12, GROUP);
         e.wait();
         e.step("experts.sum", "experts_long_sum", {down, list, share, shared, gate, p.owed}, MTLSizeMake(WIDTH/1024, size_t(rows), 1), GROUP);
     }),
