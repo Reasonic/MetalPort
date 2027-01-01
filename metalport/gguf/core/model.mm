@@ -213,6 +213,25 @@ void Model::settle(std::initializer_list<const Choice *> last) {
     for (const auto & c : choices) if (std::find(last.begin(), last.end(), c.get()) == last.end()) for (int rows = 1; rows <= PIECE; ++rows) if (!c->at[rows]) { most = ROWS; return; }
 }
 
+void Model::walk() {
+    engine.walk([&] {
+        const auto one = chat(false);
+        one->tables.resize(shelves.size());
+        const auto check = [&](int chats, int rows, int wanted, bool open) {
+            Pass pass{*this, {}, rows, wanted, 0, nil, {}};
+            Places guests;
+            std::vector<Part> parts;
+            const int each = rows/chats;
+            pass.e.engine = &engine; pass.e.counts[0] = rows; guests.chats = chats;
+            for (int i = 0; i < chats; ++i) { pass.e.counts[i + 1] = each; guests.guests[i] = {i*each, each, each, 0, open}; parts.push_back({one.get(), nullptr, each, open}); }
+            encode(pass, parts, guests);
+        };
+        for (int chats = 1; chats <= CHATS; ++chats) for (int each : {ROWS/chats, 1}) check(chats, chats*each, chats*each, true);        // rounds come first: every answer needs them
+        for (int rows = 1; rows <= ROWS; ++rows) check(1, rows, rows, true);
+        for (int rows = 1; rows <= most; ++rows) check(1, rows, 1, false);
+    });
+}
+
 // The buffer of the checks: the whole one, one for each guest, one for the wanted rows, then the lines.
 void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow) {
     constexpr size_t LINES = 1024;

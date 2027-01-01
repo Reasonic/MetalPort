@@ -39,7 +39,7 @@ struct Follow {
 };
 using Stop = std::function<bool()>;                 // asked about every millisecond: true if nobody wants the piece any more
 
-struct Choice { const char * part; const Way * at[PIECE + 1] = {}; };
+struct Choice { const char * part; const Way * at[PIECE + 1] = {}; bool like(const Choice & o) const { return std::equal(at, at + PIECE + 1, o.at); } };
 
 struct Model {
     Engine & engine;
@@ -83,6 +83,7 @@ struct Model {
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants
     int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many
+    void walk();                                    // prepares the kernels of all checks and pieces of prompts that the chosen ways can do
     void list() const;                              // prints the chosen ways
     std::string used(int rows) const;               // their names for a check of so many rows
 

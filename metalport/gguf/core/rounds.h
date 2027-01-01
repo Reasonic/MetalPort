@@ -19,6 +19,7 @@ struct Rounds {
 
     Rounds(Engine & engine, int words, Span scores, Part check, Part after);
     ~Rounds();
+    void walk(const std::vector<Start> & chats, int each);       // prepares the kernels of such a round, inside Engine::walk. Only when nothing is under way
     void begin(const std::vector<Start> & chats, int each);      // each: rows encoded for a chat. Waits for what is under way, sends nothing
     // Sends the next round, if fewer than AHEAD are under way and an answer may still go on. False: nothing was sent. Both parts are encoded in this call.
     // The chat may have `each` more tokens for every round under way than the last record says, so this one needs room for that and its own `each`.
@@ -41,6 +42,7 @@ private:
     bool going = false;                         // an answer may still go on, as far as read
     uint64_t sent = 0, read = 0;                // rounds since the program started
     Record last[CHATS];
+    void encode(Encoder & e, const Trip & trip, const std::function<void()> & open);
 };
 
 }  // namespace core

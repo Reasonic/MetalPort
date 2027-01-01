@@ -57,6 +57,7 @@ mp_engine * mp_open(const char * kernels, const char * model, const char * draft
             need(e->model->file.texts["general.architecture"] == "muse-glimmer", "only Muse Glimmer can write answers so far");
             if (draft) e->writer = std::make_unique<muse_draft::Writer>(*e->engine, *e->model, draft);
             else e->writer = std::make_unique<Writer>(*e->engine, *e->model);
+            e->writer->walk();
             e->shelves = e->writer->shelves();
             need(e->shelves.size() <= MP_KINDS, "too many kinds of blocks");
             for (auto & s : e->seats) s.chat = e->writer->chat(false);

@@ -118,7 +118,7 @@ void Long::load(const std::string & folder) {
     }
 }
 
-// Makes the kernels now, otherwise the first prompt waits for them.
+// Its kernels, in the background. Otherwise the first long prompt would make them one after the other.
 void Long::build() {
     std::vector<std::string> all = {"long_embed", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
     const bool rows32 = output.rows32, panels = kinds[0].cores || kinds[1].cores;
@@ -135,7 +135,9 @@ void Long::build() {
             for (const char * name : {"muse_feed_open_", "muse_feed_down_"}) all.push_back(name + std::to_string(some));
         }
     }
-    for (const auto & name : all) engine.pipeline(name, 1);
+    std::vector<core::Engine::Need> list;
+    for (const auto & name : all) list.push_back({name, 1});
+    engine.prepare(list);
 }
 
 // As for short prompts: whole tiles of 32 tokens, then one of 8 to 32 for the rest. f(tokens of a tile, first token, tiles)
