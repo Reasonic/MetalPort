@@ -1,0 +1,94 @@
+// t_prompt CORE_FOLDER MODEL.gguf TOKENS[,TOKENS ...] [LENGTH ...]: how long a new chat's prompt takes until the scores of its last token are there, for a model that takes pieces of up to 512 rows (Qwen4).
+// TOKENS: a text's tokens as numbers. LENGTH: 65, 190, 1100 and 3900 without a list. Each length gets a stretch of the text that no other one has.
+//   cold    the first time that this text is read, so what the processor fetches from the SSD (n-gram rows) isn't in memory yet. Pieces of 256 rows with the first text, 512 with the second, and so on in turns
+//   then    the first text again, TURNS times with pieces of 128, 256 and 512 in turns: the median
+//   KL      the last token's scores beside those of a chat that was read in checks of 16 rows. More than LIMIT is an error
+// Without a server, a template, a draft and the choice of the token.
+#include "../../../metalport/gguf/core/model.h"
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <sstream>
+
+using namespace core;
+constexpr int TURNS = 3, SIZES[] = {128, 256, 512}, WARM = 600;
+constexpr double LIMIT = 1e-2;
+static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static double distance(const float * is, const float * should, size_t n) {          // KL
+    const double a = *std::max_element(should, should + n), b = *std::max_element(is, is + n);
+    double as = 0, bs = 0, kl = 0;
+    for (size_t i = 0; i < n; ++i) { as += std::exp(should[i] - a); bs += std::exp(is[i] - b); }
+    for (size_t i = 0; i < n; ++i) { const double p = should[i] - a - std::log(as); kl += std::exp(p)*(p - (is[i] - b - std::log(bs))); }
+    return std::isfinite(kl) ? kl : 1e9;
+}
+
+int main(int argc, char ** argv) { @autoreleasepool {
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    need(argc >= 4, "usage: t_prompt CORE_FOLDER MODEL.gguf TOKENS[,TOKENS ...] [LENGTH ...]");
+    std::vector<int> lengths;
+    for (int a = 4; a < argc; ++a) lengths.push_back(atoi(argv[a]));
+    if (lengths.empty()) lengths = {65, 190, 1100, 3900};
+    int all = 0, longest = WARM;
+    for (const int n : lengths) { need(n > 0, "a length is a number of tokens"); all += n; longest = std::max(longest, n); }
+    std::vector<std::vector<int32_t>> texts;
+    std::stringstream names(argv[3]);
+    for (std::string name; std::getline(names, name, ',');) {
+        std::ifstream f(name);
+        texts.emplace_back((std::istream_iterator<int32_t>(f)), std::istream_iterator<int32_t>());
+        need(int(texts.back().size()) >= all + WARM, "a text is too short for all lengths");
+    }
+    setenv("CORE_PIECE", "512", 1);
+    Engine engine({argv[1]});
+    auto model = open_model(engine, argv[2], longest + ROWS, false);
+    need(model->in_sets() && model->most == WIDEST, "this model takes no pieces of 512 rows");
+    model->list();
+    const size_t words = size_t(model->vocabulary());
+    for (const auto & t : texts) for (const int32_t id : t) need(id >= 0 && size_t(id) < words, "no such token");
+    std::vector<float> scores;
+    const auto read = [&](const int32_t * ids, int n, int size) { @autoreleasepool {
+        auto chat = model->chat();
+        model->most = size;
+        const double from = now();
+        const float * s = model->read(*chat, ids, n);
+        const double ms = now() - from;
+        scores.assign(s, s + words);
+        return ms;
+    } };
+    for (const int size : SIZES) read(texts[0].data() + all, WARM, size);           // the kernels are ready, and the chip is awake
+
+    bool good = true;
+    const auto place = [&](size_t i) { int at = 0; for (size_t k = 0; k < i; ++k) at += lengths[k]; return at; };
+    std::vector<std::vector<std::vector<double>>> again(lengths.size(), std::vector<std::vector<double>>(std::size(SIZES)));
+    for (size_t t = 0; t < texts.size(); ++t) for (size_t i = 0; i < lengths.size(); ++i) {
+        const int size = SIZES[1 + t%2];
+        const double ms = read(texts[t].data() + place(i), lengths[i], size);
+        printf("cold: text %zu, %4d tokens, pieces of %d: %8.1f ms, %6.0f tokens/s\n", t + 1, lengths[i], size, ms, 1e3*lengths[i]/ms);
+    }
+    std::map<size_t, std::vector<float>> right;             // by length
+    std::vector<std::vector<double>> far(lengths.size(), std::vector<double>(std::size(SIZES)));
+    for (int turn = 0; turn < TURNS; ++turn) for (size_t i = 0; i < lengths.size(); ++i) for (size_t k = 0; k < std::size(SIZES); ++k) {
+        const size_t s = turn%2 ? std::size(SIZES) - 1 - k : k;
+        again[i][s].push_back(read(texts[0].data() + place(i), lengths[i], SIZES[s]));
+        if (turn) continue;
+        std::vector<float> mine = scores;
+        if (!right.count(i)) { read(texts[0].data() + place(i), lengths[i], ROWS); right[i] = scores; }
+        far[i][s] = distance(mine.data(), right[i].data(), words);
+        const bool same = std::max_element(mine.begin(), mine.end()) - mine.begin() == std::max_element(right[i].begin(), right[i].end()) - right[i].begin();
+        if (far[i][s] > LIMIT) good = false;
+        if (!same) printf("  %d tokens, pieces of %d: another best word than in checks of %d rows\n", lengths[i], SIZES[s], ROWS);
+    }
+    for (size_t i = 0; i < lengths.size(); ++i) {
+        printf("again: %4d tokens", lengths[i]);
+        for (size_t s = 0; s < std::size(SIZES); ++s) {
+            auto & v = again[i][s];
+            std::sort(v.begin(), v.end());
+            printf(" | pieces of %d: %8.1f ms (%.1f to %.1f), %6.0f tokens/s, KL %.1e", SIZES[s], v[v.size()/2], v.front(), v.back(), 1e3*lengths[i]/v[v.size()/2], far[i][s]);
+        }
+        printf("\n");
+    }
+    printf("%s\n", good ? "values good" : "VALUES TOO FAR");
+    return good ? 0 : 1;
+} }

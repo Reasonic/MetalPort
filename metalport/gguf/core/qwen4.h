@@ -27,7 +27,9 @@ constexpr int EXPERTS = 256, CHOSEN = 8, INNER = 512, TOKENS = 248320;
 constexpr int GRAMS = 9, HASHES = 16;                                   // ngram: the rows its convolution looks back (the 3rd, 6th and 9th before a row), rows of the large table for a token
 constexpr float EPS = 1e-6f, ROPE = 1e7f;                               // of every norm. ROPE: only the first 64 values of a head are turned, value i with value i + 32
 
-// Values that go from part to part. FP32 unless it says so.
+// Values that go from part to part. FP32 unless it says so. There is room for ROWS rows, or for Model::most if a longer piece of a prompt goes through at once. Then a part has one chat, a chain of rows with open = 0,
+// and four times the scratch. A piece never writes behind row ROWS of `window`, `keys`, `values`, `gates` and `grams` of a chat: its own rows stay in the scratch, and only the state and the front of
+// `window` and `grams` change. A way for up to ROWS rows also gets longer pieces, in sets (Model::in_sets)
 struct Keep;
 struct Places : core::Places {
     Span streams;           // [ROWS][STREAMS][WIDTH]  without what is still owed
@@ -36,6 +38,7 @@ struct Places : core::Places {
     Span amount;            // [ROWS][STREAMS]         its weight for each stream, before 2*sigmoid
     Span next;              // [ROWS][STREAMS]         the same for the coming block: a mix reads `amount` and writes `next`, then the engine swaps them
     Span input;             // [ROWS][WIDTH]           the mixed input of the coming block, or of the output table. Before delta or attention of the layers that the draft reads, this is the draft's own place
+    bool input32 = true;    // for a mix of more than ROWS rows: does anybody read `input`? If not, it only writes input16. Up to ROWS rows it always writes both
     Span input16;           // [ROWS][WIDTH]           the same in FP16. Its buffer is nil if the coming block does not ask for it, then a mix does not write it
     Span scores;            // [ROWS][TOKENS]          only for table
     int words = TOKENS;     // for table: only the first so many, a multiple of 32. Two rows of scores are always TOKENS apart

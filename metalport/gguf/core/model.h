@@ -40,7 +40,7 @@ struct Follow {
 };
 using Stop = std::function<bool()>;                 // asked about every millisecond: true if nobody wants the piece any more
 
-struct Choice { const char * part; const Way * at[PIECE + 1] = {}; bool like(const Choice & o) const { return std::equal(at, at + PIECE + 1, o.at); } };
+struct Choice { const char * part; const Way * at[WIDEST + 1] = {}; bool like(const Choice & o) const { return std::equal(at, at + WIDEST + 1, o.at); } };
 
 struct Model {
     Engine & engine;
@@ -51,6 +51,7 @@ struct Model {
     Times times;
     // For tests: values of all rows after a part, under the names that llama.cpp uses. The check then goes in pieces, so its times mean nothing
     std::function<void(const char * name, int layer, const float * values, int width)> watch;
+    bool inside = false;                            // for tests: watch also gets values that llama.cpp has no name for
     int only = 0;                                   // for tests: so many of a chat's rows count, the others are only encoded, as in a round. 0: all
 
     Model(Engine & engine, const std::string & path, int room, bool exact) : engine(engine), file(path), exact(exact), room((room + 255)/256*256) {}
@@ -99,7 +100,11 @@ struct Model {
     virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants
-    int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many
+    int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many. CORE_PIECE=N: another number, for a model that can go in sets
+    // A piece of more than ROWS rows goes through a part that has no way for so many in sets of at most ROWS, one behind the other inside the same submission. Each set is a small piece of its own, with a Check
+    // and lines of its own. Chats that keep states change the place with every set (Check.turn), so the number of sets is odd: then the last one leaves its state where the whole piece would
+    virtual bool in_sets() const { return false; }
+    bool sets_only = false;                         // for tests: a piece goes in sets through every part (see in_sets), also where a way could take it in one
     void walk();                                    // prepares the kernels of all checks and pieces of prompts that the chosen ways can do
     void list() const;                              // prints the chosen ways
     std::string used(int rows) const;               // their names for a check of so many rows
@@ -118,8 +123,15 @@ protected:
         void look();
         int looks = 0;
         Encoder::Gate gate;
+        // What the processor brings while the chip already works on the piece. halt: the chip waits here until `later` has run. It runs right behind commit, on the thread that sends
+        std::function<void()> later;
+        void halt();
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
+    bool sets(const Choice * c, int rows) const { return rows > ROWS && in_sets() && (!c->at[rows] || sets_only); }
+    virtual void set(Pass &, const Way &, const Layer &, const Places &, int /*from*/, int /*rows*/, int /*turn*/, int /*tokens*/, Span /*lines*/) {}      // encodes one. The checks are those of the set
+    static std::vector<int> sets_of(int rows);
+    virtual bool stops() const { return true; }                 // may leave out the rest of a long piece that nobody wants any more. Not with steps whose number of groups another step finds out
     const float * scores() const { return values(score_place()); }
     // A long piece with all units of the chip, if the model has such a way, and from how many tokens on it is the better one behind so many stored ones. It doesn't count them. Null: stopped
     virtual bool can_together() const { return false; }
@@ -140,6 +152,8 @@ private:
     std::vector<std::unique_ptr<Choice>> choices;
     id<MTLBuffer> checks = nil;
     int blocks = 0;                                             // layers
+    id<MTLSharedEvent> brought = nil;                           // for Pass::halt, and how often a piece has waited there
+    uint64_t halts = 0;
     Span signs;                                                 // for Pass::look: [look] a stop sign, each in a line of its own, [look] was it open, [look][wanted, real][LOOK_STEPS][3] of Encoder::Gate
     std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it
     std::vector<Part> reading;                                  // the piece under way

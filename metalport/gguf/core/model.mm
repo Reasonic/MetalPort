@@ -88,7 +88,7 @@ const Choice * Model::choose(const char * part, Layer & layer, const char * othe
     std::vector<const Way *> list;
     for (const auto & w : ways()) if (!strcmp(w.part, part) && (!exact || w.exact) && w.tokens >= room && allowed(w) && engine.has(w) && w.fits(engine.chip, layer) && orders_fit(w, layer)) list.push_back(&w);
     std::vector<int> sizes = {8, 4, 2, 1};
-    for (int rows = 3; rows <= PIECE; ++rows) if (rows != 4 && rows != 8) sizes.push_back(rows);
+    for (int rows = 3; rows <= WIDEST; ++rows) if (rows != 4 && rows != 8) sizes.push_back(rows);
     const Way * leader = nullptr;
     for (int rows : sizes) for (const Way * w : list) {
         if (rows < w->from || rows > w->to || (leader && !same_orders(*w, *leader))) continue;
@@ -141,6 +141,9 @@ void Model::plan(std::vector<std::pair<Span *, size_t>> places) {
     resident += all;
 }
 
+// The buffer of the checks: the whole one, one for each guest, two for the wanted rows (whole and chat). Two for each set of a piece (in_sets), its lines, and the sets' lines
+constexpr size_t SETS = WIDEST/ROWS + 1, SET_CHECKS = 512, LINES = SET_CHECKS + (SETS*2*sizeof(Check) + 255)/256*256, SET_LINES = LINES + WIDEST*sizeof(Line);
+static_assert((CHATS + 3)*sizeof(Check) <= SET_CHECKS);
 Model::Pass::~Pass() { if (buffer && e.enc) [e.enc endEncoding]; }
 void Model::Pass::begin() {
     if (model.engine.trace) return;
@@ -184,6 +187,19 @@ void Model::Pass::commit() {
     [buffer commit];
     model.engine.ready->touch();
     model.times.sent = now() - began;
+    if (!later) return;
+    // also if it fails: the chip must not wait forever
+    struct Signal { Model & m; ~Signal() { m.brought.signaledValue = m.halts; } } signal{model};
+    const double from = now();
+    later();
+    later = nullptr;
+    model.times.fetched = now() - from;
+}
+void Model::Pass::halt() {
+    if (!model.brought) model.brought = [model.engine.chip.device newSharedEvent];
+    if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
+    [buffer encodeWaitForEvent:model.brought value:++model.halts];
+    if (!model.engine.stamps) open(nullptr);
 }
 void Model::Pass::finish() {
     if (model.engine.trace) return;
@@ -203,19 +219,51 @@ void Model::Pass::finish() {
 void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool last) {
     const int n = last ? wanted : rows;
     const Way * w = c->at[n];
+    const bool sets = model.sets(c, n);
+    if (sets && e.engine->walking) return;                      // the small pieces have asked for these kernels
+    if (sets) w = c->at[ROWS];
     if (!w) fail("no way for %s with %d rows", c->part, n);
     e.round = w->round;
     static const bool gated = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE"));       // as in Rounds::encode
-    if (gated && rows > 2*ROWS && wanted < rows && l.number == 2*looks && !model.engine.stamps && !model.engine.trace && !model.watch) look();
+    if (gated && model.stops() && rows > 2*ROWS && wanted < rows && l.number == 2*looks && !model.engine.stamps && !model.engine.trace && !model.watch) look();
     if (model.engine.stamps && buffer) open(w->name);
-    if (last && wanted < rows) { e.check = e.checks + (CHATS + 1)*sizeof(Check); e.rows = n; e.bound = false; }
-    else e.chat(-1);
-    w->encode(e, l, p, n);
-    e.wait();
+    // Other checks for a while: the whole one and that of its only chat
+    const Span all = e.checks;
+    const int counts[2] = {e.counts[0], e.counts[1]};
+    const auto other = [&](Span checks, int whole, int chat) { e.checks = checks; e.counts[0] = whole; e.counts[1] = chat; e.chat(-1); };
+    if (sets) {
+        int from = 0, turn = p.guests[0].turn;
+        size_t number = 0;
+        for (const int rows : sets_of(n)) {
+            const Way * way = c->at[rows];
+            if (!way) fail("no way for %s with %d rows", c->part, rows);
+            other(all + SET_CHECKS + number++*2*sizeof(Check), rows, rows);
+            e.round = way->round;
+            model.set(*this, *way, l, p, from, rows, turn, p.guests[0].tokens - n + from + rows, all + SET_LINES + size_t(from)*sizeof(Line));
+            e.wait();
+            from += rows; turn ^= 1;
+        }
+    } else {
+        if (last && wanted < rows) other(all + (CHATS + 1)*sizeof(Check), n, n); else e.chat(-1);
+        w->encode(e, l, p, n);
+        e.wait();
+    }
+    other(all, counts[0], counts[1]);
     if (model.engine.stamps && buffer) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
     if (model.watch) { commit(); finish(); begin(); }
 }
 void Model::Pass::show(const char * name, int layer, Span v, int width) { if (model.watch) model.watch(name, layer, values(v), width); }
+
+std::vector<int> Model::sets_of(int rows) {
+    std::vector<int> all;
+    for (; rows > 0; rows -= ROWS) all.push_back(std::min(rows, ROWS));
+    if (all.size()%2) return all;
+    size_t i = all.size() - 1;
+    while (all[i] < 2) --i;                                     // only the last one can have a single row
+    all.insert(all.begin() + long(i) + 1, all[i]/2);
+    all[i] -= all[i + 1];
+    return all;
+}
 
 void Chat::own(Engine & engine, const std::vector<Shelf> & shelves) {
     const size_t count = size_t((room + BLOCK - 1)/BLOCK);
@@ -230,6 +278,7 @@ void Chat::own(Engine & engine, const std::vector<Shelf> & shelves) {
 }
 
 void Model::settle(std::initializer_list<const Choice *> last) {
+    if (const char * v = getenv("CORE_PIECE"); v && in_sets()) { most = atoi(v); need(most >= ROWS && most <= WIDEST, "CORE_PIECE is a number of rows"); return; }
     most = PIECE;
     for (const auto & c : choices) if (std::find(last.begin(), last.end(), c.get()) == last.end()) for (int rows = 1; rows <= PIECE; ++rows) if (!c->at[rows]) { most = ROWS; return; }
 }
@@ -253,15 +302,12 @@ void Model::walk() {
     });
 }
 
-// The buffer of the checks: the whole one, one for each guest, one for the wanted rows, then the lines.
 void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow) {
-    constexpr size_t LINES = 1024;
-    static_assert((CHATS + 2)*sizeof(Check) <= LINES);
     need(!parts.empty() && parts.size() <= CHATS, "number of chats");
     need(reading.empty() && !going, "a piece of a prompt is still under way");
     const double began = now();
     times = {};
-    if (!checks) checks = engine.room(LINES + PIECE*sizeof(Line));
+    if (!checks) checks = engine.room(SET_LINES + WIDEST*sizeof(Line));
     auto sending = std::make_unique<Pass>(Pass{*this, {}, 0, 0, began, nil, {}});
     Pass & pass = *sending;
     Places guests;
@@ -290,6 +336,20 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
     need(pass.wanted <= ROWS, "scores of too many rows");
     c[0] = {}; c[0].rows = uint32_t(pass.rows); c[0].open = c[1].open;
     c[CHATS + 1] = c[0]; c[CHATS + 1].rows = uint32_t(pass.wanted);
+    c[CHATS + 2] = c[1]; c[CHATS + 2].rows = uint32_t(pass.wanted);
+    if (pass.wanted < pass.rows) { const uint32_t less = uint32_t(pass.rows - pass.wanted); c[CHATS + 2].stored += less; c[CHATS + 2].first += less; c[CHATS + 2].kept = 0; }
+    if (pass.rows > ROWS && in_sets()) {
+        need(parts.size() == 1 && !parts[0].open, "a long piece belongs to one chat and can't be taken back");
+        auto * own = (Check *) ((char *) checks.contents + SET_CHECKS);
+        auto * to = (Line *) ((char *) checks.contents + SET_LINES);
+        uint32_t from = 0, turn = c[1].turn;
+        for (const int rows : sets_of(pass.rows)) {
+            own[0] = {}; own[0].rows = uint32_t(rows);
+            own[1] = {uint32_t(rows), c[1].stored + from, c[1].first + from, from ? 0 : c[1].kept, turn, 0, 0, 0};
+            for (int r = 0; r < rows; ++r) *to++ = {uint32_t(parts[0].tokens[from + uint32_t(r)]), uint32_t(r), uint32_t(std::max(0, r - 1)), (2u << r) - 1};
+            own += 2; from += uint32_t(rows); turn ^= 1;
+        }
+    }
     pass.e.engine = &engine; pass.e.checks = {checks, 0}; pass.e.counts[0] = pass.rows;
     hold(parts, pass.e.held);
     pass.begin();
@@ -370,7 +430,8 @@ const float * Model::finish(const Stop & stop) {
     bool wanted = true;
     const float * s = nullptr;
     if (going) {
-        if (stop) while (going->buffer && going->buffer.status < MTLCommandBufferStatusCompleted && (wanted = !stop())) usleep(1000);
+        // A long piece of a model that can't stop runs to its end and counts: in sets it has already written over what the chat had before
+        if (stop && (stops() || parts[0].count <= ROWS)) while (going->buffer && going->buffer.status < MTLCommandBufferStatusCompleted && (wanted = !stop())) usleep(1000);
         if (!wanted) for (int i = 0; i < going->looks; ++i) *(volatile uint32_t *) ((char *) signs.buffer.contents + size_t(i)*LOOK_LINE) = 1;
         s = wait();
     } else {
@@ -420,8 +481,8 @@ void Model::list() const {
     std::vector<std::string> seen;
     for (const auto & c : choices) {
         std::string line = c->part;
-        for (int rows = 1, from = 1; rows <= PIECE; ++rows) {
-            if (rows < PIECE && c->at[rows + 1] == c->at[rows]) continue;
+        for (int rows = 1, from = 1; rows <= WIDEST; ++rows) {
+            if (rows < WIDEST && c->at[rows + 1] == c->at[rows]) continue;
             if (c->at[rows]) line += "  " + std::to_string(from) + "-" + std::to_string(rows) + " " + c->at[rows]->name;
             from = rows + 1;
         }
