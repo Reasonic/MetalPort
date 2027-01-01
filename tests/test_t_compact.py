@@ -59,9 +59,15 @@ def test_code_without_a_kernel_for_the_layout_reads_a_copy(raw):
     # The one function that gives out addresses returns the usual order. Only the places that ask for the new order get it.
     assert "if (mp_compact_is(t)) return mp_compact_plain(t);" in src[compact.DEVICE_M]
     host = src[HOST]
-    # The two without a rule in their line are for the M5. They follow a check of the layout, see test_t_unit.
-    after = ("share.op = op; share.a = a; share.w = mp_compact_place(w);", "ggml_metal_encoder_set_buffer(ctx->enc, mp_compact_place(w), 1);")
-    assert host.count("mp_compact_place(") == 9 and all(host.count(line) == 1 for line in after)
+    # Three have no rule in their line and follow a check of the layout. Two are for the M5, see test_t_unit.
+    half = "ggml_metal_encoder_set_buffer(enc, mp_compact_place(w), 1);"
+    after = ("share.op = op; share.a = a; share.w = mp_compact_place(w);", "ggml_metal_encoder_set_buffer(ctx->enc, mp_compact_place(w), 1);", half)
+    assert host.count("mp_compact_place(") == 10 and all(host.count(line) == 1 for line in after)
+    # The third is for checks on the M4 Max (build_t_m4_half).
+    takes = host[host.index("static bool mp_half_takes("):]
+    assert "|| !mp_compact_checks(ctx->lib, op) ||" in takes[:takes.index(") return false;")]
+    run = host.index("static int mp_half_encode(")
+    assert run < host.index("if (!mp_half_takes(ctx, op)) return 0;", run) < host.index(half) < host.index("\n}\n", run)
     for line in host.splitlines():
         if "mp_compact_place(" in line:
             assert any(rule in line for rule in ("mp_compact_checks(lib, op) ?", "mp_compact_fits(op) ?", "small ?", "small || tiles ?", *after)), line
