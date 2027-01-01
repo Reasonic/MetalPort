@@ -172,7 +172,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             }
             if (o) pclose(o);
             return all; };
-        std::map<std::string, double> others; double others_at = 0; bool noting = false; std::string note;
+        std::map<std::string, double> others; double others_at = 0; bool noting = false; std::string note; int written = 0;
         const auto others_since = [&] {             // since the last call: cores that the others used, the model preparation and the kernels' compiler in them, and the three largest
             auto all = programs(); const double at = now(), span = at - others_at; std::map<std::string, double> used; double sum = 0;
             for (const auto & o : all) { const auto was = others.find(o.first); const double d = o.second - (was == others.end() ? 0 : was->second); if (d > 0) { used[o.first.substr(o.first.find(' ') + 1)] += d; sum += d; } }
@@ -187,6 +187,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             const float * s = whole->read(*chat, ids.data(), length); std::vector<float> all(s, s + muse::TOKENS);
             took[0] = model.total*1e3; took[1] = model.chip*1e3; took[2] = model.neural_time*1e3;
             if (noting) {
+                if (const char * to = getenv("LONG_TIMES")) write_times(std::string(to) + "-" + std::to_string(length) + "-" + std::to_string(written++) + (before ? "-before" : "-now"));     // now: the token behind it is a prompt too
                 const std::string during = others_since(); getrusage(RUSAGE_SELF, &u);
                 int pressure = 0; size_t size = sizeof pressure; sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &size, nullptr, 0);
                 double wait = 0; std::string where; for (const auto * times : {&model.graphics_times, &model.neural.times}) for (size_t i = 0; i < times->size(); ++i) if ((*times)[i].to - (*times)[i].from > wait) { wait = (*times)[i].to - (*times)[i].from; where = (*times)[i].name; }
@@ -199,7 +200,6 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const auto middle = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return (v[(v.size() - 1)/2] + v[v.size()/2])/2; };
         one(lengths[0], true); one(lengths[0], false);          // makes what is made once
         const auto mean = [](const std::vector<double> & v) { double sum = 0; for (const double x : v) sum += x; return sum/double(v.size()); };
-        int written = 0;
         const auto all = [&] {
             for (const int length : lengths) {
                 note.clear(); noting = true; others_since();
@@ -207,7 +207,6 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 for (int i = 0; i < 4*turns; ++i) {
                     const bool before = i%4 == 0 || i%4 == 3;
                     auto s = one(length, before);
-                    if (const char * to = getenv("LONG_TIMES")) write_times(std::string(to) + "-" + std::to_string(length) + "-" + std::to_string(written++) + (before ? "-before" : "-now"));
                     auto & old = scores[before];
                     if (!old.empty() && old != s) printf("     the same way gave other bits\n");
                     old = std::move(s);
