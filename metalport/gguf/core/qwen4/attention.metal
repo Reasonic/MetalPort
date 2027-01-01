@@ -98,7 +98,7 @@ kernel void attention_choose(constant Check & c [[buffer(0)]], device const floa
     for (uint g = from; g < to; ++g) {
         float4 x;
         if (g < settled) x = float4(((device const half4 *) (table[g*FOUR/BLOCK].at + p.at + GROUPS_AT))[g%(BLOCK/FOUR)*HEAD/4 + lane]);
-        else { x = group_key(c, table, index, gamma_k, p.at, g, lane); if (g < c.stored/FOUR) x = float4(half4(x)); }
+        else x = float4(half4(group_key(c, table, index, gamma_k, p.at, g, lane)));         // rounded as it will be stored, so that a later row sees the same whether it comes in this check or the next one
         const float4 s = max(simd_sum(float4(dot(q[0], x), dot(q[1], x), dot(q[2], x), dot(q[3], x))), 0.0f);
         const uint score = as_type<uint>(abs((s.x + s.y + s.z + s.w)/sqrt(float(HEAD))));
         high = max(high, score); low = min(low, score);
