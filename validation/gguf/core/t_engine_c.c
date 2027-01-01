@@ -145,6 +145,51 @@ static int same(const Chat * a, const Chat * b) {
 static int alike(const Chat * a, const Chat * b) { return a->count == b->count && same(a, b) == a->count; }
 static int soon(void * asked) { return ++*(int *) asked > 3; }
 
+/* STOPS=N: no other test, but how long a prompt's piece takes, N times, and how long after the store said "stop" the engine is free again. The wish comes at N places over the piece's time.
+   Pieces of 48, 128 and 256 tokens and the largest. Over 200 ms is a fault. WAIT: first waits at most so many seconds for the Neural Engine. CORE_CUTS=1: the GPU gets a piece in one */
+static double due, wished;
+static int from_then(void * self) { (void) self; const double t = now(); if (t < due) return 0; if (!wished) wished = t; return 1; }
+static void stops(const Prompt * prompts, int known, int repeats) {
+    static Prompt all;
+    const int enough = info.context - 1;
+    for (int i = 0; all.count < enough; i = (i + 1)%known) for (int t = 0; t < prompts[i].count && all.count < enough; ++t) all.ids[all.count++] = prompts[i].ids[t];
+    const int first = info.piece, most = getenv("WAIT") ? atoi(getenv("WAIT")) : 0;
+    const double came = now();
+    while (info.piece == first && first <= 256 && now() - came < most*1e3) { nanosleep(&(struct timespec) {0, 50000000}, NULL); mp_about(e, &info); }
+    if (most) check(info.piece > 256, "the Neural Engine is ready");
+    const int largest = mp_cut(e, 0, all.count, 0), counts[4] = {48, 128, 256, largest};
+    Chat * c = chat();
+    room(c, largest < 256 ? 256 : largest);
+    for (int k = 0; k < (largest > 256 ? 4 : 3); ++k) {
+        mp_result r;
+        double whole = 0, high = 0, sum = 0;
+        int early = 0;
+        printf("%4d tokens:", counts[k]);
+        for (int i = 0; i <= repeats; ++i) {            /* the first one doesn't count */
+            const mp_part p = part(c, 1);
+            const double began = now();
+            must(mp_read(e, &p, all.ids, counts[k], 0, 1, 0, NULL, 0), "a piece");
+            must(mp_wait(e, NULL, NULL, &r), "waiting for a piece");
+            const double ms = now() - began;
+            if (i) { printf(" %.1f", ms); whole = whole && whole < ms ? whole : ms; }
+        }
+        printf(" ms, the fastest %.1f. Free again after", whole);
+        for (int i = 0; i < repeats; ++i) {
+            const mp_part p = part(c, 1);
+            wished = 0; due = now() + whole*(i + 0.5)/repeats;
+            must(mp_read(e, &p, all.ids, counts[k], 0, 1, 0, NULL, 0), "a piece to stop");
+            must(mp_wait(e, from_then, NULL, &r), "stopping");
+            if (!r.stopped) { ++early; continue; }
+            const double ms = now() - wished;
+            printf(" %.0f", ms); sum += ms; high = high > ms ? high : ms;
+        }
+        printf(" ms, at most %.0f, mean %.0f. %d were done before\n", high, early < repeats ? sum/(repeats - early) : 0, early);
+        if (high > 200) bad = 1;
+    }
+    leave(c);
+    printf(bad ? "FAILED\n" : "good\n");
+}
+
 /* FIRST=N: no test, but the time from a prompt to the first token that a reader sees, N times for each prompt, in a new chat each time. Once read in full, once with the beginning that all
    prompts share already stored (the system's text). The header of the answer before goes behind the prompt as a guess, and a round follows if no visible token came with the prompt. */
 static int seen(const Chat * c, int * header) {         /* the first visible token of the answer, or -1. 200022 begins a header, 200023 ends it, and a prompt ends inside one */
@@ -210,6 +255,7 @@ int main(int argc, char ** argv) {
     printf("\n");
     if (info.context > MOST) return 1;
 
+    if (getenv("STOPS")) { const int n = atoi(getenv("STOPS")); stops(prompts, known, n < 1 ? 1 : n > 32 ? 32 : n); mp_close(e); return bad; }
     if (getenv("FIRST")) { const int n = atoi(getenv("FIRST")); first_text(prompts, known, n < 1 ? 1 : n > 32 ? 32 : n); mp_close(e); return 0; }
     {
         Chat * c = written(&prompts[0], 16, 0);  /* pipelines */
