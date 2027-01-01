@@ -1,4 +1,4 @@
-"""Cheaper experts for checks of 2 to 8 rows of Qwen4 in fast mode, measured on an M4 Max. MP_M2_NO=EXPERTS turns it off.
+"""Cheaper experts for checks of 2 to 8 rows of Qwen4 in fast mode, measured on an M4 Max, and of 6 to 8 rows on an M5. MP_M2_NO=EXPERTS turns it off.
 
 The older kernels go through an expert's weights once for every row of text that chose it. Here two rows share a pass, and so the unpacking.
 The same weights are read, in the same order. Inputs, the values between gate/up and down, and products are FP16. FP32 adds them up after every 4
@@ -131,27 +131,31 @@ def shader():
 
 
 FITS = """
-bool mp_few_ready = false;      // this Mac can use kernel_mp_few_glu and _down, and they are not switched off. ggml-metal-ops.cpp sets it before a graph runs.
+int mp_few_least = 0;      // rows from which this Mac uses kernel_mp_few_glu and _down, or 0 if it cannot or they are switched off. ggml-metal-ops.cpp sets it before a graph runs.
 // Nodes are gate, up, SwiGLU and down of 2 to 8 rows. These kernels need no memory for a plan, which down's result leaves no room for in some layers.
 bool mp_few_fits(const ggml_tensor * const * nodes) {
     const auto * gate = nodes[0]->src[0], * up = nodes[1]->src[0], * x = nodes[0]->src[1], * ids = nodes[0]->src[2], * glu = nodes[2], * down = nodes[3]->src[0];
-    return mp_few_ready && gate->type == GGML_TYPE_IQ4_XS && up->type == GGML_TYPE_IQ4_XS && down->type == GGML_TYPE_Q4_K &&
-        gate->ne[0] == 2048 && gate->ne[1] == 512 && down->ne[0] == 512 && down->ne[1] == 2048 && ids->ne[0] == 8 && ids->ne[1] >= 2 && ids->ne[1] <= 8 &&
+    return mp_few_least && gate->type == GGML_TYPE_IQ4_XS && up->type == GGML_TYPE_IQ4_XS && down->type == GGML_TYPE_Q4_K &&
+        gate->ne[0] == 2048 && gate->ne[1] == 512 && down->ne[0] == 512 && down->ne[1] == 2048 && ids->ne[0] == 8 && ids->ne[1] >= mp_few_least && ids->ne[1] <= 8 &&
         uintptr_t(gate->data)%8 == 0 && uintptr_t(up->data)%8 == 0 && uintptr_t(down->data)%16 == 0 && uintptr_t(x->data)%16 == 0 && uintptr_t(glu->data)%16 == 0;
 }
 
 """
 
 PLAN = """
-static bool mp_few_usable(ggml_metal_op_t ctx) {
+// 2 rows on an M4 Max. Off on chips with a matrix unit until the joint accuracy run has passed, then from 6 rows (MP_M2_TRY=EXPERTS6):
+// real checks on an M5 took 2.8 (code) and 1.3 ms (documents) less at 8 rows, 1.3 and 0.7 at 6, 1.1 and 0.2 at 5, and 0.5 more at 4 on documents.
+static int mp_few_usable(ggml_metal_op_t ctx) {
     static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "EXPERTS"); }();
     const auto * props = ggml_metal_device_get_props(ctx->dev);
-    if (!on || props->has_tensor || props->gpu_family < 9) return false;            // measured on an M4 Max only
+    if (!on || props->gpu_family < 9) return 0;            // not measured on older chips
     for (const char * name : {"kernel_mp_few_glu", "kernel_mp_few_down"}) {
         auto p = mp_late_pipeline(ctx, name);
-        if (!p.pipeline || ggml_metal_pipeline_max_theads_per_threadgroup(p) < 32) return false;
+        if (!p.pipeline || ggml_metal_pipeline_max_theads_per_threadgroup(p) < 32) return 0;
     }
-    return true;
+    const char * yes = std::getenv("MP_M2_TRY");        // EXPERTS4, EXPERTS5: another number of rows, for measuring
+    const char * rows = yes ? std::strstr(yes, "EXPERTS") : nullptr;
+    return rows && rows[7] >= '2' && rows[7] <= '8' ? rows[7] - '0' : props->has_tensor ? 0 : 2;
 }
 // The experts of a check of 2 to 8 rows. The values between the two kernels are FP16 and nobody else reads them.
 static void mp_few_experts(ggml_metal_op_t ctx, const ggml_tensor * const * nodes) {
@@ -174,9 +178,9 @@ def apply(src):
     s = src[HOST]
     before = "static int ggml_metal_op_mul_mat_id_impl(ggml_metal_op_t ctx, int idx) {\n"
     s = replace_once(s, before, PLAN + before)
-    s = replace_once(s, "struct ggml_metal_op {\n", "static bool mp_few_usable(struct ggml_metal_op * ctx);\nstruct ggml_metal_op {\n")
+    s = replace_once(s, "struct ggml_metal_op {\n", "static int mp_few_usable(struct ggml_metal_op * ctx);\nstruct ggml_metal_op {\n")
     first = "        idxs.reserve(gf->n_nodes);\n"
-    s = replace_once(s, first, "        static const bool few = mp_few_usable(this);\n        mp_few_ready = few;\n" + first)
+    s = replace_once(s, first, "        static const int few = mp_few_usable(this);\n        mp_few_least = few;\n" + first)
     first = "                const ggml_tensor * nodes[] = {op, ctx->node(idx+1), ctx->node(idx+2), ctx->node(idx+3)};\n"
     second = "                const int scratch = mp_plan_buffer(nodes);\n"
     s = replace_once(s, first + second, first + "                if (mp_few_fits(nodes)) { mp_few_experts(ctx, nodes); ctx->count_fusions(fusion); return 4; }\n" + second)
@@ -185,5 +189,5 @@ def apply(src):
     table = table[:start] + table[start:].replace("(mp_plan_buffer(nodes)<0 ||", "((!mp_few_fits(nodes) && mp_plan_buffer(nodes)<0) ||", 1)
     assert table.count("!mp_few_fits(nodes) && mp_plan_buffer") == 1
     declared = "int mp_plan_buffer(const struct ggml_tensor * const * nodes);\n"
-    header = replace_once(src[HEADER], declared, declared + "extern bool mp_few_ready;\nbool mp_few_fits(const struct ggml_tensor * const * nodes);\n")
+    header = replace_once(src[HEADER], declared, declared + "extern int mp_few_least;\nbool mp_few_fits(const struct ggml_tensor * const * nodes);\n")
     return {**src, HOST: s, TABLE: table, HEADER: header, MATVEC: src[MATVEC] + shader()}

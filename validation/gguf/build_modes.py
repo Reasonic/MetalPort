@@ -69,16 +69,16 @@ def shared(src, pair=False):
 def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
     """The Metal sources of one mode, as build() compiles them."""
     if mode == EXACT:
-        from . import build_t_block_ends as block_ends, build_t_prompt_front as prompt_front
-        return block_ends.apply(prompt_front.apply(one_token.checked_macos(long_prompt.one_row_q4(shared({**raw, **exact_build.patch_sources(raw, mode)})))))
+        from . import build_t_kernel_count as kernel_count, build_t_prompt_front as prompt_front
+        return kernel_count.apply(prompt_front.apply(one_token.checked_macos(long_prompt.one_row_q4(shared({**raw, **exact_build.patch_sources(raw, mode)})))))
     if mode not in FAST:
         raise ValueError(mode)
     if pieces:
         from . import build_t_muse_halves as halves         # it starts from this function
-        from . import build_t_draft_conv as draft_conv, build_t_first as first, build_t_m2_together as together, build_t_m4_half as m4_half, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_check as qwen4_check, build_t_qwen4_experts as qwen4_experts, build_t_qwen4_read as qwen4_read, build_t_qwen4_pieces as qwen4_pieces, build_t_prompt_front as prompt_front, build_t_delta_half as delta_half, build_t_block_ends as block_ends
+        from . import build_t_draft_conv as draft_conv, build_t_first as first, build_t_m2_together as together, build_t_m4_half as m4_half, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_check as qwen4_check, build_t_qwen4_experts as qwen4_experts, build_t_qwen4_read as qwen4_read, build_t_qwen4_pieces as qwen4_pieces, build_t_prompt_front as prompt_front, build_t_delta_half as delta_half, build_t_kernel_count as kernel_count
         src = draft_conv.apply(halves.patch_sources(raw, halves.MODE))
         src = qwen4_read.apply(qwen4_experts.apply(qwen4_check.apply(together.apply(unit_norms.apply(unit_share.apply(m4_half.apply(unit_rows.apply(src))))))))          # most of it is for the M5
-        return block_ends.apply(first.apply(qwen4_pieces.metal(delta_half.apply(prompt_front.apply(src)))))
+        return kernel_count.apply(first.apply(qwen4_pieces.metal(delta_half.apply(prompt_front.apply(src)))))
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
     return compact.apply(few_attention.apply(cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))))
 
