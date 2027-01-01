@@ -10,6 +10,7 @@ FP16 ends at 65504. Largest measured on code, prose, Thai and JSON: inputs 19, v
 up to 69,632 and stop there, so down cannot reach infinity. Dividing costs nothing: the error is 2.1e-4 of an expert's values, with 1 as with 256.
 """
 from metalport.gguf.build_moe import replace_once
+from .build_fusion_v5 import HEADER, TABLE
 from .build_prefill import HOST
 
 MATVEC = "kernels/mul_mv.metal"
@@ -126,19 +127,32 @@ def shader():
     return SHADER.replace("@KEEP@", str(KEEP))
 
 
+FITS = """
+bool mp_few_ready = false;      // this Mac can use kernel_mp_few_glu and _down, and they are not switched off. ggml-metal-ops.cpp sets it before a graph runs.
+// Nodes are gate, up, SwiGLU and down of 2 to 8 rows. These kernels need no memory for a plan, which down's result leaves no room for in some layers.
+bool mp_few_fits(const ggml_tensor * const * nodes) {
+    const auto * gate = nodes[0]->src[0], * up = nodes[1]->src[0], * x = nodes[0]->src[1], * ids = nodes[0]->src[2], * glu = nodes[2], * down = nodes[3]->src[0];
+    return mp_few_ready && gate->type == GGML_TYPE_IQ4_XS && up->type == GGML_TYPE_IQ4_XS && down->type == GGML_TYPE_Q4_K &&
+        gate->ne[0] == 2048 && gate->ne[1] == 512 && down->ne[0] == 512 && down->ne[1] == 2048 && ids->ne[0] == 8 && ids->ne[1] >= 2 && ids->ne[1] <= 8 &&
+        uintptr_t(gate->data)%8 == 0 && uintptr_t(up->data)%8 == 0 && uintptr_t(down->data)%16 == 0 && uintptr_t(x->data)%16 == 0 && uintptr_t(glu->data)%16 == 0;
+}
+
+"""
+
 PLAN = """
-// The experts of a check of 2 to 8 rows: nodes are gate, up, SwiGLU and down. The values between the two kernels are FP16 and nobody else reads them.
-static bool mp_few_experts(ggml_metal_op_t ctx, const ggml_tensor * const * nodes) {
+static bool mp_few_usable(ggml_metal_op_t ctx) {
     static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "EXPERTS"); }();
     const auto * props = ggml_metal_device_get_props(ctx->dev);
-    const auto * gate = nodes[0]->src[0], * up = nodes[1]->src[0], * x = nodes[0]->src[1], * ids = nodes[0]->src[2], * glu = nodes[2], * down = nodes[3]->src[0];
-    if (!on || props->has_tensor || props->gpu_family < 9 ||            // measured on an M4 Max only
-        gate->type != GGML_TYPE_IQ4_XS || up->type != GGML_TYPE_IQ4_XS || down->type != GGML_TYPE_Q4_K || gate->ne[0] != 2048 || gate->ne[1] != 512 || down->ne[1] != 2048 ||
-        ids->ne[0] != 8 || ids->ne[1] < 2 || ids->ne[1] > 8 || uintptr_t(gate->data)%8 || uintptr_t(up->data)%8 || uintptr_t(down->data)%16 || uintptr_t(x->data)%16 || uintptr_t(glu->data)%16) return false;
+    if (!on || props->has_tensor || props->gpu_family < 9) return false;            // measured on an M4 Max only
     for (const char * name : {"kernel_mp_few_glu", "kernel_mp_few_down"}) {
         auto p = mp_late_pipeline(ctx, name);
         if (!p.pipeline || ggml_metal_pipeline_max_theads_per_threadgroup(p) < 32) return false;
     }
+    return true;
+}
+// The experts of a check of 2 to 8 rows. The values between the two kernels are FP16 and nobody else reads them.
+static void mp_few_experts(ggml_metal_op_t ctx, const ggml_tensor * const * nodes) {
+    const auto * ids = nodes[0]->src[2], * glu = nodes[2];
     const uint32_t dims[2] = {uint32_t(ggml_nelements(ids)), uint32_t(ids->nb[1]/4)};
     auto run = [&](const char * name, std::initializer_list<const ggml_tensor *> buffers, int groups) {
         ggml_metal_encoder_set_pipeline(ctx->enc, mp_late_pipeline(ctx, name));
@@ -146,10 +160,9 @@ static bool mp_few_experts(ggml_metal_op_t ctx, const ggml_tensor * const * node
         int at = 1; for (const auto * t : buffers) ggml_metal_encoder_set_buffer(ctx->enc, ggml_metal_get_buffer_id(t), at++);
         ggml_metal_encoder_dispatch_threadgroups(ctx->enc, groups, dims[0], 1, 32, 1, 1);
     };
-    run("kernel_mp_few_glu", {gate, up, x, glu, ids}, 512/4);
+    run("kernel_mp_few_glu", {nodes[0]->src[0], nodes[1]->src[0], nodes[0]->src[1], glu, ids}, 512/4);
     ggml_metal_op_concurrency_reset(ctx);
-    run("kernel_mp_few_down", {down, glu, nodes[3], ids}, 2048/8);
-    return true;
+    run("kernel_mp_few_down", {nodes[3]->src[0], glu, nodes[3], ids}, 2048/8);
 }
 """
 
@@ -158,7 +171,16 @@ def apply(src):
     s = src[HOST]
     before = "static int ggml_metal_op_mul_mat_id_impl(ggml_metal_op_t ctx, int idx) {\n"
     s = replace_once(s, before, PLAN + before)
+    s = replace_once(s, "struct ggml_metal_op {\n", "static bool mp_few_usable(struct ggml_metal_op * ctx);\nstruct ggml_metal_op {\n")
+    first = "        idxs.reserve(gf->n_nodes);\n"
+    s = replace_once(s, first, "        static const bool few = mp_few_usable(this);\n        mp_few_ready = few;\n" + first)
     first = "                const ggml_tensor * nodes[] = {op, ctx->node(idx+1), ctx->node(idx+2), ctx->node(idx+3)};\n"
     second = "                const int scratch = mp_plan_buffer(nodes);\n"
-    s = replace_once(s, first + second, first + "                if (ne21 <= 8 && mp_few_experts(ctx, nodes)) { ctx->count_fusions(fusion); return 4; }\n" + second)
-    return {**src, HOST: s, MATVEC: src[MATVEC] + shader()}
+    s = replace_once(s, first + second, first + "                if (mp_few_fits(nodes)) { mp_few_experts(ctx, nodes); ctx->count_fusions(fusion); return 4; }\n" + second)
+    table = replace_once(src[TABLE], "int mp_plan_buffer(", FITS + "int mp_plan_buffer(")
+    start = table.index("static bool mp_verify_check(")
+    table = table[:start] + table[start:].replace("(mp_plan_buffer(nodes)<0 ||", "((!mp_few_fits(nodes) && mp_plan_buffer(nodes)<0) ||", 1)
+    assert table.count("!mp_few_fits(nodes) && mp_plan_buffer") == 1
+    declared = "int mp_plan_buffer(const struct ggml_tensor * const * nodes);\n"
+    header = replace_once(src[HEADER], declared, declared + "extern bool mp_few_ready;\nbool mp_few_fits(const struct ggml_tensor * const * nodes);\n")
+    return {**src, HOST: s, TABLE: table, HEADER: header, MATVEC: src[MATVEC] + shader()}

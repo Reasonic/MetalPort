@@ -137,7 +137,7 @@ def test_the_kernels_equal_a_plain_calculation(tmp_path):
 
 
 def test_rows_and_switch():
-    assert 'std::strstr(no, "EXPERTS")' in experts.PLAN and "props->has_tensor" in experts.PLAN and "ids->ne[1] < 2 || ids->ne[1] > 8" in experts.PLAN
+    assert 'std::strstr(no, "EXPERTS")' in experts.PLAN and "props->has_tensor" in experts.PLAN and "ids->ne[1] >= 2 && ids->ne[1] <= 8" in experts.FITS and "return mp_few_ready &&" in experts.FITS
     assert "@" not in experts.shader()
 
 
