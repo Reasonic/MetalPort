@@ -27,6 +27,7 @@ void Writer::lend(Chat & chat, size_t shelf, Span table, const std::vector<id<MT
     memory(chat).table = table; memory(chat).held = blocks;
 }
 void Writer::text(Chat & chat, int at, const int32_t * tokens, int count) {
+    target.text(chat, at, tokens, count);
     std::copy(tokens, tokens + count, (uint32_t *) ((char *) memory(chat).text.contents + sizeof(Copy)) + at);
 }
 

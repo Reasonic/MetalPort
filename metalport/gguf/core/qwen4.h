@@ -51,6 +51,8 @@ struct Places : core::Places {
 //   open = 1 (guesses): this check's rows stay out of the state. state[turn] = state[1 - turn] with the `kept` rows of 1 - turn added, no more
 //   open = 0 (a prompt): they go into it, and the next check comes with kept = 0. So the part also copies its last WINDOW rows (GRAMS in ngram) to the
 //   front of window[turn]
+// A step that writes a place belongs to one chat (Encoder::chat), because the gate leaves out the steps of a chat whose answer is over. A step for all chats at once has to
+// skip those with rows = 0 itself, or kept rows would go into the state twice.
 //
 // Guesses are a tree: a row's older rows are those on its path, then those before the check. qwen4_path.metalh has `older` for that. Guest::tree is false
 // if the rows are surely a chain. Rows that aren't on a row's path may not change a bit of its result.

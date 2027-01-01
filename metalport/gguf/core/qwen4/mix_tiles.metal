@@ -8,7 +8,7 @@ constant float EPS = 1e-6f;
 // What lane l has of a matrix: row fm, columns fn and fn + 1
 inline short fm_of(ushort l) { return ((l/4) & 4) + ((l/2) % 4); }
 inline short fn_of(ushort l) { return ((l/4) & 2)*2 + (l % 2)*2; }
-inline simdgroup_float8x8 matrix(float a, float b) { simdgroup_float8x8 m; m.thread_elements()[0] = a; m.thread_elements()[1] = b; return m; }
+inline simdgroup_float8x8 held(float a, float b) { simdgroup_float8x8 m; m.thread_elements()[0] = a; m.thread_elements()[1] = b; return m; }
 inline simdgroup_float8x8 zero() { return make_filled_simdgroup_matrix<float, 8>(0.0f); }
 
 // The streams take what is owed, and get their norm. Groups: STREAMS x rows
@@ -42,7 +42,7 @@ template<short GROUPS> kernel void mix_tiles_down(device const uchar * down [[bu
         const float d = *(device const half *) block;
         const ushort4 q = *(device const packed_ushort4 *) (block + 2 + 4*fn);
         const float4 m0 = d*float4(as_type<char4>(q.xy)), m1 = d*float4(as_type<char4>(q.zw)), x0 = x[0][8*b], x1 = x[1][8*b];
-        EVERY (short s = 0; s < 4; ++s) simdgroup_multiply_accumulate(sum, matrix(m0[s], m1[s]), matrix(x0[s], x1[s]), sum);
+        EVERY (short s = 0; s < 4; ++s) simdgroup_multiply_accumulate(sum, held(m0[s], m1[s]), held(x0[s], x1[s]), sum);
     }
     parts[sg][lane] = float2(sum.thread_elements()[0], sum.thread_elements()[1]);
     threadgroup_barrier(mem_flags::mem_threadgroup);
@@ -82,7 +82,7 @@ kernel void mix_tiles_up(device const uchar * up [[buffer(1)]], device const flo
             EVERY (short g = 0; g < 4; ++g) {
                 const float f = scales[2*g];
                 const float4 m0 = f*(float4(as_type<uchar4>(codes[g].x)) - 32), m1 = f*(float4(as_type<uchar4>(codes[g].y)) - 32);
-                EVERY (short s = 0; s < 4; ++s) simdgroup_multiply_accumulate(sum[h], matrix(m0[s], m1[s]), matrix(x0[g][s], x1[g][s]), sum[h]);
+                EVERY (short s = 0; s < 4; ++s) simdgroup_multiply_accumulate(sum[h], held(m0[s], m1[s]), held(x0[g][s], x1[g][s]), sum[h]);
             }
         }
     }

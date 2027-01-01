@@ -71,6 +71,8 @@ const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
 
 void Writer::begin(const std::vector<Start> & list, int rows) {
     need(rows == 1 || drafts(), "only a draft fills more than one row");
+    need(!rounds.under_way() || std::find(over.begin(), over.end(), false) == over.end(), "rounds that still count have not been read");
+    need(!target.states() || list.size() == 1 || rounds.gated(), "without the gate, steps of a finished answer would go on with its states");
     chats.clear();
     each = rows;
     over.assign(list.size(), false);
@@ -88,11 +90,16 @@ bool Writer::send() {
 const Record * Writer::next() {
     const Record * r = rounds.next();
     if (!r) return nullptr;
+    bool on = false;
     for (size_t i = 0; i < chats.size(); ++i) {
         if (!over[i]) { chats[i]->stored += int(r[i].kept); chats[i]->kept = int(r[i].kept); turns[i] ^= 1; }      // a round sent before an answer was over changed nothing for it
         over[i] = r[i].done;
-        if (!rounds.under_way()) chats[i]->turn = turns[i];
+        on |= !over[i];
     }
+    // No round is under way, or only one in which no answer goes on: it changes no state
+    if (!on || !rounds.under_way()) for (size_t i = 0; i < chats.size(); ++i) chats[i]->turn = turns[i];
+    // Model::answer of the next round tells the model these tokens. If there is none, nobody has
+    if (!rounds.under_way()) for (size_t i = 0; i < chats.size(); ++i) if (r[i].kept) target.text(*chats[i], chats[i]->stored + 1 - int(r[i].kept), (const int32_t *) r[i].tokens, int(r[i].kept));
     return r;
 }
 

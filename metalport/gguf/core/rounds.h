@@ -36,6 +36,7 @@ struct Rounds {
     void finish();                              // waits for all that was sent, and forgets it
     Trip coming() const { return {checks[sent%SLOTS], lines[sent%SLOTS], {}, {}, {}}; }      // between begin and the first send: what the first round will read. Each chat has one row, and may get more
     int under_way() const { return int(sent - read); }
+    bool gated() const;                         // the chip leaves out what belongs to an answer that is over. Not with CORE_GATE=0 or a trace, which are only for comparisons
 
     Chooser chooser;
 private:

@@ -89,6 +89,8 @@ struct Model {
     struct Question { Chat * chat; const Check * check; const Line * lines; const uint32_t * chosen; int count; };      // lines: the chat's. chosen: the tokens of the round before. Null: this is the first round
     virtual bool asks() const { return false; }
     virtual void answer(const std::vector<Question> &) {}
+    virtual void text(Chat &, int /*at*/, const int32_t * /*tokens*/, int /*count*/) {}         // tokens of the chat from place `at` on, if the model wants them. The same ones may come again
+    virtual bool states() const { return false; }               // its chats keep states with two places (Check.turn)
     virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants

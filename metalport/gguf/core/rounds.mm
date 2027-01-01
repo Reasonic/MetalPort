@@ -45,15 +45,15 @@ void Rounds::walk(const std::vector<Start> & list, int rows) {
     encode(e, {checks[0], lines[0], records[0], checks[1], lines[1]}, [] {});
     going = false;
 }
+bool Rounds::gated() const { static const bool wanted = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE")); return wanted && !engine.trace; }
 void Rounds::encode(Encoder & e, const Trip & pass, const std::function<void()> & open) {
     open();
     e.checks = pass.checks;
     e.counts[0] = chats*each;
     for (int i = 0; i < chats; ++i) e.counts[i + 1] = each;
     e.chat(-1);
-    static const bool gated = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE"));       // CORE_GATE=0: to compare
     Encoder::Gate gate;
-    if (gated && !engine.trace) {
+    if (gated()) {
         gate.wanted = gates + size_t(sent%SLOTS)*STEPS*28; gate.real = gate.wanted + STEPS*12; gate.whose = gate.real + STEPS*12; gate.most = STEPS;
         e.step("round: gate", "round_gate", {gate.wanted, gate.real, gate.whose}, {STEPS/32, 1, 1}, {32, 1, 1}, uint32_t(chats));
         e.wait();

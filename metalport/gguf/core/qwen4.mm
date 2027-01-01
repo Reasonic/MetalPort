@@ -243,8 +243,7 @@ struct Exp : Model {
         if (ngram) for (size_t c = 0; c < parts.size(); ++c) if (parts[c].tokens) {
             auto & text = static_cast<Talk *>(parts[c].chat)->text;
             const size_t old = size_t(parts[c].chat->stored), n = size_t(parts[c].count);
-            text.resize(old);
-            text.insert(text.end(), parts[c].tokens, parts[c].tokens + n);
+            this->text(*parts[c].chat, int(old), parts[c].tokens, int(n));
             grams->rows(text.data(), old, n, values(p.grams) + size_t(p.guests[c].row)*WIDTH);
         }
         Keep keep[CHATS];
@@ -273,11 +272,20 @@ struct Exp : Model {
         if (pass.wanted == rows) pass.show("result_norm", -1, p.input, WIDTH);
     }
     bool asks() const override { return ngram; }
+    bool states() const override { return true; }
+    void text(Chat & chat, int at, const int32_t * tokens, int count) override {
+        if (!ngram) return;
+        auto & text = static_cast<Talk &>(chat).text;
+        need(text.size() >= size_t(at), "the text of a chat is missing");
+        text.resize(size_t(at));
+        text.insert(text.end(), tokens, tokens + count);
+    }
     void answer(const std::vector<Question> & list) override {
         for (const auto & q : list) {
             auto & text = static_cast<Talk *>(q.chat)->text;            // in rounds: with the last token known, which is not stored yet
-            if (q.chosen) text.insert(text.end(), q.chosen, q.chosen + q.count);
-            else { need(text.size() >= q.check->stored, "the text of a chat is missing"); text.resize(q.check->stored); text.push_back(int32_t(q.lines[0].token)); }
+            // behind a round: its tokens, the last one not stored yet. They can be there already, see Writer::next
+            if (!q.chosen) this->text(*q.chat, int(q.check->stored), (const int32_t *) &q.lines[0].token, 1);
+            else if (q.count) this->text(*q.chat, int(q.check->stored) + 1 - q.count, (const int32_t *) q.chosen, q.count);
             const size_t old = text.size() - 1, n = q.check->rows;
             if (!n) continue;
             for (size_t i = 1; i < n; ++i) { need(q.lines[i].parent == i - 1, "n-gram rows of a tree in rounds are not built"); text.push_back(int32_t(q.lines[i].token)); }

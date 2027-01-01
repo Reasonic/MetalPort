@@ -16,7 +16,7 @@ struct Writer {
     virtual std::vector<Shelf> shelves() const { return target.shelves; }                   // all that a chat needs, the draft's last
     // Blocks for the next submission, one table for each shelf. The chat is one of chat(false)
     virtual void lend(Chat & chat, size_t shelf, Span table, const std::vector<id<MTLResource>> & blocks);
-    virtual void text(Chat &, int /*at*/, const int32_t * /*tokens*/, int /*count*/) {}        // tokens of the chat from place `at` on, if the draft wants them
+    virtual void text(Chat & chat, int at, const int32_t * tokens, int count) { target.text(chat, at, tokens, count); }       // tokens of the chat from place `at` on, for the draft and the model
     virtual int rows() const { return 1; }                                                  // of a chat in a round, the most that pay off
     virtual bool drafts() const { return false; }
     void walk();                                                // prepares the kernels of all rounds, and of what the draft does behind a prompt. The model prepares its own
