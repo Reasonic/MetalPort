@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <numeric>
 
 namespace muse {
 using core::need, core::Passes;
@@ -72,30 +73,12 @@ Long::Long(core::Engine & engine, const muse::Layer & start, const muse::Layer *
     q = room_for(N*QUERY*2); k = room_for(N*SMALL*2); v = room_for(N*SMALL*2); gate = room_for(N*QUERY*2); seen = room_for(N*QUERY*2); ends = room_for(N*HEADS*4);
     mid = room_for(N*QUERY*2); mid_factor = room_for(N*4); mid_sums = room_for(N*(QUERY/256)*4);
 
-    // Who has which rows: the GPU the first ones, then the Neural Engine, then the processor.
     kinds[0].K = WIDTH; kinds[0].M = INNER; kinds[0].most = 64;
     kinds[1].K = INNER; kinds[1].M = WIDTH; kinds[1].most = 128;
     for (int i = 0; i < 2; ++i) {
-        auto & kind = kinds[i];
-        kind.cores = core::cores_ready() ? (i ? split.down : split.up) : 0;
-        need(kind.cores >= 0 && kind.cores <= kind.M && kind.cores%32 == 0, "rows of the processor");
-        if (!split.models.empty()) for (const char * size : {"-128", "-256", "-384", "-512", "-small", ""}) {
-            Size s;
-            if (!s.model.load(split.models + "/" + std::to_string(kind.K) + "x" + std::to_string(kind.M) + size + ".mlmodelc")) continue;
-            s.N = s.model.N; s.neural = s.model.M; s.graphics = kind.M - kind.cores - s.neural;
-            need(s.model.K == kind.K && s.graphics >= 0 && s.graphics%(unit ? 64 : 32) == 0 && s.neural%32 == 0 && (!kind.whole || kind.whole == s.model.whole), "the Neural Engine's models");
-            kind.whole = s.model.whole; kind.widest = std::max(kind.widest, s.neural); kind.graphics = std::max(kind.graphics, s.graphics);
-            kind.sizes.push_back(s);
-        }
-        need(split.models.empty() || (!kind.sizes.empty() && kind.sizes.back().N == PART), "no models for the Neural Engine in this folder");
-        if (kind.sizes.empty()) { Size s; s.N = PART; s.graphics = kind.graphics = kind.M - kind.cores; kind.sizes.push_back(s); }
+        kinds[i].cores = core::cores_ready() ? (i ? split.down : split.up) : 0;
+        need(kinds[i].cores >= 0 && kinds[i].cores <= kinds[i].M && kinds[i].cores%32 == 0, "rows of the processor");
     }
-    for (auto & set : rows) for (int i = 0; i < 3; ++i) {
-        const auto & kind = kinds[i/2];
-        if (kind.whole) { set[i].lines = core::Shared::make(engine.chip.device, kind.whole, kind.K, true); need(bool(set[i].lines), "shared memory"); }
-        if (kind.cores) set[i].panels = room_for(size_t(kind.cores)*size_t(kind.K));
-    }
-
     for (const auto & l : layers) {
         std::vector<id<MTLBuffer>> all;
         for (const auto * w : {&l.q, &l.k, &l.v, &l.gate, &l.out, &l.feed_gate, &l.feed_up, &l.feed_down}) { all.push_back(w->data.buffer); all.push_back(w->scales.buffer); }
@@ -104,6 +87,38 @@ Long::Long(core::Engine & engine, const muse::Layer & start, const muse::Layer *
     ready.add({table.buffer, output.data.buffer, output_norm.buffer});
     ready.use(); ready.rest();          // the first question comes soon after the model opens, or not for a long time
     build();
+    loader = std::thread([this, folder = split.models] {
+        @autoreleasepool { try { load(folder); } catch (...) { broken = std::current_exception(); } }
+        done = true;
+    });
+}
+Long::~Long() { if (loader.joinable()) loader.join(); }
+void Long::settle() {
+    if (loader.joinable()) loader.join();
+    if (broken) std::rethrow_exception(broken);
+}
+
+// The models of the Neural Engine. After an update of macOS, or in a program with a new name, the system prepares them anew: about 25 s (M4 Max). So this runs in the background.
+void Long::load(const std::string & folder) {
+    // Who has which rows: the GPU the first ones, then the Neural Engine, then the processor.
+    for (int i = 0; i < 2; ++i) {
+        auto & kind = kinds[i];
+        if (!folder.empty()) for (const char * size : {"-128", "-256", "-384", "-512", "-small", ""}) {
+            Size s;
+            if (!s.model.load(folder + "/" + std::to_string(kind.K) + "x" + std::to_string(kind.M) + size + ".mlmodelc")) continue;
+            s.N = s.model.N; s.neural = s.model.M; s.graphics = kind.M - kind.cores - s.neural;
+            need(s.model.K == kind.K && s.graphics >= 0 && s.graphics%(unit ? 64 : 32) == 0 && s.neural%32 == 0 && (!kind.whole || kind.whole == s.model.whole), "the Neural Engine's models");
+            kind.whole = s.model.whole; kind.widest = std::max(kind.widest, s.neural); kind.graphics = std::max(kind.graphics, s.graphics);
+            kind.sizes.push_back(s);
+        }
+        need(folder.empty() || (!kind.sizes.empty() && kind.sizes.back().N == PART), "no models for the Neural Engine in this folder");
+        if (kind.sizes.empty()) { Size s; s.N = PART; s.graphics = kind.graphics = kind.M - kind.cores; kind.sizes.push_back(s); }
+    }
+    for (auto & set : rows) for (int i = 0; i < 3; ++i) {
+        const auto & kind = kinds[i/2];
+        if (kind.whole) { set[i].lines = core::Shared::make(engine.chip.device, kind.whole, kind.K, true); need(bool(set[i].lines), "shared memory"); }
+        if (kind.cores) set[i].panels = room_for(size_t(kind.cores)*size_t(kind.K));
+    }
 }
 
 // Makes the kernels now, otherwise the first prompt waits for them.
@@ -296,9 +311,11 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
 }
 
 const float * Long::read(const Store & store, const int32_t * ids, int n, int rows_wanted) {
+    settle();
     const int small = kinds[0].sizes.size() > 1 ? kinds[0].sizes[kinds[0].sizes.size() - 2].N : 0;
     need(n > 0, "number of tokens");
-    const auto parts = sizes_of(n, small);
+    const bool cut = std::accumulate(cuts.begin(), cuts.end(), 0) == n;
+    const auto parts = cut ? cuts : sizes_of(n, small);
     while (pieces.size() < parts.size()) pieces.push_back({0, 0, room_for(size_t(PART)*WIDTH*4), room_for(size_t(PART)*WIDTH*4)});
     if (!checks.buffer || checks.buffer.length < parts.size()*sizeof(core::Check)) checks = room_for(parts.size()*sizeof(core::Check));
     const int count = int(parts.size()), depth = int(layers.size());
