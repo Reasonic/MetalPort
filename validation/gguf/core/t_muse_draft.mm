@@ -1,6 +1,7 @@
 // t_muse_draft CORE_FOLDER TARGET.gguf DRAFT.gguf REFERENCE [REPEATS]: Muse's draft on the engine, against llama.cpp's values (t_core_draft_ref.cpp).
 // Every recorded pass is calculated from the recorded inputs, with 8 and with 16 places: the same 16 candidates? The same guesses of a chain? For three
-// passes also the values of every step. Then Draft::guess with two chats at once against the same passes one by one, and the times. CORE_TRACE=1: of every step.
+// passes also the values of every step. Then Draft::guess with two chats at once against the same passes one by one, and the times. CORE_TRACE=1: of every step
+// (slow, so with DRAFT_PASSES=4).
 // Without files it only compiles all kernels. Ways are chosen as in the engine (CORE_NO, CORE_ONLY).
 #include "../../../metalport/gguf/core/muse_draft/draft.h"
 #include "../../../metalport/gguf/core/muse_draft/grow.h"
@@ -84,6 +85,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     }
     const int repeats = argc > 5 ? atoi(argv[5]) : 9;
     load_records(argv[4]);
+    if (const char * n = getenv("DRAFT_PASSES")) passes.erase(passes.begin() + atoi(n), passes.end() - 1);       // only the first ones, and the last
     const Recorded inputs = first_of("inputs"), tokens = first_of("tokens");
     const int room = (inputs.rows + 511)/256*256;
     Few target(engine, argv[2], room);
