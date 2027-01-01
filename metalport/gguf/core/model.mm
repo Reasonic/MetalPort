@@ -1,4 +1,5 @@
 #include "model.h"
+#include "round.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -273,8 +274,14 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
         need(p.count > 0 && pass.rows + p.count <= most, "number of rows");
         need(p.chat->stored + p.count <= p.chat->room, "no room in the chat for these rows");
         c[i + 1] = {uint32_t(p.count), uint32_t(p.chat->stored), uint32_t(p.chat->stored), uint32_t(p.chat->kept), uint32_t(1 - p.chat->turn), p.open, uint32_t(pass.rows), 0};
-        guests.guests[i] = {pass.rows, p.count, p.chat->stored + p.count, 1 - p.chat->turn};
-        for (int r = 0; r < p.count; ++r) *line++ = {uint32_t(p.tokens[r]), uint32_t(r), uint32_t(std::max(0, r - 1)), r < 31 ? (2u << r) - 1 : ~0u};
+        guests.guests[i] = {pass.rows, p.count, p.chat->stored + p.count, 1 - p.chat->turn, p.parents != nullptr};
+        need(!p.parents || (p.open && p.count <= ROWS), "a tree of rows that can't be taken back, or of too many");
+        const Line * own = line;
+        for (int r = 0; r < p.count; ++r) {
+            const int parent = p.parents ? p.parents[r] : std::max(0, r - 1);
+            need(parent >= 0 && (parent < r || !r), "a row continues an earlier one");
+            *line++ = !p.parents || !r ? Line{uint32_t(p.tokens[r]), uint32_t(r), uint32_t(parent), r < 31 ? (2u << r) - 1 : ~0u} : Line{uint32_t(p.tokens[r]), own[parent].depth + 1, uint32_t(parent), own[parent].sees | 1u << r};
+        }
         pass.e.counts[i + 1] = p.count;
         pass.rows += p.count;
     }
@@ -319,6 +326,26 @@ void Model::ride(Encoder & e, const std::vector<Chat *> & chats, int each, const
 }
 void Model::count(const std::vector<Part> & parts) { for (const auto & p : parts) { p.chat->turn ^= 1; p.chat->stored += p.count; p.chat->kept = p.open ? p.count : 0; } }
 const float * Model::repeat(const std::vector<Part> & parts) { send(parts, 0); return wait(); }
+void Model::keep(Chat & chat, const std::vector<int> & path) {
+    need(!path.empty() && path[0] == 0 && int(path.size()) <= chat.kept && chat.kept <= ROWS && !going, "the path of a tree's rows");
+    id<MTLBuffer> b = [engine.chip.device newBufferWithLength:2048 options:MTLResourceStorageModeShared];
+    auto * c = (Check *) b.contents;
+    const uint32_t before = uint32_t(chat.stored - chat.kept), rows = uint32_t(chat.kept);
+    c[0] = c[1] = {rows, before, before, 0, uint32_t(chat.turn), 1, 0, 0};
+    auto * record = (Record *) ((char *) b.contents + 1024);
+    record->kept = uint32_t(path.size()); record->rows = rows;
+    for (size_t i = 0; i < path.size(); ++i) { need(!i || (path[i] > path[i - 1] && path[i] < chat.kept), "the path of a tree's rows"); record->path[i] = uint32_t(path[i]); }
+    Pass pass{*this, {}, int(rows), int(rows), now(), nil, {}};
+    pass.e.engine = &engine; pass.e.checks = {b, 0}; pass.e.counts[0] = pass.e.counts[1] = int(rows);
+    hold({{&chat, nullptr, int(rows), true}}, pass.e.held);
+    pass.begin();
+    if (!pass.e.enc && !engine.trace) pass.open("tree: the path stays");
+    pass.e.chat(0);
+    gather(pass.e, chat, {b, 1024});
+    pass.commit();
+    pass.finish();
+    chat.take_back(chat.kept - int(path.size()));
+}
 const float * Model::check(const std::vector<Part> & parts) {
     const float * s = repeat(parts);
     count(parts);

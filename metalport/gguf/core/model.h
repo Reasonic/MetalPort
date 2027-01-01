@@ -29,7 +29,8 @@ struct Chat {
     virtual std::vector<std::pair<char *, size_t>> memory() const { fail("this chat can't be written to a file"); }
     void take_back(int rows) { need(rows >= 0 && rows <= kept, "only open rows can be taken back"); kept -= rows; stored -= rows; }
 };
-struct Part { Chat * chat; const int32_t * tokens; int count; bool open; };     // a chat's rows in a check. open: they can still be taken back
+// A chat's rows in a check. open: they can still be taken back. parents: for each row the one it continues, always an earlier one (row 0: itself). Null: a chain
+struct Part { Chat * chat; const int32_t * tokens; int count; bool open; const int * parents = nullptr; };
 
 // What a draft adds behind a piece of a prompt. from: the piece's first row that it needs. streams: for each layer that the draft asked for (Model::lend), the
 // stream before it, its rows from `first` of the piece on. Encoder::checks and guests are those of these rows
@@ -58,6 +59,8 @@ struct Model {
     virtual int vocabulary() const = 0;
     const float * check(const std::vector<Part> & parts);       // scores [rows][vocabulary], valid until the next check
     const float * repeat(const std::vector<Part> & parts);      // the same without counting it
+    // After a check whose rows were a tree: these of them stay, a path from row 0 on, and all others are taken back. In rounds the chip does that itself
+    void keep(Chat & chat, const std::vector<int> & path);
     const float * read(Chat & chat, const int32_t * tokens, int count);         // a prompt, in pieces. Scores of its last token [vocabulary]
     // A piece of a prompt, at most piece(count) tokens, without waiting for it. Nothing else may be sent before `finish`, which waits, gives the scores of the
     // last token and counts the piece. If it was stopped there are no scores (null), and the chat has no more tokens than before. A long piece that all

@@ -32,14 +32,14 @@ static bool watch(ggml_tensor * t, bool ask, void *) {
     int layer = -1;
     if (const auto at = name.rfind('-'); at != std::string::npos) { layer = atoi(name.c_str() + at + 1); name.resize(at); }
     bool wanted = false;
-    for (const char * n : {"attn_norm", "attn_o_proj", "ffn_inp", "ffn_norm", "ffn_out", "l_out", "result_norm"}) wanted |= name == n;
+    for (const char * n : {"attn_norm", "attn_o_proj", "ffn_inp", "ffn_norm", "ffn_out", "l_out", "result_norm", "linear_attn_out", "attn_output", "l_last"}) wanted |= name == n;
     if (!wanted) return !ask;
     if (ask) return true;
     need(t->type == GGML_TYPE_F32 && ggml_is_contiguous(t), "values in another form than expected");
     std::vector<float> v(size_t(ggml_nelements(t)));
     ggml_backend_tensor_get(t, v.data(), 0, v.size()*4);
     for (auto & r : records) if (r.name == name && r.layer == layer) { r.v.insert(r.v.end(), v.begin(), v.end()); return true; }
-    records.push_back({name, layer, int(t->ne[0]), std::move(v)});
+    records.push_back({name, layer, int(name == "l_last" ? t->ne[0]*t->ne[1] : t->ne[0]), std::move(v)});        // l_last: all streams of Qwen4
     return true;
 }
 static void write_records(FILE * f) {

@@ -35,17 +35,39 @@ struct Reader {
 };
 }
 
+// A split model: name-00001-of-00002.gguf and so on. The first part is the one to open, and has the keys
 File::File(const std::string & path) {
+    open(path);
+    const int parts = numbers.count("split.count") ? int(numbers["split.count"]) : 1;
+    if (parts < 2) return;
+    char first[32], next[32];
+    snprintf(first, sizeof first, "-00001-of-%05d", parts);
+    const auto at = path.rfind(first);
+    need(at != std::string::npos, "a model in several files is opened by its first one");
+    for (int i = 2; i <= parts; ++i) { snprintf(next, sizeof next, "-%05d-of-%05d", i, parts); open(std::string(path).replace(at, strlen(first), next)); }
+}
+void File::open(const std::string & path) {
+    const int part = int(direct.size());
+    std::vector<std::string> own;
     Reader r{fopen(path.c_str(), "rb")};
     if (!r.f) fail("cannot open %s", path.c_str());
     const auto magic = r.get<uint32_t>(), version = r.get<uint32_t>();
     need(magic == 0x46554747 && version == 3, "need a GGUF file of version 3");
     const auto count = r.get<uint64_t>();
     const auto keys = r.get<uint64_t>();
-    for (uint64_t i = 0; i < keys; ++i) { const auto name = r.text(); const auto kind = r.get<uint32_t>(); if (kind == 8) { texts[name] = r.text(); continue; } const double v = r.value(kind); if (kind != 9) numbers[name] = v; }
+    for (uint64_t i = 0; i < keys; ++i) {
+        const auto name = r.text();
+        const auto kind = r.get<uint32_t>();
+        if (kind == 8) { texts[name] = r.text(); continue; }
+        if (kind != 9) { const double v = r.value(kind); if (!part) numbers[name] = v; continue; }
+        const auto inner = r.get<uint32_t>();
+        const auto n = r.get<uint64_t>();
+        const bool few = n <= 4096 && inner != 8 && inner != 9;
+        for (uint64_t k = 0; k < n; ++k) { const double v = r.value(inner); if (few) lists[name].push_back(v); }
+    }
     for (uint64_t i = 0; i < count; ++i) {
         const auto name = r.text();
-        Place p{"", {1, 1, 1}, 0, 0};
+        Place p{"", {1, 1, 1}, 0, 0, part};
         const auto n = r.get<uint32_t>();
         need(n >= 1 && n <= 3, "a tensor with more than three sizes");
         for (uint32_t d = 0; d < n; ++d) p.ne[d] = r.get<int64_t>();
@@ -55,21 +77,22 @@ File::File(const std::string & path) {
         p.at = r.get<uint64_t>();
         p.bytes = row_bytes(p.type, p.ne[0])*size_t(p.ne[1]*p.ne[2]);
         tensors[name] = p;
+        own.push_back(name);
     }
     const size_t start = (size_t(ftello(r.f)) + 31)/32*32;
     fclose(r.f);
-    direct = ::open(path.c_str(), O_RDONLY);
+    direct.push_back(::open(path.c_str(), O_RDONLY));
+    cached.push_back(::open(path.c_str(), O_RDONLY));
     struct stat s;
-    cached = ::open(path.c_str(), O_RDONLY);
-    need(direct >= 0 && cached >= 0 && !fstat(direct, &s), "cannot open the file again");
-    fcntl(direct, F_NOCACHE, 1);
-    for (auto & [name, p] : tensors) { p.at += start; if (p.at + p.bytes > size_t(s.st_size)) fail("%s is cut off", name.c_str()); }
+    need(direct.back() >= 0 && cached.back() >= 0 && !fstat(direct.back(), &s), "cannot open the file again");
+    fcntl(direct.back(), F_NOCACHE, 1);
+    for (const auto & name : own) { auto & p = tensors[name]; p.at += start; if (p.at + p.bytes > size_t(s.st_size)) fail("%s is cut off", name.c_str()); }
 }
-File::~File() { ::close(direct); ::close(cached); }
+File::~File() { for (const auto * list : {&direct, &cached}) for (int f : *list) ::close(f); }
 
 void File::read(const Place & place, void * to) const {
     for (size_t done = 0; done < place.bytes;) {
-        const ssize_t n = pread(direct, (char *) to + done, std::min<size_t>(place.bytes - done, 32 << 20), off_t(place.at + done));
+        const ssize_t n = pread(direct[size_t(place.part)], (char *) to + done, std::min<size_t>(place.bytes - done, 32 << 20), off_t(place.at + done));
         need(n > 0, "reading the model failed");
         done += size_t(n);
     }
@@ -79,7 +102,7 @@ void File::row(const Place & place, int64_t number, float * to) const {
     need(number >= 0 && number < place.ne[1], "row number");
     const size_t bytes = row_bytes(place.type, place.ne[0]), blocks = size_t(place.ne[0]/256);
     std::vector<uint8_t> all(bytes);
-    need(pread(cached, all.data(), bytes, off_t(place.at + size_t(number)*bytes)) == ssize_t(bytes), "reading a row failed");
+    need(pread(cached[size_t(place.part)], all.data(), bytes, off_t(place.at + size_t(number)*bytes)) == ssize_t(bytes), "reading a row failed");
     const bool five = place.type == "Q5_K";
     need(five || place.type == "Q4_K", "rows are read from Q4_K and Q5_K only");
     for (size_t b = 0; b < blocks; ++b) {

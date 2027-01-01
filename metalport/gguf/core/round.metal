@@ -230,4 +230,15 @@ kernel void round_settle(constant Check & check [[buffer(0)]], device const Reco
         for (uint j = 0; j < s.bytes/4; ++j) b[j] = a[j];
     }
 }
+
+// The same for whatever a model keeps row by row outside of the blocks, such as the open rows of a state. Groups: entries of the list x parts of a row, 32 threads each
+struct RoundRows { device uint4 * at; ulong bytes; };       // address of the check's row 0, and bytes of a row: a multiple of 16 times the parts
+kernel void round_settle_rows(device const Record & record [[buffer(1)]], device const RoundRows * list [[buffer(2)]], uint2 at [[threadgroup_position_in_grid]], uint2 grid [[threadgroups_per_grid]],
+        uint lane [[thread_index_in_threadgroup]]) {
+    const uint row = list[at.x].bytes/16, part = row/grid.y;
+    for (uint i = 1; i < record.kept; ++i) {
+        const uint from = record.path[i];
+        if (from != i) for (uint j = at.y*part + lane; j < (at.y + 1)*part; j += 32) list[at.x].at[i*row + j] = list[at.x].at[from*row + j];
+    }
+}
 #endif

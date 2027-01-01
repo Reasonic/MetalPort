@@ -1,4 +1,5 @@
 // Qwen4's attention in the own engine: the weights' order, the steps and the Register line for attention.metal.
+#if 0       // still for the interface before chats and trees (qwen4.h has changed). Comes back when it follows it
 #include "../qwen4.h"
 #include <cstring>
 #include <dispatch/dispatch.h>
@@ -48,3 +49,4 @@ const bool made = (orders().push_back(order("q8.tiles2", 2)), true);
 const Register steps4(attention("qwen4.attention.tiles", {}));
 #endif
 } }
+#endif

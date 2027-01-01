@@ -2,6 +2,7 @@
 #include "qwen4.h"
 #include "model.h"
 #include "plain.h"
+#include "qwen4/grams.h"
 #include <cstring>
 
 namespace qwen4 {
@@ -31,48 +32,123 @@ Register r_mix({"qwen4.mix", "qwen4.mix.plain", false, 1, ROWS, false, {}, {"pla
         mix(e, p, rows, l[(n + "norm").c_str()], l[(n + "down_inject").c_str()], l[(n + "up").c_str()], true);
     }), 1e-4});
 
+constexpr size_t F = 4;
+// Steps that belong to one chat: f(guest's number, guest, its lines), with buffer 0 and `rows` of that chat
+template<class G> void each(Encoder & e, const Places & p, G f) {
+    for (int i = 0; i < p.chats; ++i) { e.chat(i); f(p.keep[i], p.guests[i], p.lines + size_t(p.guests[i].row)*sizeof(Line)); }
+    e.chat(-1);
+}
+
+Register r_embed({"qwen4.embed", "qwen4.embed.plain", false, 1, ROWS, false, {}, {"plain_embed_Q5_K", "plain_embed_Q4_K"}, always,
+    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+        const auto & w = l["token_embd"];
+        e.step("embed", ("plain_embed_" + w.type).c_str(), {w.data, p.lines, p.owed, p.streams, p.amount}, groups(rows), LANES);
+    }), 1e-4});
+
 Register r_delta({"qwen4.delta", "qwen4.delta.plain", false, 1, ROWS, false, {}, {"plain_product_Q5_K", "plain_product_Q8_0", "plain_delta_window", "plain_delta_heads", "plain_delta_gates", "plain_delta_state", "plain_delta_gate",
     "plain_delta_front"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         Pieces piece{p.scratch};
-        const int all = CHANNELS + VALUES*HEAD, now = p.guests[0].turn, old = 1 - now;
-        const Span qkvz = piece(rows*all), ba = piece(rows*2*VALUES), q = piece(rows*KEYS*HEAD), out = piece(rows*VALUES*HEAD), gated = piece(rows*VALUES*HEAD);
-        const Keep & k = l.keep;
-        product(e, "delta.input", l["attn_qkv_gate"], p.input, WIDTH, qkvz, all, rows);
+        constexpr int ALL = CHANNELS + VALUES*HEAD;
+        const Span qkvz = piece(rows*ALL), ba = piece(rows*2*VALUES), q = piece(rows*KEYS*HEAD), out = piece(rows*VALUES*HEAD), gated = piece(rows*VALUES*HEAD);
+        product(e, "delta.input", l["attn_qkv_gate"], p.input, WIDTH, qkvz, ALL, rows);
         product(e, "delta.ba", l["ssm_beta_alpha"], p.input, WIDTH, ba, 2*VALUES, rows);
         e.wait();
-        e.step("delta.window", "plain_delta_window", {qkvz, k.window[old], k.window[now]}, groups(CHANNELS/256, WINDOW + rows), LANES);
-        e.step("delta.gates", "plain_delta_gates", {ba, l["ssm_dt"].data, l["ssm_a"].data, k.gates[now]}, groups(rows), LANES, uint32_t(ROWS));
+        each(e, p, [&](const Keep & k, const Guest & g, Span) {
+            const size_t row = size_t(g.row)*F;
+            e.step("delta.window", "plain_delta_window", {qkvz + row*ALL, k.window[1 - g.turn], k.window[g.turn]}, groups(CHANNELS/256, WINDOW + g.rows), LANES);
+            e.step("delta.gates", "plain_delta_gates", {ba + row*2*VALUES, l["ssm_dt"].data, l["ssm_a"].data, k.gates[g.turn]}, groups(g.rows), LANES, uint32_t(ROWS));
+        });
         e.wait();
-        e.step("delta.heads", "plain_delta_heads", {k.window[now], l["ssm_conv1d"].data, q, k.keys[now], k.values[now]}, groups(CHANNELS/HEAD, rows), LANES);
+        each(e, p, [&](const Keep & k, const Guest & g, Span lines) {
+            e.step("delta.heads", "plain_delta_heads", {k.window[g.turn], l["ssm_conv1d"].data, lines, q + size_t(g.row)*KEYS*HEAD*F, k.keys[g.turn], k.values[g.turn]}, groups(CHANNELS/HEAD, g.rows), LANES);
+        });
         e.wait();
-        e.step("delta.state", "plain_delta_state", {k.state[old], k.keys[old], k.values[old], k.gates[old], q, k.keys[now], k.values[now], k.gates[now], k.state[now], out}, groups(VALUES), MTLSizeMake(HEAD, 1, 1),
-            uint32_t(ROWS));
-        e.step("delta.front", "plain_delta_front", {k.window[now]}, groups(CHANNELS/256), LANES);
+        each(e, p, [&](const Keep & k, const Guest & g, Span lines) {
+            const int now = g.turn, old = 1 - now;
+            e.step("delta.state", "plain_delta_state", {k.state[old], k.keys[old], k.values[old], k.gates[old], q + size_t(g.row)*KEYS*HEAD*F, k.keys[now], k.values[now], k.gates[now], k.state[now],
+                out + size_t(g.row)*VALUES*HEAD*F, lines}, groups(VALUES), MTLSizeMake(HEAD, 1, 1), uint32_t(ROWS));
+            e.step("delta.front", "plain_delta_front", {k.window[now]}, groups(CHANNELS/256), LANES);
+        });
         e.wait();
         e.step("delta.gate", "plain_delta_gate", {out, l["ssm_norm"].data, qkvz, gated}, groups(VALUES, rows), LANES);
         e.wait();
         product(e, "delta.output", l["ssm_out"], gated, VALUES*HEAD, p.owed, WIDTH, rows);
     }), 1e-4});
 
-// Without choosing blocks, so up to 2,048 tokens. The index keys are stored, but not their means.
-Register r_attention({"qwen4.attention", "qwen4.attention.plain", false, 1, ROWS, false, {}, {"plain_product_Q8_0", "plain_product_BF16", "plain_attention_query", "plain_attention_store", "plain_attention"}, always,
+// The choice compares each group with each other one, so a long chat is slow
+Register r_attention({"qwen4.attention", "qwen4.attention.plain", false, 1, ROWS, false, {}, {"plain_product_Q8_0", "plain_product_BF16", "plain_attention_query", "plain_attention_store", "plain_attention_groups", "plain_attention_own",
+    "plain_attention_scores", "plain_attention_choice", "plain_attention"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         Pieces piece{p.scratch};
-        const int two = QUERIES*2*WIDE, one = SHARED*WIDE;
-        const Span qg = piece(rows*two), k = piece(rows*one), v = piece(rows*one), index = piece(rows*HEAD), q = piece(rows*QUERIES*WIDE), out = piece(rows*QUERIES*WIDE);
-        product(e, "attention.q", l["attn_q"], p.input, WIDTH, qg, two, rows);
-        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, one, rows);
-        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, one, rows);
+        constexpr int TWO = QUERIES*2*WIDE, ONE = SHARED*WIDE, FEW = SCOUTS*HEAD;
+        const Span qg = piece(rows*TWO), k = piece(rows*ONE), v = piece(rows*ONE), index = piece(rows*HEAD), scout = piece(rows*FEW), q = piece(rows*QUERIES*WIDE), turned = piece(rows*FEW), own = piece(rows*HEAD), out = piece(rows*QUERIES*WIDE);
+        int most = 0;
+        for (int i = 0; i < p.chats; ++i) most = std::max(most, p.guests[i].tokens/FOUR);
+        most = (most + 31)/32*32;
+        const Span scores = piece(int64_t(rows)*most), taken = piece((int64_t(rows)*most + 3)/4);
+        need(taken.at + size_t(rows)*size_t(most) <= p.scratch.at + core::Places::SCRATCH, "the plain attention has no room for so many tokens");
+        product(e, "attention.q", l["attn_q"], p.input, WIDTH, qg, TWO, rows);
+        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, ONE, rows);
+        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, ONE, rows);
         product(e, "attention.index", l["indexer.k_proj"], p.input, WIDTH, index, HEAD, rows);
+        product(e, "attention.scout", l["indexer.q_proj"], p.input, WIDTH, scout, FEW, rows);
         e.wait();
-        e.step("attention.query", "plain_attention_query", {qg, l["attn_q_norm"].data, q}, groups(QUERIES, rows), LANES);
-        e.step("attention.store", "plain_attention_store", {k, v, index, l["attn_k_norm"].data, l.keep.k, l.keep.v, l.keep.index}, groups(SHARED, rows), LANES);
+        struct Head { uint32_t heads, size, step; };
+        struct Lots { uint32_t at, groups; } lots[CHATS];
+        const auto at = [&](const Guest & g, Span s, int width) { return s + size_t(g.row)*size_t(width)*F; };
+        const auto number = [&](const Keep & k) { return &k - p.keep; };
+        each(e, p, [&](const Keep & keep, const Guest & g, Span lines) {
+            lots[number(keep)] = {keep.at, g.tokens/FOUR > TOP ? uint32_t(most) : 0};
+            e.step("attention.query", "plain_attention_query", {at(g, qg, TWO), l["attn_q_norm"].data, lines, at(g, q, QUERIES*WIDE)}, groups(QUERIES, g.rows), LANES, Head{QUERIES, WIDE, 2*WIDE});
+            e.step("attention.query", "plain_attention_query", {at(g, scout, FEW), l["indexer.q_norm"].data, lines, at(g, turned, FEW)}, groups(SCOUTS, g.rows), LANES, Head{SCOUTS, HEAD, HEAD});
+            e.step("attention.store", "plain_attention_store", {at(g, k, ONE), at(g, v, ONE), at(g, index, HEAD), l["attn_k_norm"].data, lines, keep.table}, groups(SHARED, g.rows), LANES, keep.at);
+        });
         e.wait();
-        e.step("attention.join", "plain_attention", {q, l.keep.k, l.keep.v, qg, out}, groups(QUERIES, rows), LANES);
+        each(e, p, [&](const Keep & keep, const Guest & g, Span lines) {
+            e.step("attention.groups", "plain_attention_groups", {l["indexer.k_norm"].data, keep.table}, groups((ROWS + g.rows)/FOUR + 2), LANES, keep.at);
+            e.step("attention.own", "plain_attention_own", {l["indexer.k_norm"].data, keep.table, lines, at(g, own, HEAD)}, groups(g.rows), LANES, keep.at);
+        });
+        e.wait();
+        for (int step = 0; step < 2; ++step) {
+            each(e, p, [&](const Keep & keep, const Guest & g, Span lines) {
+                const Lots & lot = lots[number(keep)];
+                if (!lot.groups) return;
+                if (!step) e.step("attention.scores", "plain_attention_scores", {at(g, turned, FEW), keep.table, lines, at(g, own, HEAD), at(g, scores, most)}, groups(most/32, g.rows), LANES, lot);
+                else e.step("attention.choice", "plain_attention_choice", {at(g, scores, most), taken + size_t(g.row)*size_t(most)}, groups(most/32, g.rows), LANES, lot);
+            });
+            e.wait();
+        }
+        each(e, p, [&](const Keep & keep, const Guest & g, Span lines) {
+            e.step("attention.look", "plain_attention", {at(g, q, QUERIES*WIDE), keep.table, at(g, qg, TWO), lines, taken + size_t(g.row)*size_t(most), at(g, out, QUERIES*WIDE)}, groups(QUERIES, g.rows), LANES, lots[number(keep)]);
+        });
         e.wait();
         product(e, "attention.output", l["attn_output"], out, QUERIES*WIDE, p.owed, WIDTH, rows);
-    }), 1e-4, 2048});
+    }), 1e-4});
+
+Register r_ngram({"qwen4.ngram", "qwen4.ngram.plain", false, 1, ROWS, false, {}, {"plain_product_BF16", "plain_gram_gate", "plain_gram_window", "plain_gram_conv", "plain_gram_front"},
+    [](const Chip &, const core::Layer & l) { return l["ple_key"].type == "BF16" && l["ple_value"].type == "BF16" && l["ple_conv1d"].type == "F16"; },
+    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+        Pieces piece{p.scratch};
+        constexpr int ALL = STREAMS*WIDTH;
+        const Span key = piece(rows*ALL), value = piece(rows*WIDTH);
+        product(e, "ngram.key", l["ple_key"], p.grams, WIDTH, key, ALL, rows);
+        product(e, "ngram.value", l["ple_value"], p.grams, WIDTH, value, WIDTH, rows);
+        e.wait();
+        each(e, p, [&](const Keep & k, const Guest & g, Span) {
+            const size_t row = size_t(g.row)*F;
+            e.step("ngram.gate", "plain_gram_gate", {p.streams + row*ALL, p.owed + row*WIDTH, p.amount + row*STREAMS, key + row*ALL, value + row*WIDTH, l["ple_norm_key"].data, l["ple_norm_query"].data, l["ple_norm_conv"].data,
+                p.added + row*ALL, k.grams[g.turn]}, groups(STREAMS, g.rows), LANES);
+            e.step("ngram.window", "plain_gram_window", {k.grams[1 - g.turn], k.grams[g.turn]}, groups(ALL/256, GRAMS), LANES);
+        });
+        e.wait();
+        each(e, p, [&](const Keep & k, const Guest & g, Span lines) {
+            const size_t row = size_t(g.row)*F;
+            e.step("ngram.conv", "plain_gram_conv", {k.grams[g.turn], l["ple_conv1d"].data, lines, p.added + row*ALL, p.owed + row*WIDTH}, groups(ALL/256, g.rows), LANES);
+        });
+        e.wait();
+        each(e, p, [&](const Keep & k, const Guest & g, Span) { e.step("ngram.front", "plain_gram_front", {k.grams[g.turn]}, groups(ALL/256), LANES); });
+    }), 1e-4});
 
 Register r_experts({"qwen4.experts", "qwen4.experts.plain", false, 1, ROWS, false, {}, {"plain_product_F32", "plain_product_Q8_0", "plain_expert_choice", "plain_expert_up", "plain_expert_shared", "plain_expert_down"},
     [](const Chip &, const core::Layer & l) { return l["ffn_gate_exps"].type == "IQ4_XS" && l["ffn_up_exps"].type == "IQ4_XS" && l["ffn_down_exps"].type == "Q4_K" && l["ffn_down_shexp"].type == "Q8_0"; },
@@ -99,78 +175,154 @@ Register r_last({"qwen4.last", "qwen4.last.plain", false, 1, ROWS, false, {}, {"
         product(e, "last.output", l["output"], p.input, WIDTH, p.scores, TOKENS, rows);
     }), 1e-4});
 
-// One chat for now, so its states lie in the layers.
+struct Exp;
+struct Talk : Chat {
+    std::vector<Keep> keep;                 // by layer. Not the addresses in `tables`: they can be lent
+    id<MTLBuffer> states = nil;             // all states, both places
+    Span moves[2];                          // for round_settle_rows: what the check with this turn keeps row by row
+    int entries = 0;
+    std::vector<int32_t> text;              // its tokens, for the n-gram layer
+    Talk(Exp & model, bool own);
+    void forget() override { Chat::forget(); text.clear(); if (states) memset(states.contents, 0, size_t(moves[0].at)); }
+    std::vector<std::pair<char *, size_t>> memory() const override;
+};
+
 struct Exp : Model {
     std::vector<Layer> layers;
-    Layer end;
+    Layer start, end;
     std::vector<const Choice *> mixes, blocks, experts;
-    const Choice * last;
+    const Choice * embed, * last, * ngram = nullptr;
     Places first;                           // where a check starts. The swaps of a check are made on a copy
-    bool taken = false;
+    std::unique_ptr<Grams> grams;
+    std::map<int, Span> taken;              // layers whose mixed input the draft reads, and its places for it
+    int whole = 0;                          // layers with attention
 
     Exp(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
         expect("qwen4exp.", {{"embedding_length", WIDTH}, {"hyper_connection.count", STREAMS}, {"hyper_connection.low_rank", LOW}, {"ssm.state_size", HEAD}, {"ssm.group_count", KEYS}, {"ssm.time_step_rank", VALUES},
-            {"ssm.conv_kernel", WINDOW + 1}, {"attention.head_count", QUERIES}, {"attention.head_count_kv", SHARED}, {"attention.key_length", WIDE}, {"expert_count", EXPERTS}, {"expert_used_count", CHOSEN},
+            {"ssm.conv_kernel", WINDOW + 1}, {"attention.head_count", QUERIES}, {"attention.head_count_kv", SHARED}, {"attention.key_length", WIDE}, {"attention.layer_norm_rms_epsilon", EPS}, {"rope.freq_base", ROPE},
+            {"rope.dimension_count", 64}, {"attention.indexer.head_count", SCOUTS}, {"attention.indexer.key_length", HEAD}, {"attention.indexer.top_k", TOP*FOUR}, {"expert_count", EXPERTS}, {"expert_used_count", CHOSEN},
             {"expert_feed_forward_length", INNER}});
         layers.resize(size_t(file.numbers["qwen4exp.block_count"] - file.numbers["qwen4exp.nextn_predict_layers"]));
-        need(!layers.empty(), "no layers");
+        need(!layers.empty() && layers.size() <= LAYERS, "number of layers");
         std::vector<core::Layer *> all;
         for (auto & l : layers) all.push_back(&l);
+        fill({}, start, "token_embd");
         fill(all, end, "output");
-        constexpr size_t F = 4, STATE = VALUES*HEAD*HEAD*F, WINDOWS = (WINDOW + ROWS)*CHANNELS*F, K = ROWS*KEYS*HEAD*F, V = ROWS*VALUES*HEAD*F, G = 2*ROWS*VALUES*F;
+        embed = choose("qwen4.embed", start);
+        load(start);
         for (auto & l : layers) {
             l.attention = l.weights.count("attn_q");
-            need(!l.weights.count("ple_key"), "the n-gram embeddings are not built yet: use a small test file");
+            l.grams = l.weights.count("ple_key");
+            whole += l.attention;
+            if (l.grams) { need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); grams = std::make_unique<Grams>(file); }
             mixes.push_back(choose("qwen4.mix", l));
             blocks.push_back(choose(l.attention ? "qwen4.attention" : "qwen4.delta", l));
             experts.push_back(choose("qwen4.experts", l));
             load(l);
-            if (l.attention) {
-                const size_t each = size_t(this->room)*SHARED*WIDE*2, index = size_t(this->room)*HEAD*2;
-                plan({{&l.keep.k, each}, {&l.keep.v, each}, {&l.keep.index, index}, {&l.keep.blocks, index}});
-            } else for (int t = 0; t < 2; ++t) plan({{&l.keep.state[t], STATE}, {&l.keep.window[t], WINDOWS}, {&l.keep.keys[t], K}, {&l.keep.values[t], V}, {&l.keep.gates[t], G}});
         }
+        shelves = {{size_t(whole)*SHARE/BLOCK, 0}};
         last = choose("qwen4.last", end);
         load(end);
+        settle({last});
+        need(most == ROWS, "longer pieces of a prompt are not built yet");
         plan({{&first.streams, ROWS*STREAMS*WIDTH*F}, {&first.added, ROWS*STREAMS*WIDTH*F}, {&first.owed, ROWS*WIDTH*F}, {&first.amount, ROWS*STREAMS*F}, {&first.next, ROWS*STREAMS*F},
-            {&first.input, ROWS*WIDTH*F}, {&first.input16, ROWS*WIDTH*F/2}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH}});
+            {&first.input, ROWS*WIDTH*F}, {&first.input16, ROWS*WIDTH*F/2}, {&first.grams, ROWS*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH}});
     }
-    struct Talk : Chat {
-        Exp & model;
-        Talk(Exp & model) : Chat(model.room), model(model) { need(!model.taken, "Qwen4 has room for one chat only"); model.taken = true; forget(); }
-        ~Talk() override { model.taken = false; }
-        void forget() override {
-            Chat::forget();
-            for (auto & l : model.layers) if (!l.attention) for (const auto & s : l.keep.state) memset(s.buffer.contents, 0, s.buffer.length);
-        }
-    };
-    std::unique_ptr<Chat> chat(bool own) override { need(own, "Qwen4's chats have their own memory"); return std::make_unique<Talk>(*this); }
+    std::unique_ptr<Chat> chat(bool own) override { return std::make_unique<Talk>(*this, own); }
     int vocabulary() const override { return TOKENS; }
     Span score_place() const override { return first.scores; }
+    void hold(const std::vector<Part> & parts, std::vector<id<MTLResource>> & list) override {
+        for (const auto & p : parts) { list.insert(list.end(), p.chat->held.begin(), p.chat->held.end()); if (auto * s = static_cast<Talk *>(p.chat)->states) list.push_back(s); }
+    }
 
     void encode(Pass & pass, const std::vector<Part> & parts, const core::Places & guests) override {
-        need(parts.size() == 1, "Qwen4 checks one chat at a time");
         Places p = first;
         std::copy(guests.guests, guests.guests + CHATS, p.guests);
-        p.lines = guests.lines;
+        p.chats = guests.chats; p.lines = guests.lines;
         const int rows = pass.rows;
-        for (int r = 0; r < rows; ++r) file.row(file.tensors.at("token_embd.weight"), parts[0].tokens[r], values(p.owed) + r*WIDTH);
-        memset(values(p.streams), 0, size_t(rows)*STREAMS*WIDTH*4);
-        memset(values(p.amount), 0, ROWS*STREAMS*4);
-        for (size_t i = 0; i < layers.size(); ++i) for (int half = 0; half < 2; ++half) {
+        if (ngram) for (size_t c = 0; c < parts.size(); ++c) if (parts[c].tokens) {
+            auto & text = static_cast<Talk *>(parts[c].chat)->text;
+            const size_t old = size_t(parts[c].chat->stored), n = size_t(parts[c].count);
+            text.resize(old);
+            text.insert(text.end(), parts[c].tokens, parts[c].tokens + n);
+            grams->rows(text.data(), old, n, values(p.grams) + size_t(p.guests[c].row)*WIDTH);
+        }
+        Keep keep[CHATS];
+        p.keep = keep;
+        pass.part(embed, start, p);
+        for (size_t i = 0; i < layers.size(); ++i) {
             const auto & l = layers[i];
-            const Choice * block = half ? experts[i] : blocks[i];
-            p.second = half;
-            p.input16.buffer = block->at[rows] && block->at[rows]->input16 ? first.input16.buffer : nil;
-            pass.part(mixes[i], l, p);
-            std::swap(p.streams, p.added);
-            std::swap(p.amount, p.next);
-            pass.part(block, l, p);
+            for (size_t c = 0; c < parts.size(); ++c) { const auto & t = *static_cast<Talk *>(parts[c].chat); keep[c] = t.keep[i]; if (l.attention) keep[c].table = t.tables[0]; }
+            if (l.grams) { pass.part(ngram, l, p); std::swap(p.streams, p.added); }
+            for (int half = 0; half < 2; ++half) {
+                const Choice * block = half ? experts[i] : blocks[i];
+                p.second = half;
+                p.input16.buffer = block->at[rows] && block->at[rows]->input16 ? first.input16.buffer : nil;
+                pass.part(mixes[i], l, p);
+                std::swap(p.streams, p.added);
+                std::swap(p.amount, p.next);
+                if (!half && i && !l.grams) pass.show("l_last", int(i) - 1, p.streams, STREAMS*WIDTH);
+                pass.part(block, l, p);
+                pass.show(half ? "ffn_out" : l.attention ? "attn_output" : "linear_attn_out", int(i), p.owed, WIDTH);
+            }
         }
         p.input16.buffer = nil;
-        pass.part(last, end, p);
+        const size_t skipped = size_t(rows - pass.wanted)*F;         // of a piece of a prompt only the last rows give scores
+        p.streams = p.streams + skipped*STREAMS*WIDTH; p.added = p.added + skipped*STREAMS*WIDTH; p.owed = p.owed + skipped*WIDTH; p.amount = p.amount + skipped*STREAMS; p.input = p.input + skipped*WIDTH;
+        pass.part(last, end, p, true);
+        if (pass.wanted == rows) pass.show("result_norm", -1, p.input, WIDTH);
+    }
+    Lent lend() override { return {&start, &end, last, &taken}; }
+    void gather(Encoder & e, core::Chat & chat, Span record) override {
+        const auto & talk = static_cast<Talk &>(chat);
+        // Chat::turn is that of the check whose rows these are
+        e.step("settle", "round_settle_rows", {record, talk.moves[talk.turn]}, groups(talk.entries, 8), LANES);
+        if (whole) e.step("settle", "plain_attention_settle", {record, talk.tables[0]}, groups(whole, 8), LANES);
     }
 };
+
+// The states of a chat lie behind each other: first all that has to be 0 for a new chat, then the lists for a round's accepted rows
+Talk::Talk(Exp & model, bool own) : Chat(model.room), keep(model.layers.size()) {
+    struct Piece { Span * to; size_t bytes; };
+    std::vector<Piece> pieces;
+    int whole = 0;
+    for (size_t i = 0; i < keep.size(); ++i) {
+        auto & k = keep[i];
+        if (model.layers[i].attention) { k.at = uint32_t(size_t(whole++)*SHARE); continue; }
+        for (int t = 0; t < 2; ++t) {
+            pieces.push_back({&k.state[t], VALUES*HEAD*HEAD*F}); pieces.push_back({&k.window[t], (WINDOW + ROWS)*CHANNELS*F}); pieces.push_back({&k.keys[t], ROWS*KEYS*HEAD*F});
+            pieces.push_back({&k.values[t], ROWS*VALUES*HEAD*F}); pieces.push_back({&k.gates[t], 2*ROWS*VALUES*F});
+            if (model.layers[i].grams) pieces.push_back({&k.grams[t], size_t(GRAMS + ROWS)*STREAMS*WIDTH*F});
+        }
+    }
+    size_t all = 0;
+    for (auto & p : pieces) { p.to->at = all; all += (p.bytes + 16383)/16384*16384; }
+    struct Move { uint64_t at, bytes; };
+    std::vector<Move> list[2];
+    if (!own) { moves[0].at = all; return; }
+    Chat::own(model.engine, model.shelves);
+    const size_t most = keep.size()*6*sizeof(Move);
+    states = model.engine.room(all + 2*most);
+    for (auto & p : pieces) p.to->buffer = states;
+    for (size_t i = 0; i < keep.size(); ++i) for (int t = 0; t < 2 && !model.layers[i].attention; ++t) {
+        const auto & k = keep[i];
+        const auto add = [&](Span s, size_t row, size_t before) { list[t].push_back({states.gpuAddress + s.at + before*row, row}); };
+        add(k.window[t], CHANNELS*F, WINDOW); add(k.keys[t], KEYS*HEAD*F, 0); add(k.values[t], VALUES*HEAD*F, 0); add(k.gates[t], VALUES*F, 0); add(k.gates[t] + ROWS*VALUES*F, VALUES*F, 0);
+        if (model.layers[i].grams) add(k.grams[t], STREAMS*WIDTH*F, GRAMS);
+    }
+    entries = int(list[0].size());
+    for (int t = 0; t < 2; ++t) { moves[t] = {states, all + size_t(t)*most}; memcpy((char *) states.contents + moves[t].at, list[t].data(), list[t].size()*sizeof(Move)); }
+    forget();
+}
+std::vector<std::pair<char *, size_t>> Talk::memory() const {
+    std::vector<std::pair<char *, size_t>> list{{(char *) states.contents, moves[0].at}};
+    if (!held.empty()) {
+        id<MTLBuffer> blocks = (id<MTLBuffer>) held[0];
+        const size_t each = blocks.length/size_t((room + BLOCK - 1)/BLOCK);
+        for (int b = 0; b*BLOCK < stored; ++b) list.push_back({(char *) blocks.contents + size_t(b)*each, each});
+    }
+    return list;
+}
 Known known({"qwen4exp", [](Engine & e, const std::string & path, int room, bool exact) { return std::make_unique<Exp>(e, path, room, exact); }});
 
 }  // namespace

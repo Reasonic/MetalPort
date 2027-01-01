@@ -169,6 +169,45 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const auto both = take(model->check({{chat.get(), next + 5, 3, true}, {other.get(), text + 48, 5, true}}), 8);
         same("two chats in one check, first", {both.begin(), both.begin() + 3*ptrdiff_t(words)}, right.data() + 5*words);
         same("two chats in one check, second", {both.begin() + 3*ptrdiff_t(words), both.end()}, alone.data());
+        // A tree of 12 rows against each of its paths as a chain. Then one path stays, and the next rows have to come out as behind that chain
+        const int parents[12] = {0, 0, 1, 2, 0, 1, 5, 4, 7, 3, 8, 10};
+        int32_t mixed[12];
+        for (int i = 0; i < 12; ++i) mixed[i] = next[8 + (i*5)%12];
+        for (int chats = 1; chats <= 2; ++chats) {
+            std::vector<Part> parts;
+            if (chats == 2) parts.push_back({other.get(), text + 53, 2, true});            // in front of it, so the tree's rows don't begin at 0
+            parts.push_back({chat.get(), mixed, 12, true, parents});
+            const auto all = take(model->repeat(parts), chats == 2 ? 14 : 12);
+            const float * tree = all.data() + (chats == 2 ? 2*words : 0);
+            std::vector<float> is, should;
+            std::vector<int> path;
+            for (int leaf : {9, 6, 11}) {
+                path.clear();
+                for (int r = leaf; ; r = parents[r]) { path.insert(path.begin(), r); if (!r) break; }
+                std::vector<int32_t> chain;
+                for (int r : path) { chain.push_back(mixed[r]); is.insert(is.end(), tree + size_t(r)*words, tree + size_t(r + 1)*words); }
+                const auto one = take(model->repeat({{chat.get(), chain.data(), int(chain.size()), true}}), int(chain.size()));
+                should.insert(should.end(), one.begin(), one.end());
+            }
+            same(chats == 2 ? "a tree behind another chat's rows, and its paths alone" : "a tree, and its paths alone", is, should.data());
+            if (chats == 1) continue;
+            // One path stays, but for its last row. Two chats that have read the same tokens: one with the tree, one with the chain
+            std::vector<int32_t> chain;
+            for (int r : path) chain.push_back(mixed[r]);
+            path.pop_back();
+            std::vector<float> right[2];
+            for (int way = 0; way < 2; ++way) {
+                auto one = model->chat();
+                model->read(*one, text, 200);
+                if (way) { model->check({{one.get(), chain.data(), int(chain.size()), true}}); one->take_back(1); }
+                else { model->check({{one.get(), mixed, 12, true, parents}}); model->keep(*one, path); }
+                right[way] = take(model->check({{one.get(), next + 20, 6, true}}), 6);
+                one->take_back(2);
+                const auto later = take(model->check({{one.get(), next + 26, 5, true}}), 5);
+                right[way].insert(right[way].end(), later.begin(), later.end());
+            }
+            same("11 rows behind a path that stayed, and behind the same rows as a chain", right[0], right[1].data());
+        }
     }
 
     printf("rows     ms a check    to send    on the chip    best   steps  waits      after %d stored tokens\n", chat->stored);

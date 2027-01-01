@@ -64,16 +64,19 @@ struct Engine {
 
 // A GGUF file: where each tensor lies, and its bytes read past the system's cache, so that a model never lies in memory twice.
 struct File {
-    struct Place { std::string type; int64_t ne[3]; size_t at, bytes; };
+    struct Place { std::string type; int64_t ne[3]; size_t at, bytes; int part = 0; };      // part: which file, if the model is split into several
     std::map<std::string, Place> tensors;
     std::map<std::string, double> numbers;          // the plain numbers among its keys
     std::map<std::string, std::string> texts;
+    std::map<std::string, std::vector<double>> lists;       // the short lists of numbers
 
     explicit File(const std::string & path);
     ~File();
     void read(const Place & place, void * to) const;
     void row(const Place & place, int64_t number, float * to) const;        // one row, as numbers. Through the cache: for the embedding
-    int direct = -1, cached = -1;
+    std::vector<int> direct, cached;                // by part
+private:
+    void open(const std::string & path);            // one part
 };
 size_t row_bytes(const std::string & type, int64_t values);
 

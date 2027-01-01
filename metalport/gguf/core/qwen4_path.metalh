@@ -1,0 +1,14 @@
+// Guesses are a tree. Here is how a kernel finds the rows before a row, for #include.
+// lines: those of one chat (Places::lines + row*sizeof(Line)), so parents are numbers of its own rows. Row 0 is its own parent: the last known token.
+
+// Place of the row that lies `back` rows before `row`, in a window of `before` older rows and then this check's. older(lines, row, 0, 3) = 3 + row
+static inline int older(device const Line * lines, int row, int back, int before) {
+    for (; back > 0; --back) {
+        const int parent = lines[row].parent;
+        if (parent == row) return before - back;
+        row = parent;
+    }
+    return before + row;
+}
+// The same for a token's place in the chat's memory
+static inline int older_token(device const Line * lines, int row, int back, int stored) { return older(lines, row, back, stored); }
