@@ -227,5 +227,6 @@ struct Glimmer : Model {
 Known known({"muse-glimmer", [](Engine & e, const std::string & path, int room, bool exact) { return std::make_unique<Glimmer>(e, path, room, exact); }});
 
 }  // namespace
-Long * long_of(Model & model) { auto * m = dynamic_cast<Glimmer *>(&model); return m ? m->together() : nullptr; }
+// For tests. It waits for the Neural Engine's models: before they are there, the engine reads long prompts another way, and a test would measure that
+Long * long_of(Model & model) { auto * m = dynamic_cast<Glimmer *>(&model); Long * l = m ? m->together() : nullptr; if (l) l->settle(); return l; }
 }  // namespace muse
