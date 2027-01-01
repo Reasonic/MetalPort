@@ -10,7 +10,7 @@ def test_the_kernel_is_the_one_for_four_rows_with_more_columns():
     body = text[text.index("    constexpr short NR0"):text.index("typedef decltype")].strip()
     four = few.MIX4_SHADER[few.MIX4_SHADER.index("    constexpr short NR0"):].strip()
     assert body.replace("c < M;", "c < 4;").replace("sumf[M]", "sumf[4]") == four
-    assert [f'"kernel_mp_few_mix{m}"' in text for m in range(4, 10)] == [False, True, True, True, True, False]
+    assert [f'"kernel_mp_few_mix{m}"' in text for m in range(2, 9)] == [False, True, False, True, True, False, False]
 
 
 def test_it_runs_before_the_four_row_branch_and_needs_it():

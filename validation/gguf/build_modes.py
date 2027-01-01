@@ -47,6 +47,7 @@ from . import build_t_m4_checks as cheap_checks
 from . import build_t_m2_prompt as long_prompt
 from . import build_t_muse as muse
 from . import build_t_muse_prompt as long_pairs
+from . import build_t_mix_rows as mix_rows
 from . import build_t_muse_rows as wide_checks
 
 FAST = {"fastTileChain": release_build, "rows16": streams_build, "rows16Audit": streams_build}
@@ -61,7 +62,7 @@ def hashes(mode):
 
 def shared(src, pair=False):
     """What both modes get. It keeps every score bit. pair, for fast mode only: the CPU computes some rows of long prompts."""
-    return long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))
+    return mix_rows.apply(long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair)))))
 
 
 def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
