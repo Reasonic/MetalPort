@@ -118,10 +118,10 @@ protected:
     void load(Layer & layer);
     void settle(std::initializer_list<const Choice *> last);    // after the last choose: sets `most`. `last`: parts that only see the wanted rows
     void plan(std::vector<std::pair<Span *, size_t>> places);   // one buffer for values that go from part to part
+    std::map<std::string, std::vector<uint8_t>> raw;            // bytes of the layer that is being loaded. Weights that aren't in the file: put here before choose
     static float * values(const Span & s) { return (float *) ((char *) s.buffer.contents + s.at); }
 private:
     std::vector<std::unique_ptr<Choice>> choices;
-    std::map<std::string, std::vector<uint8_t>> raw;            // bytes of the layer that is being loaded
     id<MTLBuffer> checks = nil;
     int blocks = 0;                                             // layers
     std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it

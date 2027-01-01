@@ -43,7 +43,7 @@ const bool added = (orders().push_back({MIX8, [](const Tensor & t) { return size
     [](const Tensor & t, const uint8_t *) { return t.type == "BF16" && t.ne[0] == WIDTH && t.ne[1] == 4*GROUPS && t.ne[2] == 1; }}), true);
 
 const Register join({"draft.join", "draft.join.mix8", false, 1, ROWS, false, {{"attn_conv_proj", MIX8}, {"ffn_conv_proj", MIX8}}, {"draft_join", "dt_mix8", "dt_conv", "draft_conv"},
-    [](const Chip & c, const core::Layer & l) { static const bool wanted = getenv("CORE_MIX8"); return wanted && c.matrices && l.weights.count("attn_conv_proj"); }, steps(      // until it has proved itself
+    [](const Chip & c, const core::Layer & l) { const bool wanted = getenv("CORE_MIX8"); return wanted && c.matrices && l.weights.count("attn_conv_proj"); }, steps(      // until it has proved itself
    [](Encoder & e, const Layer & l, const Places & p, int rows) {
     const uint32_t owes = p.join != Places::FIRST;
     const Span mix = p.mix + size_t(p.turn)*PLACES*4*GROUPS*4, old = p.mix + size_t(1 - p.turn)*PLACES*4*GROUPS*4, normed = p.scratch;
