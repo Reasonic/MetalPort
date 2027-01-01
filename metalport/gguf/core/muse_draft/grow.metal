@@ -2,9 +2,6 @@
 // A sure passage gives a chain, an unsure one more branches. The upper half is Metal and C++ (grow.h includes this file), so chip and processor choose alike.
 // The rule and its numbers are those of DraftDepth::grow in draft_depth.h.
 #ifndef __METAL_VERSION__
-#pragma once
-#include "../core.h"
-#include <cmath>
 namespace muse_draft {
 using uint = uint32_t; using std::exp; using core::Line;
 #define device

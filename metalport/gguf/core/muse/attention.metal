@@ -61,6 +61,7 @@ template<int IN, bool VALUES> kernel void mu_product(constant Check & a [[buffer
 template [[host_name("mu_query")]] kernel decltype(mu_product<6656, false>) mu_product<6656, false>;
 template [[host_name("mu_value")]] kernel decltype(mu_product<6656, true>) mu_product<6656, true>;
 template [[host_name("mu_output")]] kernel decltype(mu_product<4096, false>) mu_product<4096, false>;
+template [[host_name("mu_fuse")]] kernel decltype(mu_product<33280, false>) mu_product<33280, false>;      // for the draft: five inputs behind each other
 struct mu_attend_args { int at, window; };      // where the layer's share of a block begins, in values. window 0: a row sees everything before it, and then keys and questions are not turned
 // Keys: a thread group of 8 SIMD groups has a whole head of 128, so it also norms, turns and stores them.
 kernel void mu_key(constant Check & a [[buffer(0)]], device const uchar * weights [[buffer(1)]], device const half4 * x [[buffer(2)]], device const float * own [[buffer(3)]], device const float * norm [[buffer(4)]], device const Line * lines [[buffer(5)]], device const mu_block * table [[buffer(6)]],

@@ -77,7 +77,7 @@ static double median(std::vector<double> v) { std::sort(v.begin(), v.end()); ret
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 2) fail("usage: CORE_FOLDER TARGET DRAFT REFERENCE [REPEATS]");
     const std::string folder = argv[1];
-    Engine engine({folder, folder + "/muse_draft"});
+    Engine engine({folder, folder + "/muse", folder + "/muse_draft"});
     printf("%s\n", engine.chip.device.name.UTF8String);
     if (argc < 5) {
         for (auto & w : ways()) if (!strncmp(w.part, "draft.", 6)) { if (!engine.has(w)) fail("%s lacks a kernel", w.name); for (int rows : {8, 16}) for (auto & f : w.functions) engine.pipeline(f, rows); printf("%s\n", w.name); }

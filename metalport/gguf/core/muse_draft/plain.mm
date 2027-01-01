@@ -21,13 +21,16 @@ Way plain(const char * part, const char * name, std::vector<std::string> functio
 }
 
 // fc is five matrices beside each other, one for each layer of the target. The norm of the sum goes to `input`, which draft.keys reads.
-Register fuse(plain("draft.fuse", "draft.fuse.plain", {"draft_norm"}, steps([](Encoder & e, const Layer & end, const Places & p, int rows) {
+Register fuse(plain("draft.fuse", "draft.fuse.plain", {"draft_norm", "muse_plain_half"}, steps([](Encoder & e, const Layer & end, const Places & p, int rows) {
     const auto & fc = end["fc"];
     for (uint32_t k = 0; k < TAKEN; ++k) {
         e.step("draft.fuse", ("draft_product_" + fc.type).c_str(), {fc.data + row_of(fc, WIDTH)*size_t(k), p.taken[k], p.sum}, groups(WIDTH), LANES, Product{WIDTH, uint32_t(row_of(fc, fc.ne[0])), WIDTH, WIDTH, k > 0});
         e.wait();
     }
     e.step("draft.fuse.norm", "draft_norm", {p.sum, end["enc.output_norm"].data, p.input}, groups(rows), COLUMNS);
+    if (!p.input16.buffer) return;
+    e.wait();
+    e.step("draft.fuse.half", "muse_plain_half", {p.input, p.input16, p.factor, p.sums}, groups(rows, WIDTH/256), LANES);
 })));
 // One layer's keys and values, of all chats
 Register keys(plain("draft.keys", "draft.keys.plain", {"draft_fresh"}, steps([](Encoder & e, const Layer & l, const Places & p, int) {

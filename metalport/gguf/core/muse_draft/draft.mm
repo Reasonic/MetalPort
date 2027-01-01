@@ -26,6 +26,10 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t) : Mo
         join[2*i] = choose("draft.join", l);
         attention[i] = choose("draft.attention", l);
         join[2*i + 1] = choose("draft.join", l);
+        for (const char * w : {"attn_k", "attn_v"}) {           // both parts read them
+            auto order = [&](const Choice * c) { for (int rows : {8, 4, 2, 1}) if (c->at[rows]) { auto it = c->at[rows]->orders.find(w); return it == c->at[rows]->orders.end() ? std::string("file") : it->second; } return std::string(); };
+            need(order(keys[i]) == order(attention[i]), "draft.keys and draft.attention want another order of the same weights");
+        }
         feed[i] = choose("muse.feed", l);
         load(l);
     }
@@ -56,7 +60,9 @@ void Draft::part(Encoder & e, const Choice * c, int rows, const core::Layer & l,
     e.wait();
 }
 
-void Draft::fresh(Encoder & e, int rows, const Places & p) {
+void Draft::fresh(Encoder & e, int rows, const Places & given) {
+    Places p = given;
+    p.input16.buffer = keys[0]->at[rows] && keys[0]->at[rows]->input16 ? given.input16.buffer : nil;
     e.chat(-1);
     part(e, fuse, rows, end, p);
     for (int i = 0; i < LAYERS; ++i) part(e, keys[i], rows, layers[i], p);
