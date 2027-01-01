@@ -1,0 +1,90 @@
+"""build_t_qwen4_check: the joined gate of the four streams. Its shader text runs here as C++, lane by lane, against a plain calculation."""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+import pytest
+
+from validation.gguf import build_t_qwen4_check as check
+
+BACKEND = os.environ.get("MP_TEST_BACKEND")
+
+SHIM = r"""
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <random>
+#include <vector>
+#define kernel
+#define constant const
+#define device
+#define FOR_UNROLL for
+typedef unsigned char uchar; typedef unsigned short ushort;
+struct uint2 { uint32_t x, y; }; struct float2 { float x, y; }; typedef float2 packed_float2;
+struct int4 { int v[4]; int4(int a, int b, int c, int d) : v{a, b, c, d} {} };
+inline int4 operator+(int4 a, int4 b) { return int4(a.v[0]+b.v[0], a.v[1]+b.v[1], a.v[2]+b.v[2], a.v[3]+b.v[3]); }
+inline int4 operator-(int4 a, int b) { return a + int4(-b, -b, -b, -b); }
+struct float4 { float v[4]; float4() {} float4(float a, float b, float c, float d) : v{a, b, c, d} {} explicit float4(int4 a) : float4(a.v[0], a.v[1], a.v[2], a.v[3]) {} };
+inline float4 operator*(float4 a, float4 b) { return float4(a.v[0]*b.v[0], a.v[1]*b.v[1], a.v[2]*b.v[2], a.v[3]*b.v[3]); }
+inline float dot(float4 a, float4 b) { float s = 0; for (int i = 0; i < 4; ++i) s += a.v[i]*b.v[i]; return s; }
+struct block_q6_K { uint8_t ql[128], qh[64]; int8_t scales[16]; __fp16 d; };
+// The first pass over the lanes adds up what each call gives, the second hands out the sums.
+static std::vector<float> sums; static size_t call; static bool adding;
+static float simd_sum(float x) { if (sums.size() <= call) sums.push_back(0); if (adding) sums[call] += x; return sums[call++]; }
+using std::exp; using std::fma;
+@SHADER@
+template<short M> double far() {
+    std::mt19937 g(M); std::normal_distribution<float> n;
+    const uint32_t width = 64, pitch = 272;
+    std::vector<block_q6_K> w(4*width); std::vector<float> y(M*pitch), x(4*M*width), out(M*width);
+    for (auto & k : w) { for (auto & q : k.ql) q = g(); for (auto & q : k.qh) q = g(); for (auto & s : k.scales) s = g(); k.d = 2e-5f; }
+    for (auto & v : y) v = n(g); for (auto & v : x) v = n(g);
+    const uint2 dims = {width, pitch}; const float scale = 0.25f; double worst = 0;
+    for (uint32_t i = 0; i < width; ++i) {
+        sums.clear();
+        for (int pass = 0; pass < 2; ++pass) for (ushort lane = 0; lane < 32; ++lane) { adding = !pass; call = 0; kernel_mp_check_gate<M>(dims, w.data(), y.data(), x.data(), out.data(), scale, i, lane); }
+        for (int m = 0; m < M; ++m) {
+            double want = 0;
+            for (int h = 0; h < 4; ++h) {
+                const auto & k = w[h*width + i]; double s = 0;
+                for (int at = 0; at < 256; ++at) {      // 128 values share 64 + 32 bytes: 32 with the low half of ql, 32 of the next ql, then the high halves
+                    const int half = at/128, part = at%128/32, l = at%32;
+                    const int low = (k.ql[half*64 + (part%2)*32 + l] >> (part/2*4)) & 15, high = (k.qh[half*32 + l] >> (2*part)) & 3;
+                    s += double(float(k.d))*k.scales[at/16]*((low | high << 4) - 32)*y[m*pitch + at];
+                }
+                want += x[(4*m + h)*width + i]/(1 + std::exp(-s));
+            }
+            worst = std::max(worst, std::abs(want*scale - out[m*width + i]));
+        }
+    }
+    return worst;
+}
+int main() { std::printf("%g %g %g\n", far<2>(), far<3>(), far<4>()); }
+"""
+
+
+@pytest.mark.skipif(not shutil.which("clang++"), reason="needs clang++")
+def test_the_joined_gate_equals_a_plain_calculation(tmp_path):
+    body = check.GATE_SHADER.split("typedef decltype(")[0]
+    source = SHIM.replace("@SHADER@", body.replace("constant uint2 & dims", "const uint2 & dims"))
+    source = re.sub(r" \[\[[a-z_]+(\(\d\))?\]\]", "", source)
+    (tmp_path / "gate.cpp").write_text(source)
+    subprocess.run(["clang++", "-std=c++17", "-O1", "-w", str(tmp_path / "gate.cpp"), "-o", str(tmp_path / "gate")], check=True)
+    far = [float(x) for x in subprocess.run([str(tmp_path / "gate")], capture_output=True, text=True, check=True).stdout.split()]
+    assert len(far) == 3 and max(far) < 2e-6, far
+
+
+def test_rows_and_switch():
+    plan = check.GATE_PLAN
+    assert "T < 2 || T > 4" in plan and 'std::strstr(no, "GATEROWS")' in plan
+    assert [f"kernel_mp_check_gate_{m}" in check.GATE_SHADER for m in (1, 2, 3, 4, 5)] == [False, True, True, True, False]
+    assert "MP_X_" not in Path(check.__file__).read_text()
+
+
+@pytest.mark.skipif(not BACKEND, reason="needs a built backend")
+def test_only_the_fast_library_has_the_kernels():
+    for mode, there in (("fast", True), ("packed", False)):
+        assert (b"kernel_mp_check_gate" in (Path(BACKEND) / mode / "libggml-metal.1.2.0.dylib").read_bytes()) == there
