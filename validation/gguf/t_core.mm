@@ -4,6 +4,7 @@
 // CORE_KERNELS=folder:folder (the first has core.metal), CORE_EXACT=1, CORE_REPEATS=20 (timed checks for each width), CORE_TIMES_ONLY=1, and for the times of steps or
 // parts CORE_TRACE=1 or CORE_PARTS=1. CORE_LAYERS=1 prints all layers
 // CORE_ALONG=1,2,4,8: the timed checks of these widths go along the text, each with the next tokens. Otherwise all repeat the same rows
+// CORE_REST=8: then the same widths again, each after so many seconds of rest. The first three checks of a width never count
 // CORE_STATE=FILE: what the chat keeps of the prompt. If the file is missing, the prompt is read and the file written. So later tests don't read it again
 #include "model.h"
 #include <mach/mach.h>
@@ -13,6 +14,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <unistd.h>
 
 using namespace core;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -218,7 +220,13 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::sort(sizes.begin(), sizes.end());
     const char * along = getenv("CORE_ALONG");
     if (along) { sizes.clear(); for (const char * c = along; *c; c += *c == ',') sizes.push_back(int(strtol(c, (char **) &c, 10))); }
-    for (const int rows : sizes) {
+    const int rest = getenv("CORE_REST") ? atoi(getenv("CORE_REST")) : 0;
+    const size_t once = sizes.size();
+    if (rest) for (size_t i = 0; i < once; ++i) sizes.push_back(sizes[i]);
+    for (size_t at = 0; at < sizes.size(); ++at) {
+        const int rows = sizes[at];
+        if (at >= once) sleep(unsigned(rest));
+        if (rest && at == once) printf("each after %d s of rest\n", rest);
         std::vector<double> total, sent, chip;
         double loss = 0;
         for (int i = 0; i < repeats + 3; ++i) {
