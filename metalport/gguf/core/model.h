@@ -73,7 +73,8 @@ struct Model {
     void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {}, int guesses = 0, bool scores = true);        // scores = false: more of the prompt follows and nobody looks at them, so finish may return old ones
     virtual bool can_guess() const { return false; }            // a state that can't be taken back would keep wrong guesses
     const float * finish(const Stop & stop = nullptr);
-    int piece(int left, int stored) const { return left >= long_from(stored) ? std::min(left, LONGEST) : left <= most ? left : first_of(left); }       // tokens of the next piece behind so many stored ones, if so many are left
+    int piece(int left, int stored) const { const int from = long_from(stored), n = left >= from ? longest_of(left) : 0; return n && (n >= from || n <= most) ? n : left <= most ? left : first_of(left); }       // tokens of the next piece behind so many stored ones, if so many are left
+    virtual int longest_of(int left) const { return std::min(left, LONGEST); }     // the same for more tokens that all units read together
     virtual int first_of(int) const { return most; }            // the same for more than `most` tokens that the GPU reads alone
     int largest(int left, int stored) const { return std::min(left, left >= long_from(stored) ? LONGEST : most); }       // most tokens of any piece
     // The same for the whole rest of a prompt whose last tokens are guesses: they stay in one piece with the token in front of them
@@ -131,7 +132,19 @@ protected:
         // What the processor brings while the chip already works on the piece. halt: the chip waits here until `later` has run. It runs right behind commit, on the thread that sends
         std::function<void()> later;
         void halt();
+        // For two pieces that take turns. pause: sends what is encoded so far, and `tell` gets this value when it is through. resume: what follows begins when `until` has its value, and behind all that was sent before
+        // If that submission fails, `tell` jumps to its end, so that nobody waits for a value that never comes. What the others then calculate is lost, and `finish` says so
+        void pause(id<MTLSharedEvent> tell, uint64_t value);
+        void resume(id<MTLSharedEvent> until = nil, uint64_t value = 0);
+        std::vector<id<MTLCommandBuffer>> sent;
+        bool lost = false;                          // a test left a value out
     };
+    // Writes the numbers of a check or piece into `checks`, which is made if it isn't there, and gets the pass ready for `encode`
+    Places number(Pass & pass, id<MTLBuffer> __strong & checks, const std::vector<Part> & parts, int wanted);
+    void count(const std::vector<Part> & parts);
+    id<MTLSharedEvent> brought = nil;                           // for Pass::halt, and how often a piece has waited there
+    uint64_t halts = 0;
+    Places rows_behind(Encoder & e, id<MTLBuffer> numbers, int first, int rows);     // the numbers for the draft's steps behind a piece, [1024 bytes][rows of Line]: `first` is the place of its first row in the chat
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     bool sets(const Choice * c, int rows) const { return rows > ROWS && in_sets() && (!c->at[rows] || (sets_only && !(but && !strcmp(c->part, but)))); }
     virtual void set(Pass &, const Way &, const Layer &, const Places &, int /*from*/, int /*rows*/, int /*turn*/, int /*tokens*/, Span /*lines*/) {}      // encodes one. The checks are those of the set
@@ -157,8 +170,6 @@ private:
     std::vector<std::unique_ptr<Choice>> choices;
     id<MTLBuffer> checks = nil;
     int blocks = 0;                                             // layers
-    id<MTLSharedEvent> brought = nil;                           // for Pass::halt, and how often a piece has waited there
-    uint64_t halts = 0;
     Span signs;                                                 // for Pass::look: [look] a stop sign, each in a line of its own, [look] was it open, [look][wanted, real][LOOK_STEPS][3] of Encoder::Gate
     std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it
     std::vector<Part> reading;                                  // the piece under way
@@ -167,7 +178,6 @@ private:
     std::vector<int32_t> tokens;
     void send(const std::vector<Part> & parts, int wanted, const Follow & follow = {}, bool silent = false);
     const float * wait();
-    void count(const std::vector<Part> & parts);
     const std::vector<uint8_t> & bytes(const Layer & layer, const std::string & name);
     const File::Place & place(const Layer & layer, const std::string & name) const;
     bool orders_fit(const Way & way, const Layer & layer);

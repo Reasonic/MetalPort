@@ -1,0 +1,242 @@
+// t_qwen4_long CORE_FOLDER MODEL.gguf TOKENS [LENGTH ...]: Qwen4's long prompts with two pieces under way (Exp::read_together), against the pieces one after the other. TOKENS: a text's tokens as numbers.
+// PARTS, all without a list:
+//   bits    all products on the GPU, two pieces in turns: scores, everything that the chat keeps, and the next token's scores have to be the same bits as today's way gives. In new chats and behind 300 tokens
+//   time    with the Neural Engine: time in turns with the GPU alone, the last token's scores beside the GPU's, and how many products it did
+//   rest    the same after REST seconds without work, 5. After 10 the shared memory is gone, too
+//   divide  DIVIDE="300+300 512+88": the time of these divisions with the Neural Engine, beside the GPU alone as today. In turns
+//   waits   every handover on its own: how long the GPU waits for the product, what it loses beside that, how fast a product starts, and whether the GPU gets slower beside the Neural Engine (then the same
+//           with jobs that do nothing, whose scores mean nothing)
+//   memory  what a prompt of the last length takes: this process (now and its peak) and the whole Mac, behind two prompts and after 13 s. Run it once with CORE_MODELS and once without: the difference counts
+//   faults  a product that fails once, one that fails twice, and a Mac short of memory (only the sign for it, not the shortage itself)
+// CORE_MODELS: folder of the models, needed for all but `bits`. DRAFT=FILE: the draft reads along. WIDE: most tokens of a piece, 512. Ends with 1 if something is wrong; a distance above LIMIT counts as wrong, too.
+#include "../../../metalport/gguf/core/qwen4_draft/writer.h"
+#include "../../../metalport/gguf/core/qwen4/neural.h"
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <sstream>
+#include <libproc.h>
+#include <mach/mach.h>
+#include <unistd.h>
+
+using namespace core;
+static const int TURNS = getenv("CORE_TURNS") ? atoi(getenv("CORE_TURNS")) : 3, WIDE = getenv("WIDE") ? atoi(getenv("WIDE")) : 512;
+static const double REST = getenv("REST") ? atof(getenv("REST")) : 5;
+constexpr double LIMIT = 0.2;           // only finds what is broken: a single place says little about rounding. t_prompt_loss measures that
+constexpr int BEFORE = 300;
+static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static double distance(const std::vector<float> & is, const std::vector<float> & should) {      // KL
+    const double a = *std::max_element(should.begin(), should.end()), b = *std::max_element(is.begin(), is.end());
+    double as = 0, bs = 0, kl = 0;
+    for (size_t i = 0; i < is.size(); ++i) { as += std::exp(should[i] - a); bs += std::exp(is[i] - b); }
+    for (size_t i = 0; i < is.size(); ++i) { const double p = should[i] - a - std::log(as); kl += std::exp(p)*(p - (is[i] - b - std::log(bs))); }
+    return std::isfinite(kl) ? kl : 1e9;
+}
+static size_t best(const std::vector<float> & v) { return size_t(std::max_element(v.begin(), v.end()) - v.begin()); }
+static double middle(std::vector<double> v) { std::sort(v.begin(), v.end()); return v[v.size()/2]; }
+
+static void memory(const char * when) {
+    rusage_info_v4 r{};
+    proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *) &r);
+    vm_statistics64_data_t v{};
+    mach_msg_type_number_t n = HOST_VM_INFO64_COUNT;
+    host_statistics64(mach_host_self(), HOST_VM_INFO64, (host_info64_t) &v, &n);
+    const double page = double(vm_kernel_page_size)/1e6;
+    // as Activity Monitor counts: the programs' own pages, what is wired, and what is compressed. Mapped files aside
+    printf("memory: %-28s this process %7.0f MB, its peak %7.0f MB, the whole Mac %7.0f MB\n", when, double(r.ri_phys_footprint)/1e6, double(r.ri_lifetime_max_phys_footprint)/1e6,
+        double(v.internal_page_count - v.purgeable_count + v.wire_count + v.compressor_page_count)*page);
+}
+enum How { TODAY, GPU, NEURAL };        // TODAY: a piece at a time, each waited for. GPU and NEURAL: two in turns
+int main(int argc, char ** argv) { @autoreleasepool {
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    need(argc >= 4, "usage: t_qwen4_long CORE_FOLDER MODEL.gguf TOKENS [LENGTH ...]");
+    std::vector<int> lengths;
+    for (int a = 4; a < argc; ++a) lengths.push_back(atoi(argv[a]));
+    if (lengths.empty()) lengths = {600, 1060, 2000, 3900};
+    const std::string parts = getenv("PARTS") ? getenv("PARTS") : "bits,time,rest,faults";
+    const auto wanted = [&](const char * name) { return ("," + parts + ",").find(std::string(",") + name + ",") != std::string::npos; };
+    std::ifstream f(argv[3]);
+    const std::vector<int32_t> text((std::istream_iterator<int32_t>(f)), std::istream_iterator<int32_t>());
+    const int longest = *std::max_element(lengths.begin(), lengths.end());
+    need(int(text.size()) > longest + BEFORE + 1, "the text is too short");
+    setenv("CORE_LONG", "17", 0);              // the models are only loaded for this
+    setenv("CORE_PIECE", std::to_string(WIDEST).c_str(), 1);
+    Engine engine({argv[1]});
+    auto model = open_model(engine, argv[2], longest + BEFORE + 64, false);
+    need(model->most >= WIDE, "this model takes no pieces of this size");
+    model->most = WIDE;
+    std::unique_ptr<qwen4_draft::Writer> writer;
+    if (getenv("DRAFT")) writer = std::make_unique<qwen4_draft::Writer>(engine, *model, getenv("DRAFT"));
+    const size_t words = size_t(model->vocabulary());
+    for (const int32_t id : text) need(id >= 0 && size_t(id) < words, "no such token");
+    qwen4::Neural * neural = qwen4::neural_of(*model);
+    if (neural) neural->settle();
+    const bool works = neural && neural->works();
+    printf("%s, pieces of %d, %s the draft, the Neural Engine %s\n", engine.chip.device.name.UTF8String, WIDE, writer ? "with" : "without", works ? "works" : "is not used");
+    if (works) { printf("models for"); for (const int rows : neural->all()) printf(" %d", rows); puts(" tokens"); }
+    need(works || parts == "bits" || parts == "memory", "the Neural Engine's models are missing or don't work here");
+
+    struct Read { double ms; std::vector<float> scores, next; std::vector<char> kept, draft; };
+    // keep: also what the chat keeps, and the next token
+    std::vector<qwen4::Segment> * segments = nullptr;
+    const auto read = [&](How how, int before, int n, bool keep, const std::vector<int> & pieces = {}) { @autoreleasepool {
+        Read r;
+        auto chat = writer ? writer->chat() : model->chat();
+        const auto some = [&](const int32_t * ids, int count) { return writer ? writer->read(*chat, ids, count) : model->read(*chat, ids, count); };
+        model->together = Model::NEVER;
+        if (before) some(text.data(), before);
+        model->together = how == TODAY ? Model::NEVER : 1;
+        qwen4::trial = {false, how == GPU, WIDE, pieces, segments};
+        const double from = now();
+        const float * s = some(text.data() + before, n);
+        r.ms = now() - from;
+        r.scores.assign(s, s + words);
+        need(chat->stored == before + n && chat->kept == 0, "the chat has another number of tokens");
+        if (keep) {
+            for (const auto & [at, bytes] : chat->memory()) r.kept.insert(r.kept.end(), at, at + bytes);
+            if (writer) for (id<MTLResource> held : static_cast<qwen4_draft::Memory &>(*chat->extra).held) { id<MTLBuffer> b = (id<MTLBuffer>) held; if (b.contents) r.draft.insert(r.draft.end(), (const char *) b.contents, (const char *) b.contents + b.length); }
+            model->together = Model::NEVER;
+            const float * t = model->check({{chat.get(), text.data() + before + n, 1, false}});
+            r.next.assign(t, t + words);
+        }
+        return r;
+    } };
+    const auto same = [](const auto & a, const auto & b) { return a.size() == b.size() && !a.empty() && !memcmp(a.data(), b.data(), a.size()*sizeof(a[0])); };
+    const auto plain = [](int n) {                      // the pieces as today's way takes them
+        std::vector<int> all;
+        for (; n > 0; n -= WIDE) all.push_back(std::min(n, WIDE));
+        need(all.back() > ROWS, "the last piece of this length is too short for this test");
+        return all;
+    };
+    bool good = true;
+    if (parts == "memory") {
+        const int n = lengths.back();
+        memory("with the model open");
+        for (int i = 0; i < 2; ++i) printf("memory: %d tokens in %.1f ms\n", n, read(works ? NEURAL : TODAY, 0, n, false).ms), memory(i ? "behind the second prompt" : "behind the first prompt");
+        sleep(13);
+        memory("13 s later");
+        return 0;
+    }
+    for (const How how : {TODAY, GPU, NEURAL}) if (how != NEURAL || works) read(how, 0, 1100, false);      // the kernels are ready, and the chip is awake
+
+    if (wanted("bits")) for (const int before : {0, BEFORE}) for (const int n : lengths) {
+        const auto pieces = plain(n);
+        const auto today = read(TODAY, before, n, true), two = read(GPU, before, n, true, pieces), again = read(GPU, before, n, true, pieces);
+        const bool all = same(today.scores, two.scores) && same(today.kept, two.kept) && same(today.next, two.next) && (!writer || same(today.draft, two.draft)) && same(two.scores, again.scores) && same(two.kept, again.kept);
+        size_t off = 0;
+        for (size_t i = 0; i < std::min(today.kept.size(), two.kept.size()); ++i) off += today.kept[i] != two.kept[i];
+        printf("bits: %4d tokens behind %3d: %s   scores %s, kept %s (%zu of %zu bytes differ), next token %s, draft %s, twice the same %s   %.1f and %.1f ms\n", n, before, all ? "the same" : "NOT THE SAME",
+            same(today.scores, two.scores) ? "same" : "OTHER", same(today.kept, two.kept) ? "same" : "OTHER", off, today.kept.size(), same(today.next, two.next) ? "same" : "OTHER",
+            !writer ? "-" : same(today.draft, two.draft) ? "same" : "OTHER", same(two.scores, again.scores) && same(two.kept, again.kept) ? "yes" : "NO", today.ms, two.ms);
+        good = good && all;
+    }
+    for (const bool rest : {false, true}) if (wanted(rest ? "rest" : "time")) for (const int n : lengths) {
+        if (rest && n != lengths.front() && n != lengths.back()) continue;
+        std::vector<double> ms[3];
+        std::vector<float> scores[3];
+        int products = 0, repeated = 0, replaced = 0;
+        for (int turn = 0; turn < TURNS; ++turn) for (int k = 0; k < 3; ++k) {
+            const How how = How(turn%2 ? 2 - k : k);
+            if (rest && how == GPU) continue;
+            if (rest) usleep(useconds_t(1e6*REST));
+            auto r = read(how, 0, n, false);
+            ms[how].push_back(r.ms);
+            if (scores[how].empty()) scores[how] = r.scores;
+            else if (!same(scores[how], r.scores)) { printf("%d tokens: other bits than the first time, way %d\n", n, how); good = false; }
+            if (how == NEURAL) { products += neural->products; repeated += neural->repeated; replaced += neural->replaced; }
+        }
+        const double far = distance(scores[NEURAL], scores[TODAY]);
+        printf("%s: %4d tokens: GPU alone %8.1f ms", rest ? "after a rest" : "time", n, middle(ms[TODAY]));
+        if (!rest) printf(" | two in turns on the GPU %8.1f, KL %.1e", middle(ms[GPU]), distance(scores[GPU], scores[TODAY]));
+        printf(" | with the Neural Engine %8.1f ms (%.1f to %.1f), %+.1f%%, KL %.1e%s, %d products, %d repeated, %d replaced\n", middle(ms[NEURAL]), *std::min_element(ms[NEURAL].begin(), ms[NEURAL].end()),
+            *std::max_element(ms[NEURAL].begin(), ms[NEURAL].end()), 100*(middle(ms[NEURAL])/middle(ms[TODAY]) - 1), far, best(scores[NEURAL]) == best(scores[TODAY]) ? "" : ", ANOTHER BEST WORD", products/TURNS, repeated, replaced);
+        if (const size_t a = best(scores[TODAY]), b = best(scores[NEURAL]); a != b) {
+            // a near tie? The distance of both words, in both ways, as scores and as shares
+            const auto share = [](const std::vector<float> & v, size_t w) { double sum = 0; for (const float s : v) sum += std::exp(double(s) - v[w]); return 100/sum; };
+            printf("  word %zu or %zu: GPU alone %+.3f (%.1f%% and %.1f%%), two in turns on the GPU %+.3f, Neural Engine %+.3f (%.1f%% and %.1f%%)\n", a, b, scores[TODAY][a] - scores[TODAY][b], share(scores[TODAY], a), share(scores[TODAY], b),
+                scores[GPU].empty() ? 0.f : scores[GPU][a] - scores[GPU][b], scores[NEURAL][a] - scores[NEURAL][b], share(scores[NEURAL], a), share(scores[NEURAL], b));
+        }
+        if (far > LIMIT || (n > WIDE && !products)) good = false;
+    }
+    if (wanted("waits")) for (const int n : lengths) {
+        struct Sum { std::vector<double> total, busy, held, lost, start, job, worst; } sums[2];
+        int handovers = 0;
+        // at most two pieces a call, and the times are those of the last call: so a division of the whole prompt
+        const int count = std::max(2, (n + 2*WIDE - 1)/(2*WIDE)*2);
+        std::vector<int> pieces;
+        for (int i = 0; i < count; ++i) pieces.push_back(n*(i + 1)/count - n*i/count);
+        for (int turn = 0; turn < 2*TURNS; ++turn) {
+            auto & to = sums[turn%2];
+            std::vector<qwen4::Segment> all;
+            neural->idle = turn%2; segments = &all;
+            to.total.push_back(read(NEURAL, 0, n, false, pieces).ms);
+            neural->idle = false; segments = nullptr;
+            double busy = 0, held = 0, lost = 0, start = 0, job = 0, worst = 0;
+            handovers = 0;
+            for (size_t i = 0; i < all.size(); ++i) {
+                const auto & s = all[i];
+                const double begins = s.waits ? std::max(s.from, s.job_to) : s.from, before = i ? all[i - 1].to : s.from, ready = s.waits ? std::max(before, s.job_to) : before;
+                busy += s.to - begins;
+                held += ready - before; lost += std::max(0., begins - ready); worst = std::max(worst, begins - ready);
+                if (s.waits) { ++handovers; start += s.job_from - s.asked; job += s.job_to - s.job_from; }
+            }
+            need(handovers, "no product was handed over");
+            to.busy.push_back(busy*1e3); to.held.push_back(held*1e3); to.lost.push_back(lost*1e3); to.worst.push_back(worst*1e3); to.start.push_back(start*1e3/handovers); to.job.push_back(job*1e3/handovers);
+        }
+        printf("waits: %4d tokens in %d pieces, %d products: %.1f ms. The GPU works %.1f ms (%.1f with an idle Neural Engine), waits %.1f ms for products, and loses %.1f ms between submissions, %.3f ms each product, at most %.3f."
+            " A product starts %.3f ms after the GPU gave it and takes %.3f ms\n", n, count, handovers, middle(sums[0].total), middle(sums[0].busy), middle(sums[1].busy), middle(sums[0].held), middle(sums[0].lost),
+            middle(sums[0].lost)/handovers, middle(sums[0].worst), middle(sums[0].start), middle(sums[0].job));
+    }
+    if (wanted("divide")) {
+        std::map<int, std::vector<std::vector<int>>> all;
+        std::stringstream list(getenv("DIVIDE") ? getenv("DIVIDE") : "300+300 512+88 320+280");
+        for (std::string word; list >> word;) {
+            std::stringstream parts(word);
+            std::vector<int> v;
+            int sum = 0;
+            for (std::string one; std::getline(parts, one, '+');) { v.push_back(atoi(one.c_str())); sum += v.back(); }
+            need(sum <= longest, "a division is longer than the lengths of this run");
+            all[sum].push_back(v);
+        }
+        for (const auto & [n, list] : all) {
+            std::vector<std::vector<double>> ms(list.size() + 1);
+            for (int turn = 0; turn < TURNS; ++turn) for (size_t i = 0; i <= list.size(); ++i) { const size_t k = turn%2 ? list.size() - i : i; ms[k].push_back(k ? read(NEURAL, 0, n, false, list[k - 1]).ms : read(TODAY, 0, n, false).ms); }
+            printf("divide: %4d tokens: GPU alone %8.1f ms\n", n, middle(ms[0]));
+            for (size_t i = 0; i < list.size(); ++i) { std::string name; for (const int p : list[i]) name += (name.empty() ? "" : "+") + std::to_string(p); printf("  %-40s %8.1f ms  %+.1f%%\n", name.c_str(), middle(ms[i + 1]), 100*(middle(ms[i + 1])/middle(ms[0]) - 1)); }
+        }
+    }
+    if (wanted("faults")) {
+        const int n = lengths.back();
+        const auto right = read(NEURAL, 0, n, true), today = read(TODAY, 0, n, true);
+        const auto check = [&](const char * what, const Read & r, const Read & should, int repeated, int replaced) {
+            // the processor may round a sum's last bit in FP16 another way
+            const bool bits = same(r.scores, should.scores) && same(r.kept, should.kept) && same(r.next, should.next);
+            const bool fine = (bits || (replaced && distance(r.scores, should.scores) < 1e-3)) && neural->repeated == repeated && neural->replaced == replaced;
+            printf("faults: %s: %s%s (%.1f ms, %d repeated, %d replaced, KL %.1e)\n", what, fine ? "fine" : "NOT GOOD", bits ? ", the same bits" : ", other bits", r.ms, neural->repeated.load(), neural->replaced.load(), distance(r.scores, should.scores));
+            good = good && fine;
+        };
+        neural->spoil = [](int product, int attempt) { return product == 7 && !attempt; };
+        check("one product fails once", read(NEURAL, 0, n, true), right, 1, 0);
+        neural->spoil = [](int product, int) { return product == 7; };
+        check("one product fails twice", read(NEURAL, 0, n, true), right, 1, 1);
+        neural->spoil = nullptr;
+        check("and then none", read(NEURAL, 0, n, true), right, 0, 0);
+        neural->keep = 1;
+        read(NEURAL, 0, n, false);
+        const size_t held = neural->bytes();
+        usleep(2500000);
+        printf("faults: shared memory %.0f MB behind a prompt, %.0f MB later\n", double(held)/1e6, double(neural->bytes())/1e6);
+        good = good && held && !neural->bytes();
+        neural->tight = true;
+        check("memory is short: the GPU alone", read(NEURAL, 0, n, true, plain(n)), today, 0, 0);
+        good = good && !neural->bytes();
+        neural->tight = false;
+        check("and then it's there again", read(NEURAL, 0, n, true), right, 0, 0);
+    }
+    puts(good ? "ALL GOOD" : "NOT GOOD");
+    return good ? 0 : 1;
+} }
