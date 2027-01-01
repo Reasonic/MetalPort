@@ -1,14 +1,11 @@
 // Muse's attention, and the join between two parts, for chips with SIMD matrices. Fast mode only: sums in another order, queries in FP16. The steps are in attention.mm.
 // Weights lie in the order q4.tiles16, text comes in FP16 together with the sum of each 256 values.
 #include "q4_tiles16.metalh"
+#include "muse_attention.metalh"
 #ifndef READ
 #define READ 0          // 1: only reading the weights, for the test's times
 #endif
-#define MU_UNROLL(x) _Pragma("clang loop unroll(full)") for (x)
-constant float MU_EPS = 1e-5f, MU_BASE = 500000; constant int MU_BLOCK = 256;
-struct mu_block { device half * at; };
 inline short2 mu_place(ushort l) { return short2(((l/4) & 4) + (l/2)%4, ((l/4) & 2)*2 + (l%2)*2); }      // row and first column of an 8 x 8 matrix that a thread holds
-inline float2 mu_turn(int position, short pair) { const float a = position*pow(MU_BASE, -pair/64.0f); return float2(cos(a), sin(a)); }
 constant bool one_row = rows == 1; constant short sets = rows > 8 ? 2 : 1;           // eight rows of text are the columns of one 8 x 8 matrix
 // What a SIMD group adds up for 16 outputs. Many rows: [rows/8][outputs/8][two rows of text]. One row: [0][outputs/8][0], still to be added over the lanes with the same output.
 struct mu_sums { float v[2][2][2]; };
@@ -61,7 +58,7 @@ template<int IN, bool VALUES> kernel void mu_product(constant Check & a [[buffer
 template [[host_name("mu_query")]] kernel decltype(mu_product<6656, false>) mu_product<6656, false>;
 template [[host_name("mu_value")]] kernel decltype(mu_product<6656, true>) mu_product<6656, true>;
 template [[host_name("mu_output")]] kernel decltype(mu_product<4096, false>) mu_product<4096, false>;
-struct mu_attend_args { int at, window; };      // where the layer's share of a block begins, in values. window 0: a row sees everything before it, and then keys and questions are not turned
+template [[host_name("mu_fuse")]] kernel decltype(mu_product<33280, false>) mu_product<33280, false>;      // for the draft: five inputs behind each other
 // Keys: a thread group has a whole head of 128, so it also norms, turns and stores them. Eight SIMD groups share the outputs, and with 16 or 24 two or three share the inputs.
 // There are only two such thread groups, and with 8 SIMD groups each of them would be the last to finish: 26 blocks of weights one after the other.
 kernel void mu_key(constant Check & a [[buffer(0)]], device const uchar * weights [[buffer(1)]], device const half4 * x [[buffer(2)]], device const float * own [[buffer(3)]], device const float * norm [[buffer(4)]], device const Line * lines [[buffer(5)]], device const mu_block * table [[buffer(6)]],
@@ -86,7 +83,6 @@ kernel void mu_key(constant Check & a [[buffer(0)]], device const uchar * weight
 // PROMPT: a piece of a prompt instead of a check. Up to 1,024 rows in a chain, products in FP16, and `rows` is Check's, so that one pipeline does all numbers of rows.
 // COPY: the SIMD groups of a thread group share a copy of each chunk. That only pays with many rows, when reading the same keys again and again would take longer than multiplying.
 inline short mu_value(short i, short j) { return i/4*32 + j*4 + i%4; }
-struct mu_seen { int from, stored, row, rows; uint sees; bool chain; bool operator()(int token) const { return token < stored ? token >= from : chain ? token <= stored + row && token >= from : token < stored + rows && (sees >> (token - stored) & 1); } };
 // One chunk: 32 tokens from `first` on, for the 8 questions in `in`. P: where keys and values are, 32 x half4 a token.
 template<typename P> inline void mu_chunk(P k, P v, int first, thread const mu_seen & seen, short2 place, thread const simdgroup_half8x8 (& in)[16], thread simdgroup_float8x8 (& res)[16], thread float & sum) {
     simdgroup_float8x8 x[4];
