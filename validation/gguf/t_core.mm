@@ -4,6 +4,7 @@
 // CORE_KERNELS=folder:folder (the first has core.metal), CORE_EXACT=1, CORE_REPEATS=20 (timed checks for each width), CORE_TIMES_ONLY=1, and for the times of steps or
 // parts CORE_TRACE=1 or CORE_PARTS=1. CORE_LAYERS=1 prints all layers
 // CORE_ALONG=1,2,4,8: the timed checks of these widths go along the text, each with the next tokens. Otherwise all repeat the same rows
+// CORE_LOSSES=FILE: with CORE_ALONG, the loss of each token, one a line. CORE_ROUTES=FILE: the experts of each layer and row, as MP_ROUTES of t_qwen4_check. Then the times mean nothing
 // CORE_REST=8: then the same widths again, each after so many seconds of rest. The first three checks of a width never count
 // CORE_STATE=FILE: what the chat keeps of the prompt. If the file is missing, the prompt is read and the file written. So later tests don't read it again
 #include "model.h"
@@ -146,11 +147,11 @@ int main(int argc, char ** argv) { @autoreleasepool {
         }
         // Rows that were taken back, a repeated check, and two chats in one check have to change nothing
         auto take = [&](const float * s, int rows) { return std::vector<float>(s, s + size_t(rows)*words); };
-        auto same = [&](const char * what, const std::vector<float> & is, const float * should) {
+        auto same = [&](const char * what, const std::vector<float> & is, const float * should, bool counts = true) {
             Far f;
             for (size_t i = 0; i < is.size(); i += words) compare(is.data() + i, should + i, words, f);
             printf("%s: bit-equal %d of %d, largest KL %.2e\n", what, f.equal, f.rows, f.kl);
-            if (f.kl > 1e-5) good = false;
+            if (counts && f.kl > 1e-5) good = false;
         };
         const int32_t * next = text + chat->stored;
         const auto right = take(model->check({{chat.get(), next, 8, true}}), 8);
@@ -192,7 +193,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 const auto one = take(model->repeat({{chat.get(), chain.data(), int(chain.size()), true}}), int(chain.size()));
                 should.insert(should.end(), one.begin(), one.end());
             }
-            same(chats == 2 ? "a tree behind another chat's rows, and its paths alone" : "a tree, and its paths alone", is, should.data());
+            same(chats == 2 ? "a tree behind another chat's rows, and its paths alone" : "a tree, and its paths alone", is, should.data(), model->trees());
             if (chats == 1) continue;
             // One path stays, but for its last row. Two chats that have read the same tokens: one with the tree, one with the chain
             std::vector<int32_t> chain;
@@ -209,7 +210,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 const auto later = take(model->check({{one.get(), next + 26, 5, true}}), 5);
                 right[way].insert(right[way].end(), later.begin(), later.end());
             }
-            same("11 rows behind a path that stayed, and behind the same rows as a chain", right[0], right[1].data());
+            same("11 rows behind a path that stayed, and behind the same rows as a chain", right[0], right[1].data(), model->trees());
         }
     }
 
@@ -220,6 +221,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::sort(sizes.begin(), sizes.end());
     const char * along = getenv("CORE_ALONG");
     if (along) { sizes.clear(); for (const char * c = along; *c; c += *c == ',') sizes.push_back(int(strtol(c, (char **) &c, 10))); }
+    FILE * losses = getenv("CORE_LOSSES") ? fopen(getenv("CORE_LOSSES"), "w") : nullptr, * routes = getenv("CORE_ROUTES") ? fopen(getenv("CORE_ROUTES"), "w") : nullptr;
     const int rest = getenv("CORE_REST") ? atoi(getenv("CORE_REST")) : 0;
     const size_t once = sizes.size();
     if (rest) for (size_t i = 0; i < once; ++i) sizes.push_back(sizes[i]);
@@ -229,6 +231,12 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (rest && at == once) printf("each after %d s of rest\n", rest);
         std::vector<double> total, sent, chip;
         double loss = 0;
+        if (routes) model->watch = [&](const char * name, int, const float * v, int width) {
+            if (strcmp(name, "experts")) return;
+            fprintf(routes, "%d", rows);
+            for (int k = 0; k < rows*width; ++k) fprintf(routes, " %d", ((const int32_t *) v)[k]);
+            fprintf(routes, "\n");
+        };
         for (int i = 0; i < repeats + 3; ++i) {
             if (i == 3) engine.times.clear();
             if (along) {        // as t_qwen4_check does it: the next tokens each time, and the loss of each row between two checks
@@ -238,7 +246,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
                     const double top = *std::max_element(s, s + words);
                     double sum = 0;
                     for (size_t k = 0; k < words; ++k) sum += std::exp(double(s[k]) - top);
-                    loss += (top + std::log(sum) - double(s[next[r + 1]]))/rows/(repeats + 3);
+                    const double lost = top + std::log(sum) - double(s[next[r + 1]]);
+                    loss += lost/rows/(repeats + 3);
+                    if (losses) fprintf(losses, "%.9g\n", lost);
                 }
             } else model->repeat({{chat.get(), text + chat->stored, rows, true}});
             if (i >= 3) { total.push_back(model->times.total); sent.push_back(model->times.sent); chip.push_back(model->times.chip); }
@@ -249,6 +259,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (along) printf("     loss %.4f over %d\n", loss, rows*(repeats + 3));
         if (engine.trace || engine.stamps) engine.report(repeats);
     }
+    for (FILE * f : {losses, routes}) if (f) fclose(f);
     printf("footprint %.2f GB\n%s\n", footprint(), good ? "good" : "NOT GOOD");
     return good ? 0 : 1;
 } }

@@ -1,9 +1,13 @@
 // Our engine's long Muse prompts against the values of stock llama.cpp, and their time.
-// t_muse_long MODEL KERNELS DUMP [both|time|times|trace|waits|find|fail]     DUMP comes from muse_dump.cpp: the tokens, and of 72 rows the stream after every layer and the scores
+// t_muse_long MODEL KERNELS DUMP [both|time|times|trace|pieces|waits|find|fail|turns]     DUMP comes from muse_dump.cpp: the tokens, and of 72 rows the stream after every layer and the scores
 // t_muse_long MODEL KERNELS PROMPTS.txt:NAME ...           without stock: this line "NAME id id ..." against our own pieces of up to 99 tokens
+//   trace: each step alone. pieces: the same for every piece, and for layers with a window (w) and those that see all tokens (a)
 //   waits: what each unit does and what it waits for before, by name, and everything in order for two layers in the middle
 //   fail: a Neural Engine product fails on purpose, once and twice in a row: the scores have to stay the same bits
 //   times: 6 prompts (LONG_RUNS: another number), and how often the Neural Engine failed. No values, so a prompt from PROMPTS.txt isn't read by our pieces before
+//   turns: as before and as now, in turns (before, now, now, before), LONG_TURNS times (2) for each length in LONG_LENGTHS=190,1024 (the whole prompt), and whether the scores stay the same.
+//     LONG_SWITCH=hand (default): before is the look over the stored tokens without the matrix unit, last: the whole last layer, both: both, batch: the matrix unit with all tokens of a piece at once. last also compares what a draft reads of three layers. LONG_LOAD=S: after that S seconds of load with the whole prompt, and everything once more
+//     LONG_STORED=N: the lengths are of a prompt behind N stored tokens
 //   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
 // LONG_TIMES=FILE: with waits or both, every job of the last prompt: unit, from, to in ms, name. With times of every prompt, in FILE-0 to FILE-5
@@ -149,9 +153,116 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf(same ? "passed\n" : "FAILED\n");
         return !same;
     }
+    bool good = true;
+    if (what == "turns") {
+        std::vector<int> lengths;
+        const int behind = getenv("LONG_STORED") ? atoi(getenv("LONG_STORED")) : 0;
+        { std::istringstream all(getenv("LONG_LENGTHS") ? getenv("LONG_LENGTHS") : std::to_string(n)); for (std::string one; std::getline(all, one, ',');) lengths.push_back(std::min(n - behind, atoi(one.c_str()))); }
+        const int turns = getenv("LONG_TURNS") ? atoi(getenv("LONG_TURNS")) : 2;
+        const std::string which = getenv("LONG_SWITCH") ? getenv("LONG_SWITCH") : "hand";
+        core::need(which == "hand" || which == "last" || which == "both" || which == "batch", "LONG_SWITCH");
+        double took[3] = {};
+        // for each run what may explain a slow one: the units' times, memory from the disk, and the processor time of all other programs while it ran, and between the run before and it
+        const auto programs = [] {
+            std::map<std::string, double> all;      // number and name of a program -> its processor time in s
+            FILE * o = popen("/bin/ps -Ao pid=,time=,comm=", "r"); char line[2048];
+            while (o && fgets(line, sizeof line, o)) {
+                int id = 0, used = 0; char time[64]; if (sscanf(line, "%d %63s %n", &id, time, &used) != 2 || id == getpid()) continue;
+                double seconds = 0; std::istringstream parts(time); for (std::string one; std::getline(parts, one, ':');) seconds = seconds*60 + atof(one.c_str());      // m:s, or h:m:s
+                std::string name = line + used; while (!name.empty() && name.back() == '\n') name.pop_back();
+                name = name.substr(name.rfind('/') + 1); if (name != "ps") all[std::to_string(id) + " " + name] = seconds;
+            }
+            if (o) pclose(o);
+            return all; };
+        std::map<std::string, double> others; double others_at = 0; bool noting = false; std::string note; int written = 0;
+        const auto others_since = [&] {             // since the last call: cores that the others used, the model preparation and the kernels' compiler in them, and the three largest
+            auto all = programs(); const double at = now(), span = at - others_at; std::map<std::string, double> used; double sum = 0;
+            for (const auto & o : all) { const auto was = others.find(o.first); const double d = o.second - (was == others.end() ? 0 : was->second); if (d > 0) { used[o.first.substr(o.first.find(' ') + 1)] += d; sum += d; } }
+            others = std::move(all); others_at = at;
+            std::vector<std::pair<double, std::string>> most; for (const auto & u : used) most.push_back({u.second, u.first}); std::sort(most.rbegin(), most.rend());
+            char text[300]; snprintf(text, sizeof text, "%.0f%% of a core in %.1f s (ANECompilerService %.2f s, MTLCompilerService %.2f s; most:", 100*sum/span, span, used["ANECompilerService"], used["MTLCompilerService"]);
+            std::string out = text; for (size_t i = 0; i < std::min<size_t>(3, most.size()); ++i) { snprintf(text, sizeof text, " %s %.2f s", most[i].second.c_str(), most[i].first); out += text; }
+            return out + ")"; };
+        const auto one = [&](int length, bool before) { if (which == "hand" || which == "both") model.by_hand = before; if (which == "last" || which == "both") model.all_last = before; if (which == "batch") model.look_rows = before ? 0 : 64; chat->forget();
+            if (behind) whole->read(*chat, ids.data(), behind);
+            std::string between; rusage u = {}; if (noting) { between = others_since(); getrusage(RUSAGE_SELF, &u); }
+            const long disk = u.ru_majflt;
+            const float * s = whole->read(*chat, ids.data() + behind, length); std::vector<float> all(s, s + muse::TOKENS);
+            took[0] = model.total*1e3; took[1] = model.chip*1e3; took[2] = model.neural_time*1e3;
+            if (noting) {
+                if (const char * to = getenv("LONG_TIMES")) write_times(std::string(to) + "-" + std::to_string(length) + "-" + std::to_string(written++) + (before ? "-before" : "-now"));     // now: the token behind it is a prompt too
+                const std::string during = others_since(); getrusage(RUSAGE_SELF, &u);
+                int pressure = 0; size_t size = sizeof pressure; sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &size, nullptr, 0);
+                double wait = 0; std::string where; for (const auto * times : {&model.graphics_times, &model.neural.times}) for (size_t i = 0; i < times->size(); ++i) if ((*times)[i].to - (*times)[i].from > wait) { wait = (*times)[i].to - (*times)[i].from; where = (*times)[i].name; }
+                char text[700]; snprintf(text, sizeof text, "     %-6s %.0f ms: GPU %.0f, Neural Engine %.0f in %d products (%d repeated, %d replaced), processor %.0f, longest job %.0f ms (%s). %ld pages from the disk, pressure %d, heat %d.", before ? "before" : "now", took[0], took[1], took[2],
+                    int(model.neural_products), int(model.repeated), int(model.replaced), model.cores_time*1e3, wait*1e3, where.substr(0, 60).c_str(), u.ru_majflt - disk, pressure, int(NSProcessInfo.processInfo.thermalState));
+                note += std::string(text) + " Others: " + during + "; before it: " + between + "\n";
+            }
+            s = whole->read(*chat, ids.data(), 1); all.insert(all.end(), s, s + muse::TOKENS);          // and one token behind it, which needs every layer's keys and values
+            return all; };
+        const auto middle = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return (v[(v.size() - 1)/2] + v[v.size()/2])/2; };
+        one(lengths[0], true); one(lengths[0], false);          // makes what is made once
+        const auto mean = [](const std::vector<double> & v) { double sum = 0; for (const double x : v) sum += x; return sum/double(v.size()); };
+        const auto all = [&] {
+            for (const int length : lengths) {
+                note.clear(); noting = true; others_since();
+                std::vector<double> t[2], chip[2], neural[2]; std::vector<float> scores[2];
+                for (int i = 0; i < 4*turns; ++i) {
+                    const bool before = i%4 == 0 || i%4 == 3;
+                    auto s = one(length, before);
+                    auto & old = scores[before];
+                    if (!old.empty() && old != s) printf("     the same way gave other bits\n");
+                    old = std::move(s);
+                    t[before].push_back(took[0]); chip[before].push_back(took[1]); neural[before].push_back(took[2]);
+                }
+                noting = false;
+                const auto & a = scores[0], & b = scores[1];
+                double za = 0, zb = 0, kl = 0;
+                const float ma = *std::max_element(a.begin(), a.begin() + muse::TOKENS), mb = *std::max_element(b.begin(), b.begin() + muse::TOKENS);
+                for (int i = 0; i < muse::TOKENS; ++i) { za += std::exp(double(a[size_t(i)]) - ma); zb += std::exp(double(b[size_t(i)]) - mb); }
+                for (int i = 0; i < muse::TOKENS; ++i) { const double pb = std::exp(double(b[size_t(i)]) - mb)/zb; if (pb > 0) kl += pb*((double(b[size_t(i)]) - mb - std::log(zb)) - (double(a[size_t(i)]) - ma - std::log(za))); }
+                const bool same = std::max_element(a.begin(), a.begin() + muse::TOKENS) - a.begin() == std::max_element(b.begin(), b.begin() + muse::TOKENS) - b.begin();
+                good = good && std::isfinite(kl) && (which == "last" || which == "batch" ? a == b : kl < 0.02);
+                printf("%5d tokens: before %.0f ms, now %.0f ms, %+.1f%%. GPU %.0f and %.0f, Neural Engine %.0f and %.0f. %s, KL %.1e, %s best token. Each:", length, middle(t[1]), middle(t[0]), 100*(middle(t[0])/middle(t[1]) - 1),
+                    middle(chip[1]), middle(chip[0]), middle(neural[1]), middle(neural[0]), a == b ? "same bits" : std::equal(a.begin(), a.begin() + muse::TOKENS, b.begin()) ? "same bits, but not for the token behind it" : "other bits", kl, same ? "same" : "OTHER");
+                if (which == "last") {          // the stream before the attention of three layers, as a draft gets it
+                    uint64_t sums[2] = {};
+                    auto & taken = *whole->lend().taken;
+                    const auto own = taken;
+                    for (const int layer : {2, 27, muse::LAYERS - 1}) taken[layer] = {};
+                    for (const bool before : {true, false}) {
+                        model.all_last = before; chat->forget();
+                        core::Follow follow;
+                        follow.from = length/3;
+                        std::vector<core::Span> places;
+                        follow.steps = [&](core::Encoder &, const core::Places &, const std::map<int, core::Span> & streams, int) { for (const auto & s : streams) places.push_back(s.second); };
+                        whole->start(*chat, ids.data(), length, follow);
+                        whole->finish();
+                        for (const auto & s : places) { const auto * v = (const uint64_t *) ((const char *) s.buffer.contents + s.at); for (size_t i = 0; i < size_t(length - follow.from)*muse::WIDTH/2; ++i) sums[before] = (sums[before] ^ v[i])*0x100000001b3ull; }
+                        good = good && places.size() == 3;
+                    }
+                    taken = own;
+                    good = good && sums[0] == sums[1] && sums[0];
+                    printf(" the draft's three layers: %s.", sums[0] == sums[1] && sums[0] ? "same bits" : "OTHER BITS");
+                }
+                for (int i = 0; i < 2*turns; ++i) printf(" %.0f/%.0f", t[1][size_t(i)], t[0][size_t(i)]);
+                printf("\n     mean %.0f ms before, %.0f now, %+.1f%%; slowest %.0f and %.0f\n%s", mean(t[1]), mean(t[0]), 100*(mean(t[0])/mean(t[1]) - 1), *std::max_element(t[1].begin(), t[1].end()), *std::max_element(t[0].begin(), t[0].end()), note.c_str());
+            }
+        };
+        all();
+        if (const int load = getenv("LONG_LOAD") ? atoi(getenv("LONG_LOAD")) : 0) {
+            const double start = now(); int count = 0;
+            note.clear(); noting = true; others_since();
+            for (; now() - start < load; ++count) one(n, count%2);
+            noting = false; printf("the load's own prompts:\n%s", note.c_str());
+            printf("after %.0f s of load with %d prompts of %d tokens, heat %d:\n", now() - start, count, n, int(NSProcessInfo.processInfo.thermalState));
+            all();
+        }
+        printf(good ? "passed\n" : "FAILED\n");
+        return !good;
+    }
     int last = 0;           // rows at the end of the prompt that the dump has
     while (last < rows && at[size_t(rows - 1 - last)] == n - 1 - last) ++last;
-    bool good = true;
     if (what == "values" || what == "both") {
         const char * out = cut ? nullptr : getenv("LONG_OUT");
         std::vector<float> ours(out ? stream.size() : 0);
@@ -201,7 +312,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         model.watch = nullptr;
     }
     if (what != "values") {
-        model.trace = what == "trace";
+        model.trace_pieces = what == "pieces"; model.trace = what == "trace" || model.trace_pieces;
         for (int i = 0; i < (what == "times" ? getenv("LONG_RUNS") ? atoi(getenv("LONG_RUNS")) : 6 : 4); ++i) {
             read();
             printf("%s %d tokens: %.0f ms, %.0f tokens/s\n", i ? "  " : "first", n, model.total*1e3, n/model.total);
@@ -238,6 +349,29 @@ int main(int argc, char ** argv) { @autoreleasepool {
             for (const auto & w : all) if (w.t.from >= from && w.t.from < from + 2*span)
                 printf("  %8.2f %8.2f %6.2f  %-14s %s, %s %.2f%s\n", (w.t.from - start)*1e3, (w.t.to - start)*1e3, w.gap*1e3, w.unit, w.t.name.c_str(), w.t.scheduled ? "sent" : "looked at", (w.t.ready - start)*1e3,
                     w.t.scheduled ? (", scheduled " + std::to_string((w.t.scheduled - start)*1e3)).c_str() : "");
+        }
+        if (model.trace_pieces) {
+            std::map<std::string, std::map<std::string, double>> table;
+            std::map<std::string, double> sums;
+            for (const auto & [name, t] : model.steps) {
+                const auto at = name.find('|');
+                const std::string part = at == std::string::npos ? "-" : name.substr(0, at), step = at == std::string::npos ? name : name.substr(at + 1);
+                table[step][part] += t.first; sums[part] += t.first;
+            }
+            printf("GPU ms of each step alone\n%-44s", "piece, layers");
+            double whole = 0;
+            for (const auto & [part, t] : sums) { printf("%9s", part.c_str()); whole += t; }
+            printf("%9s\n", "all");
+            for (const auto & [step, parts] : table) {
+                double all = 0;
+                printf("%-44s", step.c_str());
+                for (const auto & [part, unused] : sums) { const auto t = parts.find(part); const double ms = t == parts.end() ? 0 : t->second*1e3; all += ms; printf("%9.1f", ms); }
+                printf("%9.1f\n", all);
+            }
+            printf("%-44s", "together");
+            for (const auto & [part, t] : sums) printf("%9.1f", t*1e3);
+            printf("%9.1f\n", whole*1e3);
+            return good ? 0 : 1;
         }
         std::vector<std::pair<double, std::string>> by;
         for (const auto & [name, t] : model.steps) by.push_back({t.first, name});

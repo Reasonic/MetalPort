@@ -40,6 +40,7 @@ struct Places : core::Places {
     Span scores;            // [ROWS][TOKENS]          only for table
     int words = TOKENS;     // for table: only the first so many, a multiple of 32. Two rows of scores are always TOKENS apart
     Span grams;             // [ROWS][HASHES][128]     only for ngram: each token's rows of the large table. They come from the processor, see Grams
+    Span chosen;            // [ROWS][CHOSEN]   int    only for experts: which ones a row takes
     const Keep * keep = nullptr;                    // [chats] for delta, attention and ngram: what guest i keeps of this layer
     bool second = false;    // for a mix: false before delta or attention (hc_attn_*), true before the experts (hc_ffn_*)
 };

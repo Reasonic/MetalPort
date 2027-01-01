@@ -152,7 +152,7 @@ Register r_experts({"qwen4.experts", "qwen4.experts.plain", false, 1, ROWS, fals
     [](const Chip &, const core::Layer & l) { return l["ffn_gate_exps"].type == "IQ4_XS" && l["ffn_up_exps"].type == "IQ4_XS" && l["ffn_down_exps"].type == "Q4_K" && l["ffn_down_shexp"].type == "Q8_0"; },
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         Pieces piece{p.scratch};
-        const Span router = piece(rows*EXPERTS), chosen = piece(rows*CHOSEN), share = piece(rows*CHOSEN), up = piece(rows*CHOSEN*INNER), g = piece(rows*INNER), u = piece(rows*INNER), both = piece(rows*INNER), gate = piece(rows);
+        const Span router = piece(rows*EXPERTS), chosen = p.chosen, share = piece(rows*CHOSEN), up = piece(rows*CHOSEN*INNER), g = piece(rows*INNER), u = piece(rows*INNER), both = piece(rows*INNER), gate = piece(rows);
         product(e, "experts.router", l["ffn_gate_inp"], p.input, WIDTH, router, EXPERTS, rows);
         product(e, "experts.shared", l["ffn_gate_shexp"], p.input, WIDTH, g, INNER, rows);
         product(e, "experts.shared", l["ffn_up_shexp"], p.input, WIDTH, u, INNER, rows);
@@ -226,7 +226,7 @@ struct Exp : Model {
         settle({last, table});
         need(most == ROWS, "longer pieces of a prompt are not built yet");
         plan({{&first.streams, ROWS*STREAMS*WIDTH*F}, {&first.added, ROWS*STREAMS*WIDTH*F}, {&first.owed, ROWS*WIDTH*F}, {&first.amount, ROWS*STREAMS*F}, {&first.next, ROWS*STREAMS*F},
-            {&first.input, ROWS*WIDTH*F}, {&first.input16, ROWS*WIDTH*F/2}, {&first.grams, ROWS*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH}});
+            {&first.input, ROWS*WIDTH*F}, {&first.input16, ROWS*WIDTH*F/2}, {&first.grams, ROWS*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, ROWS*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH}});
     }
     std::unique_ptr<Chat> chat(bool own) override { return std::make_unique<Talk>(*this, own); }
     int vocabulary() const override { return TOKENS; }
@@ -270,6 +270,7 @@ struct Exp : Model {
                 if (!half && i && !l.grams) pass.show("l_last", int(i) - 1, p.streams, STREAMS*WIDTH);
                 pass.part(block, l, p);
                 pass.show(half ? "ffn_out" : l.attention ? "attn_output" : "linear_attn_out", int(i), p.owed, WIDTH);
+                if (half) pass.show("experts", int(i), p.chosen, CHOSEN);           // these are int
             }
         }
         p.input16.buffer = nil;
