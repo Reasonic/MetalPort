@@ -36,11 +36,11 @@ def sources(mode):
             token = mp_choose_draft(scores,size,chance);
             if (!gate.admit(token,chance,ms(step))) break;
 """)
-    cpp = replace_once(cpp, "    auto decoding = Clock::now();", """\
+    cpp = replace_once(cpp, "    int proposed=0, accepted=0, rejected=0,", """\
     const float draft_floor=req.value("draft_floor",0.f);
     check(draft_floor>=0 && draft_floor<1,"invalid draft floor");
     source->gate.floor=draft_floor;
-    auto decoding = Clock::now();""")
+    int proposed=0, accepted=0, rejected=0,""")
     cpp = replace_once(cpp, '            {"draft_n",proposed}',
                        '            {"draft_floor",draft_floor},{"draft_n",proposed}')
     if mode == "draftgate":
