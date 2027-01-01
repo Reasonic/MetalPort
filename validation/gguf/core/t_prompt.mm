@@ -90,7 +90,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const double ms = read(texts[t].data() + place(i), lengths[i], size);
         printf("cold: text %zu, %4d tokens, pieces of %d: %8.1f ms, %6.0f tokens/s\n", t + 1, lengths[i], size, ms, 1e3*lengths[i]/ms);
     }
-    std::map<size_t, std::vector<float>> right, one;        // by length: read in checks, and in the first size of pieces
+    std::map<size_t, std::vector<float>> right, one;        // by length: read in checks, and in the smallest pieces that don't end with a check
     std::vector<std::vector<double>> far(lengths.size(), std::vector<double>(std::size(SIZES)));
     for (int turn = 0; turn < TURNS; ++turn) for (size_t i = 0; i < lengths.size(); ++i) for (size_t k = 0; k < std::size(SIZES); ++k) {
         const size_t s = turn%2 ? std::size(SIZES) - 1 - k : k;
@@ -98,8 +98,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (turn) continue;
         std::vector<float> mine = scores;
         if (!right.count(i)) { read(texts[0].data() + place(i), lengths[i], ROWS); right[i] = scores; }
-        if (!one.count(i)) one[i] = mine;
-        if (memcmp(one[i].data(), mine.data(), words*4)) { printf("  %d tokens, pieces of %d: other bits than in pieces of %d\n", lengths[i], SIZES[s], SIZES[0]); other = true; }
+        const int last = (lengths[i] - 1)%SIZES[s] + 1;         // rows of the last piece. Up to ROWS of them are a check, which rounds differently
+        if (last > ROWS && !one.count(i)) one[i] = mine;
+        if (last <= ROWS) printf("  %d tokens, pieces of %d: the last %d rows are a check, so no comparison of bits\n", lengths[i], SIZES[s], last);
+        else if (memcmp(one[i].data(), mine.data(), words*4)) { printf("  %d tokens, pieces of %d: other bits than in the smallest pieces\n", lengths[i], SIZES[s]); other = true; }
         far[i][s] = distance(mine.data(), right[i].data(), words);
         const bool same = std::max_element(mine.begin(), mine.end()) - mine.begin() == std::max_element(right[i].begin(), right[i].end()) - right[i].begin();
         if (far[i][s] > LIMIT) good = false;
@@ -125,7 +127,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             const double from = now();
             writer->read(*chat, texts[0].data() + place(i), lengths[i]);
             ms[once].push_back(now() - from);
-            id<MTLBuffer> b = static_cast<qwen4_draft::Memory &>(*chat->extra).held[0];
+            const id<MTLBuffer> b = (id<MTLBuffer>) static_cast<qwen4_draft::Memory &>(*chat->extra).held[0];
             if (kept[once].empty()) kept[once].assign((const __fp16 *) b.contents, (const __fp16 *) b.contents + b.length/2);
         }
         double off = 0; size_t rows = 0;

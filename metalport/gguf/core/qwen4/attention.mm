@@ -71,7 +71,6 @@ Way attention(const char * name, Shape shape) {
 const Register tiles(attention("qwen4.attention.tiles", {4, 2}));
 
 // Pieces of a prompt: 17 to WIDEST rows of one chat, which aren't taken back. Products in and out are steps of their own, in tiles of 32 rows and one of 8, 16 or 24 for the rest.
-// Until the engine sends such pieces nobody calls it
 template<class F> void in_tiles(int rows, F f) {
     if (rows >= 32) f(32, 0, rows/32);
     if (rows%32) f((rows%32 + 7)/8*8, rows/32*32, 1);
@@ -81,13 +80,6 @@ std::vector<std::string> piece_kernels(const std::string & look, const std::stri
     if (!join.empty()) all.push_back(join);
     for (const char * name : {"q", "shared", "index", "scout", "output"}) for (int n : {8, 16, 24, 32}) all.push_back(std::string("attention_piece_") + name + "_" + std::to_string(n));
     return all;
-}
-// For trials: how many groups the joined lists have in all, and how many lists they are
-Span seen() {
-    static const Span s = {[MTLCreateSystemDefaultDevice() newBufferWithLength:16 options:MTLResourceStorageModeShared], 0};
-    static const int once = atexit([] { const auto * n = (const uint32_t *) s.buffer.contents; if (n[1]) printf("joined lists: %u, %.1f groups each\n", n[1], double(n[0])/n[1]); });
-    (void) once;
-    return s;
 }
 // together: so many rows look at the groups of any of them with 8x8 matrices, 2, 4 or 8. 0: each row for itself
 Way piece(const char * name, int together) {
@@ -139,7 +131,7 @@ Way piece(const char * name, int together) {
                 }
             }
             e.wait();
-            if (together && chooses) { e.step("attention.join", join.c_str(), {list, joined, seen()}, groups(sets), lanes(8)); e.wait(); }
+            if (together && chooses) { e.step("attention.join", join.c_str(), {list, joined}, groups(sets), lanes(8)); e.wait(); }
             if (together) e.step("attention.look", look.c_str(), {q, l["attn_q_norm"].data, keep.table, joined, out}, groups(SHARED, sets), lanes(8), share);
             else e.step("attention.look", look.c_str(), {q, l["attn_q_norm"].data, keep.table, list, out}, groups(QUERIES/4, rows), lanes(4), share);
         });
@@ -147,9 +139,11 @@ Way piece(const char * name, int together) {
         product("attention.output", "output", "attn_output", out, QUERIES*WIDE, 4, p.owed, WIDTH, 16);
     }), 3e-3, 1 << 30, WIDEST};
 }
-const Register piece_alone(piece("qwen4.attention.piece", 0));
+// Two rows share their groups: neighbours choose nearly the same ones, 570 for two rows and 622 for four of 512 each. At 3,850 tokens 2,510 ms instead of 2,658 with each row for itself, 2,522 with 4 and 2,585 with 8
+// (M4 Max, pieces of 1,024, core-q4-attention-look-2)
+const Register joined2(piece("qwen4.attention.joined2", 2));
 #ifdef QWEN4_ATTENTION_ALL
-const Register joined2(piece("qwen4.attention.joined2", 2)), joined4(piece("qwen4.attention.joined4", 4)), joined8(piece("qwen4.attention.joined8", 8));
+const Register piece_alone(piece("qwen4.attention.piece", 0)), joined4(piece("qwen4.attention.joined4", 4)), joined8(piece("qwen4.attention.joined8", 8));
 const Register a(attention("qwen4.attention.a", {4, 2, 1, true})), b(attention("qwen4.attention.b", {4, 2, 1, true, true})), c(attention("qwen4.attention.c", {4, 2, 2, true, true})), d(attention("qwen4.attention.d", {4, 2, 4, true, true})),
     f(attention("qwen4.attention.f", {8, 1, 2, true, true})), g(attention("qwen4.attention.g", {4, 1, 4, true, true}));
 #endif
