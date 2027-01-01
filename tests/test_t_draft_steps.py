@@ -19,6 +19,8 @@ def test_rounds_turn_around_and_answers_are_compared(monkeypatch, capsys):
     order = []
 
     class Fake:
+        capabilities = {"gpu_memory": 1.5}
+
         def __init__(self, model, backend, plugin="none", **_):
             self.drafts = plugin != "none"
             order.append(("draft" if self.drafts else "direct", os.environ.get("MP_DRAFT_FIXED")))
