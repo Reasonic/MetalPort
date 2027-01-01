@@ -230,7 +230,7 @@ struct Exp : Model {
         settle({last, table});
         const size_t n = size_t(most);
         plan({{&first.streams, n*STREAMS*WIDTH*F}, {&first.added, n*STREAMS*WIDTH*F}, {&first.owed, n*WIDTH*F}, {&first.amount, n*STREAMS*F}, {&first.next, n*STREAMS*F},
-            {&first.input, n*WIDTH*F}, {&first.input16, n*WIDTH*F/2}, {&first.grams, n*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, n*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+            {&first.input, n*WIDTH*F}, {&first.input16, n*WIDTH*F/2}, {&first.grams, n*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, n*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH*size_t(most > ROWS ? std::max(4, most/128) : 1)}});
         walk();
         load(start);
         for (auto & l : layers) load(l);

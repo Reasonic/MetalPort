@@ -1,4 +1,4 @@
-// Qwen4's experts for a piece of a prompt, 17 to 512 rows, fast only. The steps are in experts_long.mm, the ones for checks in experts.metal.
+// Qwen4's experts for a piece of a prompt, 17 to 1,024 rows, fast only. The steps are in experts_long.mm, the ones for checks in experts.metal.
 //
 // A piece's rows are sorted by expert. An expert multiplies its rows in tiles of 8, 16, 24 or 32, so that its weights are unpacked once for all of a tile: at 256 rows a layer uses about 131 of its 256
 // experts, with 16 rows each, and some of them get nearly every row (counted in three texts). The chip makes the tiles and says itself how many groups the next steps need.
@@ -6,7 +6,7 @@
 //
 // Products are of FP16 numbers, sums are FP32. Inputs are divided by 16, the values between the two steps by 256.
 #define FOR_UNROLL(x) _Pragma("clang loop unroll(full)") for (x)
-constant int PLACES = 512*8, WORDS = 16;        // most places of a piece, and words of a bit mask of its rows
+constant int PLACES = 1024*8, WORDS = 32, TILES = 512;      // most places of a piece, words of a bit mask of its rows, and most tiles of one size
 template<typename V> inline V silu(V v) { return v/(1.0f + exp(-v)); }
 
 // What a lane has of an 8x8 matrix: row fm, columns fn and fn + 1. And the lane that has a place
@@ -17,7 +17,7 @@ inline ushort lane_of(ushort m, ushort n) { return ((m & 3) << 1) | ((m & 4) << 
 // A tile: n rows of one expert, in the sorted order from `at` on. Slot s belongs to row `row[s]` of the piece, and place p (row*8 + k) has slot `slot[p]`.
 struct Tile { uint expert, at, n; };
 // Sizes of tiles: 0 to 3 for 8, 16, 24 and 32 rows, 4 for 1 or 2.
-struct Sorted { uint glu[5][3], down[5][3]; Tile tile[5][256]; uint row[PLACES], slot[PLACES]; };       // groups first: of each size of tile, for both products
+struct Sorted { uint glu[5][3], down[5][3]; Tile tile[5][TILES]; uint row[PLACES], slot[PLACES]; };       // groups first: of each size of tile, for both products
 
 // ---------------------------------------------------------------- choice and order
 // The 8 best of 256 for each row, a SIMD group a row, best first. Shares: softmax over the chosen ones.
@@ -37,14 +37,14 @@ kernel void experts_long_choice(constant Check & c [[buffer(0)]], device const f
 }
 
 // One thread group of 256, a thread for each expert. A row takes an expert at most once, so a mask of rows for each expert says everything.
-kernel void experts_long_sort(constant Check & c [[buffer(0)]], device const uint * chosen [[buffer(1)]], device Sorted & to [[buffer(2)]], constant uint & sizes [[buffer(30)]],
+kernel void experts_long_sort(constant Check & c [[buffer(0)]], device const uint * chosen [[buffer(1)]], device Sorted & to [[buffer(2)]], device atomic_uint * users [[buffer(3)]], constant uint & sizes [[buffer(30)]],
         ushort id [[thread_index_in_threadgroup]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup atomic_uint users[256*WORDS]; threadgroup uint first[256], sums[8][6];
+    threadgroup uint first[256], sums[8][6];          // users: [256][WORDS], more than a thread group's memory holds
     const uint places = c.rows*8; const auto relaxed = memory_order_relaxed;
     FOR_UNROLL (short i = 0; i < WORDS; ++i) atomic_store_explicit(&users[id*WORDS + i], 0, relaxed);
-    threadgroup_barrier(mem_flags::mem_threadgroup);
+    threadgroup_barrier(mem_flags::mem_device);
     for (uint p = id; p < places; p += 256) atomic_fetch_or_explicit(&users[chosen[p]*WORDS + p/256], 1u << p/8%32, relaxed);
-    threadgroup_barrier(mem_flags::mem_threadgroup);
+    threadgroup_barrier(mem_flags::mem_device);
     uint n = 0; FOR_UNROLL (short i = 0; i < WORDS; ++i) n += popcount(atomic_load_explicit(&users[id*WORDS + i], relaxed));
     // what this expert adds to each list: its slots, a tile of 8, 16 or 24, tiles of 32, and a small one for 1 or 2 rows that are left. Then where its own begin.
     // sizes: bit 0 for small tiles, bit i for tiles of 8*i rows, bit 4 is always set. From bit 8 and from bit 16 on: thread groups of a tile, for glu and for down

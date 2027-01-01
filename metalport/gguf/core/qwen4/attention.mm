@@ -72,7 +72,6 @@ const Register tiles(attention("qwen4.attention.tiles", {4, 2}));
 
 // Pieces of a prompt: 17 to WIDEST rows of one chat, which aren't taken back. Products in and out are steps of their own, in tiles of 32 rows and one of 8, 16 or 24 for the rest.
 // Until the engine sends such pieces nobody calls it
-constexpr size_t ROOM = 64 << 20;           // scratch for a piece
 template<class F> void in_tiles(int rows, F f) {
     if (rows >= 32) f(32, 0, rows/32);
     if (rows%32) f((rows%32 + 7)/8*8, rows/32*32, 1);
@@ -104,6 +103,7 @@ Way piece(const char * name, int together) {
         const Guest & g = p.guests[0];
         if (p.chats != 1 || g.tree) throw std::runtime_error("a piece of a prompt is one chat's");
         const int rows = g.rows, full = (rows + 7)/8*8, most = g.tokens/FOUR;
+        const size_t all = core::Places::SCRATCH*(rows > 512 ? 8 : 4);
         const bool chooses = most > TOP;
         Pieces room{p.scratch};
         const Span q = room(full*TWO), k = room(full*ONE), v = room(full*ONE), key = room(full*HEAD), out = room(full*QUERIES*WIDE), scout = room(chooses ? full*FEW : 1), list = room(chooses ? rows*LIST : 1);
@@ -131,7 +131,7 @@ Way piece(const char * name, int together) {
                 e.wait();
                 query();
                 // as many rows at once as there is room for their scores
-                const int once = std::min<int>(rows, int((ROOM - (scores.at - p.scratch.at))/(size_t(most)*F)));
+                const int once = std::min<int>(rows, int((all - (scores.at - p.scratch.at))/(size_t(most)*F)));
                 if (once < 1) throw std::runtime_error("the choice of groups has no room for so many tokens");
                 for (int from = 0; from < rows; from += once) {
                     if (from) e.wait();

@@ -42,11 +42,11 @@ const Register longer{{
         static const std::string glu = "glu" + std::to_string(wide[0]), narrow = "down" + std::to_string(wide[1]);
         static const int ROWS_OF[5] = {8, 16, 24, 32, 2};
         static const char * const NAMES[2][5] = {{"experts.glu_8", "experts.glu_16", "experts.glu_24", "experts.glu_32", "experts.glu_2"}, {"experts.down_8", "experts.down_16", "experts.down_24", "experts.down_32", "experts.down_2"}};
-        constexpr size_t SORTED = 2*5*12 + 5*256*12 + 2*WIDEST*CHOSEN*4;            // as `Sorted` in the kernels: first the groups of each size, for glu and for down
+        constexpr size_t TILES = 512, SORTED = 2*5*12 + 5*TILES*12 + 2*WIDEST*CHOSEN*4;            // as `Sorted` in the kernels: first the groups of each size, for glu and for down
         const int all = (rows + 7)/8*8, places = rows*CHOSEN;
         Pieces piece{p.scratch};
         const Span logits = piece(all*EXPERTS), gate = piece(all), share = piece(places), list = piece(int64_t(SORTED/4)), both = piece(all*INNER/2), shared = piece(all*WIDTH), middle = piece(places*INNER/2),
-            sums = piece(places*(INNER/8)), down = piece(int64_t(places)*WIDTH/2);
+            sums = piece(places*(INNER/8)), down = piece(int64_t(places)*WIDTH/2), users = piece(EXPERTS*WIDEST/32);
         const auto tiles = [&](const char * name, const char * function, std::initializer_list<Span> spans, int width) {
             in_tiles(rows, [&](int n, int first, int count) { e.step(name, sized(function, n).c_str(), spans, MTLSizeMake(size_t(width), size_t(count), 1), GROUP, uint32_t(first)); });
         };
@@ -56,7 +56,7 @@ const Register longer{{
         e.step("experts.choice", "experts_long_choice", {logits, p.chosen, share}, MTLSizeMake(size_t(all/8), 1, 1), GROUP);
         tiles("experts.shared_down", "shared_down", {l["ffn_down_shexp"].data, both, shared}, WIDTH/32);
         e.wait();
-        e.step("experts.sort", "experts_long_sort", {p.chosen, list}, MTLSizeMake(1, 1, 1), GROUP, sizes | uint32_t(INNER)/wide[0] << 8 | uint32_t(WIDTH)/wide[1] << 16);
+        e.step("experts.sort", "experts_long_sort", {p.chosen, list, users}, MTLSizeMake(1, 1, 1), GROUP, sizes | uint32_t(INNER)/wide[0] << 8 | uint32_t(WIDTH)/wide[1] << 16);
         e.wait();
         const auto used = [](int i) { return sizes >> (i == 4 ? 0 : i + 1) & 1; };
         for (int i = 0; i < 5; ++i) if (used(i)) e.step(NAMES[0][i], (i == 4 ? std::string("experts_long_glu_2") : sized(glu.c_str(), ROWS_OF[i])).c_str(), {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, p.input16, list, middle, sums}, list + size_t(i)*12, GROUP);
