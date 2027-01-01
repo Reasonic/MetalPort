@@ -256,9 +256,10 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         auto & c = ((core::Check *) checks.buffer.contents)[j];
         c = {}; c.rows = uint32_t(parts[size_t(j)]); c.stored = c.first = uint32_t(store.stored + at);
     }
-    if (int(opened.size()) < std::max(1, after)) opened.resize(size_t(std::max(1, after)));
-    if (int(closing.size()) < count - after) closing.resize(size_t(count - after));
-    const int ups = std::max(1, after), downs = count - after;
+    // Products under way at once. A step gives a last product before it closes an older one, so those need one place more.
+    const int ups = std::max(1, after), downs = count - after + (after ? 1 : 0);
+    if (int(opened.size()) < ups) opened.resize(size_t(ups));
+    if (int(closing.size()) < downs) closing.resize(size_t(downs));
     neural_products = 0;
     neural.times.clear(); cores.times.clear();
 
