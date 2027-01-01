@@ -5,6 +5,8 @@
 //   OUT.scores  the raw scores of every row
 //   OUT.values  of the first check of each width: name (24 bytes), layer, rows, width, 0, then the numbers
 // ONE_BY_ONE=1: the rows of a check go in one at a time, in the same files. Against the files without it, that shows how much llama.cpp differs from itself
+// NO_FLASH=1: without the fast attention, which rounds its questions to FP16 the same way for any number of rows. With ONE_BY_ONE more precise
+// PIECE=1: the prompt goes in one token at a time. In larger pieces its products round their inputs to FP16, and the stored keys and values carry that
 // With "-" for OUT it only takes the times of 20 checks of each width. In one of our fast builds (MP_M2_UNIT=1) that is today's engine, with its
 // smaller weights if it has them.
 #include "llama.h"
@@ -74,7 +76,7 @@ int main(int argc, char ** argv) {
     std::vector<llama_token> ids(text.size() + 8);
     const int n = llama_tokenize(vocab, text.c_str(), int(text.size()), ids.data(), int(ids.size()), true, false);
     auto cp = llama_context_default_params();
-    cp.n_ctx = 4096; cp.n_batch = 4096; cp.n_ubatch = 512; cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED; cp.kv_unified = false;
+    cp.n_ctx = 4096; cp.n_batch = 4096; cp.n_ubatch = getenv("PIECE") ? uint32_t(atoi(getenv("PIECE"))) : 512; cp.flash_attn_type = getenv("NO_FLASH") ? LLAMA_FLASH_ATTN_TYPE_DISABLED : LLAMA_FLASH_ATTN_TYPE_ENABLED; cp.kv_unified = false;
     cp.n_outputs_max = cp.n_outputs_max_per_seq = 16;
     if (!times) cp.cb_eval = watch;
     auto * ctx = llama_init_from_model(model, cp);
@@ -106,6 +108,7 @@ int main(int argc, char ** argv) {
             std::sort(ms.begin(), ms.end());
             printf("%4d %14.2f %7.2f\n", rows, ms[ms.size()/2], ms[0]);
         }
+        llama_free(ctx); llama_model_free(model);               // without this ggml stops the program with an error when it ends
         return 0;
     }
     FILE * scores = fopen((to + ".scores").c_str(), "wb"), * values = fopen((to + ".values").c_str(), "wb"), * tokens = fopen((to + ".tokens").c_str(), "wb");

@@ -35,12 +35,12 @@ static std::vector<double> chances(const float * x, int words, double temperatur
     const size_t stay = top_k ? std::min(top_k, words) : words;
     std::vector<double> p(words);
     double sum = 0, so_far = 0;
-    for (size_t i = 0; i < stay; ++i) sum += p[order[i]] = exp((x[order[i]] - x[order[0]])/temperature);
+    for (size_t i = 0; i < stay; ++i) sum += p[order[i]] = exp(x[order[i]] - x[order[0]]);
     size_t last = stay;
     for (size_t i = 0; i < stay; ++i) if ((so_far += p[order[i]]) >= top_p*sum) { last = i + 1; break; }
     while (last > 1 && p[order[last - 1]] < min_p) --last;
     sum = 0;
-    for (size_t i = 0; i < size_t(words); ++i) { if (i >= last) p[order[i]] = 0; sum += p[order[i]]; }
+    for (size_t i = 0; i < size_t(words); ++i) sum += p[order[i]] = i < last ? pow(p[order[i]], 1/temperature) : 0;
     for (auto & q : p) q /= sum;
     return p;
 }
