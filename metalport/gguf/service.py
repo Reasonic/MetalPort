@@ -259,8 +259,10 @@ def make_server(engine, port, reasoning="auto"):
     if engine.beginning == "auto" and not only_this_computer():
         engine.beginning = "off"
         engine._ask_beginning(None)
-    if engine.chats_mb is None and not only_this_computer():
-        engine.chats_mb = 0     # for the same reason
+    if not only_this_computer():
+        if engine.chats_mb:     # for the same reason
+            raise ValueError("Keep chats only on a server for this computer")
+        engine.chats_mb = 0
     server = ChatServer((HOST, port), ChatHandler)
     server.engine = engine
     server.reasoning = reasoning

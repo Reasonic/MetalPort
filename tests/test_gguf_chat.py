@@ -99,7 +99,7 @@ class Native(Engine):
     """The Python engine on a test worker. The checks of a real backend folder do not apply to it."""
 
     def __init__(self, folder, model, **settings):
-        for key, value in dict(model=model, plugin="none", context=2048, predictor="direct", _depth=None, cache_mb=0, shared_mb=0, beginning="off", chats_mb=0, gpu_select=False, last_result=None).items():
+        for key, value in dict(model=model, plugin="none", context=2048, predictor="direct", _depth=None, cache_mb=0, shared_mb=0, beginning="off", chats_mb=0, chats_dir=None, chats_disk_mb=64, gpu_select=False, last_result=None).items():
             setattr(self, key, settings.get(key, value))
         self._lock = threading.Lock()
         self._start("exact", (folder, dict(os.environ), True))
@@ -491,6 +491,76 @@ def test_saved_chats_go_when_memory_is_short(pairs):
             stats = ask(w, TALKS[0][:3], chats_mb=-1)[1]
             assert stats["switched"] == (short == 1) and 0 < stats["chats_room"] <= 4 * 2**30
             assert stats["chats_bytes"] == 0 or short == 1
+
+
+@needs_libs
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("mode", ["direct", "mtp"])
+def test_chats_in_files_outlive_the_engine(pairs, tmp_path, window, mode):
+    folder = tmp_path / "chats"
+    talks = [[talk[0] * 3, *talk[1:]] for talk in TALKS]       # a file has to save at least 256 tokens
+    def start(w, build="a"):
+        found = w.send(chats_folder=str(folder), most_mb=64, rest_ms=50, build=build)
+        return found["chats_folder"], found["usable"]
+    with Chats(pairs, window) as w:
+        assert start(w) == (0, 0)
+        for talk in talks:
+            ask(w, talk[:1], mode, chats_mb=64)
+            time.sleep(0.3)
+        assert ask(w, talks[0][:3], mode, chats_mb=64)[1]["files_n"] == 2
+    # The last answer was copied when it was sent, and written at the end. It replaced the older file of the same chat.
+    assert len(list(folder.glob("*.mpchat"))) == len(list(folder.iterdir())) == 2
+    assert folder.stat().st_mode & 0o777 == 0o700 and all(f.stat().st_mode & 0o777 == 0o600 for f in folder.iterdir())
+    with Chats(pairs, window) as fresh, Chats(pairs, window) as w:
+        assert start(w, "b") == (2, 0)          # another build: refused, not loaded
+        assert not ask(w, talks[0][:3], mode, chats_mb=64)[1]["from_file"]
+        w.send(reset=True, keep_files=True)
+        assert start(w) == (2, 2)
+        for talk, n in ((talks[0], 5), (talks[1], 3)):
+            got, stats = ask(w, talk[:n], mode, chats_mb=64)
+            assert got == ask(fresh, talk[:n], mode)[0] and stats["held_n"] > 450 and stats["from_file"] and stats["switched"]
+            assert mode == "direct" or stats["accepted_n"] > 0
+        assert ask(w, ["Else. " * 9], mode, chats_mb=64, cache_salt="x")[1]["held_n"] == 0
+    with Chats(pairs, window) as w:
+        name = max(folder.iterdir(), key=lambda f: f.stat().st_size)
+        name.write_bytes(name.read_bytes()[:-9])                # damaged: read in full instead
+        start(w)
+        for talk in talks:
+            assert "tokens" in w.send(messages=[dict(role="user", content=talk[0])], max_tokens=4, predictor=mode, rounded=True, chats_mb=64)
+        w.reset()
+        assert not list(folder.iterdir())
+    with Chats(pairs, window) as w:
+        start(w)
+        ask(w, talks[0][:1], mode, chats_mb=64)
+        (folder / "x.part").write_bytes(b"half a file")
+    # Another model does not read them either, also if its file has the same name, size and date.
+    for name in ("target.gguf", "draft.gguf"):
+        a, b = (pairs / f"{n}/{name}" for n in (2048, 32))
+        assert a.stat().st_size == b.stat().st_size
+        os.utime(a, (1, 1))
+        os.utime(b, (1, 1))
+    with Chats(pairs, window) as w:
+        start(w)
+        ask(w, talks[1][:1], mode, chats_mb=64)
+    with Chats(pairs, window) as w:
+        assert start(w)[0] == 2
+    with Chats(pairs, 32 if window == 2048 else 2048) as w:
+        assert start(w) == (2, 0) and not (folder / "x.part").exists()
+
+
+@needs_libs
+def test_a_folder_for_chats_stays_within_its_limit(pairs, tmp_path):
+    with Chats(pairs) as w:
+        w.send(chats_folder=str(tmp_path), most_mb=3, rest_ms=20)
+        for word in ("Third. ", "Fourth. ", "Fifth. "):
+            ask(w, [word * 300], chats_mb=64)
+            time.sleep(0.4)
+        assert sum(f.stat().st_size for f in tmp_path.iterdir()) <= 3 * 2**20 and len(list(tmp_path.iterdir())) == 1
+    (tmp_path / "old.mpchat").write_bytes(bytes(2 * 2**20))       # of another program version, and the oldest
+    os.utime(tmp_path / "old.mpchat", (1, 1))
+    with Chats(pairs) as w:
+        assert w.send(chats_folder=str(tmp_path), most_mb=3, rest_ms=20)["chats_folder"] == 1
+        assert not (tmp_path / "old.mpchat").exists()
 
 
 @needs_libs

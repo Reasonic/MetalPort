@@ -231,7 +231,12 @@ class Engine:
     never on disk, and reset() forgets them. Only fast mode does this, because the
     batches differ from those of a new chat. 0, the default here, reads every prompt in
     full. None takes half of what the graphics chip has left, at most 4 GiB. When macOS
-    runs short of memory, the saved chats go first. Requests with different cache_salt share no chat.
+    runs short of memory, the saved chats go first.
+
+    chats_dir is a folder for the same chats, so that they outlive the worker and that
+    more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the
+    chats is then on the disk, readable for this user only. Files of another model or build are not loaded, but they
+    count for the limit. reset() deletes the files of all. Requests with different cache_salt share no chat.
     """
 
     mode = "exact"
@@ -252,6 +257,8 @@ class Engine:
         shared_mb=0,
         beginning="off",
         chats_mb=0,
+        chats_dir=None,
+        chats_disk_mb=8192,
         gpu_select=False,
         plugin="none",
         draft_rows=0,
@@ -287,6 +294,8 @@ class Engine:
             or not 0 <= shared_mb <= 1024
             or beginning not in BEGINNINGS
             or not (chats_mb is None or (type(chats_mb) is int and 0 <= chats_mb <= 65536))
+            or not (_positive(chats_disk_mb, 1 << 20))
+            or (chats_dir is not None and chats_mb == 0)
             or type(draft_rows) is not int
             or draft_rows not in (0, 16384, 32768, 65536, 131072)
             or type(gpu_select) is not bool
@@ -314,6 +323,7 @@ class Engine:
             shared_mb=shared_mb,
             beginning=beginning,
             chats_mb=chats_mb,
+            chats_dir=chats_dir,
             gpu_select=gpu_select,
             plugin=plugin,
             draft_rows=draft_rows,
@@ -332,6 +342,8 @@ class Engine:
         self.shared_mb = shared_mb
         self.beginning = beginning
         self.chats_mb = chats_mb
+        self.chats_dir = None if chats_dir is None else Path(chats_dir).expanduser().resolve()
+        self.chats_disk_mb = chats_disk_mb
         self._depth = depth  # as the user set it
         self.gpu_select = gpu_select
         self.last_result = None
@@ -447,6 +459,12 @@ class Engine:
                     f"{gpu['most']:.0f} GB that macOS recommends for the graphics chip here. Use a smaller context, or the "
                     "model's own predictor (--plugin qwen4-mtp --predictor mtp)."
                 )
+            if self.chats_dir and mode == "fast":
+                if not self.capabilities.get("chats_folder"):
+                    raise RuntimeError("Rebuild the worker to keep chats in files")
+                # The worker's manifest holds the hashes of all its libraries. Files of another build are not loaded.
+                build = gguf.sha(Path(root) / (WORKER + ".json"))
+                self._tell(dict(chats_folder=str(self.chats_dir), most_mb=self.chats_disk_mb, build=build))
             if self.beginning == "on" or (
                 self.beginning == "auto" and (mode == "fast" or modes.keeps_scores_when_split(self.model, " ".join(_chip()[1:])))
             ):
@@ -460,9 +478,12 @@ class Engine:
         """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
         if not self.capabilities.get("beginning"):
             return  # an older worker
-        self._proc.stdin.write(json.dumps(dict(beginning=ask)).encode() + b"\n")
+        self._tell(dict(beginning=ask))
+
+    def _tell(self, setting):
+        self._proc.stdin.write(json.dumps(setting).encode() + b"\n")
         self._proc.stdin.flush()
-        self._read()
+        return self._read()
 
     def _read(self):
         line = self._proc.stdout.readline()

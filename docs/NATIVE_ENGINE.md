@@ -72,7 +72,8 @@ The loopback API implements text-only chat completions and `GET /v1/models`. It 
 
 - The copies take half of the memory that the graphics chip has left after the model, at most 4 GiB. `--chats-mb` sets another limit, which also never goes beyond what is left. The oldest chats leave first. When macOS runs short of memory, all copies go, at the latest after 5 seconds. 0 reads every prompt in full.
 - The batches differ from those of a new chat, so an answer can differ in fast mode's usual way. Exact mode does not keep chats.
-- Chats stay in the engine's memory and are never written to a file. `curl -X DELETE http://127.0.0.1:8080/v1/chats` forgets them, and so does the end of the server. Web pages cannot call it.
+- Chats stay in the engine's memory and are not written to a file. `curl -X DELETE http://127.0.0.1:8080/v1/chats` forgets them, and so does the end of the server. Web pages cannot call it.
+- `--chats-dir FOLDER` also keeps the chats in files, so that they outlive the server and more of them fit. **The text of the chats is then on the disk**, readable for your user only. Files are written after five seconds without a request. They take at most 8 GiB, or `--chats-disk-mb`, and the oldest leave first. Files of another model or build are not loaded. They count for the limit too. `DELETE /v1/chats` deletes the files of every model in that folder.
 - Answer times show whether a text was read before. Programs that serve several people can send a `cache_salt` with each request: different salts share no chat. Only the model's own system prompt stays shared.
 - With `"stream_options": {"include_usage": true}` the last event of a stream has the token counts, with the kept ones as `cached_tokens`.
 

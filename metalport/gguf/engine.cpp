@@ -17,7 +17,11 @@
 #include <dlfcn.h>
 #include <poll.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <sys/sysctl.h>
+#include <filesystem>
+#include <random>
 #include <functional>
 #include <map>
 #include <set>
@@ -423,6 +427,7 @@ std::string unproven_drafting(const llama_model * model, const std::string & arc
 // A shorter beginning than this is not worth a batch of its own.
 constexpr int OPENING_MIN = 32;
 constexpr size_t CHATS_AUTO = SIZE_MAX, CHATS_BOUND = size_t(4) << 30;
+constexpr int FILE_MIN = 256;        // a file has to save at least so many tokens more than what is in memory
 constexpr int FORK_MIN = 256;        // shorter common beginnings of two chats are not worth a stop
 // Exact mode stops the prompt only where this many tokens follow before the next stop. On an M2, up to 16 tokens
 // changed the last bits of the scores, and 20 or more did not. Measured with Qwen3.5 0.8B Q4_K_M and Muse Glimmer
@@ -453,6 +458,7 @@ struct Runtime {
     PrefixCache standard;
     ChatMemory now;                     // the chat of the last request, for fast mode
     SavedChats others;                  // and those before it
+    ChatFiles files;                    // only if the user gave a folder
     size_t chats_most = 0;              // memory for the copies, CHATS_AUTO: a share of what is left
     double copy_ms = 0;                 // what the last copy took
     // Copies count as memory of the graphics chip, because both share it: more than macOS recommends would slow down everything.
@@ -463,6 +469,7 @@ struct Runtime {
     }
     // macOS says when memory gets short, also because of other programs. The copies go first, they only save time.
     int pressed = 0;                    // tests only
+    int write_ms = 5000;                // so long nothing must come before chats are written to files
     bool tight() {
         int level = 1;
         size_t n = sizeof level;
@@ -732,7 +739,7 @@ Json Runtime::run(const Json & req) {
     const auto resuming = Clock::now();
     int held = 0, fork = 0;
     double keep_ms = 0;
-    bool switched = false;
+    bool switched = false, from_file = false;
     if (chats) {
         ProposalSource * draft = head ? plugin.get() : nullptr;
         const bool anywhere = !draft || draft->joins();
@@ -758,8 +765,20 @@ Json Runtime::run(const Json & req) {
                 if (!switched) now.forget();
             } else now.forget();
         }
+        if (const auto file = files.find(input,salt,anywhere,std::max(ready,now.shared(input,salt,anywhere))+FILE_MIN); file != files.list.end()) {
+            SavedChats::Copy copy;
+            ChatFiles::File again;
+            keep();
+            if (files.read(file->name,again,&copy)) {
+                others.list.push_front(std::move(copy));
+                others.list.front().chat.home = ++others.last;
+                if (draft) draft->reset(true);
+                switched = from_file = others.load(target,draft,now,others.list.begin());
+                if (!switched) now.forget();
+            } else files.drop(file);
+        }
         held = now.ids.empty() ? 0 : now.resume(target,draft,hybrid,input);
-        if (!now.goes_on(held)) now.home = 0;   // and the copy stays that of the other chat
+        if (!now.goes_on(held)) { now.home = 0; now.file.clear(); }     // and the copy stays that of the other chat
     }
     const double resume_ms = ms(resuming)-keep_ms;
     if (!held) {
@@ -1055,7 +1074,7 @@ Json Runtime::run(const Json & req) {
         {"finish_reason",stopped ? "stop" : "length"},
         {"stats",{
             {"workload",workload},{"depth",mode=="direct" ? 0 : depth},{"predictor",mode},{"fallback",fallback},{"prompt_n",n},{"cache_n",cached},
-            {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"standard_bytes",standard.bytes()},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"held_n",held},{"fork_n",fork},{"switched",switched},{"chat_bytes",now.bytes()},{"chats_n",others.list.size()},{"chats_bytes",others.bytes()},{"chats_room",chats_most ? chats_room() : 0},{"keep_ms",keep_ms},{"copy_ms",copy_ms},{"restore_ms",restore_ms+resume_ms},{"save_ms",save_ms},
+            {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"standard_bytes",standard.bytes()},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"held_n",held},{"fork_n",fork},{"switched",switched},{"from_file",from_file},{"files_n",files.list.size()},{"chat_bytes",now.bytes()},{"chats_n",others.list.size()},{"chats_bytes",others.bytes()},{"chats_room",chats_most ? chats_room() : 0},{"keep_ms",keep_ms},{"copy_ms",copy_ms},{"restore_ms",restore_ms+resume_ms},{"save_ms",save_ms},
             {"draft_n",proposed},{"accepted_n",accepted},{"rejections",rejected},
             {"widths",counts},{"prompt_ends",ends},{"prompt_ms",prompt_ms},{"first_ms",first_ms},
             {"fresh_n",n-cached},{"greeted_n",greeted},{"predicted_n",history.size()-n},
@@ -1074,6 +1093,29 @@ Json Runtime::run(const Json & req) {
     if (audit) result["rows"]=scores.rows;
 #endif
     return result;
+}
+
+// Names the files that a saved chat depends on: name, size, and a digest of the first and the last MiB. The first one holds the description
+// of the model, the last one weights. The date is not enough: two models can be written in the same second.
+std::string same_model(const char * path) {
+    std::string made;
+    for (const char * p : {path,static_cast<const char *>(std::getenv("MP_DRAFT_MODEL"))}) {
+        struct stat info;
+        if (!p) continue;
+        const int fd = open(p,O_RDONLY|O_CLOEXEC);
+        if (fd < 0) continue;
+        if (!fstat(fd,&info)) {
+            Digest digest;
+            std::vector<char> part(1 << 20);
+            for (off_t at : {off_t(0),std::max<off_t>(0,info.st_size-off_t(part.size()))}) {
+                const ssize_t n = pread(fd,part.data(),part.size(),at);
+                if (n > 0) CC_SHA256_Update(&digest.state,part.data(),CC_LONG(n));
+            }
+            made += std::filesystem::path(p).filename().string()+" "+std::to_string(info.st_size)+" "+std::to_string(info.st_mtime)+" "+digest.finish()+"; ";
+        }
+        close(fd);
+    }
+    return made;
 }
 
 // Lines from the caller. It can tell whether one is waiting, which std::cin cannot.
@@ -1112,24 +1154,48 @@ int main(int argc, char ** argv) try {
     {
         auto t=Clock::now();
         Runtime runtime(argv[1],std::stoi(argv[2]),std::stoi(argv[3]),argv[4]);
-        send({{"protocol",2},{"route_depths",true},{"beginning",true},{"architecture",runtime.arch},{"hybrid",runtime.hybrid},
+        send({{"protocol",2},{"route_depths",true},{"beginning",true},{"chats_folder",true},{"architecture",runtime.arch},{"hybrid",runtime.hybrid},
               {"experts",runtime.meta(runtime.arch+".expert_count")},{"vocab",runtime.size},
               {"plugin",runtime.plugin ? argv[4] : "none"},{"mtp",runtime.mtp},{"max_depth",runtime.max_depth},{"unproven_drafting",runtime.unproven},{"gpu_memory",gpu_memory()},{"load_ms",ms(t)}});
         std::string line;
         Input input;
         for (;;) {
+            if (!input.waiting(0)) runtime.keep();      // the last chat, so that the next one does not wait for it
             // Nothing to do: read the template's beginning now, or look whether its date has changed. A waiting request goes first.
             // The short rest before it is for a question that comes right after the start: it would wait for two batches, not one.
-            if (!input.waiting(0)) runtime.keep();
-            while (!runtime.standing.is_null() && !input.waiting(runtime.tried.empty() ? runtime.standing.value("rest_ms",500) : runtime.standing.value("every_ms",60000))) runtime.prepare();
-            while (!runtime.others.list.empty() && !input.waiting(5000)) runtime.tight();
-            if (!input.next(line)) break;
+            // Also look whether memory is short, and write chats to files if the user wants that.
+            for (const auto idle = Clock::now();;) {
+                const bool begins = !runtime.standing.is_null(), copies = !runtime.others.list.empty();
+                int rest = copies ? runtime.write_ms : -1;
+                if (begins) {
+                    const int next = runtime.tried.empty() ? runtime.standing.value("rest_ms",500) : runtime.standing.value("every_ms",60000);
+                    rest = copies ? std::min(rest,next) : next;
+                }
+                if (input.waiting(rest)) break;         // -1: until something comes
+                if (begins) runtime.prepare();
+                if (ms(idle) < runtime.write_ms) continue;
+                for (auto & c : runtime.others.list) if (!runtime.files.write(c,[&] { return input.waiting(0); })) break;
+                runtime.tight();
+            }
+            if (!input.next(line)) {
+                // The engine ends. Two seconds for what is not in a file yet.
+                const auto t = Clock::now();
+                if (!runtime.files.folder.empty()) runtime.keep();
+                for (auto & c : runtime.others.list) if (!runtime.files.write(c,[&] { return ms(t) > 2000; })) break;
+                break;
+            }
             auto req=Json::parse(line);
             if (req.contains("beginning")) {
                 runtime.standing = req.at("beginning");
                 runtime.standard = PrefixCache{};
                 runtime.tried.clear();
                 send({{"beginning",!runtime.standing.is_null()}});
+                continue;
+            }
+            if (req.contains("chats_folder")) {
+                runtime.write_ms = req.value("rest_ms",5000);
+                runtime.files.use(req.at("chats_folder"),size_t(req.at("most_mb").get<int>()) << 20,same_model(argv[1])+" "+runtime.arch+" "+req.value("build",""));
+                send({{"chats_folder",runtime.files.list.size()},{"usable",std::count_if(runtime.files.list.begin(),runtime.files.list.end(),[](const auto & f) { return !f.chat.ids.empty(); })}});
                 continue;
             }
             if (req.contains("pressure")) {         // only tests use it
@@ -1150,6 +1216,7 @@ int main(int argc, char ** argv) try {
                 runtime.target.clear();
                 runtime.now.forget();
                 runtime.others = SavedChats{};
+                if (!req.value("keep_files",false)) runtime.files.clear();
                 if (runtime.plugin) runtime.plugin->reset(false);
                 send({{"reset",true}});
                 continue;
