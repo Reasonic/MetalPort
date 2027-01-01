@@ -168,18 +168,20 @@ struct Glimmer : Model {
     int first_of(int left) const override {
         static constexpr struct { int rows; double ms; } TIMES[] = {{16, 104}, {32, 127}, {48, 203}, {64, 223}, {80, 273}, {96, 285}, {128, 341}, {144, 401}, {160, 429}, {192, 482}, {208, 590}, {240, 609}, {256, 652}};
         constexpr int FAR = 4*PIECE;
-        constexpr double EACH = 5;              // of a piece beside the chip's work
+        constexpr double EACH = 5, WORTH = 10;  // ms of a piece beside the chip's work, and what another division than 256 first has to save: 405 tokens as 240 + 165 were 8 ms slower, not 1 faster
         if (!engine.chip.unit || exact || most < PIECE || left > FAR) return most;
         static const std::vector<int> first = [] {
-            std::vector<double> best(FAR + 1, 0); std::vector<int> first(FAR + 1, 0);
+            std::vector<double> best(FAR + 1, 0), plain(FAR + 1, 0); std::vector<int> first(FAR + 1, 0);
             for (int n = 1; n <= FAR; ++n) {
                 best[size_t(n)] = 1e9;
                 for (const auto & t : TIMES) {
                     const int take = std::min(n, t.rows);
                     const double ms = t.ms - 0.7*(t.rows - take) + EACH + best[size_t(n - take)];
                     if (ms <= best[size_t(n)]) { best[size_t(n)] = ms; first[size_t(n)] = take; }
+                    plain[size_t(n)] = ms - best[size_t(n - take)] + plain[size_t(n - take)];         // of the last one: 256 first, or all
                     if (take == n) break;
                 }
+                if (best[size_t(n)] > plain[size_t(n)] - WORTH) first[size_t(n)] = std::min(n, PIECE);
             }
             return first;
         }();
