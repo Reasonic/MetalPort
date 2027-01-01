@@ -31,5 +31,6 @@ Way delta(const char * name, Shape in, Shape out, bool unit) {
             e.step("delta.output", out.kernel.c_str(), {l["ssm_out"].data, gated, p.owed}, groups(WIDTH/out.outputs, (rows + out.pass - 1)/out.pass), MTLSizeMake(size_t(out.simds)*32, 1, 1));
         }), unit ? 2e-3 : 1e-4};
 }
-const Register unit(delta("qwen4.delta.unit", {"delta_input_unit", 32, 4, ROWS}, {"delta_output_unit", 32, 4, ROWS}, true)), tiles(delta("qwen4.delta.tiles", {"delta_input_tiles", 16, 8, 8}, {"delta_output_tiles", 8, 16, 8}, false));
+// The tiles come first on an M5 too: 272 us against 292 at 8 rows, and both Macs have the same bits
+const Register tiles(delta("qwen4.delta.tiles", {"delta_input_tiles", 16, 8, 8}, {"delta_output_tiles", 8, 16, 8}, false)), unit(delta("qwen4.delta.unit", {"delta_input_unit", 32, 4, ROWS}, {"delta_output_unit", 32, 4, ROWS}, true));
 } }

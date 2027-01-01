@@ -27,5 +27,6 @@ Way table(const char * name, std::string kernel, int outputs, int simds, int pas
             e.step("table", kernel.c_str(), {l["output"].data, unit ? p.input16 : p.input, p.scores}, groups(p.words/outputs, (rows + pass - 1)/pass), MTLSizeMake(size_t(simds)*32, 1, 1));
         }), error};
 }
-const Register unit(table("qwen4.table.unit", "last_unit", 32, 4, ROWS, true, 2e-3)), tiles(table("qwen4.table.tiles", "last_tiles", 16, 8, 8, false, 1e-4));
+// The tiles come first on an M5 too: 3.05 ms against 3.25 at 8 rows, and both Macs have the same bits
+const Register tiles(table("qwen4.table.tiles", "last_tiles", 16, 8, 8, false, 1e-4)), unit(table("qwen4.table.unit", "last_unit", 32, 4, ROWS, true, 2e-3));
 } }
