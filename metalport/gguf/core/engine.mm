@@ -128,6 +128,11 @@ Engine::Engine(const std::vector<std::string> & folders) {
     }
     if (strict && missing) fail("NOT GOOD: %d of the kernel files don't compile, so other ways would be tested", missing);
     need(!libraries.empty(), "None of the new engine's kernels can be compiled on this Mac");
+    // An older macOS can't compile all of them, that is known. Where all of them did compile when the engine was tested, a missing one means a way that nobody measured, maybe a very slow one:
+    // without its matrix unit's files an M5 is left with the plain ways. Then another engine should answer
+    bool known = chip.unit;
+    if (@available(macOS 26.0, *)) known = known || !language;
+    if (missing && known) fail("These kernel files of the new engine don't compile on this Mac: %s", notes.c_str());
 }
 Engine::~Engine() { over = true; wait(); }
 

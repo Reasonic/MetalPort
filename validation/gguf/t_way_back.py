@@ -5,7 +5,7 @@ It has to say {"error": reason} as its first line and end with 1, quickly and wi
   places    missing and damaged kernels, too little memory, a chip before the M1. Nothing is loaded
   kernel    a kernel that compiles, but can't be made for this chip: that only shows when the model is loaded
   chips     the same question on this Mac, as an M1 and an M4 with fewer ways, and with kernels compiled as on macOS 13, 14 and 15. It needs the graphics chip, about 15 s for each of them.
-            older, systems and mixed: a part of it each
+            older and systems: one half of it each
 Simulated: CORE_AS gives the engine an older chip's list of features, but the chip calculates as the one it is. CORE_METAL compiles the kernels as an older Metal version, but with this system's compiler.
 """
 import json
@@ -260,7 +260,14 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
         refused("no folder with kernels", "is missing", MP_KERNELS=str(place/"none"))
         refused("the common kernel file is missing", "is missing", MP_KERNELS=kernels(lambda to: (to/"core.metal").unlink()))
         refused("the common kernel file is damaged", "can be compiled", MP_KERNELS=kernels(lambda to: (to/"core.metal").write_text("{{{")), most=20)
-        refused("Muse's plain kernels don't compile", "no kernels for .*muse_plain.metal", MP_KERNELS=kernels(broken("muse_plain.metal")), most=20)
+        refused("Muse's plain kernels don't compile", "don't compile on this Mac: muse_plain.metal", MP_KERNELS=kernels(broken("muse_plain.metal")), most=20)
+        # Each of them alone, also those of the other model: without one of its fast ways the engine must not answer, it could be slower than llama.cpp's
+        for name in sorted(str(f.relative_to(FOLDER/"kernels")) for f in (FOLDER/"kernels").rglob("*.metal")):
+            if name != "core.metal":
+                refused(f"{name} doesn't compile", "don't compile on this Mac: " + re.escape(name.split("/")[-1]) + "$",
+                        MP_KERNELS=kernels(lambda to: (to/name).write_text((to/name).read_text() + "\nkernel void broken( {\n")), most=20)
+        if " M5" in subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout:
+            refused("an M5 whose system can't compile the matrix unit's kernels", "don't compile on this Mac: .*unit", CORE_METAL="302", most=20)
         refused("no kernels for rounds", "no kernel piece_gate", MP_KERNELS=kernels(lambda to: (to/"round.metal").unlink()), most=60)
         refused("too little memory for the graphics chip", "needs \\d+\\.\\d GB.*can use 12.0 GB", CORE_MEMORY="12,100", most=20)
         refused("other programs have the memory", "needs \\d+\\.\\d GB.*6.0 GB can be freed", CORE_MEMORY="100,6", most=20)
@@ -275,8 +282,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
     CASES = dict(
         older=(("as an M1 (or M2)", dict(CORE_AS="7,8")), ("as an M1 on macOS 13", dict(CORE_AS="7,8", CORE_METAL="300"))),
         systems=(("as an M2 on macOS 14", dict(CORE_AS="8,10", CORE_METAL="301")), ("as an M4 Max on macOS 15", dict(CORE_AS="9,40", CORE_METAL="302"))),
-        # no such Mac exists: an M5 has macOS 26. But so it is if a later system can't compile the kernels for the newest chip's own units
-        mixed=(("this chip with the kernels of macOS 15", dict(CORE_METAL="302")),))
+    )
     if chosen := [c for part, cases in CASES.items() if {part, "chips"} & set(PARTS) for c in cases]:
         usual = answers("as it is", left_out=False)
         for name, env in chosen:
