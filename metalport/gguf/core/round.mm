@@ -43,13 +43,66 @@ std::vector<Allowed> allowed(const float * scores, const Wish & w) {
     return all;
 }
 
+// A token's noise is at most this, by its random number r alone: -ln(u) is at least (r + 1/2)/2^32, and r at least 2^(31 - its leading zeros). A little more, as the noise is rounded
+static inline int most_noise(uint r) { return int((clz(r) + 1)*11629080u) + 64; }       // 11629080: ln 2 with 24 bits
+
+// The gap at which the sum of `weight(gap)`, from the smallest gap on, reaches `wanted`. Only the gaps of one class, a nat wide, are sorted
+template<class W> static uint gap_at(const uint * gap, int words, uint64_t wanted, uint most, W weight) {
+    constexpr uint CLASSES = ROUND_GAPS >> 20;
+    std::vector<uint64_t> sum(CLASSES);
+    for (int i = 0; i < words; ++i) if (gap[i] <= most) sum[gap[i] >> 20] += weight(gap[i]);
+    uint c = 0;
+    uint64_t before = 0;
+    while (c < CLASSES && before + sum[c] < wanted) before += sum[c++];
+    std::vector<uint> few;
+    for (int i = 0; i < words; ++i) if (gap[i] <= most && gap[i] >> 20 == c) few.push_back(gap[i]);
+    std::sort(few.begin(), few.end());
+    for (uint g : few) if ((before += weight(g)) >= wanted) return g;
+    return most;
+}
+
+// The same as drawing among allowed(), but the words are not sorted, and noise is only calculated for those that can still win
 int choose(const float * scores, const Wish & w, uint32_t place) {
-    const auto all = allowed(scores, w);
-    if (all.size() == 1) return int(all[0].token);
-    int value = ROUND_NOBODY, winner = -1;
-    for (const auto & one : all) {
-        const int luck = round_luck(one.far, one.token, place, w.seed[0], w.seed[1]);
-        if (luck > value || (luck == value && int(one.token) < winner)) { value = luck; winner = int(one.token); }
+    const int words = int(w.words);
+    int high = int(0x80000000), low = 0x7fffffff;
+    for (int i = 0; i < words; ++i) { const int value = round_order(scores[i]); high = std::max(high, value); low = std::min(low, value); }
+    if (low == int(0x80000000) || high == 0x7f800000 || high == -0x7f800000) return -1;       // no number, infinite, or none that can be chosen
+    int best = 0;
+    while (round_order(scores[best]) != high) ++best;
+    if (!w.cold) return best;
+
+    thread_local std::vector<uint> gaps;
+    gaps.resize(size_t(words));
+    uint * const gap = gaps.data();
+    const int peak = round_fixed(scores[best]);
+    for (int i = 0; i < words; ++i) gap[i] = round_gap(peak, int(std::clamp(scores[i], -2000.0f, 2000.0f)*1048576.0f));       // round_fixed(scores[i]), several words at once
+    uint last = ROUND_GAPS;                     // the largest gap that stays
+    if (w.top_k) last = gap_at(gap, words, w.top_k, last, [](uint) { return uint64_t(1); });
+    if (w.top_p) {
+        const auto share = [](uint g) { return uint64_t(round_share(round_behind(g, 65536))); };
+        uint64_t whole = 0;
+        for (int i = 0; i < words; ++i) if (gap[i] <= last) whole += share(gap[i]);
+        last = gap_at(gap, words, uint64_t(((unsigned __int128) whole*w.top_p + 0xffffff) >> 24), last, share);
+    }
+    last = std::min(last, w.farthest);
+
+    int value = round_luck(0, uint(best), place, w.seed[0], w.seed[1]), winner = best;
+    const int noisiest = most_noise(0);
+    for (int i = 0; i < words; i += 4) {        // four words share their random numbers
+        uint far[4];
+        bool any = false;
+        const int n = std::min(4, words - i);
+        for (int j = 0; j < n; ++j) {
+            far[j] = gap[i + j] <= last ? round_behind(gap[i + j], w.cold) : ROUND_FAR;
+            any |= far[j] != ROUND_FAR && noisiest - int(far[j]) >= value;
+        }
+        if (!any) continue;
+        const uint4 r = round_random(uint4{uint(i) >> 2, place, 0, 0}, w.seed[0], w.seed[1]);
+        for (int j = 0; j < n; ++j) {
+            if (far[j] == ROUND_FAR || most_noise(r[uint(j)]) - int(far[j]) < value || round_never(scores[i + j])) continue;
+            const int luck = round_noise(r[uint(j)]) - int(far[j]);
+            if (luck > value || (luck == value && i + j < winner)) { value = luck; winner = i + j; }
+        }
     }
     return winner;
 }
