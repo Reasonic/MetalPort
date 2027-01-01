@@ -1,7 +1,7 @@
 // The order q4.tiles16 on the processor, with made-up weights: nothing is lost, every code and pair lies where q4_tiles16.metalh says, every minimum
 // comes back, also where it is far from 7.5 scales, and files with other scales are refused. With a model: every Q4_K matrix of it comes back, how
 // many blocks stand in the list, and how far the weights are off. No GPU.
-// clang++ -std=c++20 -O2 -fobjc-arc -framework Foundation -framework Metal validation/gguf/core/t_core_tiles16.mm metalport/gguf/core/{engine,file,q4_tiles16}.mm -o t_core_tiles16
+// clang++ -std=c++20 -O2 -fobjc-arc -framework Foundation -framework Metal -framework IOKit validation/gguf/core/t_core_tiles16.mm metalport/gguf/core/{engine,file,q4_tiles16}.mm -o t_core_tiles16
 // ./t_core_tiles16 [MODEL.gguf]
 #include "../../../metalport/gguf/core/engine.h"
 #include <algorithm>
