@@ -63,16 +63,36 @@ template<class F> static int guarded(mp_engine * e, F work) {
     @autoreleasepool {
         try { need(!e->stopped, "the engine has stopped after an error"); work(); return MP_OK; }
         catch (const std::exception & x) { e->error = x.what(); return MP_FAILED; }
+        catch (NSException * x) { e->stopped = true; e->error = x.reason.UTF8String ?: "the system reported an error"; return MP_FAILED; }
     }
 }
 
+int mp_look(const char * model, const char * draft, char * error, size_t error_size) {
+    fail_throws = true;
+    @autoreleasepool {
+        try {
+            need(model, "no model file");
+            const auto kind = File(model).texts["general.architecture"];
+            if (kind != "muse-glimmer" && kind != "qwen4exp") fail("The new engine can't do models of the kind \"%s\" yet", kind.c_str());
+            if (draft) need(File(draft).texts["general.architecture"] == "dflash", "The draft model is not one for the new engine");
+            return MP_OK;
+        } catch (const std::exception & x) { if (error && error_size) snprintf(error, error_size, "%s", x.what()); return MP_FAILED; }
+    }
+}
 mp_engine * mp_open(const char * kernels, const char * model, const char * draft, const char * models, int32_t context, char * error, size_t error_size) {
     fail_throws = true;
     @autoreleasepool {
         try {
             need(kernels && model && context > 0, "the engine needs its kernels, a model and a number of tokens");
             auto e = std::make_unique<mp_engine>();
+            size_t later = 0;
+            if (draft) {                        // before the large file is loaded
+                File f(draft);
+                need(f.texts["general.architecture"] == "dflash", "The draft model is not one for the new engine");
+                for (const auto & [name, p] : f.tensors) later += p.bytes;
+            }
             e->engine = std::make_unique<Engine>(std::vector<std::string>{kernels});
+            e->engine->later = later;
             if (models) e->engine->models = models;
             e->model = open_model(*e->engine, model, context, false);
             const auto & kind = e->model->file.texts["general.architecture"];
@@ -86,8 +106,10 @@ mp_engine * mp_open(const char * kernels, const char * model, const char * draft
             need(e->shelves.size() <= MP_KINDS, "too many kinds of blocks");
             for (auto & s : e->seats) s.chat = e->writer->chat(false);
             e->tables = e->engine->room(mp_engine::CALLS*(CHATS + 1)*e->shelves.size()*size_t(e->model->room/BLOCK)*8);
+            if (!getenv("CORE_PREPARE") || atoi(getenv("CORE_PREPARE"))) e->engine->sure();
             return e.release();
         } catch (const std::exception & x) { if (error && error_size) snprintf(error, error_size, "%s", x.what()); return nullptr; }
+        catch (NSException * x) { if (error && error_size) snprintf(error, error_size, "%s", x.reason.UTF8String ?: "the system reported an error"); return nullptr; }
     }
 }
 void mp_close(mp_engine * e) {
@@ -98,6 +120,7 @@ void mp_close(mp_engine * e) {
     }
 }
 const char * mp_error(const mp_engine * e) { return e->error.c_str(); }
+const char * mp_notes(const mp_engine * e) { return e->engine->notes.c_str(); }
 
 void mp_about(const mp_engine * e, mp_info * to) {
     *to = {};
