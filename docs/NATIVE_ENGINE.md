@@ -221,10 +221,25 @@ Two more parts came with it on the evening of 30 December, first on the M4 Max:
   - **M5, prompts above 2,048 tokens:** a loss of more than 1% cannot be excluded there. These are 16 answers of 10 chats.
   - **M5, by kind of text**, read in full, three chats each: Thai +1.09% and German +0.92% lose most, documents +0.57%, code +0.42% least. All 12 chats came out worse, and the mean is 7 standard errors above zero. On plain texts we had seen no such loss.
   - **Not new on the M5:** the build before this release (`backend29`) gives the same score at every one of these tokens, in both ways of reading.
-  - Kept chats are not the cause: with them the M5 comes out 0.15% ± 0.11 better than without. Most likely it is the M5's rounding when it reads many tokens at once, because its scores differ from the first token behind the prompt on. The parts were not measured one by one.
+  - Kept chats are not the cause: with them the M5 comes out 0.15% ± 0.11 better than without. Most likely it is the M5's rounding when it reads many tokens at once, because its scores differ from the first token behind the prompt on. On plain texts we have measured [what each rounding costs and saves](#m5-rounding-price), inside chats we have not.
   - On the M4 Max reading the prompt did not round in our tests: in pieces of 41, 100, 190 and 2,048 tokens, all 2,047 scores of a document had the bits of stock. Smaller groups of tokens do round, as in the checks of drafted tokens, and so answers differ slightly.
   - **What was scored:** stock's own answers, always with its most likely next word, up to 1,024 tokens each. They were read in groups of 8 tokens, from the 129th on of 128, and not written. On such answers almost any change counts as a loss, so this is no proof of worse answers. Programs that send the reasoning of all earlier answers back are not covered.
   - Measured with a build that allows kept chats 1 GiB instead of 768 MiB and is otherwise the same.
+- <a id="m5-rounding-price"></a>**What fast mode gives up on an M5 when it reads a prompt**, 1 January 2027, Qwen4 (IQ4_XS), M5 with 10 GPU cores. Four parts round there, and the M4 Max has none of them. **Without them, fast mode would be about as close to stock llama.cpp as stock's own ways of calculating are to each other, but reading would take 56% longer. So they stay on.** A trial build turned them off one by one:
+
+  | Turned off | Distance from stock, mean KL | Most likely next word differs | Time for 2,048 tokens | Time for 4,096 tokens |
+  | --- | ---: | ---: | ---: | ---: |
+  | Nothing, as it is today | 0.0433 | 7.1% | | |
+  | Window attention in 16 bits | 0.0449 | 6.7% | +11.5% | +16.3% |
+  | Residual streams in 8 and 12 bits | 0.0433 | 6.8% | +15.7% | +12.0% |
+  | Experts in 8 bits | 0.0413 | 6.6% | +10.7% | +10.1% |
+  | Large projections in 8 bits | 0.0341 | 6.4% | +18.6% | +16.6% |
+  | **All four** | **0.0177** | **4.2%** | **+56.6%** | **+56.3%** |
+  | For comparison: stock without the matrix unit | 0.0183 | | | |
+
+  - **No single part is worth turning off.** Each costs more than 10% of the time, which was our limit, and only the large projections help clearly. So there is no switch for them. Exact mode rounds nothing.
+  - **Measured:** the distance over 6,141 places of three plain texts (documents, code, Thai), 2,048 tokens at once, one run. The time is the median of 6 readings from two engine starts, each against today's setting in the same run.
+  - KL says how far all scores move, not whether answers get worse. Whether the loss inside chats would shrink in the same way was not measured.
 - **[Qwen4 prompts on the Neural Engine](QWEN4_NEURAL_ENGINE.md)**, 31 December, M4 Max with macOS 26 only, in fast mode. It rounds and changes the most likely next word in 4.7% of the positions on documents and 1.5% on code. 1,080 questions showed no loss of right answers. Off by default until longer tests have passed. `MP_READ_NE=1` turns it on.
 
 **On the M5** the same build works since 31 December: the GPU's matrix unit and the Neural Engine read long prompts, checks and the tree help with writing. The processor cores are left out, and Muse reads up to 2,048 tokens at once, because a Mac with 32 GB began to swap with 4,096. [Results for both chips](SPLASH_MUSE.md#where-we-are-faster-than-splash-and-where-not). Only the M5 with 10 GPU cores is tested.
