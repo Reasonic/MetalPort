@@ -1,0 +1,168 @@
+// Muse Glimmer on the engine: its plain ways, what a chat keeps, and the list of parts.
+#include "muse.h"
+#include "model.h"
+#include "plain.h"
+#include <cmath>
+#include <cstring>
+
+namespace muse {
+using namespace core;
+using core::Chat;
+
+namespace {
+constexpr size_t F = 4;
+
+Register r_join({"muse.join", "muse.join.plain", false, 1, ROWS, false, {}, {"muse_plain_join", "muse_plain_half"}, always,
+    steps([](Encoder & e, const Layer &, const Places & p, int rows) {
+        e.step("join", "muse_plain_join", {p.stream, p.owed, p.post, p.norm, p.added, p.input}, groups(rows), LANES);
+        if (!p.input16.buffer) return;
+        e.wait();
+        e.step("join.half", "muse_plain_half", {p.input, p.input16, p.factor, p.sums}, groups(rows, WIDTH/256), LANES);
+    }), 1e-4});
+
+Register r_attention({"muse.attention", "muse.attention.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_query", "muse_plain_store", "muse_plain_attention"}, always,
+    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+        Pieces piece{p.scratch};
+        constexpr int ALL = HEADS*HEAD, FEW = SHARED*HEAD;
+        const Span q = piece(rows*ALL), k = piece(rows*FEW), v = piece(rows*FEW), gate = piece(rows*ALL), turned = piece(rows*ALL), out = piece(rows*ALL);
+        product(e, "attention.q", l["attn_q"], p.input, WIDTH, q, ALL, rows);
+        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, FEW, rows);
+        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, FEW, rows);
+        product(e, "attention.gate", l["attn_gate"], p.input, WIDTH, gate, ALL, rows);
+        e.wait();
+        struct { uint32_t at, window; } share[CHATS];
+        auto each = [&](auto f) {
+            for (int i = 0; i < p.chats; ++i) {
+                const auto & g = p.guests[i];
+                share[i] = {p.keep[i].at, l.window};
+                e.chat(i);
+                f(i, g.rows, size_t(g.row)*ALL*F, size_t(g.row)*FEW*F, p.lines + size_t(g.row)*sizeof(Line));
+            }
+        };
+        each([&](int i, int n, size_t all, size_t few, Span lines) {
+            e.step("attention.query", "muse_plain_query", {q + all, l["attn_q_norm"].data, lines, turned + all}, groups(HEADS, n), LANES);
+            e.step("attention.store", "muse_plain_store", {k + few, v + few, l["attn_k_norm"].data, lines, p.keep[i].table}, groups(SHARED, n), LANES, share[i]);
+        });
+        e.wait();
+        each([&](int i, int n, size_t all, size_t, Span lines) {
+            e.step("attention.look", "muse_plain_attention", {turned + all, p.keep[i].table, gate + all, lines, out + all}, groups(HEADS, n), LANES, share[i]);
+        });
+        e.chat(-1);
+        e.wait();
+        product(e, "attention.output", l["attn_output"], out, ALL, p.owed, WIDTH, rows);
+    }), 1e-4});
+
+Register r_feed({"muse.feed", "muse.feed.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_glu"}, always,
+    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+        Pieces piece{p.scratch};
+        const Span gate = piece(rows*INNER), up = piece(rows*INNER), both = piece(rows*INNER);
+        product(e, "feed.gate", l["ffn_gate"], p.input, WIDTH, gate, INNER, rows);
+        product(e, "feed.up", l["ffn_up"], p.input, WIDTH, up, INNER, rows);
+        e.wait();
+        e.step("feed.glu", "muse_plain_glu", {gate, up, both}, groups(rows), LANES);
+        e.wait();
+        product(e, "feed.down", l["ffn_down"], both, INNER, p.owed, WIDTH, rows);
+    }), 1e-4});
+
+Register r_table({"muse.table", "muse.table.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_limit"}, always,
+    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+        product(e, "table", l["output"], p.input, WIDTH, p.scores, TOKENS, rows);
+        e.wait();
+        e.step("table.limit", "muse_plain_limit", {p.scores}, groups((TOKENS + 255)/256, rows), LANES);
+    }), 1e-4});
+
+// Two kinds of blocks, as in muse.h: those of the layers that see everything, and those with a window. Here each kind is one long stretch.
+struct Talk : Chat {
+    id<MTLBuffer> blocks, tables;
+    Talk(Engine & engine, int room) : Chat(room) {
+        const size_t count = size_t(room/BLOCK), whole = LAYERS/4*SHARE, window = (LAYERS - LAYERS/4)*SHARE;
+        blocks = engine.room(count*(whole + window));
+        tables = engine.room(2*count*8);
+        auto * to = (uint64_t *) tables.contents;
+        for (size_t i = 0; i < count; ++i) { to[i] = blocks.gpuAddress + i*whole; to[count + i] = blocks.gpuAddress + count*whole + i*window; }
+    }
+    Keep keep(int layer) const {            // layers 3, 7, ... see everything
+        const bool whole = layer%4 == 3;
+        return {{tables, whole ? 0 : size_t(room/BLOCK)*8}, uint32_t(size_t(whole ? layer/4 : layer - layer/4)*SHARE)};
+    }
+};
+
+struct Glimmer : Model {
+    Layer layers[LAYERS], end;
+    const Choice * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
+    Places first;                           // where a check starts. The swaps of a check are made on a copy
+
+    Glimmer(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
+        expect("muse-glimmer.", {{"block_count", LAYERS}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED},
+            {"attention.key_length", HEAD}, {"attention.value_length", HEAD}, {"attention.sliding_window", WINDOW}, {"attention.layer_norm_rms_epsilon", PRE}, {"rope.freq_base", ROPE},
+            {"rope.dimension_count", HEAD}, {"logit_scale", SCALE}, {"final_logit_softcapping", CAP}});
+        std::vector<core::Layer *> all;
+        for (auto & l : layers) all.push_back(&l);
+        fill(all, end, "output");
+        for (int i = 0; i < LAYERS; ++i) {
+            auto & l = layers[i];
+            l.window = i%4 != 3;
+            join[i] = choose("muse.join", l);
+            attention[i] = choose("muse.attention", l);
+            feed[i] = choose("muse.feed", l);
+            load(l);
+        }
+        join[LAYERS] = choose("muse.join", end);
+        table = choose("muse.table", end);
+        load(end);
+        constexpr size_t ROW = WIDTH*F;
+        plan({{&first.stream, ROWS*ROW}, {&first.added, ROWS*ROW}, {&first.owed, ROWS*ROW}, {&first.input, ROWS*ROW}, {&first.input16, ROWS*ROW/2}, {&first.factor, ROWS*F}, {&first.sums, ROWS*ROW/256},
+            {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH}});
+    }
+    std::unique_ptr<Chat> chat() override { return std::make_unique<Talk>(engine, room); }
+    int vocabulary() const override { return TOKENS; }
+    const float * scores() const override { return values(first.scores); }
+    void hold(const std::vector<Part> & parts, std::vector<id<MTLResource>> & list) override { for (const auto & p : parts) list.push_back(static_cast<Talk *>(p.chat)->blocks); }
+
+    void encode(Pass & pass, const std::vector<Part> & parts, const core::Places & guests) override {
+        Places p = first;
+        std::copy(guests.guests, guests.guests + CHATS, p.guests);
+        p.chats = guests.chats; p.lines = guests.lines;
+        const int rows = pass.rows;
+        float * to = values(p.stream);
+        for (const auto & part : parts) for (int r = 0; r < part.count; ++r, to += WIDTH) {
+            file.row(file.tensors.at("token_embd.weight"), part.tokens[r], to);
+            double sum = 0;
+            for (int i = 0; i < WIDTH; ++i) sum += double(to[i])*to[i];
+            const float f = float(1/std::sqrt(sum/WIDTH + PRE));
+            for (int i = 0; i < WIDTH; ++i) to[i] *= f;
+        }
+        memset(values(p.owed), 0, size_t(rows)*WIDTH*F);
+        auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm) {
+            p.post = post.data; p.norm = norm.data;
+            p.input16.buffer = next->at[rows] && next->at[rows]->input16 ? first.input16.buffer : nil;
+            pass.part(joined, l, p);
+            std::swap(p.stream, p.added);
+        };
+        for (int i = 0; i < LAYERS; ++i) {
+            const auto & l = layers[i];
+            p.second = false;
+            before(attention[i], join[i], l, layers[std::max(0, i - 1)]["post_ffw_norm"], l["attn_norm"]);
+            if (i) pass.show("l_out", i - 1, p.stream, WIDTH);
+            pass.show("attn_norm", i, p.input, WIDTH);
+            for (size_t c = 0; c < parts.size(); ++c) p.keep[c] = static_cast<Talk *>(parts[c].chat)->keep(i);
+            pass.part(attention[i], l, p);
+            pass.show("attn_o_proj", i, p.owed, WIDTH);
+            p.second = true;
+            before(feed[i], join[i], l, l["post_attention_norm"], l["ffn_norm"]);
+            pass.show("ffn_inp", i, p.stream, WIDTH);
+            pass.show("ffn_norm", i, p.input, WIDTH);
+            pass.part(feed[i], l, p);
+            pass.show("ffn_out", i, p.owed, WIDTH);
+        }
+        p.second = false;
+        before(table, join[LAYERS], end, layers[LAYERS - 1]["post_ffw_norm"], end["output_norm"]);
+        pass.show("l_out", LAYERS - 1, p.stream, WIDTH);
+        pass.show("result_norm", -1, p.input, WIDTH);
+        pass.part(table, end, p);
+    }
+};
+Known known({"muse-glimmer", [](Engine & e, const std::string & path, int room, bool exact) { return std::make_unique<Glimmer>(e, path, room, exact); }});
+
+}  // namespace
+}  // namespace muse

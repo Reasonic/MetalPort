@@ -39,8 +39,9 @@ struct Places : core::Places {
                             //                  that the draft reads, this is the draft's own place
     Span owed;              // [ROWS][WIDTH]    the last part's output, before its norm
     Span input;             // [ROWS][WIDTH]    the normed input of the coming part
-    Span input16;           // [ROWS][WIDTH]    FP16: input = input16*factor[row]. Its buffer is nil if the coming part does not ask for it, then a join writes neither
+    Span input16;           // [ROWS][WIDTH]    FP16: input = input16*factor[row]. Its buffer is nil if the coming part does not ask for it, then a join writes none of the three
     Span factor;            // [ROWS]           a power of two for each row. A join may always write 1
+    Span sums;              // [ROWS][WIDTH/256] the sum of each 256 values of input16. Written together with it
     Span post, norm;        // [WIDTH]          for a join: weights of the norm after the part that is owed, and before the coming one
     Span scores;            // [ROWS][TOKENS]   only for table
     Keep keep[CHATS];       // for attention: this layer's keys and values of guest i

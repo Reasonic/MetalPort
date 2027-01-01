@@ -44,7 +44,14 @@ struct Check {
     uint32_t row;           // where the chat's rows begin among the rows of the check
     uint32_t spare;
 };
-struct Guest { int row = 0, rows = 0, tokens = 0, turn = 0; };      // a chat in a check, as far as known when encoding. tokens: stored ones and these rows, at most
+// A row of a check. Usually the rows are a chain: depth is the row's number in its chat and it sees all rows before it. Guesses can also be a tree.
+struct Line {
+    uint32_t token;
+    uint32_t depth;         // its position is first + depth. Its keys and values still go to place stored + row
+    uint32_t parent;        // the row it continues, or its own number
+    uint32_t sees;          // bit i: it sees row i of its chat in this check (itself too). All stored tokens it sees anyway
+};
+struct Guest { int row = 0, rows = 0, tokens = 0, turn = 0; bool tree = false; };   // a chat in a check, as far as known when encoding. tokens: stored ones and these rows, at most
 
 struct Span { id<MTLBuffer> buffer = nil; size_t at = 0; Span operator+(size_t n) const { return {buffer, at + n}; } };
 
@@ -58,6 +65,7 @@ struct Layer {
 };
 struct Places {
     Span scratch;           // SCRATCH bytes for the part alone, four times that for a piece of a prompt. Its content is lost when the part ends
+    Span lines;             // Line [ROWS], of all chats. Attention needs them only for a tree: for a chain the numbers in Check say the same
     Guest guests[CHATS];
     int chats = 1;
     static constexpr size_t SCRATCH = 16 << 20;

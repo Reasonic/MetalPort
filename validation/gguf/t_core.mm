@@ -1,0 +1,151 @@
+// Our own engine against values of stock llama.cpp, and the time of its checks.
+//   t_core MODEL REFERENCE          (files of t_core_values)
+// CORE_KERNELS=folder:folder (the first has core.metal), CORE_EXACT=1, CORE_REPEATS=20 (timed checks for each width), CORE_TIMES_ONLY=1, CORE_TRACE=1
+#include "model.h"
+#include <mach/mach.h>
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+using namespace core;
+static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static double footprint() {
+    task_vm_info_data_t v; mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
+    return task_info(mach_task_self(), TASK_VM_INFO, (task_info_t) &v, &n) == KERN_SUCCESS ? double(v.phys_footprint)/1e9 : 0;
+}
+template<class T> static std::vector<T> whole(const std::string & path) {
+    FILE * f = fopen(path.c_str(), "rb");
+    if (!f) fail("cannot open %s", path.c_str());
+    fseeko(f, 0, SEEK_END);
+    std::vector<T> v(size_t(ftello(f))/sizeof(T));
+    rewind(f);
+    need(fread(v.data(), sizeof(T), v.size(), f) == v.size(), "reading a reference file failed");
+    fclose(f);
+    return v;
+}
+static double length(const float * a, const float * b, size_t n) { double s = 0; for (size_t i = 0; i < n; ++i) { const double d = double(a[i]) - (b ? b[i] : 0); s += d*d; } return std::sqrt(s); }
+struct Far { double kl = 0, most = 0; int same = 0, equal = 0, rows = 0; };
+static void compare(const float * is, const float * should, size_t n, Far & f) {
+    const double a = *std::max_element(should, should + n), b = *std::max_element(is, is + n);
+    double as = 0, bs = 0, kl = 0, most = 0;
+    for (size_t i = 0; i < n; ++i) { as += std::exp(should[i] - a); bs += std::exp(is[i] - b); }
+    for (size_t i = 0; i < n; ++i) {
+        const double p = should[i] - a - std::log(as), q = is[i] - b - std::log(bs);
+        kl += std::exp(p)*(p - q); most = std::max(most, std::abs(double(should[i]) - is[i]));
+    }
+    f.kl = std::isfinite(kl) ? std::max(f.kl, kl) : 1e9; f.most = std::max(f.most, most); ++f.rows;
+    f.same += std::max_element(is, is + n) - is == std::max_element(should, should + n) - should;
+    f.equal += !memcmp(is, should, n*4);
+}
+
+int main(int argc, char ** argv) { @autoreleasepool {
+    need(argc == 3, "usage: t_core MODEL REFERENCE");
+    std::vector<std::string> folders;
+    for (std::string all = getenv("CORE_KERNELS") ? getenv("CORE_KERNELS") : ""; !all.empty();) { const auto at = all.find(':'); folders.push_back(all.substr(0, at)); all = at == std::string::npos ? "" : all.substr(at + 1); }
+    const std::string reference = argv[2];
+    const auto tokens = whole<int32_t>(reference + ".tokens");
+    const int prompt = tokens[0], widths = tokens[1];
+    const int32_t * text = tokens.data() + 2 + widths;
+    bool good = true;
+    Engine engine(folders);
+    double began = now();
+    auto model = open_model(engine, argv[1], getenv("CORE_ROOM") ? atoi(getenv("CORE_ROOM")) : 4096, getenv("CORE_EXACT"));
+    printf("loaded in %.1f s, %.2f GB of weights and places, footprint %.2f GB\n", (now() - began)/1e3, double(model->resident)/1e9, footprint());
+    model->list();
+    const size_t words = size_t(model->vocabulary());
+    auto chat = model->chat();
+    began = now();
+    for (int at = 0; at < prompt; at += ROWS) model->check({{chat.get(), text + at, std::min(ROWS, prompt - at), false}});
+    printf("prompt of %d tokens in checks of %d rows: %.2f s\n", prompt, ROWS, (now() - began)/1e3);
+
+    const bool times_only = getenv("CORE_TIMES_ONLY");
+    if (!times_only && !engine.trace) {
+        const auto scores = whole<float>(reference + ".scores");
+        const auto values = whole<char>(reference + ".values");
+        struct Record { const float * v; int rows, width; };
+        size_t at_score = 0, at_value = 0;
+        int at = prompt;
+        for (int w = 0; w < widths; ++w) {
+            const int rows = tokens[size_t(2 + w)];
+            std::map<std::pair<std::string, int>, Record> record;           // of this width's first check
+            while (at_value < values.size()) {
+                const char * p = values.data() + at_value;
+                const auto * s = (const int32_t *) (p + 24);
+                const std::pair<std::string, int> key{p, s[0]};
+                if (record.count(key)) break;
+                record[key] = {(const float *) (p + 40), s[1], s[2]};
+                at_value += 40 + size_t(s[1])*size_t(s[2])*4;
+            }
+            std::map<std::string, std::string> line;
+            std::map<std::string, double> worst;
+            Far far;
+            for (int check = 0; check < 3; ++check, at += rows) {
+                if (!check) model->watch = [&](const char * name, int layer, const float * v, int width) {
+                    auto it = record.find({name, layer});
+                    if (it == record.end() || it->second.width != width || it->second.rows != rows) fail("no such values in the reference: %s of layer %d", name, layer);
+                    double most = 0;
+                    for (int r = 0; r < rows; ++r) { const float * should = it->second.v + r*width; const double e = length(v + r*width, should, size_t(width))/length(should, nullptr, size_t(width)); most = std::max(most, std::isfinite(e) ? e : 1e9); }
+                    if (layer < 4 || layer%8 == 7 || layer == 51 || most > 0.05) { char text[32]; snprintf(text, sizeof text, " %d:%.1e", layer, most); if (line[name].size() < 400) line[name] += text; }
+                    worst[name] = std::max(worst[name], most);
+                };
+                const float * s = model->check({{chat.get(), text + at, rows, true}});
+                model->watch = nullptr;
+                for (int r = 0; r < rows; ++r, at_score += words) { need(at_score + words <= scores.size(), "the file of scores is too short"); compare(s + size_t(r)*words, scores.data() + at_score, words, far); }
+            }
+            printf("%2d rows: same best token %d of %d, bit-equal %d, largest KL %.2e, largest difference of a score %.4f\n", rows, far.same, far.rows, far.equal, far.kl, far.most);
+            for (const auto & [name, text] : line) printf("    %-12s largest %.1e  by layer%s\n", name.c_str(), worst[name], text.c_str());
+            if (far.kl > 1e-2) good = false;
+        }
+        // Rows that were taken back, a repeated check, and two chats in one check have to change nothing
+        auto take = [&](const float * s, int rows) { return std::vector<float>(s, s + size_t(rows)*words); };
+        auto same = [&](const char * what, const std::vector<float> & is, const float * should) {
+            Far f;
+            for (size_t i = 0; i < is.size(); i += words) compare(is.data() + i, should + i, words, f);
+            printf("%s: bit-equal %d of %d, largest KL %.2e\n", what, f.equal, f.rows, f.kl);
+            if (f.kl > 1e-5) good = false;
+        };
+        const int32_t * next = text + chat->stored;
+        const auto right = take(model->check({{chat.get(), next, 8, true}}), 8);
+        chat->take_back(8);
+        model->check({{chat.get(), next + 5, 8, true}});
+        chat->take_back(8);
+        same("8 rows after others that were taken back", take(model->check({{chat.get(), next, 8, true}}), 8), right.data());
+        chat->take_back(8);
+        model->repeat({{chat.get(), next + 3, 8, true}});
+        same("8 rows after a check that did not count", take(model->check({{chat.get(), next, 8, true}}), 8), right.data());
+        chat->take_back(5);
+        model->check({{chat.get(), next + 3, 2, true}});
+        same("3 rows after 5 of 8 and then 2", take(model->check({{chat.get(), next + 5, 3, true}}), 3), right.data() + 5*words);
+        chat->take_back(3);
+        auto other = model->chat();
+        for (int i = 0; i < 48; i += 16) model->check({{other.get(), text + i, 16, false}});
+        const auto alone = take(model->check({{other.get(), text + 48, 5, true}}), 5);
+        other->take_back(5);
+        const auto both = take(model->check({{chat.get(), next + 5, 3, true}, {other.get(), text + 48, 5, true}}), 8);
+        same("two chats in one check, first", {both.begin(), both.begin() + 3*ptrdiff_t(words)}, right.data() + 5*words);
+        same("two chats in one check, second", {both.begin() + 3*ptrdiff_t(words), both.end()}, alone.data());
+    }
+
+    printf("rows     ms a check    to send    on the chip    best   steps  waits      after %d stored tokens\n", chat->stored);
+    const int repeats = getenv("CORE_REPEATS") ? atoi(getenv("CORE_REPEATS")) : 20;
+    std::vector<int> sizes(tokens.begin() + 2, tokens.begin() + 2 + widths);
+    for (int rows : {1, 2, 4, 8, 16}) if (std::find(sizes.begin(), sizes.end(), rows) == sizes.end()) sizes.push_back(rows);
+    std::sort(sizes.begin(), sizes.end());
+    for (const int rows : sizes) {
+        std::vector<double> total, sent, chip;
+        for (int i = 0; i < repeats + 3; ++i) {
+            if (i == 3) engine.times.clear();
+            model->repeat({{chat.get(), text + chat->stored, rows, true}});
+            if (i >= 3) { total.push_back(model->times.total); sent.push_back(model->times.sent); chip.push_back(model->times.chip); }
+        }
+        auto mid = [](std::vector<double> & v) { std::sort(v.begin(), v.end()); return v[v.size()/2]; };
+        const double t = mid(total);
+        printf("%4d %14.2f %10.2f %14.2f %7.2f %7d %6d\n", rows, t, mid(sent), mid(chip), total[0], model->times.steps, model->times.waits);
+        if (engine.trace) engine.report();
+    }
+    printf("footprint %.2f GB\n%s\n", footprint(), good ? "good" : "NOT GOOD");
+    return good ? 0 : 1;
+} }
