@@ -277,7 +277,7 @@ template<short GROUPS, short QUADS, short HEADS> kernel void attention_look(cons
 constant int JOINED = TOP + 1;                      // groups of a row, at most
 constant uint NUMBER = (1 << 24) - 1;
 // Groups: sets of ROWS rows
-template<int ROWS> kernel void attention_join(constant Check & c [[buffer(0)]], device const uint * list [[buffer(1)]], device uint * joined [[buffer(2)]], device atomic_uint * seen [[buffer(3)]],
+template<int ROWS> kernel void attention_join(constant Check & c [[buffer(0)]], device const uint * list [[buffer(1)]], device uint * joined [[buffer(2)]],
         uint at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort sgs [[simdgroups_per_threadgroup]]) {
     threadgroup uchar who[ROWS][JOINED];            // the rows that have it, 0 if an earlier row has it too
     threadgroup uint counts[32];
@@ -313,7 +313,7 @@ template<int ROWS> kernel void attention_join(constant Check & c [[buffer(0)]], 
     threadgroup_barrier(mem_flags::mem_threadgroup);
     uint place = 1, all = 0;
     for (short i = 0; i < sgs; ++i) { place += i < sg ? counts[i] : 0; all += counts[i]; }
-    if (sg == 0 && lane == 0) { joined[0] = all; atomic_fetch_add_explicit(seen, all, memory_order_relaxed); atomic_fetch_add_explicit(seen + 1, 1, memory_order_relaxed); }
+    if (sg == 0 && lane == 0) joined[0] = all;
     EVERY (short r = 0; r < ROWS; ++r) {
         device const uint * own = list + min(at*ROWS + r, c.rows - 1)*LIST;
         for (uint first = sg*32; first < have[r] + 1; first += sgs*32) {
