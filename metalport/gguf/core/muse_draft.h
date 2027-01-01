@@ -1,0 +1,60 @@
+// Muse's draft, DFlash2: 5 layers that guess 15 tokens in one pass, or 7 with a shorter one. Its sizes, places, and what a chat keeps for it.
+//
+// A round, behind the target's check N and the choice of its tokens:
+//   draft.fuse       the five inputs of the target's layers -> one sum. Can run as soon as each layer has its input, before it is known what is accepted
+//   draft.keys       the sum -> norm -> keys and values of all 5 layers, in `fresh`
+//   draft.take       the accepted rows of `fresh` -> the chat's blocks
+//   draft.start      the next token and masks -> the stream
+//   draft.join       before attention
+//   draft.attention
+//   draft.join       before the feed-forward product
+//   muse.feed        the target's own part, with the draft's weights. And so on for every layer
+//   draft.join       after layer 4: only the output's norm
+//   muse.table       the target's output table, its raw product: the target's scale and soft limit make the guesses much worse (3.99 -> 2.56 tokens a step)
+//   draft.best       the 16 best of each place, and a score for each pair of neighbours
+//
+// Who adds: as in the target, attention and feed write their plain result to `owed`. The next join runs the layer's second convolution over it, adds it to
+// the stream, norms the sum for the coming part, and runs that part's first convolution. So its output `input` is what the large products read.
+//
+// `rows` of a pass are its places: 16 with an M5's matrix unit, 8 elsewhere, where 16 rows cost nearly twice as much. Every place sees every other one.
+// Nothing here can change an answer, only how many guesses are right. So all ways are "fast only" and may be used in exact mode too.
+#pragma once
+#include "muse.h"
+
+namespace muse_draft {
+
+using core::ROWS, core::PIECE, core::Span;
+constexpr int LAYERS = 5, PLACES = 16, WIDTH = muse::WIDTH, INNER = muse::INNER, TOKENS = muse::TOKENS;      // PLACES: the most. There is always room for them
+constexpr int HEADS = 32, SHARED = 8, HEAD = 128;       // 4 heads of q use one of k and v
+constexpr int TAKEN = 5;                                // layers of the target whose inputs the draft reads: dflash.target_layers in its file, 2 14 26 38 50
+constexpr int WINDOW = 2048;                            // in every layer, as in the target's windows
+constexpr int GROUP = 16, GROUPS = WIDTH/GROUP;         // the convolutions have one pair of factors for 16 columns
+constexpr int RANK = 256, BEST = 16;                    // of the scores for pairs
+constexpr float EPS = 1e-5f, ROPE = 500000;             // value i of a head is turned together with value i + 64
+constexpr int MASK = 201818;
+
+// What a chat keeps, per token: keys (normed and turned) and values in blocks of muse::BLOCK tokens, as in muse::Keep. A layer's share begins at
+// layer*SHARE in each block: keys of head 0 to 7, then values of head 0 to 7, each [BLOCK][HEAD] in FP16. Only accepted tokens are ever written there.
+constexpr size_t SHARE = size_t(muse::BLOCK)*HEAD*SHARED*2*2;
+
+struct Places : muse::Places {          // stream, added, owed, input, input16, factor and scores as there, for PLACES rows
+    Span taken[TAKEN];      // [ROWS][WIDTH]    FP32. The target's joins write their `added` here
+    Span sum;               // [ROWS][WIDTH]    FP32
+    Span fresh;             // [LAYERS][2*SHARED][ROWS][HEAD]    FP16, in the order of a block. Row r is turned for position first + depth[r]
+    Span depth;             // [ROWS]           uint: how many tokens of this check stand before a row
+    Span path;              // [ROWS]           uint: the accepted rows, in the order of the text
+    Span tokens;            // [PLACES]         int: the next token, then masks
+    Span table;             // the chat's blocks for the draft: one address for 256 tokens
+    Span mix;               // [2][PLACES][4][GROUPS]    factors of the convolutions, for the part that is owed and the coming one: see `turn`
+    int turn = 0;           // the coming part's factors are at `turn`, those of the part before at 1 - turn
+    Span ids;               // [PLACES][BEST]   int: the best tokens of each place, the best first. Place 0 is the next token itself and stays unused
+    Span pairs;             // [PLACES][BEST][BEST]      score of candidate b at place p behind candidate a of place p - 1. At place 1 all a are equal
+    enum { FIRST, MIDDLE, LAST } join = FIRST;      // FIRST: nothing is owed yet. LAST: only the norm follows, without a convolution
+    const muse::Layer * before = nullptr;           // for a join: the layer of the part that is owed
+};
+
+// The encode function of a way: steps([](Encoder & e, const Layer & l, const Places & p, int rows) { ... })
+using Layer = muse::Layer;              // weights by their names in the draft's file. `end` has fc, enc.output_norm, output_norm, selector_*, and the target's token_embd and output
+template<class F> core::Way::Encode steps(F f) { return core::steps_for<Layer, Places>(f); }
+
+}  // namespace muse_draft
