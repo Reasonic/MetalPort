@@ -63,7 +63,8 @@ def hashes(mode):
 
 def shared(src, pair=False):
     """What both modes get. It keeps every score bit. pair, for fast mode only: the CPU computes some rows of long prompts."""
-    return chain_free.apply(mix_rows.apply(long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))))
+    from . import build_t_qwen4_start as qwen4_start
+    return qwen4_start.metal(chain_free.apply(mix_rows.apply(long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair)))))))
 
 
 def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
@@ -82,7 +83,7 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
 
 
 def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, pieces=None):
-    from . import build_t_first as first, build_t_muse_halves as halves, build_t_tree as tree, build_t_qwen4_draft as qwen4_draft, build_t_qwen4_graphs as qwen4_graphs, build_t_qwen4_pieces as qwen4_pieces
+    from . import build_t_first as first, build_t_muse_halves as halves, build_t_tree as tree, build_t_qwen4_draft as qwen4_draft, build_t_qwen4_graphs as qwen4_graphs, build_t_qwen4_pieces as qwen4_pieces, build_t_qwen4_start as qwen4_start
     source, release, out = (Path(p).resolve() for p in (source, release, out))
     if fast not in FAST or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a known fast build and a separate output directory")
@@ -106,7 +107,7 @@ def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, 
             shutil.move(args.out / mode, bases[mode] / "packed")
             shutil.rmtree(args.out)
         # One libllama for both: draft updates without output. It is built on a folder with a changed Metal library.
-        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more={**(qwen4_pieces.sources({**halves.sources(), **tree.sources(), **qwen4_draft.sources()}) if pieces else {}), **qwen4_graphs.sources()})
+        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more=qwen4_start.sources({**(qwen4_pieces.sources({**halves.sources(), **tree.sources(), **qwen4_draft.sources()}) if pieces else {}), **qwen4_graphs.sources()}))
         made = {}
         for mode, base in bases.items():
             shutil.copy2(tmp / "replay/runtime" / build_replay_prune.LIB, base / "packed" / build_replay_prune.LIB)

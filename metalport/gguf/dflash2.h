@@ -88,10 +88,16 @@ struct DFlash2 final : ProposalSource {
         auto mp = llama_model_default_params();
         mp.n_gpu_layers = 99;
         // A pass reads a few hundred rows of these two tables. On the CPU side they stay in the file cache.
-        llama_model_tensor_buft_override tables[] = {
-            {"selector_(predecessor|successor)", ggml_backend_cpu_buffer_type()}, smaller_weights(path), {nullptr,nullptr}};
-        mp.tensor_buft_overrides = tables;
-        if (tables[1].pattern) mp.load_mode = LLAMA_LOAD_MODE_DIRECT_IO;
+        // MP_DRAFT_TABLES=gpu puts them on the GPU, so a pass need not stop for the lookup. For Qwen4 that is 254 MB more.
+        const char * where = std::getenv("MP_DRAFT_TABLES");
+        check(!where || !std::strcmp(where,"gpu") || !std::strcmp(where,"cpu"),"invalid MP_DRAFT_TABLES");
+        const auto small = smaller_weights(path);
+        std::vector<llama_model_tensor_buft_override> tables;
+        if (!where || std::strcmp(where,"gpu")) tables.push_back({"selector_(predecessor|successor)", ggml_backend_cpu_buffer_type()});
+        if (small.pattern) tables.push_back(small);
+        tables.push_back({nullptr,nullptr});
+        mp.tensor_buft_overrides = tables.data();
+        if (small.pattern) mp.load_mode = LLAMA_LOAD_MODE_DIRECT_IO;
         model.reset(llama_model_load_from_file(path,mp));
         check(bool(model),"failed to load the draft model");
         auto * m = model.get();
