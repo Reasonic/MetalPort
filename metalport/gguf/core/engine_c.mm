@@ -80,7 +80,7 @@ void mp_about(const mp_engine * e, mp_info * to) {
     snprintf(to->architecture, sizeof(to->architecture), "%s", e->model->file.texts.at("general.architecture").c_str());
     to->vocab = e->model->vocabulary();
     to->context = e->model->room;
-    to->piece = e->model->piece(e->model->room, 0);
+    to->piece = e->model->largest(e->model->room, 0);
     to->rows = e->writer->rows();
     to->together = CHATS;
     to->ahead = Rounds::AHEAD;

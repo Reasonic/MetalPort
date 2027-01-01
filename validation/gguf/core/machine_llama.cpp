@@ -35,7 +35,7 @@ double ms(Clock::time_point from) { return std::chrono::duration<double,std::mil
 struct Row { int32_t token; uint32_t stamp; };
 uint32_t next_stamp(uint32_t before, int32_t token) { return (before^uint32_t(token+1))*16777619u+0x9e37u; }
 
-// Noise for one token at one place in the text, for answers with a temperature. top_k and the others are left to the real engine.
+// Noise for one token at one place in the text, for answers with a temperature.
 double noise(uint64_t seed, int place, int token) {
     uint64_t x = seed*0x9e3779b97f4a7c15u+uint64_t(place)*0xbf58476d1ce4e5b9u+uint64_t(token)*0x94d049bb133111ebu;
     for (int i = 0; i < 3; ++i) x = (x^(x >> 29))*0xbf58476d1ce4e5b9u;
@@ -171,9 +171,21 @@ struct mp_engine {
     int choose(int n, const mp_choice & w, int place) const {
         const float * s = llama_get_logits_ith(ctx.get(),n);
         if (!w.temperature) return int(std::max_element(s,s+about.vocab)-s);
+        // As in the real engine top_k comes first, then top_p, and neither sees the temperature. min_p is left to that one.
+        double least = -INFINITY;
+        if (w.top_k || w.top_p < 1) {
+            std::vector<double> all(s,s+about.vocab);
+            std::sort(all.rbegin(),all.rend());
+            if (w.top_k && w.top_k < about.vocab) all.resize(size_t(w.top_k));
+            double whole = 0, sum = 0;
+            for (double v : all) whole += std::exp(v-all[0]);
+            size_t n = 0;
+            while (n < all.size() && sum < w.top_p*whole) sum += std::exp(all[n++]-all[0]);
+            least = all[n-1];
+        }
         int best = 0;
         double most = -INFINITY;
-        for (int i = 0; i < about.vocab; ++i) { const double v = s[i]/w.temperature+noise(w.seed,place,i); if (v > most) { most = v; best = i; } }
+        for (int i = 0; i < about.vocab; ++i) if (s[i] >= least) { const double v = s[i]/w.temperature+noise(w.seed,place,i); if (v > most) { most = v; best = i; } }
         return best;
     }
     // A sequence with exactly this text.

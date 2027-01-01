@@ -45,10 +45,11 @@ int main(int argc, char ** argv) { @autoreleasepool {
         model->most = ROWS;
         if (stored) model->read(*chat, text, stored);
         const Mark here = mark(*chat);
-        std::vector<float> last[2], behind[2]; std::vector<double> total[2], chip[2];
-        auto read = [&](int way) -> const float * {        // 0: checks, 1: pieces
+        std::vector<float> last[2], behind[2]; std::vector<double> total[3], chip[3];
+        const std::vector<int> ways = fresh > most ? std::vector<int>{0, 1, 2} : std::vector<int>{0, 1};
+        auto read = [&](int way) -> const float * {        // 0: checks, 1: pieces, 2: pieces that are as long as possible, if that is another way to divide them
             model->most = way ? most : ROWS; double on = 0; const double began = now(); const float * s = nullptr;
-            for (int at = 0, n; at < fresh; at += n) { n = model->piece(fresh - at, chat->stored); model->start(*chat, text + stored + at, n); s = model->finish(); on += model->times.chip; }
+            for (int at = 0, n; at < fresh; at += n) { n = way == 2 ? std::min(fresh - at, most) : model->piece(fresh - at, chat->stored); model->start(*chat, text + stored + at, n); s = model->finish(); on += model->times.chip; }
             total[way].push_back(now() - began); chip[way].push_back(on);
             return s;
         };
@@ -63,10 +64,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf("%4d tokens after %4d: last token's best %s, KL %.1e; 8 rows behind it: %d of 8 the same, KL %.1e%s\n", fresh, stored, a.second ? "the same" : "ANOTHER", a.first, same, kl, ok ? "" : "  TOO FAR");
         for (int way : {0, 1}) { total[way].clear(); chip[way].clear(); }
         if (engine.stamps) { for (int way : {0, 1}) { read(way); back(*chat, here); engine.times.clear(); for (int k = 0; k < 3; ++k) { read(way); back(*chat, here); } printf("  %s\n", way ? "one piece" : "checks"); engine.report(3); } continue; }
-        for (int k = 0; k < repeats; ++k) for (int w : {0, 1}) { read(k%2 ? 1 - w : w); back(*chat, here); }
-        double mid[2];
-        for (int way : {0, 1}) { auto show = [](std::vector<double> & v) { v.erase(v.begin(), v.begin() + 2); std::sort(v.begin(), v.end()); return v[v.size()/2]; };
-            mid[way] = show(total[way]); const double on = show(chip[way]); printf("    %-10s %7.1f ms (%.1f to %.1f), on the chip %.1f\n", way ? "one piece" : "checks", mid[way], total[way][0], total[way].back(), on); }
+        for (int k = 0; k < repeats; ++k) for (size_t i = 0; i < ways.size(); ++i) { read(ways[k%2 ? ways.size() - 1 - i : i]); back(*chat, here); }
+        double mid[3];
+        for (int way : ways) { auto show = [](std::vector<double> & v) { v.erase(v.begin(), v.begin() + 2); std::sort(v.begin(), v.end()); return v[v.size()/2]; };
+            mid[way] = show(total[way]); const double on = show(chip[way]); printf("    %-10s %7.1f ms (%.1f to %.1f), on the chip %.1f\n", way == 2 ? "256 first" : !way ? "checks" : fresh > most ? "pieces" : "one piece", mid[way], total[way][0], total[way].back(), on); }
         printf("    %+.1f%%\n", 100*(mid[1]/mid[0] - 1));
     }
     printf("%s\n", good ? "good" : "NOT GOOD");

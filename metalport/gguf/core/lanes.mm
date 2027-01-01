@@ -115,7 +115,7 @@ void Passes::step(const char * what, const char * function, std::initializer_lis
     open = true;
     if (first.empty()) first = what;
     last = what;
-    if (trace) { name = what; end(false); }
+    if (trace) { name = part + what; end(false); }
 }
 
 }  // namespace core

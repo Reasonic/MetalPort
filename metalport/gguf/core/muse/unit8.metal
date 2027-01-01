@@ -87,4 +87,4 @@ template<short T, short GROUPS, short MOST, typename OUT> kernel void muse_eight
 #define OPEN(T, GROUPS) template [[host_name("muse_eight_open_" #T)]] kernel decltype(muse_eight_open<T, GROUPS>) muse_eight_open<T, GROUPS>;
 #define PRODUCT(NAME, T, GROUPS, MOST, OUT) template [[host_name(NAME #T)]] kernel decltype(muse_eight_product<T, GROUPS, MOST, OUT>) muse_eight_product<T, GROUPS, MOST, OUT>;
 #define SIZE(T, GROUPS) OPEN(T, GROUPS) PRODUCT("muse_eight_down_", T, GROUPS, 128, float) PRODUCT("muse_eight_half_", T, GROUPS, 64, half) PRODUCT("muse_eight_float_", T, GROUPS, 64, float)
-SIZE(48, 3) SIZE(64, 4) SIZE(96, 4) SIZE(128, 4) SIZE(192, 4) SIZE(256, 4)
+SIZE(48, 3) SIZE(64, 4) SIZE(80, 5) SIZE(96, 3) SIZE(128, 4) SIZE(144, 3) SIZE(160, 5) SIZE(192, 4) SIZE(224, 7) SIZE(240, 5) SIZE(256, 4)

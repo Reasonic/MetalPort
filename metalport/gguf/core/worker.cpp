@@ -23,6 +23,9 @@ namespace {
 
 constexpr int AHEAD = 2*MP_ROWS;         // room at the end of a full chat for guesses under way
 constexpr int OPENING_MIN = 32;         // a shorter beginning is not worth a chat of its own
+// A longer piece may be read by the GPU alone or by all units together, depending on whether those are loaded yet. All later answers go on from the
+// beginning, so it is always read in the same way: otherwise they could differ from one start of the server to the next.
+constexpr int OPENING_PIECE = 128;
 const bool GUESS = !std::getenv("MP_MARKUP") || std::atoi(std::getenv("MP_MARKUP"));           // 0: an answer's silent beginning is never guessed
 constexpr size_t CHATS_AUTO = size_t(1) << 30;
 constexpr int FILE_MIN = 256;           // a file has to save at least so many tokens more than what is in memory
@@ -93,7 +96,7 @@ struct Worker {
     const Turn * last = nullptr;
     Clock::time_point slice = Clock::now(), chosen_at;
     double span = TurnRule::slice();            // ms, of this slice
-    double read_ms = 0;                         // of the piece that was the last thing done, 0: that was a round
+    double read_ms = 0;                         // of what was read since the last round
     std::vector<Ask *> chosen;
     uint64_t served = 0;
     PieceSize pieces;
@@ -104,6 +107,7 @@ struct Worker {
     int write_ms = 5000;                        // so long no line must come before chats are written to files
     std::list<Told> told;                       // newest first
     int ahead_n = 0;
+    bool asked = false;                         // before the first request the beginning is read at once: that request would read it anyway
     uint64_t single = 0;                        // requests that go on from no chat
 
     Worker(const around::Files & f, int context):
@@ -197,6 +201,7 @@ struct Worker {
         if (a->input.empty() || a->limit <= 0 || int(a->input.size()) > context-a->limit) return refuse("prompt and output exceed context or empty input");
         for (int id : a->input) if (id < 0 || id >= info.vocab) return refuse("invalid input token");
         if (room) store.bound(room < 0 ? CHATS_AUTO : size_t(room) << 20);
+        asked = true;
         a->turn.left = int(a->input.size());
         a->ahead = std::exchange(ahead_n,0);
         asks.push_back(std::move(a));
@@ -387,13 +392,17 @@ struct Worker {
         int me = -1;
         for (size_t i = 0; i < turns.size(); ++i) if (turns[i] == last) me = int(i);
         const bool over = ms(slice) >= span;
-        int next = TurnRule::next(turns,me,over || me < 0,read_ms > 0);
+        int left = 0;                           // of the shortest question
+        for (const Turn * t : turns) if (t->left && (!left || t->left < left)) left = t->left;
+        const double cost = pieces.cost(left);
+        const bool fits = left && left <= TurnRule::SHORT && cost && read_ms+cost <= TurnRule::pause();
+        int next = TurnRule::next(turns,me,over || me < 0,read_ms > 0 && !fits);
         for (size_t tries = 0; tries < players.size(); ++tries, next = (next+1)%int(players.size())) {
             if (next != me || over) {
                 if (players.size() > 1) TurnRule::pass(turns,next);
                 if (next != me) for (Ask * a : asks_of(me < 0 ? nullptr : last)) a->rests += a->chat && !a->done;
                 slice = Clock::now();
-                span = read_ms > 0 ? std::min(read_ms,TurnRule::slice()) : TurnRule::slice();      // as long as the piece before it
+                span = read_ms > 0 ? std::min(read_ms,TurnRule::slice()) : TurnRule::slice();      // as long as what was read before it
                 last = turns[next];
                 me = next;
             }
@@ -401,7 +410,7 @@ struct Worker {
             const bool reads = p.reader && !p.reader->writes();
             const auto t = Clock::now();
             if (!(reads ? piece(*p.reader,players.size() > 1,!writing.empty()) : round(p.reader ? std::vector<Ask *>{p.reader} : writing))) continue;
-            read_ms = reads ? std::max(1e-3,ms(t)) : 0;
+            read_ms = reads ? read_ms+std::max(1e-3,ms(t)) : 0;
             return true;
         }
         return false;
@@ -558,7 +567,7 @@ struct Worker {
         tried = ids;
         Chat & chat = *store.open(ids).chat;
         while (chat.length()+1 < int(ids.size())) {
-            const int count = machine.cut(chat,int(ids.size())-1-chat.length());
+            const int count = std::min(machine.cut(chat,int(ids.size())-1-chat.length()),OPENING_PIECE);
             if (machine.room(chat,count) != Room::ready) { store.close(chat); return; }
             machine.read(chat,ids.data()+chat.length(),count,int(ids.size())-1-chat.length()-count,false,0,{},1);
             machine.wait([] { return false; });
@@ -581,7 +590,7 @@ struct Worker {
             double next = INFINITY;
             const auto due = [&](double at) { next = std::min(next,at); return ms(since) >= at; };
             if (!told.empty() && due(AHEAD_REST)) read_ahead();
-            else if (!standing.is_null() && due(looked+(tried.empty() ? standing.value("rest_ms",500) : standing.value("every_ms",60000)))) { prepare(); looked = ms(since); }
+            else if (!standing.is_null() && due(looked+(!tried.empty() ? standing.value("every_ms",60000) : asked ? standing.value("rest_ms",500) : 0))) { prepare(); looked = ms(since); }
             else if (unwritten() && due(write_ms)) write([&] { return lines.waiting(0); });
             else lines.waiting(next == INFINITY ? -1 : std::max(1,int(std::ceil(next-ms(since)))));
         }
@@ -636,7 +645,7 @@ int main(int argc, char ** argv) try {
         const auto setting = [](const char * name, std::string usual) { const char * v = std::getenv(name); return v ? std::string(v) : usual; };
         Worker worker({setting("MP_KERNELS",here/"kernels"),argv[1],setting("MP_DRAFT_MODEL",""),setting("MP_MODELS",setting("MP_SHARE",""))},std::stoi(argv[2]));
         const auto & info = worker.info;
-        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",true},{"chats_folder",true},{"cancel",true},{"turns",true},{"together",info.together},{"rows",info.rows},
+        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",true},{"chats_folder",true},{"cancel",true},{"turns",true},{"samples",true},{"together",info.together},{"rows",info.rows},
               {"architecture",info.architecture},{"hybrid",false},{"vocab",info.vocab},{"plugin",info.drafts ? "dflash2" : "none"},{"mtp",info.drafts != 0},{"max_depth",15},
               {"unproven_drafting","the fast engine"},{"load_ms",ms(t)}});
         worker.run();

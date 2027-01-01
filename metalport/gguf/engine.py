@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import secrets
 import subprocess
 import tempfile
 import threading
@@ -230,6 +231,23 @@ class Stop:
                 send()
 
 
+CHOICE = ("temperature", "top_p", "top_k", "seed")
+
+
+def token_choice(asked):
+    """How tokens are chosen, checked. None stands for a setting that is not named. Empty if the best token is always taken."""
+    given = {k: v for k, v in asked.items() if v is not None}
+    for name, number, low, high in (("temperature", (int, float), 0, 2), ("top_p", (int, float), 0, 1), ("top_k", (int,), 0, 2**31 - 1), ("seed", (int,), 0, 2**64 - 1)):
+        v = given.get(name, high)
+        if isinstance(v, bool) or not isinstance(v, number) or not low <= v <= high or (name == "top_p" and not v):
+            raise ValueError(f"{name} is a {'whole number' if float not in number else 'number'} {'above 0 and up' if name == 'top_p' else 'from 0'} to {high}")
+    if set(given) - set(CHOICE):
+        raise ValueError("Unknown setting: " + ", ".join(sorted(set(given) - set(CHOICE))))
+    if not given.get("temperature"):
+        return {}
+    return dict(given, seed=given.get("seed", secrets.randbits(64)))
+
+
 class _Lanes:
     """Several requests at once in one worker that can do that, each with a number. One thread reads the worker's lines and hands each to
     the request that it names. Settings and resets have no number, and the worker answers them in their order."""
@@ -361,6 +379,7 @@ class Engine:
     _choice = None      # why mode="auto" took this mode
 
     _switches = ()
+    _lanes = None       # for a worker that answers several requests at once
 
     def __init__(
         self,
@@ -763,7 +782,7 @@ class Engine:
             stop._use(None)
 
     def _request(
-        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None
+        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None, choice=None
     ):
         mode = self.predictor if predictor is None else predictor
         if mode == "draft":
@@ -819,13 +838,22 @@ class Engine:
             req["reasoning"] = reasoning
         if cache_salt:
             req["cache_salt"] = cache_salt
-        return req
+        choice = token_choice(choice or {})
+        if choice and not self.samples:
+            raise ValueError("This engine always takes the best token")
+        return dict(req, **choice)
 
-    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, stop=None, result=None):
+    @property
+    def samples(self):
+        """Whether answers may have a temperature, see generate."""
+        return bool(self.capabilities.get("samples"))
+
+    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop=None, result=None):
         """Return the raw text. With reasoning set, last_result["message"] may hold
         the reasoning and the answer apart, see stream. A Stop given as stop can end it early. A dict given as result gets what last_result
-        gets, which is that of another request if several run at once."""
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
+        gets, which is that of another request if several run at once. choice: a dict with any of temperature, top_p, top_k and seed, for engines
+        with samples. Without a temperature the best token is always taken, and the others have no effect. Without a seed each answer has its own."""
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice)
         result = {} if result is None else result
         list(self._exchange(req, result, stop))
         return result["text"]
@@ -910,7 +938,7 @@ class Engine:
         """Measured proposal limits per workload. Absent routes use direct generation."""
         return self._route_depths.copy()
 
-    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, stop=None, result=None):
+    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop=None, result=None):
         """Yield pieces of the raw text.
 
         With reasoning set, yield ("reasoning_content" or "content", text) instead.
@@ -918,9 +946,9 @@ class Engine:
         such as Muse Glimmer and Qwen3.5. "split" also reads the answers of all
         other models with their chat format. "raw" never does. A worker built before
         this option existed returns raw text as content.
-        A Stop given as stop can end the answer early. So does closing this generator, if the worker can do that. result: see generate.
+        A Stop given as stop can end the answer early. So does closing this generator, if the worker can do that. choice and result: see generate.
         """
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice)
         req["stream"] = True
         return self._exchange(req, result, stop)
 

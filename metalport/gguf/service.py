@@ -1,4 +1,4 @@
-"""Serial loopback chat endpoint for a local greedy Engine."""
+"""Loopback chat endpoint for a local Engine."""
 
 import ipaddress
 import json
@@ -11,10 +11,14 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
 
-from .engine import REASONING, Stop, _messages, _positive
+from .engine import CHOICE, REASONING, Stop, _messages, _positive, token_choice
 
 
-def fields(body, context):
+def fields(body, context, samples=False):
+    """samples: whether the engine can choose tokens with a temperature."""
+    if samples and isinstance(body, dict):
+        token_choice({k: body.get(k) for k in CHOICE})
+        body = {k: v for k, v in body.items() if k not in CHOICE}
     if (
         not isinstance(body, dict)
         or not isinstance(body.get("messages"), list)
@@ -32,7 +36,9 @@ def fields(body, context):
         }
     ):
         raise ValueError(
-            "Only text chat, greedy selection and one completion are supported"
+            "Only text chat, "
+            + ("temperature, top_p, top_k, seed" if samples else "greedy selection")
+            + " and one completion are supported"
         )
     if (
         body.get("model", "metalport") != "metalport"
@@ -41,7 +47,9 @@ def fields(body, context):
         or type(body.get("n", 1)) is not int
         or body.get("n", 1) != 1
     ):
-        raise ValueError("Use model metalport, temperature 0 and n=1")
+        raise ValueError(
+            "Use model metalport" + (" and n=1" if samples else ", temperature 0 and n=1")
+        )
     if "max_tokens" in body and "max_completion_tokens" in body:
         raise ValueError("Specify one output limit")
     count = body.get("max_tokens", body.get("max_completion_tokens", 512))
@@ -172,7 +180,8 @@ class ChatHandler(BaseHTTPRequestHandler):
             ):
                 raise ValueError("Expected JSON up to 8 MiB")
             body = json.loads(self.rfile.read(size))
-            messages, count, stream = fields(body, engine.context)
+            messages, count, stream = fields(body, engine.context, getattr(engine, "samples", False))
+            choice = {k: body[k] for k in CHOICE if k in body} if getattr(engine, "samples", False) else None
             counted = (body.get("stream_options") or {}).get("include_usage", False)
             salt = body.get("cache_salt")
         except (ValueError, TypeError) as exc:
@@ -193,7 +202,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         stop = UntilGone(self.connection)
         try:
             if stream:
-                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, stop=stop, result=result)
+                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, choice=choice, stop=stop, result=result)
                 first = next(pieces, None)
 
                 def event(choices, **more):
@@ -226,7 +235,7 @@ class ChatHandler(BaseHTTPRequestHandler):
                     for _ in pieces:
                         pass
             else:
-                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, stop=stop, result=result)
+                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, choice=choice, stop=stop, result=result)
                 message = result.get("message", dict(content=text))
                 self.reply(
                     200,
@@ -316,8 +325,8 @@ def serve_local(engine, port, reasoning="auto"):
         raise ValueError("Choose a valid port")
     with make_server(engine, port, reasoning) as server:
         print(
-            "Local greedy API at http://%s:%d/v1, %s mode"
-            % (HOST, server.server_port, engine.mode),
+            "Local %sAPI at http://%s:%d/v1, %s mode"
+            % ("" if getattr(engine, "samples", False) else "greedy ", HOST, server.server_port, engine.mode),
             flush=True,
         )
         for line in engine.notices:

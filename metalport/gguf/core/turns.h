@@ -2,7 +2,8 @@
 //
 // - A short new question goes first, even in the middle of a slice, so that its first word comes soon.
 // - Then those who write, and the shortest of the prompts that are still read, take turns. A longer prompt waits for a shorter one.
-// - While somebody writes, no two pieces are read behind each other, and a piece is small. So no answer pauses for longer than a piece and a round.
+// - While somebody writes, what is read without a round in between takes no longer than pause(): one small piece, or several short questions. So no
+//   answer pauses for longer than that and a round.
 // - Nobody waits for more than EXTRA slices more than if all took plain turns, and who waited so long gets a whole slice.
 // No model code, so it can be tested alone.
 #pragma once
@@ -23,7 +24,7 @@ struct TurnRule {
     static constexpr int SHORT = 512;       // tokens that can be read in about one slice
 
     // Who should go on. me: who has the chip, -1 if it has just finished. over: its slice has ended. read: a piece was the last thing that
-    // happened, maybe of somebody who writes now.
+    // happened, maybe of somebody who writes now, and nothing else fits in pause().
     static int next(const std::vector<Turn *> & all, int me, bool over, bool read) {
         const int n = int(all.size());
         int late = -1, quick = -1, other = -1, reader = -1, writer = -1;
@@ -67,6 +68,10 @@ struct PieceSize {
     double guess(int i) const {
         for (int d = 0; d < N; ++d) for (int k : {i-d,i+d}) if (k >= 0 && k < N && ms[k]) return ms[k]*SIZES[i]/SIZES[k];
         return 0;
+    }
+    double cost(int tokens) const {
+        for (int i = 0; i < N; ++i) if (tokens <= SIZES[i]) return guess(i);
+        return guess(N-1)*tokens/SIZES[N-1];
     }
     int most(double time) const {
         int i = N-1;

@@ -3,6 +3,7 @@
 import argparse
 import io
 import json
+import socket
 import threading
 import unittest
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest.mock import Mock, patch
 
 from metalport import Engine
 from metalport.gguf import cli
-from metalport.gguf.engine import _messages
+from metalport.gguf.engine import _messages, token_choice
 from metalport.gguf.engine_benchmark import compare, qualify, qualify_depths, summarize
 from metalport.gguf.service import fields, serve_local
 
@@ -231,6 +232,17 @@ class WorkerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fields({**args, **change}, 10)
 
+    def test_an_engine_that_samples_takes_the_usual_settings(self):
+        args = dict(messages=_messages("hello"), max_tokens=5)
+        for more in ({}, dict(temperature=0.7), dict(temperature=None, seed=None), dict(temperature=2, top_p=1, top_k=0, seed=2**64 - 1)):
+            self.assertEqual(fields({**args, **more}, 10, True), (args["messages"], 5, False))
+        for more in (dict(temperature=-1), dict(temperature=float("nan")), dict(temperature=True), dict(top_p=0), dict(top_k=1.5), dict(seed=-1), dict(seed=2**64), dict(n=2), dict(stop="x")):
+            with self.assertRaisesRegex(ValueError, next(iter(more)) if "stop" not in more else "one completion"):
+                fields({**args, **more}, 10, True)
+        self.assertEqual(token_choice(dict(temperature=0, seed=4)), {})
+        self.assertEqual(token_choice(dict(temperature=1, seed=4, top_k=None)), dict(temperature=1, seed=4))
+        self.assertNotEqual(token_choice(dict(temperature=1)), token_choice(dict(temperature=1)))
+
     def test_cli_requires_native_opt_in(self):
         parser = argparse.ArgumentParser()
         cli.arguments(parser)
@@ -393,6 +405,8 @@ class ChatTests(unittest.TestCase):
         handler.headers["Content-Length"] = str(len(body))
         handler.rfile = io.BytesIO(body)
         handler.wfile = io.BytesIO()
+        handler.connection, other = socket.socketpair()
+        handler.sockets = handler.connection, other
         handler.send_response = Mock()
         handler.send_header = Mock()
         handler.end_headers = Mock()
@@ -406,6 +420,8 @@ class ChatTests(unittest.TestCase):
             self.assertIn(b'"content": "x"', output)
             self.assertTrue(output.endswith(b"data: [DONE]\n\n"))
             self.assertIsNone(engine.last_result)
+            for s in handler.sockets:
+                s.close()
 
     def test_disconnect_drains_events(self):
         with fake(
@@ -418,3 +434,5 @@ class ChatTests(unittest.TestCase):
             handler.end_headers.side_effect = BrokenPipeError()
             handler.do_POST()
             self.assertEqual(engine.generate("hello", max_tokens=4), "next")
+            for s in handler.sockets:
+                s.close()

@@ -241,7 +241,7 @@ def test_a_short_question_does_not_wait_for_the_end_of_a_slice(own, pairs, today
 @pytest.mark.parametrize("together", [1, 4])
 def test_new_questions_make_no_answer_pause_for_two_pieces(own, pairs, today, together):       # noqa: F811
     """Six questions at once, and a long prompt: whoever writes gets a round behind every piece that is read, and a long answer ends although short questions keep coming."""
-    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TURN_MS=20) as w:
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TURN_MS=1) as w:
         texts = {n: PROMPTS[1 + n % 3][n:] for n in range(1, 7)}
         for n, ids in texts.items():
             w.start(n, ids, 60)
@@ -264,6 +264,25 @@ def test_new_questions_make_no_answer_pause_for_two_pieces(own, pairs, today, to
             n = (n + 1) % 19
             results = {k: v for k, v in results.items() if k in (20, 21)}
         assert results[20]["tokens"] == today(2048, PROMPTS[1], 300) and results[21]["tokens"] == today(2048, LONG, 5)
+
+
+@pytest.mark.parametrize("together", [1, 4])
+def test_short_questions_are_read_behind_each_other_if_that_is_soon_done(own, pairs, today, together):       # noqa: F811
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TURN_MS=10000) as w:
+        w.ask(LONG, 1)                                          # so it knows how long a piece takes
+        w.reset()
+        w.start(9, PROMPTS[1], 400)
+        w.read(lambda _, o: len(o) == 10)
+        texts = {n: LONG[37 + n:37 + n + 40] for n in range(1, 8)}
+        for n, ids in texts.items():
+            w.start(n, ids, 60)
+        results, order = w.read(lambda r, _: len(r) == 8)
+        begins = sorted(order.index(n) for n in texts)
+        # the first may come before the others are there, and then somebody writes in between
+        assert sum(b - a == 1 for a, b in zip(begins, begins[1:])) >= 4, (begins, order[:60])
+        for n, ids in texts.items():
+            assert results[n]["tokens"] == today(2048, ids, 60), n
+        assert results[9]["tokens"] == today(2048, PROMPTS[1], 400)
 
 
 @pytest.mark.parametrize("files", [False, True])
@@ -542,6 +561,56 @@ def test_the_server_answers_several_at_once(own, folder, together, monkeypatch):
                 assert time.monotonic() - began < 30 and engine._proc is process
 
 
+@pytest.mark.parametrize("together", [1, 4])
+def test_the_server_passes_temperature_and_seed_on(own, pairs, together, monkeypatch):        # noqa: F811
+    """Alone and side by side. Who names nothing gets the best tokens, as before."""
+    monkeypatch.setenv("MP_TEST_TOGETHER", str(together))
+    asked = {"plain": {}, "cold": dict(temperature=0, top_p=0.5, top_k=3, seed=9), "none": dict(temperature=None, seed=None), "one": dict(temperature=1.5, top_k=1, seed=5), "little": dict(temperature=1.5, top_p=1e-6, seed=5),
+             "warm": dict(temperature=1, seed=5), "other": dict(temperature=1, seed=2**64 - 1), "hot": dict(temperature=2, seed=5), "few": dict(temperature=2, top_k=3, top_p=0.9, seed=5)}
+
+    def post(ours, stream=False, **more):
+        c = http.client.HTTPConnection("127.0.0.1", ours.server.server_port, timeout=60)
+        c.request("POST", "/v1/chat/completions", json.dumps(dict(messages=HELLO, max_tokens=60, stream=stream, **more)), {"Content-Type": "application/json"})
+        answer = c.getresponse()
+        if answer.status != 200:
+            return answer.status, json.loads(answer.read())["error"]["message"]
+        if stream:
+            return heard(answer)[0]
+        message = json.loads(answer.read())["choices"][0]["message"]
+        return [message.get("reasoning_content", ""), message["content"]]
+    with Fast(own, pairs / "2048/target.gguf", chats_mb=64) as engine, Local(engine) as ours:
+        assert engine.samples
+        alone = {k: post(ours, **v) for k, v in asked.items()}
+        assert any(alone["plain"])
+        assert alone["plain"] == alone["cold"] == alone["none"] == alone["one"] == alone["little"]
+        assert len({json.dumps(alone[k]) for k in ("plain", "warm", "other", "hot", "few")}) == 5, alone
+        for stream in (False, True):
+            got = {}
+            threads = [threading.Thread(target=lambda k=k, v=v: got.update({k: post(ours, stream, **v)})) for k, v in asked.items()]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(60)
+            assert got == alone, stream
+        assert len({json.dumps(post(ours, temperature=1)) for _ in range(4)}) > 1       # no seed: each answer has its own
+        for name, values in dict(temperature=(-0.1, 2.1, "1", True, float("nan")), top_p=(0, 1.1, "x"), top_k=(-1, 0.5, 2**31), seed=(-1, 1.5, 2**64, "a")).items():
+            for value in values:
+                code, message = post(ours, **{"temperature": 1, name: value})
+                assert code == 400 and name in message and "from 0" in message or name == "top_p" and "above 0" in message, (name, value, message)
+        assert post(ours, presence_penalty=1)[0] == 400 and post(ours, **asked["warm"]) == alone["warm"]
+
+
+def test_todays_worker_still_refuses_a_temperature(folder):        # noqa: F811
+    with Fast(folder, folder / "muse.gguf") as engine, Local(engine) as ours:
+        for more, message in ((dict(temperature=0.5), "Use model metalport, temperature 0 and n=1"), (dict(top_p=0.5), "Only text chat, greedy selection and one completion are supported"), (dict(seed=1), "Only text chat, greedy")):
+            c = http.client.HTTPConnection("127.0.0.1", ours.server.server_port, timeout=60)
+            c.request("POST", "/v1/chat/completions", json.dumps(dict(messages=HELLO, max_tokens=5, **more)), {"Content-Type": "application/json"})
+            answer = c.getresponse()
+            assert answer.status == 400 and message in json.loads(answer.read())["error"]["message"]
+        with pytest.raises(ValueError, match="best token"):
+            engine.generate("hi", max_tokens=5, choice=dict(temperature=1))
+
+
 def test_when_the_worker_ends_every_request_hears_it_and_the_next_one_works(own, folder):        # noqa: F811
     with Fast(own, folder / "muse-long.gguf", chats_mb=64) as engine:
         whole, heard_it = engine.generate(HELLO, max_tokens=30), []
@@ -586,6 +655,13 @@ def test_the_beginning_is_read_before_the_first_question(own, pairs, today):    
             w.put(id=number, **dict(plain, messages=[dict(role="user", content="Hello you" + " too"*number)]))
             got = w.read(lambda r, _: number in r)[0][number]
             assert got["tokens"] == today(2048, got["input_ids"], 20) and got["stats"]["held_n"] >= 32
+
+    with Side(own, pairs) as w:         # right after the start it waits for no rest
+        w.put(beginning=dict(rounded=True, predictor="mtp", rest_ms=5000))
+        assert w.line() == {"beginning": True}
+        time.sleep(0.3)
+        got = w.whole(plain)
+        assert got["tokens"] == fresh["tokens"] and got["stats"]["held_n"] >= 32
 
 
 def folder_of(w, folder, most_mb=400, **more):
