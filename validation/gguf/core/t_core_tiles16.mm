@@ -1,7 +1,7 @@
 // The order q4.tiles16 on the processor, with made-up weights: nothing is lost, every code and pair lies where q4_tiles16.metalh says, every minimum
 // comes back, also where it is far from 7.5 scales, and files with other scales are refused. With a model: every Q4_K matrix of it comes back, how
 // many blocks stand in the list, and how far the weights are off. No GPU.
-// clang++ -std=c++20 -O2 -fobjc-arc -framework Foundation -framework Metal validation/gguf/core/t_core_tiles16.mm metalport/gguf/core/{engine,file,q4_tiles16}.mm -o t_core_tiles16
+// clang++ -std=c++20 -O2 -fobjc-arc -framework Foundation -framework Metal -framework IOKit validation/gguf/core/t_core_tiles16.mm metalport/gguf/core/{engine,file,q4_tiles16}.mm -o t_core_tiles16
 // ./t_core_tiles16 [MODEL.gguf]
 #include "../../../metalport/gguf/core/engine.h"
 #include <algorithm>
@@ -21,27 +21,67 @@ static void head(uint8_t * b, uint16_t scale, uint16_t minimum, int factor) {
 }
 static int lane_of(int m, int n) { return ((m & 3) << 1) | ((m & 4) << 2) | ((n >> 1) & 1) | ((n & 4) << 1); }
 
+// What differs between a file and what came back from the order: how many blocks, how many of them are marked for the list, and the first one in full
+static void differences(const uint8_t * file, const uint8_t * made, const uint8_t * again, size_t all, size_t along) {
+    size_t off = 0, marked = 0, listed = 0, first = all;
+    const auto place = [&](size_t n) { const size_t row = n/along; return (row/16*along + n%along)*16 + row%16; };
+    for (size_t n = 0; n < all; ++n) {
+        const bool three = made[all*132 + place(n)] >> 6 == 3;
+        listed += three;
+        if (memcmp(file + n*144, again + n*144, 144)) { ++off; marked += three; first = std::min(first, n); }
+    }
+    printf("  %zu of %zu blocks differ, %zu of these are marked for the list. %zu blocks are marked, and the list has room for 1024\n", off, all, marked, listed);
+    if (first == all) return;
+    const auto line = [](const char * what, const uint8_t * b, int n) { printf("  %-34s", what); for (int i = 0; i < n; ++i) printf(" %02x", b[i]); puts(""); };
+    __fp16 d[2]; memcpy(d, file + first*144, 4);
+    printf("  block %zu: scale %g, minimum %g with factor %d\n", first, double(d[0]), double(d[1]), file[first*144 + 8] & 63);
+    line("first 16 bytes in the file", file + first*144, 16);
+    line("stored: scale and rest", made + all*128 + place(first)*4, 4);
+    line("stored: factor and two bits", made + all*132 + place(first), 1);
+    line("first 16 bytes that come back", again + first*144, 16);
+    printf("  the 128 bytes of codes are %s\n", memcmp(file + first*144 + 16, again + first*144 + 16, 128) ? "DIFFERENT" : "the same");
+}
+
 // Every Q4_K matrix of a model
 static void model(const Order & o, const char * path) {
     const File file(path);
-    struct Sum { int matrices = 0, others = 0; size_t blocks = 0, listed = 0; double weights = 0, now = 0, minimum = 0; };
+    struct Sum { int matrices = 0; size_t blocks = 0, listed = 0, ones = 0; double weights = 0, now = 0, minimum = 0; };
     std::map<std::string, Sum> sums;
     std::vector<uint8_t> bytes, made, again;
-    double ms = 0;
+    double ms = 0, look = 0;
     for (const auto & [name, place] : file.tensors) {
         if (place.type != "Q4_K") continue;
         Tensor t; t.type = place.type; for (int i = 0; i < 3; ++i) t.ne[i] = place.ne[i];
         const size_t dot = name.find('.', 4);
+        bytes.resize(place.bytes); file.read(place, bytes.data());
+        const auto before = std::chrono::steady_clock::now();
+        const bool fits = o.fits(t, bytes.data());
+        look += std::chrono::duration<double>(std::chrono::steady_clock::now() - before).count()*1e3;
+        if (!fits) {             // then the engine leaves the matrix in the order of the file, and nothing is lost
+            size_t uneven = 0, far = 0;             // the two reasons there are: several scales in a block, or too many blocks for the list
+            for (size_t n = 0; n < place.bytes/144; ++n) {
+                const uint8_t * b = &bytes[n*144];
+                uint8_t same[16]; head(same, 0, 0, b[8] & 63);
+                if (memcmp(same + 4, b + 4, 12)) { ++uneven; continue; }
+                __fp16 d[2]; memcpy(d, b, 4);
+                const int factor = b[8] & 63;
+                if (!factor) continue;
+                const __fp16 rest = __fp16(7.5*double(d[0]) - double(d[1])*factor), got = __fp16((7.5*double(d[0]) - double(rest))/factor);
+                int16_t x, y; memcpy(&x, &d[1], 2); memcpy(&y, &got, 2);
+                far += std::abs(int(x) - int(y)) > 1;
+            }
+            printf("%s is refused: of its %zu blocks %zu have more than one scale or minimum, and %zu would need the list\n", name.c_str(), place.bytes/144, uneven, far);
+            if (!uneven && far <= 1024) { ++wrong; puts("WRONG: refused without a reason"); }
+            continue;
+        }
         Sum & sum = sums[name.compare(0, 4, "blk.") ? name : name.substr(dot + 1)];
         ++sum.matrices;
-        bytes.resize(place.bytes); file.read(place, bytes.data());
-        if (!o.fits(t, bytes.data())) { ++sum.others; continue; }
         made.resize(o.bytes(t)); again.assign(place.bytes, 0);
         const auto start = std::chrono::steady_clock::now();
         o.make(Chip(), t, bytes.data(), made.data());
         ms += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count()*1e3;
         o.back(Chip(), t, made.data(), again.data());
-        if (again != bytes) { ++wrong; printf("WRONG: %s does not come back\n", name.c_str()); }
+        if (again != bytes) { ++wrong; printf("WRONG: %s does not come back\n", name.c_str()); differences(bytes.data(), made.data(), again.data(), place.bytes/144, size_t(place.ne[0])/256); }
         const size_t all = place.bytes/144, along = size_t(place.ne[0])/256;
         const __fp16 * pairs = (const __fp16 *) &made[all*128];
         for (size_t n = 0; n < all; ++n) {
@@ -50,14 +90,16 @@ static void model(const Order & o, const char * path) {
             const double scale = d[0], least = double(d[1])*(bytes[n*144 + 8] & 63), got = 7.5*double(pairs[2*at]) - double(pairs[2*at + 1]), old = double(__fp16(least));
             sum.now += 256*(got - least)*(got - least); sum.minimum += 256*(old - least)*(old - least);
             sum.listed += made[all*132 + at] >> 6 == 3;
+            sum.ones += (bytes[n*144 + 8] & 63) <= 1;
             if (n%16 == 0) for (int i = 0; i < 256; ++i) { const double w = scale*(bytes[n*144 + 16 + size_t(i/2)] >> (i%2*4) & 15) - least; sum.weights += 16*w*w; }
         }
         sum.blocks += all;
     }
     size_t blocks = 0, listed = 0;
-    printf("%-36s matrices  refused      blocks  in the list  error of the weights, of their length: with the rest  with a rounded minimum\n", "");
-    for (const auto & [name, s] : sums) { printf("%-36s %8d %8d %11zu %12zu %54.1e %23.1e\n", name.c_str(), s.matrices, s.others, s.blocks, s.listed, std::sqrt(s.now/s.weights), std::sqrt(s.minimum/s.weights)); blocks += s.blocks; listed += s.listed; }
-    printf("%zu blocks, %zu in lists. Making all: %.0f ms\n", blocks, listed, ms);
+    // With factor 1 the minimum is an FP16 number already, so an order that stores the minimum itself loses nothing
+    printf("%-36s matrices      blocks  factor 1  in the list  error of the weights, of their length: with the rest  with a rounded minimum\n", "");
+    for (const auto & [name, s] : sums) { printf("%-36s %8d %11zu %8.1f%% %12zu %54.1e %23.1e\n", name.c_str(), s.matrices, s.blocks, 100.0*double(s.ones)/double(s.blocks), s.listed, std::sqrt(s.now/s.weights), std::sqrt(s.minimum/s.weights)); blocks += s.blocks; listed += s.listed; }
+    printf("%zu blocks, %zu in lists. Looking at all: %.0f ms, making all: %.0f ms\n", blocks, listed, look, ms);
 }
 
 int main(int argc, char ** argv) {
@@ -67,16 +109,18 @@ int main(int argc, char ** argv) {
     // every FP16 number that is not too large, with every factor, in blocks of a large matrix
     Tensor t; t.type = "Q4_K"; t.ne[0] = 256*64; t.ne[1] = 31744;
     std::vector<uint8_t> file(size_t(64)*31744*144), made(o.bytes(t)), again(file.size());
-    size_t refused = 0;
+    size_t refused = 0, far = 0;
     for (size_t i = 0; i < file.size(); i += 8) { const uint64_t v = next(); memcpy(&file[i], &v, 8); }
     for (int n = 0; n < 31744; ++n) for (int f = 0; f < 64; ++f) {
         uint16_t v = uint16_t(n); __fp16 x; memcpy(&x, &v, 2);
         const bool fits = f ? std::isfinite(float(__fp16(float(x)*f))) : n == 0;
-        // a scale of a fifth to a tenth of the minimum, as weights around zero have it. Some blocks have a minimum that is small beside the scale
-        const bool rare = n > 1024 && n%496 == 0 && f && float(x)*f < 1000;
+        // a scale of a fifth to a tenth of the minimum, as weights around zero have it. 900 blocks have a minimum that is small beside the scale: most of
+        // these need the list, which has room for 1,024
+        const bool rare = n > 1024 && n%496 == 0 && f && float(x)*f < 1000 && far < 900;
+        far += rare;
         const __fp16 scale = !fits || !f ? __fp16(0.01f) : __fp16(float(x)*f/(rare ? 0.3f : 5 + float(next()%5000)/1000));
         uint16_t s; memcpy(&s, &scale, 2);
-        head(&file[(size_t(n)*64 + f)*144], s, fits ? v : 0, fits ? f : 1);
+        head(&file[(size_t(n)*64 + f)*144], s, fits ? v : 0, fits ? f : 0);
         refused += !fits;
     }
     check(o.fits(t, file.data()), "a file with equal scales fits");
@@ -85,6 +129,7 @@ int main(int argc, char ** argv) {
     const double ms = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count()*1e3;
     o.back(chip, t, made.data(), again.data());
     check(again == file, "the file's bytes come back");
+    if (again != file) differences(file.data(), made.data(), again.data(), file.size()/144, 64);
     size_t listed = 0;
     for (size_t i = 0; i < file.size()/144; ++i) listed += made[file.size()/144*132 + i] >> 6 == 3;
     check(listed > 0, "some blocks stand in the list");
