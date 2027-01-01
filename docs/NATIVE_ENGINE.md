@@ -159,7 +159,7 @@ You need not set `--depth`. In every step the engine compares the draft's own ch
 
 | Chip | Exact mode | Fast mode |
 |---|---|---|
-| M5 family | Full speed: uses the GPU matrix unit. With macOS 26, Q4_K prompts of 512 tokens or more are read by a faster exact method: 53, 55 and 57% more tokens/s with Muse Glimmer at 2K (three rounds against stock llama.cpp). `MP_PAIR_WALK=0` turns it off | Full speed |
+| M5 family | Full speed: uses the GPU matrix unit. With macOS 26, Q4_K prompts of 512 tokens or more are read by a faster exact method: 53, 55 and 57% more tokens/s with Muse Glimmer at 2K (three rounds against stock llama.cpp). `MP_PAIR_WALK=0` turns it off | Full speed. It rounds more than on an M4 Max, see [the measurements](#accuracy-in-chats) |
 | M1 to M4 | Runs on an M2 (16 GB, macOS 15.7) on five models, with the tokens of official llama.cpp and the score bits of its Metal library. An M4 Max gives llama.cpp's scores and tokens with Qwen3.5 0.8B and Muse. M1, M3 and other M4 are not tested | **M4 Max:** it rounds, so answers can differ slightly from llama.cpp, see [the measurements](#accuracy-in-chats). **M2:** no use. The 60 extra kernels of the build tested there need the matrix unit and stay off, and its score bits equalled exact mode |
 
 Builds target macOS 13.3, the same minimum as the official llama.cpp release. ggml compiles every shader file on every Mac, so a single kernel that names the matrix unit outside `GGML_METAL_HAS_TENSOR` stops the engine on M1 to M4. That was the case for both M5 Max builds of 27 December and for the optional `q6-q8-joint` build before this fix. [portable.py](../metalport/gguf/portable.py) now guards such kernels in every build and refuses what it cannot guard. The default verification build was not affected.
@@ -204,17 +204,22 @@ Two more parts came with it on the evening of 30 December, first on the M4 Max:
   - Answers can differ from the build before, because the rounding differs. Perplexity against stock llama.cpp, upper end with two standard errors, limit 1%: 96 prompts of 41 tokens +0.95%, of 190 tokens +0.28%. The 96 prompts of 65 tokens **missed** it with +0.65 ± 0.76%, upper end +1.42%. A second run with 288 new prompts of 65 tokens, with its rule written down before, passed with -0.41 ± 0.35%. Both runs weighted together give about -0.1% (calculated).
   - Exact mode still stops there and keeps the score bits.
 - **These parts together**, fast mode as it is set by default on an M4 Max against exact mode, Qwen4, perplexity of 4,000 tokens each: documents -0.06 ± 0.40%, code -0.15 ± 0.28%, JSON 0.00 ± 0.11%, prose +0.18 ± 0.44%, Thai help pages -0.30 ± 0.44%. Only the Thai tokens were new. Help pages are easier text than our own Thai, of which no unused text was left.
-- <a id="accuracy-in-chats"></a>**Answers in chats with several turns**, 1 January 2027, Qwen4 (IQ4_XS) on an M4 Max, fast mode as it is set by default against stock llama.cpp b13044. 12 chats with code, documents, German and Thai, 30,769 tokens in the answers of turns 2 to 4, perplexity with two standard errors, limit 1%:
+- <a id="accuracy-in-chats"></a>**Answers in chats with several turns**, 1 January 2027, Qwen4 (IQ4_XS), fast mode as it is set by default on each Mac against stock llama.cpp b13044 on the same Mac. **On an M4 Max the loss is very small. On an M5 it is small but real, and only just within our limit. If you need the answers of the original, use exact mode.** 12 chats with code, documents, German and Thai, 30,769 tokens in the answers of turns 2 to 4. Change of perplexity and its upper end with two standard errors, limit 1% for the total:
 
-  | Prompt of the answer | Change | Upper end |
-  | --- | ---: | ---: |
-  | All | +0.09% | +0.21% |
-  | Above 2,048 tokens (12,614 tokens) | +0.10% | +0.32% |
+  | | M4 Max | Upper end | M5 | Upper end |
+  | --- | ---: | ---: | ---: | ---: |
+  | **All, each prompt read in full** | **+0.09%** | **+0.21%** | **+0.75%** | **+0.97%** |
+  | **All, with kept chats** | **+0.09%** | **+0.21%** | **+0.61%** | **+0.90%** |
+  | Prompts above 2,048 tokens, in full | +0.10% | +0.32% | +0.66% | **+1.13%** |
+  | Prompts above 2,048 tokens, kept chats | +0.10% | +0.32% | +0.68% | **+1.18%** |
+  | Most likely next word differs | 2.0% | | 4.0 to 4.3% | |
 
-  - The same with kept chats as with each prompt read in full. The most likely next word differs in 2.0% of the positions.
-  - **Reading the prompt did not round in our tests:** in pieces of 41, 100, 190 and 2,048 tokens, all 2,047 scores of a document had the bits of stock. Smaller groups of tokens do round, as in the checks of drafted tokens, and so answers differ slightly.
-  - The answers were scored in groups of 8 tokens, from the 129th on of 128, and not written in rounds. Programs that send the reasoning of all earlier answers back are not covered.
-  - Measured with a build that allows kept chats 1 GiB instead of 768 MiB and is otherwise the same. The M5 is measured separately.
+  - **M5, prompts above 2,048 tokens:** a loss of more than 1% cannot be excluded there. These are 16 answers of 10 chats.
+  - **M5, by kind of text**, read in full, three chats each: Thai +1.09% and German +0.92% lose most, documents +0.57%, code +0.42% least. All 12 chats came out worse, and the mean is 7 standard errors above zero. On plain texts we had seen no such loss.
+  - Kept chats are not the cause: with them the M5 comes out 0.15% ± 0.11 better than without. Most likely it is the M5's rounding when it reads many tokens at once, because its scores differ from the first token behind the prompt on. The parts were not measured one by one.
+  - On the M4 Max reading the prompt did not round in our tests: in pieces of 41, 100, 190 and 2,048 tokens, all 2,047 scores of a document had the bits of stock. Smaller groups of tokens do round, as in the checks of drafted tokens, and so answers differ slightly.
+  - **What was scored:** stock's own answers, always with its most likely next word, up to 1,024 tokens each. They were read in groups of 8 tokens, from the 129th on of 128, and not written. On such answers almost any change counts as a loss, so this is no proof of worse answers. Programs that send the reasoning of all earlier answers back are not covered.
+  - Measured with a build that allows kept chats 1 GiB instead of 768 MiB and is otherwise the same.
 - **[Qwen4 prompts on the Neural Engine](QWEN4_NEURAL_ENGINE.md)**, 31 December, M4 Max with macOS 26 only, in fast mode. It rounds and changes the most likely next word in 4.7% of the positions on documents and 1.5% on code. 1,080 questions showed no loss of right answers. Off by default until longer tests have passed. `MP_READ_NE=1` turns it on.
 
 **On the M5** the same build works since 31 December: the GPU's matrix unit and the Neural Engine read long prompts, checks and the tree help with writing. The processor cores are left out, and Muse reads up to 2,048 tokens at once, because a Mac with 32 GB began to swap with 4,096. [Results for both chips](SPLASH_MUSE.md#where-we-are-faster-than-splash-and-where-not). Only the M5 with 10 GPU cores is tested.
