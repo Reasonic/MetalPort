@@ -18,8 +18,10 @@
 //   MP_DRAFT_STEADY 1: check all of up to 7 tokens from a short pass, 0: let the depth rule choose. Default: 1 on
 //                   the M2 family, where that was the fastest for six kinds of text, 0 elsewhere.
 //   MP_DRAFT_TREE   0: check a chain of guesses also where the engine allows branches. Default: 1.
+//   MP_DRAFT_REPEAT 0: never guess from repeated text, see repeated_text.h. Only requests that allow branches do it. Default: 1.
 //   MP_DRAFT_TRACE  1: the report lists every draft as [position, tokens, probabilities]. For measurements only.
 #include "draft_depth.h"
+#include "repeated_text.h"
 #include <sys/sysctl.h>
 
 // Most tokens the draft in MP_DRAFT_MODEL guesses in one pass, or limit if that is less or the file does not say.
@@ -40,6 +42,7 @@ struct DFlash2 final : ProposalSource {
     llama_model_ptr model;                  // before the context that uses it
     Context draft;
     DraftDepth rule;
+    RepeatedText repeated;
     int dim, choices, block, mask, window;  // block: rows of one draft pass
     bool causal, fixed = false, steady = false;
     std::vector<int> layers;                // the draft reads the inputs of these target layers
@@ -134,6 +137,7 @@ struct DFlash2 final : ProposalSource {
         // 0: chains only. 1: trees by the draft's own probabilities. 2: by flattened ones. Without it the chip decides.
         if (const char * s = std::getenv("MP_DRAFT_TREE")) { trees = std::atoi(s)!=0; rule.soften = std::atoi(s)>1; }
         if (const char * s = std::getenv("MP_DRAFT_WORDS")) all_words = std::atoi(s)!=0;
+        if (const char * s = std::getenv("MP_DRAFT_REPEAT")) repeated.on = std::atoi(s)!=0;
         steady = m2_family();
         if (const char * s = std::getenv("MP_DRAFT_STEADY")) steady = std::atoi(s)!=0;
         if (const char * s = std::getenv("MP_DRAFT_TRACE")) tracing = std::atoi(s)!=0;
@@ -214,6 +218,7 @@ struct DFlash2 final : ProposalSource {
         words = {}; few_words = 0; word_turns.clear();
         if (learning) rule.follow();
         rule.reset();
+        repeated.reset();
         tree.clear(); above.clear();
         std::fill(reached.begin(),reached.end(),0); std::fill(right.begin(),right.end(),0);
         asked = 0;
@@ -297,6 +302,8 @@ struct DFlash2 final : ProposalSource {
     Ids guess(const Ids & history,int pos,int depth) {
         asked = 0;
         tree.clear(); above.clear();
+        // The draft gets the rows of copied tokens before its next pass, many at a time.
+        if (branching) if (Ids copy = repeated.propose(history,std::min(depth,int(rule.check.size())-2)); !copy.empty()) return copy;
         if (!fixed && !rule.wanted()) return {};
         auto t = Clock::now();
         const auto spend = [&](int part) { spent[part] += ms(t); t = Clock::now(); };
@@ -359,7 +366,9 @@ struct DFlash2 final : ProposalSource {
     void commit(const llama_token *,int pos,int count) override {
         if (timed) rule.observe(asked+1,ms(sent));
         timed = false;
-        if (!fixed) rule.learn(count);
+        const bool copied = repeated.offered>0;     // then the draft did not run
+        repeated.learn(count);
+        if (!fixed && !copied) rule.learn(count);
         for (int i=0; i<asked && i<count; ++i) { ++reached[i]; right[i] += i+1<count; }
         asked = 0;
         collect(pos,0,count);
@@ -383,6 +392,7 @@ struct DFlash2 final : ProposalSource {
             collect(pos+int(j),kept[j],1);
         }
         rule.learn(int(kept.size()),int(tree.size()),tried,held);
+        repeated.learn(int(kept.size()));
         tree.clear(); above.clear();
         if (waiting>=CHUNK) flush();
     }
@@ -410,8 +420,9 @@ struct DFlash2 final : ProposalSource {
         Json costs = {rule.draft,rule.feed};
         for (size_t r=1; r<rule.check.size(); ++r) costs.push_back(rule.check[r]);
         if (rule.brief) costs.push_back(rule.brief_draft);
-        Json out = {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles},{"pauses",rule.rests},
+        Json out = {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles+repeated.copies},{"pauses",rule.rests},
                 {"sure",rule.sure},{"fixed",fixed},{"tree",branching},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"few_words",few_words},{"word_turns",word_turns},{"feed_ms",spent[0]},{"start_ms",spent[1]},{"wait_ms",spent[2]},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
+        if (repeated.copies) out["copied"] = {{"steps",repeated.copies},{"guesses",repeated.guesses},{"kept",repeated.kept}};
         if (tracing) out["trace"] = trace;
         return out;
     }
