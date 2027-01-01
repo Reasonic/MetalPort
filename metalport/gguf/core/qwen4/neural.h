@@ -32,19 +32,21 @@ public:
     void open(core::Encoder & e, int set, int layer, core::Span x, int rows);
     // 2. behind the signal of that submission. What needs the product waits until the count of `lane` has reached the result
     uint64_t start(int set, id<MTLSharedEvent> gate, uint64_t after);
-    // 3. out: [rows][outputs of this layer] FP32
+    // 3. out: [rows][outputs of this layer] FP32. The GPU gets two ways encoded, adding the sums and its own product from the same x, and the lane says which of them has any groups. So x has to stay as it is until then
     void add(core::Encoder & e, int set, core::Span out);
     core::Lane lane;
-    std::atomic<int> products{0}, repeated{0}, replaced{0};         // replaced: failed twice, so the processor calculated it
-    bool again = false;                                             // for tests: goes on behind a prompt with products that failed twice. Otherwise works() is false from then on, as each of them costs about 0.15 s
+    // If a product fails twice, the GPU calculates it and all that follow until `end`. Then works() is false until the engine is opened again
+    bool failed() const { return broken; }
+    std::atomic<int> products{0}, repeated{0}, replaced{0};         // replaced: given to the GPU
     std::function<bool(int product, int attempt)> spoil;            // for tests: true lets an attempt fail
+    std::atomic<int> wrong{0};                                      // for tests: 1 lets the GPU take both ways of a product, 2 neither
     std::atomic<bool> idle{false};                                  // for measurements: the jobs do nothing, and what comes out means nothing
     std::atomic<bool> tight{false};                                 // the system has said that memory is short. For tests, too
     size_t bytes() const;                                           // of the shared memory now
     double keep = 10;
 private:
     struct Model { core::Neural model; int rows; };                 // rows: most tokens
-    struct Set { core::Shared weights; std::map<int, core::Shared> codes, sums; core::Span steps; const Model * model = nullptr; int layer = 0, rows = 0; };
+    struct Set { core::Shared weights; std::map<int, core::Shared> codes, sums; core::Span steps, groups, x; const Model * model = nullptr; int layer = 0, rows = 0; };
     void drop();
     const Model & model_for(int rows) const;                        // the smallest that is large enough
     core::Engine & engine;
@@ -52,7 +54,8 @@ private:
     std::vector<Model> models;      // from small to large
     std::array<Set, SETS> sets;
     core::Span scales;              // [layer][OUTPUTS] the INT8 step of each output's weights
-    std::atomic<bool> done{false}, good{false};
+    template<class F> void alone(const core::Tensor & w, int rows, F f) const;       // the steps of the GPU's own product: f(kernel, first row, groups)
+    std::atomic<bool> done{false}, good{false}, broken{false};
     std::thread loader;
     mutable std::mutex lock;        // who has the shared memory: a prompt, or the one that drops it
     bool busy = false;

@@ -1,11 +1,19 @@
 #include "neural.h"
 #include "../plain.h"
+#include "piece.h"
 
 namespace qwen4 {
 using namespace core;
 struct Hand { int32_t inputs = Neural::INPUTS, outputs = Neural::OUTPUTS, wide = Neural::OUTPUTS; };
 static Hand hand_of(const Tensor & w) { return {Neural::INPUTS, Neural::OUTPUTS, int32_t(w.ne[1])}; }
 static const MTLSize EIGHT = {256, 1, 1};
+// What the lane writes before it signals: groups for the GPU's two ways. Those of the one that isn't needed are 0
+struct Groups { uint32_t add[3], product[2][3]; };
+template<class F> void Neural::alone(const Tensor & w, int rows, F f) const {
+    const bool q = w.type == "Q8_0";            // as in attention.mm and delta_piece.mm
+    const std::string name = q ? "attention_piece_q_" : product_name(w.type, false);
+    in_tiles(rows, 8, [&](int n, int first, int tiles) { f(name + std::to_string(n), first, groups(w.ne[1]/(q ? 16 : outputs_at_once(w.type, false)), tiles)); });
+}
 
 bool Neural::fits(const Chip & chip, const Tensor & w) { return chip.matrices && !chip.unit && (w.type == "Q5_K" || w.type == "Q8_0") && w.order == "file" && w.ne[0] == INPUTS && w.ne[1] <= OUTPUTS && w.ne[1]%256 == 0; }
 
@@ -77,7 +85,8 @@ bool Neural::begin(const std::vector<int> & pieces) {
     for (auto & s : sets) {
         if (!s.weights) s.weights = Shared::make(device, OUTPUTS, INPUTS, true);
         if (!s.steps.buffer) s.steps.buffer = [device newBufferWithLength:size_t(most())*4 options:MTLResourceStorageModeShared];
-        all = all && s.weights && s.steps.buffer;
+        if (!s.groups.buffer) s.groups.buffer = [device newBufferWithLength:sizeof(Groups) options:MTLResourceStorageModeShared];
+        all = all && s.weights && s.steps.buffer && s.groups.buffer;
         for (auto * list : {&s.codes, &s.sums}) for (auto i = list->begin(); i != list->end();) i = used.count(i->first) ? std::next(i) : list->erase(i);
         for (const int rows : used) {
             auto & codes = s.codes[rows]; auto & sums = s.sums[rows];
@@ -89,14 +98,15 @@ bool Neural::begin(const std::vector<int> & pieces) {
     if (!all) { for (auto & s : sets) s = {}; return false; }
     busy = true; ++prompts;
     products = repeated = replaced = 0;
+    broken = false;
     lane.forget();
     return true;
 }
 void Neural::end() {
     lane.finish();
-    if (replaced) {
-        fprintf(stderr, "the Neural Engine failed twice at %d of %d products of a prompt, so the processor calculated them%s\n", replaced.load(), products.load(), again ? "" : ". The GPU reads the next ones alone until the engine is opened again");
-        if (!again) good = false;
+    if (broken) {
+        fprintf(stderr, "the Neural Engine failed twice at a product. The GPU has calculated the rest of this part of the prompt, and reads alone until the engine is opened again\n");
+        good = false;
     }
     uint64_t now;
     { std::lock_guard hold(lock); busy = false; now = prompts; }
@@ -129,7 +139,7 @@ void Neural::open(Encoder & e, int set, int layer, Span x, int rows) {
     auto & s = sets.at(size_t(set));
     const Tensor * w = weights.at(size_t(layer));
     need(w && rows > 0 && rows <= most(), "a product for the Neural Engine");
-    s.layer = layer; s.rows = rows;
+    s.layer = layer; s.rows = rows; s.x = x;
     s.model = &model_for(rows);
     const int known = e.rows, round = e.round;
     e.rows = e.round = 1;           // one pipeline for all lengths
@@ -141,24 +151,39 @@ uint64_t Neural::start(int set, id<MTLSharedEvent> gate, uint64_t after) {
     Set * s = &sets.at(size_t(set));
     const Model * m = s->model;
     const int rows = s->rows;
+    const Tensor & w = *weights.at(size_t(s->layer));
+    Groups sum{{uint32_t(w.ne[1]/256), uint32_t(rows), 1}, {{0, 1, 1}, {0, 1, 1}}}, own{{0, 1, 1}, {{0, 1, 1}, {0, 1, 1}}};
+    int steps = 0;
+    alone(w, rows, [&](const std::string &, int, MTLSize g) { auto & to = own.product[steps++]; to[0] = uint32_t(g.width); to[1] = uint32_t(g.height); });
     return lane.add(gate, after, "layer " + std::to_string(s->layer) + ", piece " + std::to_string(set), [=, this] {
         const int product = products++;
+        auto * to = (Groups *) s->groups.buffer.contents;
+        *to = sum;
+        if (wrong) { if (wrong == 1) memcpy(to->product, own.product, sizeof(own.product)); else to->add[0] = 0; }
         if (idle) return;
         const auto & codes = s->codes.at(m->rows); const auto & sums = s->sums.at(m->rows);
-        for (int attempt = 0; attempt < 2; ++attempt) {
+        for (int attempt = 0; attempt < 2 && !broken; ++attempt) {
             if (attempt) ++repeated;
             if (!(spoil && spoil(product, attempt)) && !(!product && fault("product")) && m->model.run(codes, s->weights, sums)) return;
         }
-        ++replaced;                 // slow, but the same sums
-        plain_product(INPUTS, OUTPUTS, 2*rows, (const int8_t *) codes.base, (const int8_t *) s->weights.base, (__fp16 *) sums.base);
+        broken = true;
+        ++replaced;
+        *to = own;
     });
 }
 void Neural::add(Encoder & e, int set, Span out) {
     auto & s = sets.at(size_t(set));
-    const Hand hand = hand_of(*weights.at(size_t(s.layer)));
+    const Tensor & w = *weights.at(size_t(s.layer));
     const int known = e.rows, round = e.round;
     e.rows = e.round = 1;
-    e.step("neural.sums", "neural_add", {s.steps, scales + size_t(s.layer)*OUTPUTS*4, s.sums.at(s.model->rows).span, out}, groups(hand.wide/256, s.rows), LANES, hand);
+    e.step("neural.sums", "neural_add", {s.steps, scales + size_t(s.layer)*OUTPUTS*4, s.sums.at(s.model->rows).span, out}, s.groups, LANES, hand_of(w));
+    e.rows = s.rows; e.round = WIDEST;          // the kernels that the block would take
+    int step = 0;
+    alone(w, s.rows, [&](const std::string & kernel, int first, MTLSize) {
+        const Span groups = s.groups + offsetof(Groups, product) + size_t(step++)*12, x = s.x + size_t(first)*INPUTS*2, to = out + size_t(first)*size_t(w.ne[1])*4;
+        if (w.type == "Q8_0") e.step("attention.q", kernel.c_str(), {w.data, x, to}, groups, EIGHT);
+        else e.step("delta.input", kernel.c_str(), {w.data, x, to}, groups, EIGHT, piece_numbers(w, INPUTS, int(w.ne[1])));
+    });
     e.rows = known; e.round = round;
 }
 

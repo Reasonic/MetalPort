@@ -484,7 +484,7 @@ struct Exp : Model {
                 block(w);
             }
             if (!over) {
-                const bool give = unit && w.p.input16.buffer;
+                const bool give = unit && w.p.input16.buffer && !neural->failed();          // after a failure the block does it itself
                 if (give) neural->open(pass.e, int(place), int(w.layer), w.p.input16, pass.rows);
                 pass.pause(chip, ++sent);
                 if (give) t.product = neural->start(int(place), chip, sent);

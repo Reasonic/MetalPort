@@ -17,10 +17,13 @@ inline std::string product_name(const std::string & type, bool unit) { return st
 // What a thread group of piece.metal or piece_unit.metal calculates at once
 inline int outputs_at_once(const std::string & type, bool unit) { return unit ? 32 : type == "Q5_K" ? 8 : 16; }
 
+// The numbers of a product's kernel: inputs, values from a row of x to the next, the same for the result, bytes of a row of weights
+struct PieceNumbers { int32_t inputs, from, to, line; };
+inline PieceNumbers piece_numbers(const core::Tensor & w, int from, int to) { return {int32_t(w.ne[0]), from, to, int32_t(core::row_bytes(w.type, w.ne[0]))}; }
 // out[row*to + output] = the weights' row `output` times x[row*from ...]. x is FP16 for Q8_0, Q6_K and Q5_K, FP32 for BF16, out is FP32. The number of outputs is a multiple of 32. Doesn't wait.
 // Up to 7 rows behind the last one are calculated and written too, 15 on a matrix unit, and as many of x are read
 inline void piece_product(core::Encoder & e, const char * name, const core::Tensor & w, core::Span x, int from, core::Span out, int to, int rows, bool unit) {
-    struct { int32_t inputs, from, to, line; } p = {int32_t(w.ne[0]), from, to, int32_t(core::row_bytes(w.type, w.ne[0]))};
+    const PieceNumbers p = piece_numbers(w, from, to);
     const size_t bytes = w.type == "BF16" ? 4 : 2;
     in_tiles(rows, unit ? 16 : 8, [&](int n, int first, int tiles) {
         e.step(name, (product_name(w.type, unit) + std::to_string(n)).c_str(), {w.data, x + size_t(first)*size_t(from)*bytes, out + size_t(first)*size_t(to)*4}, core::groups(w.ne[1]/outputs_at_once(w.type, unit), tiles), MTLSizeMake(unit ? 128 : 256, 1, 1), p);
