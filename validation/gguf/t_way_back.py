@@ -5,7 +5,7 @@ It has to say {"error": reason} as its first line and end with 1, quickly and wi
   places    missing and damaged kernels, too little memory, a chip before the M1. Nothing is loaded
   kernel    a kernel that compiles, but can't be made for this chip: that only shows when the model is loaded
   chips     the same question on this Mac, as an M1 and an M4 with fewer ways, and with kernels compiled as on macOS 13, 14 and 15. It needs the graphics chip, about 15 s for each of them.
-            older and systems: one half of it each
+            older, systems and mixed: a part of it each
 Simulated: CORE_AS gives the engine an older chip's list of features, but the chip calculates as the one it is. CORE_METAL compiles the kernels as an older Metal version, but with this system's compiler.
 """
 import json
@@ -13,6 +13,7 @@ import os
 import re
 import select
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -73,15 +74,61 @@ class Head:
         return str(path)
 
 
+STEP, ALL = 30, 235             # seconds for a start, an answer or an end, and for everything
+running = None
+
+
+def too_long(*_):
+    if running:
+        running.kill()
+    print(f"NOT GOOD  it was stopped after {ALL} s", flush=True)
+    os._exit(1)
+
+
+signal.signal(signal.SIGALRM, too_long)
+signal.alarm(ALL)
+
+
+class Lines:
+    """What a worker says, with a limit for the wait. Not with readline: it takes several lines at once, and select knows only what is still in the pipe."""
+
+    def __init__(self, pipe):
+        self.pipe, self.held, self.ended = pipe.fileno(), b"", False
+
+    def next(self, until):
+        """The next line, or None if it isn't there at that time, or b"" if the worker has ended."""
+        while b"\n" not in self.held:
+            if self.ended:
+                return b""
+            if not select.select([self.pipe], [], [], max(0, until - time.monotonic()))[0]:
+                return None
+            part = os.read(self.pipe, 1 << 16)
+            self.held += part
+            self.ended = not part
+        line, self.held = self.held.split(b"\n", 1)
+        return line
+
+
 def begin(model, draft, **env):
-    """The worker's first line, its end and how long that took."""
+    """The worker, its first line and how long that took."""
+    global running
     log = tempfile.TemporaryFile()
     clean = {k: v for k, v in os.environ.items() if not k.startswith(("MP_", "CORE_"))}
-    p = subprocess.Popen([FOLDER/"metalport-engine", model, "4096", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env={**clean, "MP_DRAFT_MODEL": draft, **env})
-    began = time.time()
-    ready = select.select([p.stdout], [], [], 100)[0]
-    line = p.stdout.readline() if ready else b""
-    return p, line, time.time() - began, log
+    began = time.monotonic()
+    p = running = subprocess.Popen([FOLDER/"metalport-engine", model, "4096", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env={**clean, "MP_DRAFT_MODEL": draft, **env})
+    p.lines = Lines(p.stdout)
+    line = p.lines.next(began + STEP)
+    return p, line or b"", time.monotonic() - began, log
+
+
+def end(p, most):
+    """Its exit code. After this it is gone in any case."""
+    try:
+        return p.wait(most)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.wait()
+        return "none, it had to be stopped"
 
 
 def refused(name, wanted, model=MODEL, draft=DRAFT, most=3.0, **env):
@@ -90,19 +137,14 @@ def refused(name, wanted, model=MODEL, draft=DRAFT, most=3.0, **env):
         said = json.loads(line)
     except ValueError:
         said = {}
-    try:
-        code = p.wait(5)
-    except subprocess.TimeoutExpired:
-        p.kill()
-        p.wait()
-        code = "none, it had to be stopped"
+    code = end(p, 5)
     log.seek(0)
     reason = said.get("error", "")
     good = code == 1 and re.search(wanted, reason) and "/" not in reason and took < most
     print(f"{'good' if good else 'NOT GOOD'}  {name}: {took:.2f} s, ended with {code}: {reason or repr(line[:200])}", flush=True)
     if not good:
         faults.append(name)
-        print("   its log:", log.read()[-600:].decode(errors="replace"))
+        print("   its log:", log.read()[-600:].decode(errors="replace"), flush=True)
 
 
 QUESTION = [dict(role="user", content="The label says heron. Name the word on the label, then count from one to twenty in words.")]
@@ -110,33 +152,38 @@ QUESTION = [dict(role="user", content="The label says heron. Name the word on th
 
 def answers(name, same=None, left_out=None, **env):
     """Starts, answers one question, and its first words have to be right."""
-    p, line, took, log = begin(MODEL, DRAFT, **env)
-    info, text, result = json.loads(line or b"{}"), b"", {}
+    p, first, took, log = begin(MODEL, DRAFT, **env)
+    info, result, why, pieces, asked = json.loads(first or b"{}"), {}, "", 0, time.monotonic()
     if info.get("protocol") == 2:
         p.stdin.write(json.dumps(dict(id=1, messages=QUESTION, max_tokens=260 if "Muse" in MODEL else 1500, stream=True, reasoning="raw", rounded=True, predictor="mtp", chats_mb=0)).encode() + b"\n")
         p.stdin.flush()
-        while select.select([p.stdout], [], [], 60)[0]:
-            event = json.loads(p.stdout.readline() or b'{"error": "it ended"}')
+        while True:
+            line = p.lines.next(asked + STEP)
+            if not line:
+                why = f"{'nothing more' if line is None else 'the worker ended'} after {time.monotonic() - asked:.1f} s and {pieces} pieces of text"
+                break
+            event = json.loads(line)
             if "bytes" not in event:
                 result = event
                 break
-    p.stdin.close()
+            pieces += 1
+    took_answer = time.monotonic() - asked
     try:
-        code = p.wait(10)
-    except subprocess.TimeoutExpired:
-        p.kill()
-        code = "none, it had to be stopped"
+        p.stdin.close()
+    except OSError:
+        pass
+    code = end(p, 10)
     tokens = result.get("tokens", [])
-    text = str(result.get("text", result))
+    text = str(result.get("text", result or why))
     good = info.get("protocol") == 2 and code == 0 and "heron" in text.lower() and "nineteen" in text.lower()
     if left_out is not None:
         good = good and bool(info.get("left_out")) == left_out
     alike = next((i for i, (a, b) in enumerate(zip(tokens, same or [])) if a != b), min(len(tokens), len(same or [])))
-    print(f"{'good' if good else 'NOT GOOD'}  {name}: ready after {took:.1f} s, {len(tokens)} tokens" + (f", the first {alike} as in the usual answer" if same else "") + f", first word {result.get('first_ms', 0):.0f} ms, left out: {info.get('left_out') or 'nothing'}", flush=True)
+    print(f"{'good' if good else 'NOT GOOD'}  {name}: ready after {took:.1f} s, {len(tokens)} tokens in {took_answer:.1f} s" + (f", the first {alike} as in the usual answer" if same else "") + f", first word {result.get('first_ms', 0):.0f} ms, left out: {info.get('left_out') or 'nothing'}", flush=True)
     if not good:
         faults.append(name)
         log.seek(0)
-        print("   its first line:", line[:300], "\n   the answer:", text[-400:], "\n   its log:", log.read()[-800:].decode(errors="replace"))
+        print("   its first line:", first[:300], "\n   the answer:", text[-400:], "\n   its log:", log.read()[-800:].decode(errors="replace"), flush=True)
     return tokens
 
 
@@ -225,9 +272,12 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
             assert text.count("    threadgroup uint go;\n") == 1
             f.write_text(text.replace("    threadgroup uint go;\n", "    threadgroup uint go; threadgroup uint much[100000]; much[i] = place; real[0].x = much[place];\n"))
         refused("a kernel can't be made for this chip", "kernels don't work on this Mac: piece_gate", MP_KERNELS=kernels(hungry), most=60)
-    OLDER = (("as an M1 (or M2)", dict(CORE_AS="7,8")), ("as an M1 on macOS 13", dict(CORE_AS="7,8", CORE_METAL="300")))
-    SYSTEMS = (("kernels as on macOS 15", dict(CORE_METAL="302")), ("kernels as on macOS 14", dict(CORE_METAL="301")))
-    if chosen := [c for part, cases in (("older", OLDER), ("systems", SYSTEMS)) if {part, "chips"} & set(PARTS) for c in cases]:
+    CASES = dict(
+        older=(("as an M1 (or M2)", dict(CORE_AS="7,8")), ("as an M1 on macOS 13", dict(CORE_AS="7,8", CORE_METAL="300"))),
+        systems=(("as an M2 on macOS 14", dict(CORE_AS="8,10", CORE_METAL="301")), ("as an M4 Max on macOS 15", dict(CORE_AS="9,40", CORE_METAL="302"))),
+        # no such Mac exists: an M5 has macOS 26. But so it is if a later system can't compile the kernels for the newest chip's own units
+        mixed=(("this chip with the kernels of macOS 15", dict(CORE_METAL="302")),))
+    if chosen := [c for part, cases in CASES.items() if {part, "chips"} & set(PARTS) for c in cases]:
         usual = answers("as it is", left_out=False)
         for name, env in chosen:
             answers(name, usual, **env)
