@@ -13,7 +13,7 @@
 #include <string.h>
 #include <time.h>
 
-enum { MOST = 2048, ENTRIES = MOST/256 + 1, ALL = 1 << 30, LONG = 704 };       /* LONG: also half of it is a multiple of 32, so the same rows are neighbours in every division, and the bits are equal */
+enum { MOST = 2048, ENTRIES = MOST/256 + 1, ALL = 1 << 30, LONG = 700 };       /* LONG: half of it is no multiple of 4. The engine has to divide it so that the bits are equal all the same */
 static mp_engine * e;
 static mp_info info;
 static int bad, want = 64, most = ALL, full;    /* most: tokens in a piece of a prompt, if the engine would take more. full: new blocks are filled with 85.3, as if another chat had left that there */
