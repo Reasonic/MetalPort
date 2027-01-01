@@ -150,7 +150,7 @@ struct Glimmer : Model {
         return whole.get();
     }
     int together_from() const override {
-        static const int from = getenv("CORE_LONG") ? std::max(1, atoi(getenv("CORE_LONG"))) : 1 << 30;
+        const int from = getenv("CORE_LONG") ? std::max(1, atoi(getenv("CORE_LONG"))) : 1 << 30;
         return exact || !Long::fits(layers[0], end) ? 1 << 30 : from;
     }
     const float * read_together(Chat & chat, const int32_t * tokens, int n, const Follow & follow, const Stop & stop) override {
