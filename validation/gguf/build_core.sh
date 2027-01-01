@@ -13,7 +13,7 @@ for f in t_core.mm core/t_muse_write.mm core/t_muse_draft.mm core/t_muse_long.mm
 clang -std=c11 -O2 -pedantic $mac $warn -c $here/core/t_engine_c.c -o $out/o/t_engine_c.o & jobs+=($!)
 for j in $jobs; do wait $j || bad=1; done
 for t in t_core t_muse_write t_muse_draft t_muse_long t_muse_guesses t_engine_c; do
-    (( bad )) || clang++ $mac $out/o/engine_*.o $out/o/$t.o -framework Metal -framework Foundation -framework IOKit -o $out/$t || bad=1
+    (( bad )) || clang++ $mac $out/o/engine_*.o $out/o/$t.o -framework Metal -framework Foundation -framework IOKit -framework CoreML -framework CoreVideo -framework IOSurface -o $out/$t || bad=1
 done
 (( bad )) && exit 1
 rm -rf $out/o
