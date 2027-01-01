@@ -1,9 +1,10 @@
-// Qwen4's mix in 3 steps with 8x8 matrices, weights in the file's order, FP32. What it calculates is in qwen4_plain.metal. For chips without a matrix unit.
+// Qwen4's mix in 3 steps with 8x8 matrices, weights in the file's order, FP32. What it calculates is in qwen4_plain.metal. The best one for 5 rows and more on a chip without a matrix
+// unit, as 8 rows take hardly longer than one.
 //
 // A matrix has 8 outputs or 8 inputs by 8 rows, so an input is loaded once for 8 outputs. Column j of matrix s are the inputs 4*j + s of a block of 32: then a lane's
 // weights lie behind each other in the file, and so do its inputs.
 #define EVERY(x) _Pragma("clang loop unroll(full)") for (x)
-constant int WIDTH = 2048, STREAMS = 4, LOW = 256, OUTPUTS = 260, ALL = STREAMS*WIDTH;
+constant int WIDTH = 2048, STREAMS = 4, LOW = 256, OUTPUTS = 260, ALL = STREAMS*WIDTH, GROUPS = 16;
 constant float EPS = 1e-6f;
 // What lane l has of a matrix: row fm, columns fn and fn + 1
 inline short fm_of(ushort l) { return ((l/4) & 4) + ((l/2) % 4); }
@@ -27,8 +28,8 @@ kernel void mix_tiles_norm(device const float4 * streams [[buffer(1)]], device c
     EVERY (short i = 0; i < 4; ++i) { const int n = id + 128*i; normed[from + n] = v[i]*s*gamma[at.x*WIDTH/4 + n]; }
 }
 
-// 8,192 inputs to 256 values with SiLU and the 4 amounts. Groups: 33 times 8 outputs x sets of 8 rows, GROUPS SIMD groups that share the inputs
-template<short GROUPS> kernel void mix_tiles_down(device const uchar * down [[buffer(1)]], device const float * normed [[buffer(2)]], device float * low [[buffer(3)]], device float * next [[buffer(4)]],
+// 8,192 inputs to 256 values with SiLU and the 4 amounts. Groups: 33 times 8 outputs x sets of 8 rows, 16 SIMD groups that share the inputs
+kernel void mix_tiles_down(device const uchar * down [[buffer(1)]], device const float * normed [[buffer(2)]], device float * low [[buffer(3)]], device float * next [[buffer(4)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     threadgroup float2 parts[GROUPS][32];
     const short fm = fm_of(lane), fn = fn_of(lane);
@@ -56,9 +57,6 @@ template<short GROUPS> kernel void mix_tiles_down(device const uchar * down [[bu
         if (output < LOW) low[row*LOW + output] = v[e]/(1 + exp(-v[e])); else if (output < OUTPUTS) next[row*STREAMS + output - LOW] = v[e];
     }
 }
-template [[host_name("mix_tiles_down_4")]] kernel decltype(mix_tiles_down<4>) mix_tiles_down<4>;
-template [[host_name("mix_tiles_down_8")]] kernel decltype(mix_tiles_down<8>) mix_tiles_down<8>;
-template [[host_name("mix_tiles_down_16")]] kernel decltype(mix_tiles_down<16>) mix_tiles_down<16>;
 
 // 256 values to a gate for each value of each stream, and the mean of the gated streams. Groups: 256 times 8 columns x sets of 8 rows, one SIMD group each.
 // A line of Q6_K: 128 bytes of low bits, 64 of high bits, 16 scales, and a scale of all

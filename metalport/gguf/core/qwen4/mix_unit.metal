@@ -1,5 +1,9 @@
-// Qwen4's mix in 2 steps on the matrix unit of an M5, weights in the file's order: the same steps and places as in mix.metal, which explains them. Fast mode: the inputs of both
-// products and the weights are FP16, all sums are FP32. The unit always takes 16 rows, so the time hardly depends on their number.
+// Qwen4's mix in 2 steps on the matrix unit of an M5, weights in the file's order. Fast mode: the inputs of both products and the weights are FP16, all sums are FP32. The unit always
+// takes 16 rows, so the time hardly depends on their number.
+//
+// The norm of a stream needs the squares of all its 2,048 values, and the first product needs the norm. But a product doesn't care when it is scaled. So the
+// first step makes everything from the values without the norm, in slabs of 512 columns of one stream: the new streams, a share of the squares, and a share of each output.
+// The second step puts the 16 shares together, and a thread group of it has 32 columns of all 4 streams.
 #include "q4_unit.metalh"
 constant int WIDTH = 2048, STREAMS = 4, LOW = 256, OUTPUTS = 260, SLABS = 16, COLUMNS = 512;
 constant float EPS = 1e-6f;
