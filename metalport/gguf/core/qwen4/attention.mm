@@ -11,11 +11,11 @@ const Way & plain() {
     for (const auto & w : ways()) if (!strcmp(w.name, "qwen4.attention.plain")) return w;
     throw std::runtime_error("no plain attention");
 }
-struct Shape { int look = 8, output = 16; };        // SIMD groups of a thread group
+struct Shape { int look = 8, quads = 1, choose = 16; };        // SIMD groups of a thread group, and groups of 4 tokens that one looks at at once
 
 Way attention(const char * name, Shape shape) {
-    const std::string look = "attention_look_" + std::to_string(shape.look), output = "attention_output_" + std::to_string(shape.output);
-    return {"qwen4.attention", name, false, 1, ROWS, false, {}, {"attention_query", "attention_shared", "attention_small", "attention_store", "attention_groups", "attention_choose", look, output},
+    const std::string look = "attention_look_" + std::to_string(shape.look) + "_" + std::to_string(shape.quads);
+    return {"qwen4.attention", name, false, 1, ROWS, false, {}, {"attention_query", "attention_shared", "attention_small", "attention_store", "attention_groups", "attention_choose", look, "attention_output"},
         [](const Chip & c, const core::Layer & l) {
             for (const char * w : {"attn_q", "attn_k", "attn_v", "attn_output"}) if (l[w].type != "Q8_0") return false;
             return c.matrices && l["indexer.k_proj"].type == "BF16" && l["indexer.q_proj"].type == "BF16";
@@ -49,18 +49,19 @@ Way attention(const char * name, Shape shape) {
                 e.step("attention.store", "attention_store", {at(g, k, ONE), at(g, v, ONE), at(g, index, HEAD), l["attn_k_norm"].data, keep.table}, groups(SHARED, g.rows), LANES, share(keep, g));
                 e.step("attention.groups", "attention_groups", {at(g, index, HEAD), l["indexer.k_norm"].data, keep.table}, groups((ROWS + g.rows)/FOUR + 2), LANES, share(keep, g));
                 if (g.tokens/FOUR > TOP) e.step("attention.choose", "attention_choose", {at(g, scout, FEW), l["indexer.q_norm"].data, l["indexer.k_norm"].data, at(g, index, HEAD), keep.table, at(g, scores, most), at(g, list, LIST)},
-                    groups(g.rows), lanes(16), share(keep, g));
+                    groups(g.rows), lanes(shape.choose), share(keep, g));
             });
             e.wait();
             each(e, p, [&](const Keep & keep, const Guest & g, Span) {
                 e.step("attention.look", look.c_str(), {at(g, q, TWO), l["attn_q_norm"].data, keep.table, at(g, list, LIST), at(g, out, QUERIES*WIDE)}, groups(QUERIES, g.rows), lanes(shape.look), share(keep, g));
             });
             e.wait();
-            e.step("attention.output", output.c_str(), {l["attn_output"].data, out, p.owed}, groups(WIDTH/(shape.output == 16 ? 8 : 16), sets), lanes(shape.output));
+            e.step("attention.output", "attention_output", {l["attn_output"].data, out, p.owed}, groups(WIDTH/8, sets), lanes(16));
         }), 1e-4};
 }
 const Register tiles(attention("qwen4.attention.tiles", {}));
 #ifdef QWEN4_ATTENTION_ALL
-const Register a(attention("qwen4.attention.a", {8, 16})), b(attention("qwen4.attention.b", {16, 16})), c(attention("qwen4.attention.c", {4, 16})), d(attention("qwen4.attention.d", {8, 8}));
+const Register a(attention("qwen4.attention.a", {8, 1})), b(attention("qwen4.attention.b", {8, 2})), c(attention("qwen4.attention.c", {4, 2})), d(attention("qwen4.attention.d", {16, 2})), f(attention("qwen4.attention.f", {4, 4, 8})),
+    g(attention("qwen4.attention.g", {8, 4, 32}));
 #endif
 } }
