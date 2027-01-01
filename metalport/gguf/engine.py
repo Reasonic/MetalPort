@@ -173,6 +173,8 @@ def _pieces(root, env):
             if not own.is_dir():
                 more["MP_FIRST"] = env.get("MP_FIRST", "0")
             more["MP_FIRST_LEAST"] = env.get("MP_FIRST_LEAST", "350")       # models for short prompts: 450 tokens gain 24% there, 190 got slower
+        elif any(share.glob("read*-*.mlmodelc")):        # Qwen4's prompts too. They round, see docs/QWEN4_NEURAL_ENGINE.md
+            more["MP_READ_NE"] = env.get("MP_READ_NE", "1")
     return more
 
 

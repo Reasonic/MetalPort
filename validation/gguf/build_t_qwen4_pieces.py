@@ -14,7 +14,7 @@ A layer of a piece has three steps: open (mixing the streams, first products), m
 In the order close(t - 2), middle(t - 1), open(t) every product has other GPU work to finish in: the input product the experts of the other piece,
 the output product the opening of the next one. More and smaller pieces overlap as well, but the experts work in tiles of 32 tokens, and fewer are full.
 It needs macOS 26, MP_M2_UNIT=1 (or an M4 Max) and MP_SHARE=FOLDER with the models that models() writes: they hold no weights. Without one of them the
-prompt stays on the GPU. OFF unless MP_READ_NE=1: its rounding changes more of the most likely tokens than Muse's does. MP_SHARE_CPU=1 calculates the same sums on the CPU, MP_READ_PIECE sets the tokens of a piece.
+prompt stays on the GPU. The engine sets MP_READ_NE=1 on an M4 Max if the models are there, MP_READ_NE=0 turns it off: its rounding changes more of the most likely tokens than Muse's does. MP_SHARE_CPU=1 calculates the same sums on the CPU, MP_READ_PIECE sets the tokens of a piece.
 It calls the hand-over of build_t_muse_halves (mp_pair_*, mp_share_surface, mp_share_plain) and does not change it.
 """
 import os

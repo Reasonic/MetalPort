@@ -1,6 +1,6 @@
 # Qwen4 prompts on the Neural Engine
 
-**Fast mode on an M4 Max with macOS 26 reads Qwen4 prompts of about 4,000 tokens 36% faster when the Neural Engine helps. Not exact, and off unless `MP_READ_NE=1`.** Exact mode does not contain this code. Measured on 31 December 2026 with Qwen4-35B-A3B (IQ4_XS) on an M4 Max with 32 GPU cores, 36 GB and macOS 26.5.1. Builder: [build_t_qwen4_pieces.py](../validation/gguf/build_t_qwen4_pieces.py).
+**Fast mode on an M4 Max with macOS 26 reads Qwen4 prompts of about 4,000 tokens 36% faster when the Neural Engine helps. Not exact, and on by itself in fast mode on that chip. `MP_READ_NE=0` turns it off.** Exact mode does not contain this code. Measured on 31 December 2026 with Qwen4-35B-A3B (IQ4_XS) on an M4 Max with 32 GPU cores, 36 GB and macOS 26.5.1. Builder: [build_t_qwen4_pieces.py](../validation/gguf/build_t_qwen4_pieces.py).
 
 ## What it does
 

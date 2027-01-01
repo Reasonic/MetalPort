@@ -62,8 +62,8 @@ def test_the_graph_composes_with_the_other_changes():
     assert "graph_nodes_per_tensor() const override { return 64; }" in head[first:head.index("\n};\n", first)]
 
 
-def test_the_neural_engine_is_off_unless_asked_for():
-    """Its rounding is not accepted yet. All three places have to agree: the graph, the order of its nodes and the hand-over."""
+def test_the_library_asks_for_the_switch_in_all_places():
+    """All three places have to agree: the graph, the order of its nodes and the hand-over."""
     from metalport.gguf import engine
     assert "MP_READ_NE" in engine.SWITCHES
     assert '!on || std::strcmp(on, "1")' in pieces.CODE and 'if (on && !strcmp(on, "1")) folder = getenv("MP_SHARE");' in pieces.DEVICE_CODE and "if (!on || " in pieces.ORDER_CODE
@@ -181,3 +181,16 @@ int main() {
     subprocess.run(["clang++", "-std=c++17", "-Wno-unused-function", tmp_path / "t.cpp", "-o", tmp_path / "t"], check=True)
     assert subprocess.run([tmp_path / "t"], text=True, capture_output=True, check=True).stdout.splitlines() == [
         "a open 1", "b open 1", "in open 1", "join out", "other open 0", "abort MetalPort: reader was calculated before its input from the Neural Engine"]
+
+
+@pytest.mark.parametrize("chip, macos, models, env, want", [
+    ("M4 Max", 26, True, {}, "1"), ("M4 Max", 26, True, {"MP_READ_NE": "0"}, "0"), ("M4 Max", 26, False, {}, None), ("M4 Max", 15, True, {}, None), ("M5", 26, True, {}, None), ("M2", 26, True, {}, None)])
+def test_only_an_m4_max_with_the_models_reads_on_the_neural_engine_by_itself(tmp_path, monkeypatch, chip, macos, models, env, want):
+    from metalport.gguf import engine
+    monkeypatch.setattr(engine, "_chip", lambda: ["Apple", *chip.split()])
+    monkeypatch.setattr(engine, "_macos", lambda: macos)
+    (tmp_path / "share").mkdir()
+    if models:
+        for name in pieces.NAMES:
+            (tmp_path / "share" / name).mkdir()
+    assert engine._pieces(tmp_path, env).get("MP_READ_NE") == want
