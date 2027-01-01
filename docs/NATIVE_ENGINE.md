@@ -245,6 +245,8 @@ These were measured on builds of the morning of 1 January 2027, not repeated wit
 
 **Not measured:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
 
+**Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
+
 #### Comparing it with Splash
 
 The comparison of Muse Glimmer with Splash 1.9.3 on an M5 is not complete, so there is no result here yet. It asks both programs 24 questions, each twice in three rounds with the order changed, 256 tokens for each answer.

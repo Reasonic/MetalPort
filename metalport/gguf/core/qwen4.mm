@@ -222,6 +222,8 @@ struct Exp : Model {
             {"attn_q", {WIDTH, 2*QUERIES*WIDE}, "Q8_0", 2}, {"attn_k", {WIDTH, SHARED*WIDE}, "Q8_0", 2}, {"attn_v", {WIDTH, SHARED*WIDE}, "Q8_0", 2}, {"attn_output", {QUERIES*WIDE, WIDTH}, "Q8_0", 2},
             {"attn_q_norm", {WIDE}, "F32", 2}, {"attn_k_norm", {WIDE}, "F32", 2}, {"indexer.q_proj", {WIDTH, SCOUTS*HEAD}, "BF16", 2}, {"indexer.k_proj", {WIDTH, HEAD}, "BF16", 2}, {"indexer.q_norm", {HEAD}, "F32", 2}, {"indexer.k_norm", {HEAD}, "F32", 2},
             {"ple_conv1d", {4, LANE}, "F16", 3}, {"ple_key", {WIDTH, LANE}, "BF16", 3}, {"ple_norm_conv", {LANE}, "F32", 3}, {"ple_norm_key", {LANE}, "F32", 3}, {"ple_norm_query", {LANE}, "F32", 3}, {"ple_value", {WIDTH, WIDTH}, "BF16", 3}});
+        // Before anything is loaded: its table may be missing or another one
+        if (std::any_of(layers.begin(), layers.end(), [](const auto & l) { return l.weights.count("ple_key"); })) grams = std::make_unique<Grams>(file);
         engine.enough(filled);
         embed = choose("qwen4.embed", start);
         load(start);
@@ -229,7 +231,7 @@ struct Exp : Model {
             l.attention = l.weights.count("attn_q");
             l.grams = l.weights.count("ple_key");
             whole += l.attention;
-            if (l.grams) { need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); grams = std::make_unique<Grams>(file); }
+            if (l.grams) { need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); }
             mixes.push_back(choose("qwen4.mix", l));
             blocks.push_back(choose(l.attention ? "qwen4.attention" : "qwen4.delta", l));
             experts.push_back(choose("qwen4.experts", l));

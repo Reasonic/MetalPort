@@ -13,17 +13,26 @@ using namespace core;
 constexpr int VALUE = WIDTH/HASHES, EACH = HASHES/2;
 constexpr size_t BYTES = VALUE/32*18;                                   // IQ4_NL: for each 32 values an FP16 factor and 16 bytes
 
-Grams::Grams(const File & file) : file(file), table(&file.tensors.at("per_layer_token_embd.weight")) {
+static const File::Place * table_of(const File & file) {
+    const auto it = file.tensors.find("per_layer_token_embd.weight");
+    if (it == file.tensors.end()) fail("This model file is not one the new engine was made for: it has no %s", "per_layer_token_embd");
+    return &it->second;
+}
+Grams::Grams(const File & file) : file(file), table(table_of(file)) {
     const auto list = [&](const char * name, size_t n) {
         const auto it = file.lists.find(std::string("qwen4exp.ple.") + name);
         need(it != file.lists.end() && it->second.size() >= n, "the file's keys for the n-gram embeddings");
+        for (double v : it->second) need(v >= 0 && v < 0x1p63, "the file's keys for the n-gram embeddings");
         return std::vector<uint64_t>(it->second.begin(), it->second.end());
     };
     const auto number = [&](const char * name) { const auto it = file.numbers.find(std::string("qwen4exp.ple.") + name); return it == file.numbers.end() ? -1 : int64_t(it->second); };
     need(number("ngram_size") == 3 && number("heads_per_ngram") == EACH && number("conv_kernel") == 4 && table->type == "IQ4_NL" && table->ne[0] == VALUE, "other n-gram embeddings than this engine knows");
     factors = list("layer_multipliers", 3); sizes = list("head_vocab_sizes", HASHES); starts = list("head_offsets", HASHES);
     end = number("eos_token_id");
-    for (int h = 0; h < HASHES; ++h) need(int64_t(starts[size_t(h)] + sizes[size_t(h)]) <= table->ne[1], "the n-gram table is too short");
+    for (int h = 0; h < HASHES; ++h) {
+        const uint64_t all = uint64_t(table->ne[1]), size = sizes[size_t(h)];
+        need(size && size <= all && starts[size_t(h)] <= all - size, "the n-gram table is too short");
+    }
     if (const char * v = getenv("CORE_GRAMS")) { from = !strcmp(v, "read") ? READ : !strcmp(v, "told") ? TOLD : STORE; need(from != STORE || !strcmp(v, "store"), "CORE_GRAMS is read, told or store"); }
     if (from != STORE) return;
     const auto setting = [](const char * name, int other) { const char * v = getenv(name); return v ? atoi(v) : other; };

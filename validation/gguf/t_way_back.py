@@ -4,7 +4,8 @@ It has to say {"error": reason} as its first line and end with 1, quickly and wi
   files     damaged, cut off and other model files. They are made from MODEL's beginning with nothing but zeros behind it, so they need no room
   places    missing and damaged kernels, too little memory, a chip before the M1. Nothing is loaded
   kernel    a kernel that compiles, but can't be made for this chip: that only shows when the model is loaded
-  chips     the same question on this Mac, as an M1 and an M4 with fewer ways, and with kernels compiled as on macOS 13, 14 and 15. It needs the graphics chip, about 15 s for each of them
+  chips     the same question on this Mac, as an M1 and an M4 with fewer ways, and with kernels compiled as on macOS 13, 14 and 15. It needs the graphics chip, about 15 s for each of them.
+            older and systems: one half of it each
 Simulated: CORE_AS gives the engine an older chip's list of features, but the chip calculates as the one it is. CORE_METAL compiles the kernels as an older Metal version, but with this system's compiler.
 """
 import json
@@ -112,7 +113,7 @@ def answers(name, same=None, left_out=None, **env):
     p, line, took, log = begin(MODEL, DRAFT, **env)
     info, text, result = json.loads(line or b"{}"), b"", {}
     if info.get("protocol") == 2:
-        p.stdin.write(json.dumps(dict(id=1, messages=QUESTION, max_tokens=260, stream=True, reasoning="raw", rounded=True, predictor="mtp", chats_mb=0)).encode() + b"\n")
+        p.stdin.write(json.dumps(dict(id=1, messages=QUESTION, max_tokens=260 if "Muse" in MODEL else 1500, stream=True, reasoning="raw", rounded=True, predictor="mtp", chats_mb=0)).encode() + b"\n")
         p.stdin.flush()
         while select.select([p.stdout], [], [], 60)[0]:
             event = json.loads(p.stdout.readline() or b'{"error": "it ended"}')
@@ -143,9 +144,20 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
     place = Path(place)
     if "files" in PARTS:
         head, small = Head(MODEL), Head(DRAFT)
-        bad = place/"bad.gguf"
-        kind = lambda name, number: (head.weights[name][1], struct.pack("<I", number))
-        value = lambda name, kind, v: (head.keys[name][0], struct.pack("<" + kind, v))
+        second = MODEL.replace("-00001-of-00002", "-00002-of-00002") if "-00001-of-00002" in MODEL else None
+        bad, next_to = place/("bad-00001-of-00002.gguf" if second else "bad.gguf"), place/"bad-00002-of-00002.gguf"
+        if second:
+            next_to.symlink_to(second)
+        kind = lambda name, number: (head.weights[name + ".weight"][1], struct.pack("<I", number))
+        value = lambda name, v: (head.keys[name][0], struct.pack("<" + {4: "I", 5: "i"}[head.keys[name][1]], v))
+        name = lambda old, new: (head.weights[old + ".weight"][0], new.encode())         # as long as the old one
+        at = head.keys["general.architecture"][0] + 8
+        arch = head.bytes[at:at + 12] if head.bytes[at:at + 4] == b"muse" else head.bytes[at:at + 8]
+        # a product, its other format by name and number, a weight of the last layer and its other name, a key and its other value
+        product, other, number, last, renamed, key, new = {
+            b"muse-glimmer": ("blk.3.attn_q", "IQ4_XS", 23, "blk.51.ffn_up", "blk.51.ffn_uq", "attention.sliding_window", 1024),
+            b"qwen4exp": ("blk.3.ffn_down_exps", "IQ4_XS", 23, "blk.39.ffn_up_exps", "blk.39.ffn_uq_exps", "expert_used_count", 4),
+        }[bytes(arch)]
         refused("no such file", "can't be opened", str(place/"none.gguf"))
         refused("a folder", "can't be opened", str(place))
         bad.write_bytes(b"")
@@ -155,16 +167,34 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
         for share in (0.0001, 0.01, 0.5, 0.999999):
             refused(f"cut off after {share:.4%}", "incomplete|damaged", head.file(bad, size=int(head.size*share)))
         refused("only the last byte is missing", "incomplete", head.file(bad, size=head.size - 1))
-        at = head.keys["general.architecture"][0] + 8
-        refused("another architecture", "can't do models of the kind", head.file(bad, [(at, b"llama-glimmer"[:12])]))
-        refused("embedding in another format", "token_embd has the format IQ4_XS", head.file(bad, [kind("token_embd.weight", 23)]))
-        refused("one product in another format", "blk.3.attn_q has the format IQ4_XS", head.file(bad, [kind("blk.3.attn_q.weight", 23)]))
-        refused("a format that nobody knows", "number format", head.file(bad, [kind("blk.3.attn_q.weight", 99)]))
-        refused("a weight is missing", "ffn_u", head.file(bad, [(head.weights["blk.51.ffn_up.weight"][0], b"blk.51.ffn_uq.weight")]))
-        refused("another window", "another attention.sliding_window", head.file(bad, [value("muse-glimmer.attention.sliding_window", "I", 1024)]))
-        refused("another number of layers", "another block_count", head.file(bad, [value("muse-glimmer.block_count", "I", 48)]))
+        refused("another architecture", "can't do models of the kind", head.file(bad, [(at, bytes(arch[::-1]))]))
+        # IQ4_NL takes as much room as Q4_K, so all places in the file stay right. In the other format they don't, then llama.cpp's reader, which loads the words, may be the first to refuse
+        refused("one product in another format", f"{product} has the format IQ4_NL", head.file(bad, [kind(product, 20)]))
+        refused("one with another size in the file", f"{product} has the format {other}|failed to load model", head.file(bad, [kind(product, number)]))
+        refused("a format that nobody knows", "number format", head.file(bad, [kind(product, 99)]))
+        refused("a weight is missing", last.split(".")[2] + "|" + renamed.split(".")[2], head.file(bad, [name(last, renamed)]))
+        refused(f"another {key}", "another " + key, head.file(bad, [value(f"{arch.decode()}.{key}", new)]))
+        refused("another number of layers", "another block_count|number of layers|not one the new engine was made for", head.file(bad, [value(f"{arch.decode()}.block_count", 37)]))
+        if second:
+            head.file(bad)
+            table = Head(second)
+            next_to.unlink()
+
+            def beside(*change, **size):           # the good first file with a changed second one
+                table.file(next_to, *change, **size)
+                return str(bad)
+            refused("the second file is missing", "can't be opened", str(bad))
+            refused("the second file is cut off", "incomplete", beside(size=table.size//2))
+            refused("only its last byte is missing", "incomplete", beside(size=table.size - 1))
+            at, form = table.weights["per_layer_token_embd.weight"]
+            refused("its table in another format", "n-gram", beside([(form, struct.pack("<I", 2))]))
+            refused("its table has another name", "has no per_layer_token_embd", beside([(at, b"per_layer_token_embq")]))
+            refused("the second file chosen instead of the first", "Choose the first one", second)
+            next_to.unlink()
+            next_to.symlink_to(MODEL)
+            refused("the first file twice", "twice", str(bad))
         refused("no draft file", "can't be opened", draft=str(place/"none.gguf"))
-        refused("the draft is cut off", "incomplete", draft=small.file(bad, size=small.size//2))
+        refused("the draft is cut off", "incomplete", draft=small.file(place/"small.gguf", size=small.size//2))
         refused("the model as its own draft", "draft model is not one", draft=MODEL)
     if "places" in PARTS or "kernel" in PARTS:
         def kernels(change):
@@ -184,7 +214,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
         refused("the common kernel file is missing", "is missing", MP_KERNELS=kernels(lambda to: (to/"core.metal").unlink()))
         refused("the common kernel file is damaged", "can be compiled", MP_KERNELS=kernels(lambda to: (to/"core.metal").write_text("{{{")), most=20)
         refused("Muse's plain kernels don't compile", "no kernels for .*muse_plain.metal", MP_KERNELS=kernels(broken("muse_plain.metal")), most=20)
-        refused("no kernels for rounds", "round", MP_KERNELS=kernels(lambda to: (to/"round.metal").unlink()), most=60)
+        refused("no kernels for rounds", "no kernel piece_gate", MP_KERNELS=kernels(lambda to: (to/"round.metal").unlink()), most=60)
         refused("too little memory for the graphics chip", "needs \\d+\\.\\d GB.*can use 12.0 GB", CORE_MEMORY="12,100", most=20)
         refused("other programs have the memory", "needs \\d+\\.\\d GB.*6.0 GB can be freed", CORE_MEMORY="100,6", most=20)
         refused("a chip before the M1", "M1", CORE_AS="6,8", most=20)
@@ -195,9 +225,11 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
             assert text.count("    threadgroup uint go;\n") == 1
             f.write_text(text.replace("    threadgroup uint go;\n", "    threadgroup uint go; threadgroup uint much[100000]; much[i] = place; real[0].x = much[place];\n"))
         refused("a kernel can't be made for this chip", "kernels don't work on this Mac: piece_gate", MP_KERNELS=kernels(hungry), most=60)
-    if "chips" in PARTS:
+    OLDER = (("as an M1 (or M2)", dict(CORE_AS="7,8")), ("as an M1 on macOS 13", dict(CORE_AS="7,8", CORE_METAL="300")))
+    SYSTEMS = (("kernels as on macOS 15", dict(CORE_METAL="302")), ("kernels as on macOS 14", dict(CORE_METAL="301")))
+    if chosen := [c for part, cases in (("older", OLDER), ("systems", SYSTEMS)) if {part, "chips"} & set(PARTS) for c in cases]:
         usual = answers("as it is", left_out=False)
-        for name, env in (("as an M1 (or M2)", dict(CORE_AS="7,8")), ("kernels as on macOS 15", dict(CORE_METAL="302")), ("kernels as on macOS 14", dict(CORE_METAL="301")), ("as an M1 on macOS 13", dict(CORE_AS="7,8", CORE_METAL="300"))):
+        for name, env in chosen:
             answers(name, usual, **env)
 print("FAILED: " + ", ".join(faults) if faults else "all good")
 sys.exit(bool(faults))
