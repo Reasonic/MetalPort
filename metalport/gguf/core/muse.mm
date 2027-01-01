@@ -99,7 +99,7 @@ struct Glimmer : Model {
     Layer start, layers[LAYERS], end;
     const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
     Places first;                           // where a check starts
-    std::unique_ptr<Long> whole;            // long prompts with all units of the chip, made by the first one
+    std::unique_ptr<Long> whole;            // long prompts with all units of the chip
     Span streams;                           // what the draft reads of a long piece
     std::map<int, Span> taken;              // layers whose input (the stream before their attention) the draft reads, and its places for it [ROWS][WIDTH]
 
@@ -129,6 +129,7 @@ struct Glimmer : Model {
         const size_t n = size_t(most), row = WIDTH*F;
         plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
             {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+        if (together_from() != NEVER) together();       // now, or the first long prompt would pay for it
     }
     std::unique_ptr<Chat> chat(bool own) override {
         auto c = std::make_unique<Talk>(room);

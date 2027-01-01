@@ -23,7 +23,7 @@ static void memory(const char * when) {
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 5) fail("usage: CORE_FOLDER TARGET DRAFT PROMPTS [VISITS]");
     setvbuf(stdout, nullptr, _IOLBF, 0);
-    const auto lengths = numbers("LENGTHS", "48 64 100 140 190 256 300 400 600 1000 2000 3900");
+    const auto lengths = numbers("LENGTHS", "48 64 100 140 190 256 300 400 600 1000 1024 1025 1280 1281 2000 3900");
     const int visits = argc > 5 ? atoi(argv[5]) : 3, own = numbers("PIECES", "1000")[0], room = 4096;
     std::vector<int32_t> text;
     { std::ifstream f(argv[4]); std::string line, name; while (std::getline(f, line)) { std::istringstream s(line); s >> name; for (int t; s >> t;) text.push_back(t); } }
@@ -48,7 +48,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const float * s = writer.read(*chat, text.data() + stored, n);
         return std::pair{now() - from, best(s)};
     };
-    for (const bool all : {false, true}) read(200, all);            // pipelines
+    for (const bool all : {false, true}) { const double ms = read(200, all).first, again = read(200, all).first; printf("the first 200 tokens after loading, %s: %.0f ms, the second time %.0f\n", all ? "together" : "GPU pieces", ms, again); }
     memory("with both ways ready");
     int other = 0;
     const auto table = [&](const std::vector<int> & lengths) {
