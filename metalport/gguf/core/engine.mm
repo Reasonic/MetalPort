@@ -55,7 +55,7 @@ Engine::Engine(const std::vector<std::string> & folders) {
     chip.threadgroup = int(device.maxThreadgroupMemoryLength);
     queue = [device newCommandQueue];
     fence = [device newFence];
-    ready = std::make_unique<Resident>(device);
+    ready = std::make_unique<Resident>(device, queue);
     trace = getenv("CORE_TRACE");
     if (const char * v = getenv("CORE_MODELS")) models = v;
     if (getenv("CORE_PARTS") && !trace) {

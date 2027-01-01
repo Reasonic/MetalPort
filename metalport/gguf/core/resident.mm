@@ -1,4 +1,5 @@
 #include "resident.h"
+#include <algorithm>
 #include <atomic>
 #include <cstdlib>
 #include <time.h>
@@ -12,7 +13,12 @@ struct Resident::State {
     bool held = false;
     std::atomic<bool> wanted{false};                    // asked for, and somebody watches for the end
     std::atomic<uint64_t> last{0};                      // when work was sent, in ns
-    static void watch(std::shared_ptr<State> s, double seconds);       // by value: a block keeps a reference as a reference, and this one outlives its caller
+    double idle() const { const int64_t last_work = int64_t(last); return double(int64_t(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) - last_work)*1e-9; }       // may be below 0: another thread sends work meanwhile
+    bool gone = false;                                  // the owner is. Only on the queue
+    std::atomic<bool> renew{!getenv("CORE_RENEW") || atoi(getenv("CORE_RENEW"))};
+    id<MTLCommandQueue> work;
+    std::atomic<uint64_t> times{0}, processor{0}, whole{0};
+    static void watch(std::shared_ptr<State> s);       // by value: a block keeps a reference as a reference, and this one outlives its caller
 };
 
 double Resident::keep() {
@@ -21,10 +27,17 @@ double Resident::keep() {
 }
 static void end_all(NSArray * sets) { if (@available(macOS 15, *)) for (id<MTLResidencySet> set in sets) [set endResidency]; }
 
-Resident::Resident(id<MTLDevice> device) : state(std::make_shared<State>()) { state->device = device; }
+Resident::Resident(id<MTLDevice> device, id<MTLCommandQueue> queue) : state(std::make_shared<State>()) {
+    state->device = device;
+    if (getenv("CORE_QUEUE_SETS") && atoi(getenv("CORE_QUEUE_SETS"))) state->work = queue;
+}
+void Resident::renew(bool on) { state->renew = on; }
+Resident::Cost Resident::cost() const { return {state->times, state->processor, state->whole}; }
 Resident::~Resident() {
     const auto s = state;       // what still watches holds the state too, so it must not hold the weights any longer
-    dispatch_sync(s->queue, ^{ if (s->held) end_all(s->sets); s->held = false; [s->sets removeAllObjects]; });
+    dispatch_sync(s->queue, ^{ if (s->held) end_all(s->sets); s->held = false; s->gone = true;
+        if (@available(macOS 15, *)) for (id<MTLResidencySet> set in s->sets) [s->work removeResidencySet:set];
+        [s->sets removeAllObjects]; });
 }
 void Resident::add(const std::vector<id<MTLBuffer>> & together) {
     if (@available(macOS 15, *)) {
@@ -34,18 +47,29 @@ void Resident::add(const std::vector<id<MTLBuffer>> & together) {
         for (id<MTLBuffer> b : together) if (b) [set addAllocation:b];
         [set commit];
         const auto s = state;
-        dispatch_sync(s->queue, ^{ [s->sets addObject:set]; if (s->held) [set requestResidency]; });
+        dispatch_sync(s->queue, ^{ [s->sets addObject:set]; [s->work addResidencySet:set]; if (s->held) [set requestResidency]; });
     }
 }
 static uint64_t now() { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
-// On the queue: looks again when `keep` seconds have passed since the last work, and ends if there was none
-void Resident::State::watch(std::shared_ptr<State> s, double seconds) {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(seconds*1e9)), s->queue, ^{
-        s->wanted = false;              // work from here on asks anew
-        const double idle = double(now() - s->last)*1e-9;
-        if (idle < keep() && !s->wanted.exchange(true)) return watch(s, keep() - idle);
-        if (idle < keep()) return;      // that work was quicker and watches itself
-        end_all(s->sets); s->held = false;
+// On the queue: twice a second asks for everything again, and ends when `keep` seconds have passed since the last work
+void Resident::State::watch(std::shared_ptr<State> s) {
+    const double left = keep() - s->idle();
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(std::clamp(left, 0.001, 0.5)*1e9)), s->queue, ^{
+        if (s->gone) return;
+        const auto works = [&] { return s->idle() < keep(); };
+        if (!works()) {
+            s->wanted = false;              // work from here on asks anew
+            if (works() && !s->wanted.exchange(true)) return watch(s);
+            if (works()) return;            // that work was quicker and watches itself
+            end_all(s->sets); s->held = false;
+            return;
+        }
+        if (s->renew) {
+            const uint64_t from = now(), busy = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID);
+            if (@available(macOS 15, *)) for (id<MTLResidencySet> set in s->sets) [set requestResidency];
+            s->processor += clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - busy; s->whole += now() - from; ++s->times;
+        }
+        watch(s);
     });
 }
 void Resident::touch() {
@@ -55,7 +79,7 @@ void Resident::touch() {
     if (@available(macOS 15, *)) dispatch_async(s->queue, ^{
         if (!s->held) for (id<MTLResidencySet> set in s->sets) [set requestResidency];
         s->held = true;
-        State::watch(s, keep());
+        State::watch(s);
     });
 }
 void Resident::wait() { dispatch_sync(state->queue, ^{}); }

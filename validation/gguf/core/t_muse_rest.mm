@@ -4,6 +4,7 @@
 // cores: two processor threads are busy for 100 ms before.  both: both.  late: the GPU's other work, 30 ms of it, begins together with the prompt.  pieces-ARM: the GPU alone in short pieces
 // wake: the GPU's 30 ms and a tiny product for each of the other units begin together with the prompt. wake-100: 100 ms before it.  beat-N: the GPU gets 0.1 ms of work every N ms of the rest.
 // beatall-N: the other units their tiny products too. For every arm with a rest: watts while it lasts, from macOS's own counters (IOReport), of the processor, the GPU, the Neural Engine and the memory
+// plain-S, renew-S: after S seconds instead of SECONDS, without and with asking for the weights again twice a second, see resident.h. At the end what one such call costs
 // Times of the long way: start: from the call to the first work on the GPU. Then each unit's work in layers 0 to 3, 4 to 15 and the others, against the arm `warm`
 #include "../../../metalport/gguf/core/model.h"
 #include "../../../metalport/gguf/core/muse/long.h"
@@ -59,7 +60,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     if (!f || fread(head, 4, 3, f) != 3) { printf("no tokens\n"); return 1; }
     std::vector<int32_t> ids(size_t(head[0]), 0);
     const int n = atoi(argv[4]), runs = atoi(argv[5]);
-    const double seconds = atof(argv[6]);
+    const double usual = atof(argv[6]);
     if (fread(ids.data(), 4, ids.size(), f) != ids.size() || n < 2 || n > head[0] || runs < 1) { printf("no tokens\n"); return 1; }
     fclose(f);
     core::Engine engine({argv[2]});
@@ -86,7 +87,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     };
     uint32_t steps = 1000;
     for (int i = 0; i < 20; ++i) { id<MTLCommandBuffer> b = send(steps); [b waitUntilCompleted]; const double ms = (b.GPUEndTime - b.GPUStartTime)*1e3; steps = uint32_t(std::clamp(steps/std::max(ms, 1e-3), 10.0, 1e7)); }
-    printf("%d tokens, %.0f s of rest, weights held ready for %.0f s. Other work: %u steps for 1 ms\n", n, seconds, core::Resident::keep(), steps);
+    printf("%d tokens, %.0f s of rest, weights held ready for %.0f s. Other work: %u steps for 1 ms\n", n, usual, core::Resident::keep(), steps);
 
     const Energy energy;
     struct Arm { std::string name; std::map<std::string, double> watts; std::vector<double> ms, start; std::vector<std::array<std::array<double, 3>, 4>> parts; };    // parts: [GPU, Neural Engine, processor, whole][layers]
@@ -96,6 +97,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (int r = -1; r < runs; ++r) for (auto & arm : arms) @autoreleasepool {
         const bool pieces = arm.name.rfind("pieces-", 0) == 0;
         const std::string how = pieces ? arm.name.substr(7) : arm.name;
+        const bool plain = how.rfind("plain-", 0) == 0, own = plain || how.rfind("renew-", 0) == 0;
+        const double seconds = own ? atof(how.c_str() + 6) : usual;
+        engine.ready->renew(!plain);
         setenv("CORE_LONG", pieces ? "1000000" : "1", 1);
         chat->forget();
         whole->read(*chat, ids.data(), n);
@@ -170,5 +174,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         }
         printf("\n");
     }
+    const auto cost = engine.ready->cost();
+    if (cost.times) printf("asking for the weights again: %llu times, each %.3f ms of processor time, done after %.3f ms\n", cost.times, double(cost.processor)/double(cost.times)*1e-6, double(cost.whole)/double(cost.times)*1e-6);
     return 0;
 } }
