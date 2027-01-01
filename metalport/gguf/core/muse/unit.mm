@@ -1,7 +1,7 @@
 // Muse's feed-forward and its output table on chips with a matrix unit (M5): checks of 1 to 16 rows, and the feed-forward of a prompt's pieces.
-// The kernels are in unit.metal.
-// Rounded: the inputs to FP16 by the join, silu(gate)*up to FP16, and a weight to FP16 when it is opened. Nothing else.
-#include "../muse.h"
+// The kernels are in unit.metal and unit8.metal.
+// Rounded, but for INT8: the inputs to FP16 by the join, silu(gate)*up to FP16, and a weight to FP16 when it is opened. Nothing else.
+#include "unit8.h"
 
 namespace {
 
@@ -21,23 +21,49 @@ const Register feed{{
     }),
     /*error*/ 3e-3,
 }};
-// Pieces of a prompt: thread groups of 32 rows, and of 16 for the last 1 to 16. Made for 17 to 32 rows, a question in a chat that is kept: there gate or up takes 0.56 ms
-// instead of 0.98 with the check's kernel twice, and down 0.62 instead of 1.03 (M5, each product alone, 28 rows, 1 January 2027). From about 41 rows on INT8 is faster.
+// Pieces of a prompt from 33 rows on, in INT8 (unit8.metal). Rounded: weights and inputs to INT8, but for the columns with the largest inputs, which stay in FP16: 64 for
+// gate and up, and for down 128 for each 128 rows, or for all of them in the way `.one`. In front of the next one, which could do them too.
+Way eight(const char * name, int group) {
+    return {"muse.feed", name, /*exact*/ false, muse::EIGHT, PIECE, /*input16*/ true, {{"ffn_gate", ORDER}, {"ffn_up", ORDER}, {"ffn_down", ORDER}}, muse::kernels8({"muse_eight_open_", "muse_eight_down_"}),
+        [](const Chip & c, const Layer & l) { return c.unit && l["ffn_gate"].type == "Q4_K" && l["ffn_up"].type == "Q4_K" && l["ffn_down"].type == "Q4_K"; },
+        muse::steps([group](Encoder & e, const muse::Layer & l, const muse::Places & p, int rows) {
+            Span at = p.scratch;
+            const muse::Inputs8 in(at, muse::WIDTH, 64, PIECE, true), mid(at, muse::INNER, 128, group, false);
+            const Span values = at;                 // [rows][INNER] in FP16. All places together: 19 MB
+            const int open = muse::tile8(rows);
+            in.make(e, p.input16, p.factor, rows, true);
+            e.wait();
+            e.step("feed.open", ("muse_eight_open_" + std::to_string(open)).c_str(), {l["ffn_gate"].data, l["ffn_up"].data, in.codes, in.large, in.steps, in.list, values}, MTLSizeMake(muse::INNER/32, 1, 1), muse::threads8(open), in.args);
+            e.wait();
+            mid.make(e, values, {}, rows, false);
+            e.wait();
+            mid.product(e, "feed.down", "muse_eight_down_", l["ffn_down"].data, p.owed, muse::WIDTH, rows);
+        }),
+        /*error*/ 2e-2, /*tokens*/ 1 << 30, /*round*/ PIECE};
+}
+const Register eight_lists(eight("muse.feed.unit.int8", 128)), eight_one(eight("muse.feed.unit.int8.one", PIECE));
+
+// Pieces of a prompt: thread groups of 32 rows, and of 16 for the last 1 to 16. Made for 17 to 32 rows, a question in a chat that is kept: with the weights opened once a
+// layer takes 1.74 ms at 28 rows instead of 3.05 with the check's kernels twice (M5, Muse's weights, same error, 1 January 2027; there gate and up ran side by side, with
+// a step for silu(gate)*up behind them). From about 41 rows on INT8 is faster (the two above).
 const Register feed_rows{{
     "muse.feed", "muse.feed.unit.rows", /*exact*/ false, ROWS + 1, PIECE, /*input16*/ true,
     {{"ffn_gate", ORDER}, {"ffn_up", ORDER}, {"ffn_down", ORDER}},
-    {"muse_unit_rows_open_16", "muse_unit_rows_open_32", "muse_unit_rows_down_16", "muse_unit_rows_down_32"},
+    {"muse_unit_rows_gate_16", "muse_unit_rows_gate_32", "muse_unit_rows_up_16", "muse_unit_rows_up_32", "muse_unit_rows_down_16", "muse_unit_rows_down_32"},
     [](const Chip & c, const Layer & l) { return c.unit && large(l, "ffn_gate") && large(l, "ffn_up") && large(l, "ffn_down"); },
     muse::steps([](Encoder & e, const muse::Layer & l, const muse::Places & p, int rows) {
         const int whole = (rows + 15)/32, tail = rows > whole*32;          // pieces of 32 rows, and one of 16
-        auto each = [&](auto step) { if (whole) step("32", size_t(0), whole, 128); if (tail) step("16", size_t(whole)*32, 1, 256); };
-        each([&](const char * size, size_t r, int pieces, int lanes) {
-            e.step("feed.open", (std::string("muse_unit_rows_open_") + size).c_str(), {l["ffn_gate"].data, l["ffn_up"].data, p.input16 + r*muse::WIDTH*2, p.factor + r*4, p.scratch + r*muse::INNER*2},
-                MTLSizeMake(muse::INNER/32, size_t(pieces), 1), MTLSizeMake(size_t(lanes), 1, 1)); });
+        const Span gate = p.scratch, values = gate + size_t(rows + 31)/32*32*muse::INNER*2;
+        auto product = [&](const char * name, const std::string & kernel, const char * weights, Span x, int inputs, int outputs, auto... spans) {
+            auto some = [&](const char * size, int r, int pieces) { if (pieces) e.step(name, (kernel + size).c_str(), {l[weights].data, x + size_t(r)*inputs*2, (spans.first + size_t(r)*spans.second)...}, MTLSizeMake(size_t(outputs)/32, size_t(pieces), 1), MTLSizeMake(256, 1, 1)); };
+            some("32", 0, whole); some("16", whole*32, tail);
+        };
+        const std::pair factor(p.factor, size_t(4)), g(gate, size_t(muse::INNER)*2), v(values, size_t(muse::INNER)*2), owed(p.owed, size_t(muse::WIDTH)*4);
+        product("feed.gate", "muse_unit_rows_gate_", "ffn_gate", p.input16, muse::WIDTH, muse::INNER, factor, g);
         e.wait();
-        each([&](const char * size, size_t r, int pieces, int lanes) {
-            e.step("feed.down", (std::string("muse_unit_rows_down_") + size).c_str(), {l["ffn_down"].data, p.scratch + r*muse::INNER*2, p.owed + r*muse::WIDTH*4},
-                MTLSizeMake(muse::WIDTH/32, size_t(pieces), 1), MTLSizeMake(size_t(lanes), 1, 1)); });
+        product("feed.up", "muse_unit_rows_up_", "ffn_up", p.input16, muse::WIDTH, muse::INNER, factor, g, v);
+        e.wait();
+        product("feed.down", "muse_unit_rows_down_", "ffn_down", values, muse::INNER, muse::WIDTH, owed);
     }),
     /*error*/ 3e-3, /*tokens*/ 1 << 30, /*round*/ 32,
 }};

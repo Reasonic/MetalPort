@@ -1,6 +1,7 @@
 // Muse's attention and join in the own engine: the steps and the Register lines for attention.metal and attention_unit.metal.
-#include "../muse.h"
+#include "unit8.h"
 #include <algorithm>
+#include <memory>
 namespace muse { namespace {
 using namespace core;
 
@@ -38,19 +39,22 @@ Way attention() {
 }
 // Pieces of a prompt, always chains. Products in FP16 wait in places of their own, then keys and values are stored, then every row looks.
 // M4 Max, 1 January 2027, a layer: 256 rows after 2,000 tokens 4.5 ms against 5.4 in checks of 16, 64 rows 1.21 against 1.37. Only 17 rows over 8,000 tokens in a layer without a window are slower (0.83 against 0.69).
-// unit: the products on the matrix unit, in pieces of 32 rows and one of 16. The rest is the same there.
-Way pieces(bool unit = false) {
+// unit: the products on the matrix unit, 1: in FP16, 32 rows at a time and 16 for the rest, 2: in INT8, all rows at once. The rest is the same there.
+Way pieces(int unit = 0) {
     const char * q4 = unit ? "q4.rows32" : "q4.tiles16"; std::vector<std::string> kernels = {"mu_prompt_store", "mu_prompt_attend", "mu_prompt_attend_copy", "mu_prompt_gate_sums"};
-    if (unit) for (const char * n : {"mu_unit_rows_half_16", "mu_unit_rows_half_32", "mu_unit_rows_float_16", "mu_unit_rows_float_32"}) kernels.push_back(n);
+    if (unit == 2) for (const auto & n : kernels8({"muse_eight_half_", "muse_eight_float_"})) kernels.push_back(n);
+    else if (unit) for (const char * n : {"mu_unit_rows_half_16", "mu_unit_rows_half_32", "mu_unit_rows_float_16", "mu_unit_rows_float_32"}) kernels.push_back(n);
     else for (const char * n : {"mu_prompt_query_", "mu_prompt_output_"}) for (int i = 1; i <= 4; ++i) kernels.push_back(n + std::to_string(i));
-    return {"muse.attention", unit ? "muse.attention.unit.pieces" : "muse.attention.pieces", false, ROWS + 1, PIECE, true, {{"attn_q", q4}, {"attn_gate", q4}, {"attn_k", q4}, {"attn_v", q4}, {"attn_output", q4}}, kernels,
-        [unit](const Chip & c, const core::Layer &) { return c.matrices && c.unit == unit; },
+    return {"muse.attention", unit == 2 ? "muse.attention.unit.int8" : unit ? "muse.attention.unit.pieces" : "muse.attention.pieces", false, unit == 2 ? EIGHT : ROWS + 1, PIECE, true, {{"attn_q", q4}, {"attn_gate", q4}, {"attn_k", q4}, {"attn_v", q4}, {"attn_output", q4}}, kernels,
+        [unit](const Chip & c, const core::Layer &) { return c.matrices && c.unit == (unit > 0); },
         steps([unit](Encoder & e, const Layer & l, const Places & p, int rows) {
             int stored = 0; for (int i = 0; i < p.chats; ++i) stored = std::max(stored, p.guests[i].tokens - p.guests[i].rows);
             const int parts = CUT ? CUT : stored < 1000 ? 1 : 4, width = WIDE ? WIDE : 8; const bool copy = COPY;          // one run on an M4 Max: within 1% of the best at 32, 64, 128 and 256 rows after 0, 2,000 and 8,000 tokens; the border of 1,000 is a guess
             const size_t room = size_t(rows + 31)/32*32; Span at = p.scratch; auto place = [&](size_t values, size_t bytes) { const Span s = at; at = at + (room*values*bytes + 255)/256*256; return s; };
-            const Span q = place(ALL, 2), gate = place(ALL, 2), k = place(FEW, 2), v = place(FEW, 2), mid = place(ALL, 2), factor = place(1, 4), sums = place(ALL/256, 4), ends = place(size_t(HEADS)*parts, 4), out = place(size_t(ALL)*parts, 2);        // 15 MB with 4 parts
+            const Span q = place(ALL, 2), gate = place(ALL, 2), k = place(FEW, 2), v = place(FEW, 2), mid = place(ALL, 2), factor = place(1, 4), sums = place(ALL/256, 4), ends = place(size_t(HEADS)*parts, 4), out = place(size_t(ALL)*parts, 2);        // 15 MB with 4 parts, and 4 MB for INT8 inputs
+            std::unique_ptr<Inputs8> text, looked; if (unit == 2) { text = std::make_unique<Inputs8>(at, WIDTH, 64, PIECE, true); looked = std::make_unique<Inputs8>(at, ALL, 64, PIECE, true); text->make(e, p.input16, p.factor, rows, true); e.wait(); }
             auto product = [&](const char * name, const std::string & kernel, const char * weights, Span x, Span f, Span s, int inputs, Span to, int outputs, size_t bytes) {        // whole tiles of 32 rows, then one of 8 to 32 for the rest
+                if (unit == 2) return (inputs == WIDTH ? text : looked)->product(e, name, bytes == 2 ? "muse_eight_half_" : "muse_eight_float_", l[weights].data, to, outputs, rows);
                 if (unit) { struct { int inputs, outputs, to; } o = {inputs, outputs, outputs}; const int n = (rows + 15)/32;
                     auto some = [&](const char * each, int r, int count) { if (count) e.step(name, (std::string(bytes == 2 ? "mu_unit_rows_half_" : "mu_unit_rows_float_") + each).c_str(), {l[weights].data, x + size_t(r)*inputs*2, f + size_t(r)*4, to + size_t(r)*outputs*bytes}, MTLSizeMake(size_t(outputs)/32, size_t(count), 1), MTLSizeMake(256, 1, 1), o); };
                     some("32", 0, n); some("16", n*32, rows > n*32); return; }
@@ -69,6 +73,7 @@ Way pieces(bool unit = false) {
             e.wait();
             e.step("attention.gated", "mu_prompt_gate_sums", {out, ends, gate, mid, factor, sums}, MTLSizeMake(rows, HEADS/2, 1), MTLSizeMake(64, 1, 1), parts);
             e.wait();
+            if (looked) { looked->make(e, mid, factor, rows, false); e.wait(); }
             product("attention.output", "mu_prompt_output_", "attn_output", mid, factor, sums, ALL, p.owed, WIDTH, 4);
         }), 3e-3, 1 << 30, PIECE};
 }
@@ -101,6 +106,6 @@ Way join() { return {"muse.join", "muse.join.one", false, 1, PIECE, false, {}, {
     steps([](Encoder & e, const Layer &, const Places & p, int rows) { const bool half = p.input16.buffer;
         e.step("join", half ? "mu_sum_half" : "mu_sum", {p.owed, p.post, p.stream, p.norm, p.added, p.input, half ? p.input16 : p.input, half ? p.factor : p.input, half ? p.sums : p.input}, rows, WIDTH/8); }), 1e-4, 1 << 30, PIECE}; }
 #ifndef GAP_TEST
-const Register r_attention(attention()), r_pieces(pieces()), r_unit_pieces(pieces(true)), r_unit(attention_unit()), r_join(join());
+const Register r_attention(attention()), r_pieces(pieces()), r_unit_eight(pieces(2)), r_unit_pieces(pieces(1)), r_unit(attention_unit()), r_join(join());
 #endif
 } }
