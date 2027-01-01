@@ -18,6 +18,7 @@ inline void need(bool ok, const char * what) { if (!ok) fail("%s", what); }
 
 // Every .metal file of the folders, and of the folders in them except `tests`, is compiled on its own, with core.metal in front, so names only clash
 // between kernels. `#include "x"` takes a file of the first folder.
+extern bool strict;             // set by test programs (validation/gguf/core/strict.mm): a kernel file that doesn't compile is an error. Without it the engine says so and takes another way
 struct Engine {
     Chip chip;
     id<MTLCommandQueue> queue = nil;
