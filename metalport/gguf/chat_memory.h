@@ -12,11 +12,35 @@
 // No model names here.
 #pragma once
 
+// Large states, written once and then only read. So a copy shares them, and new memory is not filled with zeros first.
+struct Bytes {
+    std::shared_ptr<uint8_t> held;
+    size_t n = 0, room = 0;
+    size_t size() const { return n; }
+    size_t capacity() const { return room; }
+    bool empty() const { return !n; }
+    uint8_t * data() const { return held.get(); }
+    uint8_t & operator[](size_t i) const { return held.get()[i]; }
+    // What was in there is lost. Memory that nobody else uses serves again, unless it is much too large.
+    void resize(size_t want) {
+        if (want && want <= room && want >= room/2 && held.use_count() == 1) { n = want; return; }
+        held.reset();
+        n = room = 0;
+        if (!want) return;
+        const size_t more = want+want/8;        // the same chat will have grown a little
+        auto * p = static_cast<uint8_t *>(std::malloc(more));
+        if (!p) throw std::bad_alloc();
+        held.reset(p,std::free);
+        n = want; room = more;
+    }
+};
+
 struct ChatMemory {
     struct Mark {
         int pos = 0;
         bool fork = false;                      // where another chat left the same text. It stays when newer prompts get marks
-        std::vector<uint8_t> target, draft;     // of the parts that cannot be cut, empty: there was no need
+        Bytes target;                           // of the parts that cannot be cut, empty: there was no need
+        std::vector<uint8_t> draft;
     };
     static constexpr int ANYWHERE = 1, NOWHERE = INT_MAX;
     static constexpr int MARKS = 2;     // the last prompt, and the one before it for another answer to the same question
@@ -126,7 +150,8 @@ struct ChatMemory {
 struct SavedChats {
     struct Copy {
         ChatMemory chat;
-        std::vector<uint8_t> target, draft;
+        Bytes target;
+        std::vector<uint8_t> draft;
         size_t bytes() const { return chat.bytes()+target.capacity()+draft.capacity(); }
     };
     std::list<Copy> list;
@@ -142,7 +167,12 @@ struct SavedChats {
     // Copies the chat in memory. The oldest others make room.
     void save(Context & target, ProposalSource * draft, ChatMemory & now, size_t budget) {
         if (now.ids.empty() || now.saved) return;
-        list.remove_if([&](const Copy & c) { return c.chat.home == now.home && now.home; });    // the same chat, before this answer
+        Copy c;
+        for (auto i = list.begin(); i != list.end();) {         // the same chat, before this answer. Its memory serves again
+            if (!now.home || i->chat.home != now.home) { ++i; continue; }
+            c.target = std::move(i->target);
+            i = list.erase(i);
+        }
         auto * ctx = target.ctx.get();
         llama_synchronize(ctx);
         const bool drafted = draft && now.drafted;
@@ -151,7 +181,6 @@ struct SavedChats {
         now.saved = true;       // or too large: no need to try again
         if (!n || need > budget) return;
         trim(budget-need);
-        Copy c;
         c.target.resize(n);
         c.draft.resize(extra);
         if (llama_state_seq_get_data(ctx,c.target.data(),n,0) != n || (extra && !draft->save_checkpoint(c.draft))) return;

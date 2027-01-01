@@ -11,6 +11,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <memory>
+#include <new>
 #include <cstring>
 #include <iomanip>
 #include <iostream>
@@ -102,10 +104,17 @@ struct Context {
 
     llama_memory_t memory() const { return llama_get_memory(ctx.get()); }
     bool tidy = false;
+    // Zeros over all rows and states take 10 ms and more, and nothing reads them: old rows are hidden, and llama.cpp begins a text with
+    // a state of zeros anyway. Where chats are kept, the next question would wait for that.
+    bool zeros = true;
     void clear() {
         if (tidy) { tidy = false; return; }      // done after the last answer, and nothing has run since
         llama_synchronize(ctx.get());
-        llama_memory_clear(memory(), true);
+        llama_memory_clear(memory(), zeros);
+    }
+    void wipe(bool on) {
+        if (on && !zeros) tidy = false;
+        zeros = on;
     }
     // Clear now what the next request would have to clear before its first token. Only for a context that is not used until then.
     void clear_ahead() {
@@ -171,6 +180,7 @@ struct ProposalSource {
     virtual ~ProposalSource() = default;
     virtual void reset(bool enabled) = 0;
     virtual void clear_ahead() {}      // after an answer, see Context::clear_ahead
+    virtual void wipe(bool) {}         // see Context::zeros
     // Stateful plugins opt in by providing a complete, worker-local checkpoint.
     virtual size_t checkpoint_size() { return 0; }
     virtual bool save_checkpoint(std::vector<uint8_t> &) { return false; }
@@ -798,6 +808,8 @@ Json Runtime::run(const Json & req) {
     const bool rounded = req.value("rounded",false);     // scores may change in the last bits
     const bool chats = rounded && req.value("chats_mb",0) && !cap && !audit && mode != "lookup";
     const std::string salt = req.value("cache_salt","");
+    target.wipe(!chats);
+    if (plugin) plugin->wipe(!chats);
     told = nullptr;
     const int read_before = std::exchange(ahead_n,0);
     const double read_ms = std::exchange(ahead_ms,0);
@@ -1304,6 +1316,8 @@ int main(int argc, char ** argv) try {
             if (req.value("reset",false)) {
                 runtime.cache = PrefixCache{};
                 runtime.openings = PrefixCache{};
+                runtime.target.wipe(true);          // nothing of the chats stays
+                if (runtime.plugin) runtime.plugin->wipe(true);
                 runtime.target.clear();
                 runtime.now.forget();
                 runtime.told = nullptr;

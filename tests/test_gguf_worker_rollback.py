@@ -60,7 +60,8 @@ def test_caches_are_cleared_after_the_answer(source):
     sent = loop.index("send(runtime.run(req));")
     assert sent < loop.index("if (!runtime.now.ids.empty()) continue;") < loop.index("runtime.target.clear_ahead();") < loop.index("runtime.plugin->clear_ahead();")
     body = cpp[cpp.index("    void clear() {"):]
-    assert body.index("if (tidy) { tidy = false; return; }") < body.index("llama_memory_clear(memory(), true);")
+    assert body.index("if (tidy) { tidy = false; return; }") < body.index("llama_memory_clear(memory(), zeros);")
+    assert "bool zeros = true;" in cpp and "target.wipe(!chats);" in cpp          # only kept chats go without the zeros
     made = cpp[cpp.index("ctx.reset(llama_init_from_model(model, params));"):]
     assert made.index("tidy = false;") < made.index("context creation failed")
 
