@@ -2,7 +2,7 @@
 // DRAFT is from make_small_table.py. ROWS: recorded inputs of the output table, FP16 [n][6656], of texts that the small table was not made from.
 // Every word that both find has to have the same score, and no row may lose its place. Words that the small table misses are counted: they cost guesses, not answers.
 // Then the times of both, in turns, and of every step alone.
-// clang++ -std=c++20 -O2 -fobjc-arc -framework Foundation -framework Metal -framework IOKit t_muse_draft_words.mm CORE/{engine,file,q4_tiles16,q4_rows32}.mm CORE/muse/{table,unit}.mm CORE/muse_draft/{small,plain}.mm
+// clang++ -std=c++20 -O2 -fobjc-arc -framework Foundation -framework Metal -framework IOKit t_muse_draft_words.mm CORE/{engine,resident,file,q4_tiles16,q4_rows32}.mm CORE/muse/{table,unit}.mm CORE/muse_draft/{small,plain}.mm
 #include "../../../metalport/gguf/core/engine.h"
 #include "../../../metalport/gguf/core/muse_draft.h"
 #include <algorithm>

@@ -1,6 +1,6 @@
 // t_muse_table CORE MODEL [THEN]: muse.table with the model's real weights in the order q4.tiles16 against the processor, and its time.
 // CORE: metalport/gguf/core. THEN: a folder with the kernels of t_muse_feed.metal, for the time of the order before and of only reading. COMPILE=1 only makes the
-// kernels. Build: clang++ -O2 -std=c++20 -fobjc-arc -framework Foundation -framework Metal -framework IOKit -framework Accelerate t_muse_table.mm CORE/{engine,file,q4_tiles16}.mm CORE/muse/table.mm
+// kernels. Build: clang++ -O2 -std=c++20 -fobjc-arc -framework Foundation -framework Metal -framework IOKit -framework Accelerate t_muse_table.mm CORE/{engine,resident,file,q4_tiles16}.mm CORE/muse/table.mm
 #define ACCELERATE_NEW_LAPACK
 #include <Accelerate/Accelerate.h>
 #include "../../../metalport/gguf/core/muse.h"
