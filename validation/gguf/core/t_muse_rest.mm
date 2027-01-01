@@ -5,6 +5,7 @@
 // wake: the GPU's 30 ms and a tiny product for each of the other units begin together with the prompt. wake-100: 100 ms before it.  beat-N: the GPU gets 0.1 ms of work every N ms of the rest.
 // beatall-N: the other units their tiny products too. For every arm with a rest: watts while it lasts, from macOS's own counters (IOReport), of the processor, the GPU, the Neural Engine and the memory
 // fill-N: after the rest, and while the prompt runs a second queue keeps 64 threads of the GPU busy, in jobs of N microseconds. spin: two processor threads run along instead. fill-N-spin: both
+// load-N: N threads as another program would have them are busy from the beginning of the rest until the prompt is read
 // quick: the thread that reads the prompt and sends the GPU's work is as urgent as the lanes' threads.  ARM@warm: the same without a rest
 // Every run says what the system did with memory meanwhile, and where its time went if it took long. REST_TIMES=PREFIX: each run's jobs with their times go to PREFIX-ARM-RUN, for t_muse_rest.py
 // plain-S, renew-S: after S seconds instead of SECONDS, without and with asking for the weights again twice a second, see resident.h. At the end what one such call costs
@@ -119,6 +120,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
         setenv("CORE_LONG", pieces ? "1000000" : "1", 1);
         chat->forget();
         whole->read(*chat, ids.data(), n);
+        std::atomic<bool> through{false};
+        std::vector<std::thread> along;
+        if (how.rfind("load-", 0) == 0) for (int i = 0; i < atoi(how.c_str() + 5); ++i) along.emplace_back([&] { while (!through) {} });
         if (!at_once && r >= 0) @autoreleasepool {
             CFDictionaryRef before = energy.read();
             const double began = now(), until = began + seconds;
@@ -145,8 +149,6 @@ int main(int argc, char ** argv) { @autoreleasepool {
             for (auto & t : busy) t.join();
         }
         chat->forget();
-        std::atomic<bool> through{false};
-        std::vector<std::thread> along;
         if (how.rfind("fill-", 0) == 0) {
             const uint32_t size = std::max(1u, uint32_t(few*atof(how.c_str() + 5)*1e-3));
             along.emplace_back([&, size] { while (!through) @autoreleasepool { for (int i = 0; i < 3; ++i) send(size, 64); [send(size, 64) waitUntilCompleted]; } });
