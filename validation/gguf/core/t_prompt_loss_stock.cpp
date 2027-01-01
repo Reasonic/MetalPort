@@ -1,4 +1,4 @@
-// t_prompt_loss_stock MODEL.gguf OUT WHO TEXT.txt ...: see prompt_loss.h. With llama.cpp, whose own sizes of pieces read the prompt. Also writes OUT/TEXT.ids.
+// t_prompt_loss_stock MODEL.gguf OUT WHO TEXT.txt ...: see prompt_loss.h. With llama.cpp, whose own sizes of pieces read the prompt. Also writes OUT/TEXT.ids. UBATCH=n: other sizes of pieces, to see how far stock moves against itself.
 #include "prompt_loss.h"
 #include "llama.h"
 #include "ggml-cpu.h"
@@ -19,7 +19,7 @@ int main(int argc, char ** argv) {
     const auto * vocab = llama_model_get_vocab(model);
     const int words = llama_vocab_n_tokens(vocab);
     auto cp = llama_context_default_params();
-    cp.n_ctx = 4096; cp.n_batch = 4096; cp.n_ubatch = 2048; cp.n_threads = cp.n_threads_batch = 4;
+    cp.n_ctx = 4096; cp.n_batch = 4096; cp.n_ubatch = prompt_loss::number("UBATCH") ? (uint32_t) prompt_loss::number("UBATCH") : 2048; cp.n_threads = cp.n_threads_batch = 4;
     cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED; cp.kv_unified = false;
     cp.n_outputs_max = cp.n_outputs_max_per_seq = prompt_loss::ROWS_BEHIND;
     auto * ctx = llama_init_from_model(model, cp);
