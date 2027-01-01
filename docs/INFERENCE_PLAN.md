@@ -51,7 +51,7 @@ State on the evening of 27 December 2026, M5 with the Q4_K file, one run each un
 - **Prompts, 30 December:** [`museApartOnce`](SPLASH_MUSE.md#large-columns-apart-museapart) calculates the few columns with very large inputs separately and reads 2K at 311 tokens/s, `museMix` 266 on the same morning. Perplexity +0.14% ± 0.10 on documents and +0.34% ± 0.09 on code. A trial, not part of fast mode yet.
 - **Drafting is level with llama.cpp**, not ahead: 25.3 tokens/s over six prompts against 25.6 with its depth set to 7 (one run each, same text). The table above used its default depth of 3.
 - **Drafting in exact mode gains little on the M5:** 10.2 tokens/s against 8.4 without, llama.cpp 19.8 on the same three questions (one round). It checks drafted tokens with the one-token kernels, the only ones proven to keep the score bits.
-- **Checks of 9 to 16 rows** in fast mode: 187 to 200 ms instead of 249 to 263, no measurable loss.
+- **Checks of 9 to 16 rows** in fast mode: 187 to 200 ms instead of 249 to 263, no measurable loss on the plain texts tested.
 
 M2 with a 2-bit file: level with llama.cpp without drafting (three rounds). With drafting at the same depth of 7 it stays level: 11.1 against 11.2 tokens/s over six prompts (three passes, five runs each), whole requests 1.1% shorter in MetalPort, and the same tokens. Without drafting MetalPort reaches 6.1 tokens/s. Drafting changed the text from token 75 on one of the six prompts, so it belongs to fast mode with this file.
 

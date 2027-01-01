@@ -17,6 +17,9 @@ from . import backend as gguf
 
 MODES = ("exact", "fast")
 AUTO = "auto"
+# Where fast mode keeps chats by itself: architecture, and the chips where its kept chats passed every test. None: every chip.
+KEPT_CHATS = {"qwen4exp": None, "muse-glimmer": ("M4 Max",)}
+
 # Where fast mode is faster and its loss of quality was measured: chip, architecture, general.file_type (14 Q4_K, 30 IQ4_XS).
 # Limits: perplexity plus 2 standard errors less than 1% above llama.cpp. On an M2 fast mode gains nothing, other chips were not tested.
 TESTED = {
@@ -32,6 +35,12 @@ LABEL = "metalport-mode.json"
 BOUND = ("libggml-metal.1.dylib", "libllama.1.dylib", "metalport-engine")
 # Fixed-size GGUF value types: 0-7 integers, FP32 and bool, 10-12 64-bit.
 SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+
+def keeps_chats(model, chip):
+    """Whether fast mode keeps chats unless told otherwise: only where kept chats of this model passed every test."""
+    arch = architecture(model)
+    return arch in KEPT_CHATS and (KEPT_CHATS[arch] is None or chip in KEPT_CHATS[arch])
 
 
 def architecture(model):

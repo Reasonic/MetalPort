@@ -39,7 +39,7 @@ Against `exactStack` on public llama.cpp documentation and source. The long test
 | Code, 4K | `windowAttention` | 0.002 | 99.2% | +0.07% ± 0.16% |
 | Code, 4K | `windowInt8` | 0.010 | 98.3% | +0.07% ± 0.24% |
 
-**How to read these numbers (added 27 December).** Changing the rounding of a single FP32 step already gives KL 0.0083 on documentation and 0.0021 on code at 4K, and 0.0056 and 0.0017 at 16K. `windowAttention` sits at that floor. `windowInt8` is about three to five times above it. The +0.15% on 16K code is therefore not evidence of a loss. A larger test over 73,728 tokens gave a perplexity change of -0.015% ± 0.033% for `windowAttention` and -0.018% ± 0.138% for `windowInt8`: no measurable loss for either on this model.
+**How to read these numbers (added 27 December).** Changing the rounding of a single FP32 step already gives KL 0.0083 on documentation and 0.0021 on code at 4K, and 0.0056 and 0.0017 at 16K. `windowAttention` sits at that floor. `windowInt8` is about three to five times above it. The +0.15% on 16K code is therefore not evidence of a loss. A larger test over 73,728 tokens of plain text gave a perplexity change of -0.015% ± 0.033% for `windowAttention` and -0.018% ± 0.138% for `windowInt8`: no measurable loss for either on this model. On answers inside chats, today's whole fast mode shows a small but real loss on an M5: [the measurements](NATIVE_ENGINE.md#accuracy-in-chats).
 
 All three builds answered 28 of 28 lookup questions correctly at about 8,000 tokens. Not tested: long reasoning, recall at 32K, other models and other GPUs.
 

@@ -21,7 +21,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_DRAFT_TABLES", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_CACHE_PAGE", "MP_M2_TRY")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_M2_TRY")
 # Whether the engine reads the chat template's own beginning while it has nothing to do, see Engine.
 BEGINNINGS = ("auto", "on", "off")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
@@ -184,9 +184,12 @@ def _pieces(root, env):
 
 
 def _limits(metal, env):
-    """Parts of the fast library and its drafting that are off on chips where nobody measured them, or where they did not gain.
-    Their switches in the environment replace this choice. The exact library has none of them."""
+    """Parts that are off on chips where nobody measured them, or where they did not gain. Their switches in the environment replace this choice.
+    The exact library has only one of them, FRONT: a convolution and two norms in one step. An M4 Max reads 0.3 to 0.6% faster with it, but writes 0.4% slower with MTP,
+    with equal answers. Writing takes longer than reading there, so it stays off."""
     more = {}
+    if b"FRONT" in metal and _is_m4_max():
+        more["MP_M2_NO"] = "FRONT"
     if b"STREAMGATE" in metal and not _is_m4_max():
         # For Qwen4's checks of a few rows: the gate in one kernel and experts two rows at a time (both also measured on an M5), and the matrix before the delta net for 2 and 3 rows. HALF: the delta net of long prompts in 16 bits, measured on an M5 only.
         more["MP_M2_NO"] = "NET2" if _is_m5() else "STREAMGATE,EXPERTS,NET2,HALF"
@@ -195,13 +198,12 @@ def _limits(metal, env):
     return {k: v for k, v in more.items() if k not in env}
 
 
-def _without_graphs(env, useful=False):
-    """llama.cpp builds a graph again when the number of checked rows changes. Qwen4 with DFlash2 keeps one for each number, build_t_qwen4_graphs: about
-    12% more tokens a second on an M4 Max and 4% on an M5, for about 0.5 GB in a worker in use. With MTP it gave 0 to 0.3%, and nobody has measured other models, so they do
-    without: GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 always keeps the graphs, MP_GRAPHS=0 never."""
+def _without_graphs(env):
+    """Both modes build a graph again when the number of checked rows changes. Keeping one for each number, build_t_qwen4_graphs, saves that time,
+    but when one of them needs a larger buffer while drafted steps are queued, the old one goes too early and the request fails. Until that is solved
+    GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs, for trials."""
     off = env.get("MP_M2_NO", "")
-    wish = env.get("MP_GRAPHS")
-    if "GRAPHS" in off.split(",") or wish == "1" or (wish is None and useful):
+    if env.get("MP_GRAPHS") == "1" or "GRAPHS" in off.split(","):
         return {}
     return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
 
@@ -362,8 +364,9 @@ class Engine:
     no more is used than the graphics chip has left. They stay in the worker's memory,
     never on disk, and reset() forgets them. Only fast mode does this, because the
     batches differ from those of a new chat. 0, the default here, reads every prompt in
-    full. None takes half of what the graphics chip has left, at most 1 GiB. When macOS
-    runs short of memory, the saved chats go first.
+    full. None keeps chats only for models where that was tested, see modes.keeps_chats, or
+    with chats_dir or read_ahead. It then takes half of what the graphics chip has left, at
+    most 768 MiB. When macOS runs short of memory, the saved chats go first.
 
     chats_dir is a folder for the same chats, so that they outlive the worker and that
     more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the
@@ -520,8 +523,6 @@ class Engine:
             for k, v in os.environ.items()
             if k in SWITCHES or not k.startswith(("MP_", "LLAMA_"))
         }
-        if mode != "fast":
-            env.pop("MP_CACHE_PAGE", None)      # a longer row may be added up in another order, build_t_cache_page
         self._switches = [k + "=" + env[k] for k in SWITCHES if k in env]
         if opt["gpu_select"]:
             env["MP_ENGINE_GPU_SELECT"] = "1"
@@ -551,11 +552,7 @@ class Engine:
             env["MP_MTP_RETAIN_FIRST"] = "1"
         env.update(_limits(metal, env))
         env.update(_pieces(root, env))
-        try:
-            useful = self.plugin == "dflash2" and modes.architecture(self.model) == "qwen4exp"
-        except ValueError:      # the worker says what is wrong with the file
-            useful = False
-        env.update(_without_graphs(env, useful))
+        env.update(_without_graphs(env))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH
@@ -627,6 +624,14 @@ class Engine:
         except BaseException:
             self.close()
             raise
+
+    def _chats_limit(self):
+        """MiB for kept chats as the worker takes it, -1 for its own choice."""
+        if self.mode != "fast":
+            return 0
+        if self.chats_mb is not None:
+            return self.chats_mb
+        return -1 if self.chats_dir or self.read_ahead or modes.keeps_chats(self.model, " ".join(_chip()[1:])) else 0
 
     def _ask_beginning(self, ask):
         """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
@@ -812,7 +817,7 @@ class Engine:
             predictor=mode,
             cache_mb=self.cache_mb,
             shared_mb=self.shared_mb,
-            chats_mb=0 if self.mode != "fast" else -1 if self.chats_mb is None else self.chats_mb,
+            chats_mb=self._chats_limit(),
             read_ahead=self.read_ahead,
             rounded=self.mode == "fast",
             exact=self.mode == "exact",
