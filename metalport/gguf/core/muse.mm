@@ -144,7 +144,7 @@ struct Glimmer : Model {
         if (exact || !Long::fits(layers[0], end)) return nullptr;
         Split split;
         split.models = engine.models;
-        if (split.models.empty()) split.up = split.down = 0;
+        if (split.models.empty() || engine.chip.unit) split.up = split.down = 0;       // the M5's processor was the slowest of the three with any useful share
         if (const char * v = getenv("CORE_LONG_ROWS")) need(sscanf(v, "%d,%d,%d", &split.up, &split.down, &split.late) >= 2, "CORE_LONG_ROWS=up,down,late");
         whole = std::make_unique<Long>(engine, start, layers, LAYERS, end, split);
         return whole.get();

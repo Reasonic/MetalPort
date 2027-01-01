@@ -82,7 +82,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 far = std::isfinite(off) ? std::max(far, off/(std::abs(want) + 0.1)) : 1e9;
             }
             printf("%4d tokens, %5d x %4d, %8s%-2s %.2f ms, best %.2f, %.1f T products/s, error %.1e\n", N, K, M, size, order, ms[3], ms[0], double(N)*K*M/ms[3]*1e-9, far);
-            good = good && far < 1e-3;
+            good = good && far < (open ? 1e-2 : 1e-3);        // a weight exactly between two INT8 values may go the other way in the kernel than here
         }
     }
     printf(good ? "passed\n" : "FAILED\n");

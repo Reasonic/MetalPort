@@ -84,7 +84,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         return whole->read(*chat, ids.data() + cut, n - cut);
     };
     const auto room = [&] { printf("long prompts take %.0f MB beside the model and its chat\n", memory() - before); };
-    const auto units = [&] { printf("     GPU %.0f ms, Neural Engine %.0f ms in %d products, processor %.0f ms\n", model.chip*1e3, model.neural_time*1e3, model.neural_products, model.cores_time*1e3); };
+    const auto units = [&] { printf("     GPU %.0f ms, Neural Engine %.0f ms in %d products, processor %.0f ms%s\n", model.chip*1e3, model.neural_time*1e3, int(model.neural_products), model.cores_time*1e3, model.repeated ? ", THE NEURAL ENGINE FAILED AND DID A PRODUCT AGAIN" : ""); };
     int last = 0;           // rows at the end of the prompt that the dump has
     while (last < rows && at[size_t(rows - 1 - last)] == n - 1 - last) ++last;
     bool good = true;

@@ -49,7 +49,7 @@ struct Long {
     bool trace = false;
     std::map<std::string, std::pair<double, int>> steps;
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
-    int neural_products = 0;
+    int neural_products = 0, repeated = 0;      // repeated: those that failed at first
     std::vector<core::Lane::Time> graphics_times;                       // of the last prompt's submissions. Those of the others: neural.times, cores.times
 private:
     struct Weight { Span data, scales; int K = 0, M = 0; bool rows32 = false; };        // rows32: in this order, else q4.tiles16
@@ -62,8 +62,8 @@ private:
         std::vector<Size> sizes;        // from small to large
         bool one() const { return K <= 8192; }       // one list of large columns for all tokens
     };
-    // A layer's INT8 weights for the Neural Engine and the processor. graphics: the GPU's rows in INT8 [row][K], if it has a matrix unit. Without one it reads the weights as they are loaded.
-    struct Rows { core::Shared lines; Span panels, graphics; };
+    // A layer's INT8 weights for the Neural Engine and the processor. The GPU reads its rows as they are loaded.
+    struct Rows { core::Shared lines; Span panels; };
     struct Sums { std::map<int, core::Shared> neural; Span cores, apart_neural, apart_cores, apart_graphics, graphics; };
     struct Inputs { Span panels, sizes, classes, bits, list, large, steps; };      // of INT8 products: see long.metal
     struct Slot : Inputs {              // a product under way, from its inputs to its sums
@@ -77,11 +77,10 @@ private:
     Weight weight(const core::Tensor & t);
     Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
     void product(core::Passes & p, const char * name, const char * kernel, const Weight & w, Span x, Span factor, Span sums, int n, Span out, int bytes);       // on the GPU without a matrix unit: the whole weight
-    void unpack(core::Passes & p, const Weight & w, int rows, Span to);                  // INT8 for the GPU's matrix unit: the first rows
     void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels);
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. `apart` is room for the large columns of the weights.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart);
-    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span lines, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
+    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
     void ready_rows(core::Passes & p, const Kind & kind, const Weight & w, Rows & to);
     void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products);
     void take(core::Passes & p, const Slot & slot);
@@ -97,7 +96,7 @@ private:
     Rows rows[2][3];                    // for even and odd layers: up, gate, down
     std::vector<Slot> opened, closing;  // first two products under way, and last ones
     std::vector<Piece> pieces;
-    Span checks, scores, text, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums, own_q, own_k, own_v, own_gate, own_out;
+    Span checks, scores, text, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
     int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     Inputs look, answer;                // of the attention's products
