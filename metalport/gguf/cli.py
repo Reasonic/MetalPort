@@ -72,6 +72,14 @@ def arguments(parser):
         "0 reads every prompt in full. Without this option: half of what the graphics chip has left, at most 4 GiB",
     )
     serve.add_argument(
+        "--read-ahead",
+        type=int,
+        default=0,
+        metavar="TOKENS",
+        help="Read the last answer again before the next question of its chat comes, so many tokens at a time. For programs that send "
+        "answers back without their reasoning. Another chat waits for one such piece at most. Off by default",
+    )
+    serve.add_argument(
         "--chats-dir",
         type=Path,
         metavar="FOLDER",
@@ -198,6 +206,7 @@ def native(args):
         shared_mb=getattr(args, "shared_mb", 0),
         beginning=getattr(args, "beginning", "off"),
         chats_mb=getattr(args, "chats_mb", 0),
+        read_ahead=getattr(args, "read_ahead", 0),
         chats_dir=getattr(args, "chats_dir", None),
         chats_disk_mb=getattr(args, "chats_disk_mb", 8192),
         mode=getattr(args, "mode", "exact"),

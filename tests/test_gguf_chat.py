@@ -99,7 +99,7 @@ class Native(Engine):
     """The Python engine on a test worker. The checks of a real backend folder do not apply to it."""
 
     def __init__(self, folder, model, **settings):
-        for key, value in dict(model=model, plugin="none", context=2048, predictor="direct", _depth=None, cache_mb=0, shared_mb=0, beginning="off", chats_mb=0, chats_dir=None, chats_disk_mb=64, gpu_select=False, last_result=None).items():
+        for key, value in dict(model=model, plugin="none", context=2048, predictor="direct", _depth=None, cache_mb=0, shared_mb=0, beginning="off", chats_mb=0, read_ahead=0, chats_dir=None, chats_disk_mb=64, gpu_select=False, last_result=None).items():
             setattr(self, key, settings.get(key, value))
         self._lock = threading.Lock()
         self._start("exact", (folder, dict(os.environ), True))
@@ -333,17 +333,18 @@ def test_a_beginning_of_yesterday_is_never_used(pairs, rounded):
 
 
 @needs_libs
-def test_a_chat_over_midnight_keeps_nothing_after_the_old_date(pairs):
+@pytest.mark.parametrize("ahead", [0, 16])
+def test_a_chat_over_midnight_keeps_nothing_after_the_old_date(pairs, ahead):
     with Chats(pairs) as w, Chats(pairs) as new:
         w.send(time_zone="A12")
         new.send(time_zone="B-14")
         talk = ["one and more " * 9, "Yes. " * 5, "two and more " * 9]
         request = dict(max_tokens=60, predictor="direct", stop_eos=False, rounded=True)
         messages = [dict(role="assistant" if i % 2 else "user", content=x) for i, x in enumerate(talk)]
-        old = w.send(messages=messages[:1], chats_mb=64, **request)
+        old = w.send(messages=messages[:1], chats_mb=64, read_ahead=ahead, **request)
         time.sleep(0.5)
         w.send(time_zone="B-14")
-        got, want = w.send(messages=messages, chats_mb=64, **request), new.send(messages=messages, **request)
+        got, want = w.send(messages=messages, chats_mb=64, read_ahead=ahead, **request), new.send(messages=messages, **request)
         same = next(i for i, (x, y) in enumerate(zip(old["input_ids"], got["input_ids"])) if x != y)
         assert got["input_ids"] == want["input_ids"] and got["tokens"] == want["tokens"] and got["stats"]["held_n"] <= same
 
@@ -476,6 +477,27 @@ def test_the_oldest_chat_leaves_first_and_salts_share_nothing(pairs):
         ask(w, TALKS[0][:1], chats_mb=64)
         ask(w, TALKS[1][:1])
         assert ask(w, TALKS[0][:3], chats_mb=64)[1]["held_n"] == 0
+
+
+@needs_libs
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("mode", ["direct", "mtp"])
+def test_an_answer_is_read_before_the_next_question(pairs, window, mode):
+    """Without its reasoning it is another text than the one that was written. Then only the question is new."""
+    with Chats(pairs, window) as fresh, Chats(pairs, window) as w:
+        talks, new = [[], []], {}
+        for turn in range(3):
+            for i, talk in enumerate(talks):
+                talk.append(dict(role="user", content=f"Question {turn} of chat {i}. " * 9))
+                request = dict(messages=talk, max_tokens=90, predictor=mode, stop_eos=False, rounded=True, reasoning="auto")
+                want, got = fresh.send(**request), w.send(**request, chats_mb=64, read_ahead=64)
+                assert got["tokens"] == want["tokens"]
+                new[turn, i] = got["stats"]["fresh_n"]
+                talk.append(dict(role="assistant", content=(got.get("message") or {}).get("content") or got["text"]))
+                time.sleep(0.4)
+                assert turn == 0 or got["stats"]["ahead_n"] >= 0
+        question = len(w.send(messages=[dict(role="user", content=talks[0][0]["content"])], max_tokens=1, predictor="direct", rounded=True)["input_ids"])
+        assert all(new[turn, i] < question for turn in (1, 2) for i in (0, 1)), (new, question)
 
 
 @needs_libs

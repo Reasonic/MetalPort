@@ -236,7 +236,10 @@ class Engine:
     chats_dir is a folder for the same chats, so that they outlive the worker and that
     more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the
     chats is then on the disk, readable for this user only. Files of another model or build are not loaded, but they
-    count for the limit. reset() deletes the files of all. Requests with different cache_salt share no chat.
+    count for the limit. reset() deletes the files of all. read_ahead is for chats that come
+    back without the reasoning of the last answer, so that it has to be read again. With a number the
+    worker does that right after the answer, so many tokens at a time. Another chat waits for one
+    such piece at most. 0, the default, leaves it to the next question. Requests with different cache_salt share no chat.
     """
 
     mode = "exact"
@@ -257,6 +260,7 @@ class Engine:
         shared_mb=0,
         beginning="off",
         chats_mb=0,
+        read_ahead=0,
         chats_dir=None,
         chats_disk_mb=8192,
         gpu_select=False,
@@ -294,6 +298,9 @@ class Engine:
             or not 0 <= shared_mb <= 1024
             or beginning not in BEGINNINGS
             or not (chats_mb is None or (type(chats_mb) is int and 0 <= chats_mb <= 65536))
+            or type(read_ahead) is not int
+            or not 0 <= read_ahead <= 512
+            or (read_ahead and chats_mb == 0)
             or not (_positive(chats_disk_mb, 1 << 20))
             or (chats_dir is not None and chats_mb == 0)
             or type(draft_rows) is not int
@@ -323,6 +330,7 @@ class Engine:
             shared_mb=shared_mb,
             beginning=beginning,
             chats_mb=chats_mb,
+            read_ahead=read_ahead,
             chats_dir=chats_dir,
             gpu_select=gpu_select,
             plugin=plugin,
@@ -342,6 +350,7 @@ class Engine:
         self.shared_mb = shared_mb
         self.beginning = beginning
         self.chats_mb = chats_mb
+        self.read_ahead = read_ahead
         self.chats_dir = None if chats_dir is None else Path(chats_dir).expanduser().resolve()
         self.chats_disk_mb = chats_disk_mb
         self._depth = depth  # as the user set it
@@ -603,6 +612,7 @@ class Engine:
             cache_mb=self.cache_mb,
             shared_mb=self.shared_mb,
             chats_mb=0 if self.mode != "fast" else -1 if self.chats_mb is None else self.chats_mb,
+            read_ahead=self.read_ahead,
             rounded=self.mode == "fast",
             exact=self.mode == "exact",
             audit=audit,

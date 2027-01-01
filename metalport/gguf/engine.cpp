@@ -428,6 +428,8 @@ std::string unproven_drafting(const llama_model * model, const std::string & arc
 constexpr int OPENING_MIN = 32;
 constexpr size_t CHATS_AUTO = SIZE_MAX, CHATS_BOUND = size_t(4) << 30;
 constexpr int FILE_MIN = 256;        // a file has to save at least so many tokens more than what is in memory
+constexpr int AHEAD_REST = 100;       // ms without a request before the engine reads ahead
+constexpr int AHEAD_MIN = 8;         // tokens of an answer that are worth it
 constexpr int FORK_MIN = 256;        // shorter common beginnings of two chats are not worth a stop
 // Exact mode stops the prompt only where this many tokens follow before the next stop. On an M2, up to 16 tokens
 // changed the last bits of the scores, and 20 or more did not. Measured with Qwen3.5 0.8B Q4_K_M and Muse Glimmer
@@ -620,6 +622,11 @@ struct Runtime {
 
     Json run(const Json & req);
     void prepare();
+    Json told;                          // the last request with its answer, until read_ahead() has used it
+    int ahead_part = 0;                 // tokens of one batch of it: a request of another chat waits for one
+    int ahead_n = 0;                    // tokens that it read, and how long that took, for the next report
+    double ahead_ms = 0;
+    template <class F> void read_ahead(F stop);
     // Whether the prompt starts with the prepared text, up to the first user message.
     bool prepared(const Ids & input, int opening, bool head) const {
         return std::any_of(standard.entries.begin(),standard.entries.end(),[&](const Snapshot & s) {
@@ -669,6 +676,50 @@ void Runtime::prepare() {
         llama_synchronize(target.ctx.get());
         standard.save(target,head ? plugin.get() : nullptr,ids,stop,STANDARD_MOST,{stop},-1,nullptr,rounded);
     }
+}
+
+// The next question of a chat repeats the last answer, often without its reasoning, so those tokens have to be read again. This does it
+// before the question comes. What follows an answer is found by asking the template for two different next questions.
+// It reads a few tokens at a time and ends when stop says that a request came. Off unless the user asks for it.
+template <class F> void Runtime::read_ahead(F stop) {
+    if (told.is_null() || !chats_most || now.ids.empty()) return;
+    const Json ask = std::exchange(told,nullptr);
+    Ids ids;
+    int end = 0;
+    try {
+        for (const char * next : {"x","1 y"}) {
+            Answer answer;
+            int opening = 0;
+            Json req = ask;
+            Json message = {{"role","user"},{"content",next}};
+            req["messages"].push_back(message);
+            const Ids made = tokenize(req,answer,opening);
+            end = ids.empty() ? int(made.size()) : int(std::mismatch(ids.begin(),ids.end(),made.begin(),made.end()).first-ids.begin());
+            ids = made;
+        }
+    } catch (const std::exception &) { return; }        // a template that wants other messages
+    ids.resize(std::min<size_t>(ids.size(),end+1));     // one more, so that the last batch has no scores
+    if (end >= int(ids.size()) || end >= capacity) return;
+    ProposalSource * draft = now.drafted ? plugin.get() : nullptr;
+    const int from = now.shared(ids,now.salt,!draft || draft->joins());
+    if (end-from < AHEAD_MIN || !now.goes_on(from)) return;
+    const auto reading = Clock::now();
+    const std::string salt = now.salt;
+    int pos = now.resume(target,draft,hybrid,ids);
+    for (; pos && pos<end && !stop();) {
+        const int to = std::min(end,pos+ahead_part);
+        if (draft) draft->prefill(ids,pos,to);
+        else target.submit_prompt(ids,pos,to);
+        llama_synchronize(target.ctx.get());
+        now.ids.insert(now.ids.end(),ids.begin()+pos,ids.begin()+to);
+        ahead_n += to-pos;
+        pos = to;
+    }
+    if (!pos) { target.clear(); return; }
+    now.measure(target,hybrid);
+    now.salt = salt;
+    now.saved = false;
+    ahead_ms += ms(reading);
 }
 
 Json Runtime::run(const Json & req) {
@@ -733,6 +784,9 @@ Json Runtime::run(const Json & req) {
     const bool rounded = req.value("rounded",false);     // scores may change in the last bits
     const bool chats = rounded && req.value("chats_mb",0) && !cap && !audit && mode != "lookup";
     const std::string salt = req.value("cache_salt","");
+    told = nullptr;
+    const int read_before = std::exchange(ahead_n,0);
+    const double read_ms = std::exchange(ahead_ms,0);
     chats_most = rounded ? req.value("chats_mb",0) < 0 ? CHATS_AUTO : size_t(req.value("chats_mb",0)) << 20 : 0;
     if (!chats_most) others = SavedChats{};
     if (!chats) keep();
@@ -1074,7 +1128,7 @@ Json Runtime::run(const Json & req) {
         {"finish_reason",stopped ? "stop" : "length"},
         {"stats",{
             {"workload",workload},{"depth",mode=="direct" ? 0 : depth},{"predictor",mode},{"fallback",fallback},{"prompt_n",n},{"cache_n",cached},
-            {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"standard_bytes",standard.bytes()},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"held_n",held},{"fork_n",fork},{"switched",switched},{"from_file",from_file},{"files_n",files.list.size()},{"chat_bytes",now.bytes()},{"chats_n",others.list.size()},{"chats_bytes",others.bytes()},{"chats_room",chats_most ? chats_room() : 0},{"keep_ms",keep_ms},{"copy_ms",copy_ms},{"restore_ms",restore_ms+resume_ms},{"save_ms",save_ms},
+            {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"standard_bytes",standard.bytes()},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"held_n",held},{"ahead_n",read_before},{"ahead_ms",read_ms},{"fork_n",fork},{"switched",switched},{"from_file",from_file},{"files_n",files.list.size()},{"chat_bytes",now.bytes()},{"chats_n",others.list.size()},{"chats_bytes",others.bytes()},{"chats_room",chats_most ? chats_room() : 0},{"keep_ms",keep_ms},{"copy_ms",copy_ms},{"restore_ms",restore_ms+resume_ms},{"save_ms",save_ms},
             {"draft_n",proposed},{"accepted_n",accepted},{"rejections",rejected},
             {"widths",counts},{"prompt_ends",ends},{"prompt_ms",prompt_ms},{"first_ms",first_ms},
             {"fresh_n",n-cached},{"greeted_n",greeted},{"predicted_n",history.size()-n},
@@ -1088,6 +1142,15 @@ Json Runtime::run(const Json & req) {
     if (route.minimum) result["stats"]["proposal_route"]=route.stats();
     if (head) if (Json report=plugin->report(); !report.is_null()) result["stats"]["draft"]=report;
     if (answer.active) result["message"]={{"reasoning_content",answer.reasoning},{"content",answer.content}};
+    ahead_part = std::clamp(req.value("read_ahead",0),0,int(settings.n_batch));
+    if (chats && ahead_part && req.contains("messages")) {
+        // Programs send answers back with their reasoning or without. This one goes on as it did before.
+        told = {{"messages",req.at("messages")},{"reasoning",req.value("reasoning","raw")}};
+        const bool whole = std::any_of(told["messages"].begin(),told["messages"].end(),[](const Json & m) { return !m.value("reasoning_content","").empty(); });
+        Json message = {{"role","assistant"},{"content",answer.active ? answer.content : text}};
+        if (whole && answer.active) message["reasoning_content"] = answer.reasoning;
+        told["messages"].push_back(message);
+    }
     if (audit) result["scores_sha256"]=scores.finish();
 #ifdef MP_ENGINE_DIAGNOSTICS
     if (audit) result["rows"]=scores.rows;
@@ -1160,7 +1223,10 @@ int main(int argc, char ** argv) try {
         std::string line;
         Input input;
         for (;;) {
-            if (!input.waiting(0)) runtime.keep();      // the last chat, so that the next one does not wait for it
+            // First read on in the last chat, then copy it, so that the next one does not wait for that. A program that sends its next
+            // request at once is not held up by the reading.
+            if (!input.waiting(AHEAD_REST)) runtime.read_ahead([&] { return input.waiting(0); });
+            if (!input.waiting(0)) runtime.keep();
             // Nothing to do: read the template's beginning now, or look whether its date has changed. A waiting request goes first.
             // The short rest before it is for a question that comes right after the start: it would wait for two batches, not one.
             // Also look whether memory is short, and write chats to files if the user wants that.
@@ -1215,6 +1281,7 @@ int main(int argc, char ** argv) try {
                 runtime.openings = PrefixCache{};
                 runtime.target.clear();
                 runtime.now.forget();
+                runtime.told = nullptr;
                 runtime.others = SavedChats{};
                 if (!req.value("keep_files",false)) runtime.files.clear();
                 if (runtime.plugin) runtime.plugin->reset(false);
