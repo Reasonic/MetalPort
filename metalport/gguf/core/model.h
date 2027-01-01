@@ -78,6 +78,7 @@ protected:
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     const float * scores() const { return values(score_place()); }
+    virtual const float * read_whole(Chat &, const int32_t *, int) { return nullptr; }          // a long prompt with all units of the chip, if the model has such a way. It doesn't count the tokens
     virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses
 
     void expect(const char * front, const std::map<std::string, double> & values) const;        // the file's keys have to have these values

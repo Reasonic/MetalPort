@@ -1,0 +1,131 @@
+#include "units.h"
+#import <CoreML/CoreML.h>
+#import <CoreVideo/CoreVideo.h>
+#include <atomic>
+#include <sys/sysctl.h>
+#include <unistd.h>
+
+namespace core {
+
+Shared Shared::make(id<MTLDevice> device, int lines, int values, bool bytes) {
+    CVPixelBufferRef p = nullptr;
+    NSDictionary * how = @{(id) kCVPixelBufferIOSurfacePropertiesKey: @{}, (id) kCVPixelBufferMetalCompatibilityKey: @YES};
+    if (CVPixelBufferCreate(nullptr, size_t(values), size_t(lines), bytes ? kCVPixelFormatType_OneComponent8 : kCVPixelFormatType_OneComponent16Half, (__bridge CFDictionaryRef) how, &p)) return {};
+    CVPixelBufferLockBaseAddress(p, 0);         // it stays locked, so its address doesn't change
+    const size_t line = CVPixelBufferGetBytesPerRow(p), page = size_t(getpagesize());
+    Shared s;
+    if (line == size_t(values)*(bytes ? 1 : 2)) {
+        s.span.buffer = [device newBufferWithBytesNoCopy:CVPixelBufferGetBaseAddress(p) length:(line*size_t(lines) + page - 1)/page*page options:MTLResourceStorageModeShared deallocator:nil];
+        if (s.span.buffer) { s.base = CVPixelBufferGetBaseAddress(p); s.lines = lines; s.values = values; s.array = [[MLMultiArray alloc] initWithPixelBuffer:p shape:@[@(lines), @(values)]]; }
+    }
+    CVPixelBufferRelease(p);                    // the array holds it
+    return s;
+}
+
+bool Neural::load(const std::string & folder) {
+    if (@available(macOS 26, *)) {
+        NSError * error = nil;
+        NSURL * path = [NSURL fileURLWithPath:@(folder.c_str())];
+        MLModelConfiguration * c = [MLModelConfiguration new];
+        c.computeUnits = MLComputeUnitsCPUAndNeuralEngine;
+        MLModel * m = [MLModel modelWithContentsOfURL:path configuration:c error:&error];
+        if (!m) return false;
+        dispatch_semaphore_t done = dispatch_semaphore_create(0);
+        __block int here = 0, elsewhere = 0;
+        [MLComputePlan loadContentsOfURL:path configuration:c completionHandler:^(MLComputePlan * plan, NSError *) {
+            for (MLModelStructureProgramOperation * o in plan.modelStructure.program.functions[@"main"].block.operations)
+                if (MLComputePlanDeviceUsage * u = [plan computeDeviceUsageForMLProgramOperation:o]) ++*([(id) u.preferredComputeDevice isKindOfClass:[MLNeuralEngineComputeDevice class]] ? &here : &elsewhere);
+            dispatch_semaphore_signal(done);
+        }];
+        if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 30*int64_t(NSEC_PER_SEC))) || elsewhere || !here) return false;
+        NSArray<NSNumber *> * x = m.modelDescription.inputDescriptionsByName[@"x"].multiArrayConstraint.shape, * w = m.modelDescription.inputDescriptionsByName[@"w"].multiArrayConstraint.shape,
+            * y = m.modelDescription.outputDescriptionsByName[@"y"].multiArrayConstraint.shape;
+        if (x.count != 2 || w.count != 2 || y.count != 2) return false;
+        N = x[0].intValue; K = x[1].intValue; whole = w[0].intValue; M = y[1].intValue;
+        if (w[1].intValue != K || y[0].intValue != N || M <= 0 || M > whole) return false;
+        model = m;
+        return true;
+    }
+    return false;
+}
+bool Neural::run(const Shared & x, const Shared & w, const Shared & y) const {
+    NSError * error = nil;
+    MLDictionaryFeatureProvider * in = [[MLDictionaryFeatureProvider alloc] initWithDictionary:@{@"x": x.array, @"w": w.array} error:&error];
+    MLPredictionOptions * to = [MLPredictionOptions new];
+    to.outputBackings = @{@"y": y.array};
+    id<MLFeatureProvider> r = in ? [model predictionFromFeatures:in options:to error:&error] : nil;
+    return r && [r featureValueForName:@"y"].multiArrayValue.pixelBuffer == y.array.pixelBuffer;
+}
+
+static void each(int count, void (^job)(int)) {        // one matrix unit serves a cluster of cores, so more threads than four add little
+    std::atomic<int> counter{0}, * next = &counter;
+    dispatch_apply(4, dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^(size_t) { for (int i; (i = (*next)++) < count;) job(i); });
+}
+
+void plain_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y) {
+    dispatch_apply(size_t(M), dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^(size_t m) {
+        for (int n = 0; n < N; ++n) {
+            const int8_t * a = x + size_t(n)*size_t(K), * b = w + m*size_t(K);
+            int sum = 0;
+            for (int k = 0; k < K; ++k) sum += a[k]*b[k];
+            y[size_t(n)*size_t(M) + m] = __fp16(float(sum)/32768);
+        }
+    });
+}
+
+}  // namespace core
+
+#if defined(__aarch64__)
+#include <arm_sme.h>
+#define SME __attribute__((target("sme")))
+namespace core {
+SME static uint64_t vector_bytes() { return svcntsb(); }
+bool cores_ready() {
+    static const bool ready = [] {
+        for (const char * what : {"hw.optional.arm.FEAT_SME", "hw.optional.arm.SME_I8I32"}) { int has = 0; size_t size = sizeof has; if (sysctlbyname(what, &has, &size, nullptr, 0) || !has) return false; }
+        return vector_bytes() == 64;
+    }();
+    return ready;
+}
+// 16 lines of K bytes: every vector holds four neighbours of each line.
+__arm_new("za") __arm_locally_streaming SME static void pack(const int8_t * from, int K, int8_t * to) {
+    const svbool_t all = svptrue_b32();
+    for (int k = 0; k < K; k += 64) {
+        for (uint32_t r = 0; r < 16; ++r) svld1_hor_za32(0, r, all, (const int32_t *) (from + size_t(r)*size_t(K) + k));
+        for (uint32_t c = 0; c < 16; ++c) svst1_ver_za32(0, c, all, (int32_t *) (to + size_t(k)*16 + c*64));
+    }
+}
+// 32 tokens x 32 rows.
+__arm_new("za") __arm_locally_streaming SME static void square(const int8_t * x, const int8_t * w, int K, __fp16 * y, size_t pitch) {
+    const svbool_t all = svptrue_b8(), words = svptrue_b32();
+    const size_t half = size_t(K)*16;
+    svzero_za();
+    for (size_t k = 0; k < half; k += 64) {
+        const svint8_t x0 = svld1_s8(all, x + k), x1 = svld1_s8(all, x + half + k), w0 = svld1_s8(all, w + k), w1 = svld1_s8(all, w + half + k);
+        svmopa_za32_s8_m(0, all, all, x0, w0);
+        svmopa_za32_s8_m(1, all, all, x0, w1);
+        svmopa_za32_s8_m(2, all, all, x1, w0);
+        svmopa_za32_s8_m(3, all, all, x1, w1);
+    }
+    const svint32_t zero = svdup_n_s32(0);
+#define PUT(tile, to) svst1h_u32(words, (uint16_t *) (to), svreinterpret_u32_f16(svcvt_f16_f32_x(words, svmul_n_f32_x(words, svcvt_f32_s32_x(words, svread_hor_za32_s32_m(zero, words, tile, r)), 1.f/32768))))
+    for (uint32_t r = 0; r < 16; ++r) {
+        PUT(0, y + r*pitch);
+        PUT(1, y + r*pitch + 16);
+        PUT(2, y + (16 + r)*pitch);
+        PUT(3, y + (16 + r)*pitch + 16);
+    }
+#undef PUT
+}
+void cores_pack(int K, int lines, const int8_t * from, int8_t * to) { each(lines/16, ^(int i) { const size_t at = size_t(i)*16*size_t(K); pack(from + at, K, to + at); }); }
+void cores_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y) {
+    each(N/32, ^(int n) { for (int m = 0; m < M; m += 32) square(x + size_t(n)*32*size_t(K), w + size_t(m)*size_t(K), K, y + size_t(n)*32*size_t(M) + m, size_t(M)); });
+}
+}  // namespace core
+#else
+namespace core {
+bool cores_ready() { return false; }
+void cores_pack(int, int, const int8_t *, int8_t *) {}
+void cores_product(int, int, int, const int8_t *, const int8_t *, __fp16 *) {}
+}
+#endif

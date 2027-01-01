@@ -287,7 +287,8 @@ const float * Model::finish(bool counts) {
     return s;
 }
 const float * Model::read(Chat & chat, const int32_t * tokens, int all) {
-    const float * s = nullptr;
+    const float * s = all > 0 && !then ? read_whole(chat, tokens, all) : nullptr;
+    if (s) { count({{&chat, tokens, all, false}}); return s; }
     for (int at = 0; at < all; at += most) { start(chat, tokens + at, std::min(most, all - at)); s = finish(); }
     return s;
 }
