@@ -33,7 +33,8 @@ namespace core {
 constexpr int ROWS = 16, CHATS = 8;     // most rows of a check, and chats among them
 constexpr int PIECE = 256;              // most rows of a piece of a prompt. It goes through the same parts, with other ways
 
-// Buffer 0 of every kernel (core.metal has the same struct). Of the whole check, or after Encoder::chat(i) of that chat's rows.
+// Buffer 0 of every kernel (core.metal has the same struct). Of the whole check, which only has `rows` and `open`, or after Encoder::chat(i) of
+// that chat's rows.
 struct Check {
     uint32_t rows;          // rows of this check, or of the chat in it
     uint32_t stored;        // the chat's valid tokens before its first row

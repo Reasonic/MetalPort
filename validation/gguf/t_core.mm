@@ -1,5 +1,6 @@
 // Our own engine against values of stock llama.cpp, and the time of its checks.
 //   t_core MODEL REFERENCE          (files of t_core_values)
+//   t_core                          compiles all kernels
 // CORE_KERNELS=folder:folder (the first has core.metal), CORE_EXACT=1, CORE_REPEATS=20 (timed checks for each width), CORE_TIMES_ONLY=1, CORE_TRACE=1
 #include "model.h"
 #include <mach/mach.h>
@@ -42,9 +43,15 @@ static void compare(const float * is, const float * should, size_t n, Far & f) {
 }
 
 int main(int argc, char ** argv) { @autoreleasepool {
-    need(argc == 3, "usage: t_core MODEL REFERENCE");
+    need(argc == 3 || argc == 1, "usage: t_core MODEL REFERENCE");
     std::vector<std::string> folders;
     for (std::string all = getenv("CORE_KERNELS") ? getenv("CORE_KERNELS") : ""; !all.empty();) { const auto at = all.find(':'); folders.push_back(all.substr(0, at)); all = at == std::string::npos ? "" : all.substr(at + 1); }
+    if (argc == 1) {                        // only compiles the kernels
+        Engine engine(folders);
+        for (const auto & [name, library] : engine.where) { const auto p = engine.pipeline(name, 8); printf("%s, up to %d threads\n", name.c_str(), int(p.maxTotalThreadsPerThreadgroup)); }
+        for (const auto & w : ways()) if (!engine.has(w)) fail("%s has no kernels", w.name);
+        return 0;
+    }
     const std::string reference = argv[2];
     const auto tokens = whole<int32_t>(reference + ".tokens");
     const int prompt = tokens[0], widths = tokens[1];

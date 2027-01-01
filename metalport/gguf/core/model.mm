@@ -107,19 +107,24 @@ void Model::load(Layer & layer) {
     }
     id<MTLBuffer> b = engine.room(all);
     resident += all;
+    std::vector<std::pair<const std::string *, Tensor *>> ordered;
     for (auto & [name, t] : layer.weights) {
         t.data.buffer = b;
-        auto * to = (uint8_t *) b.contents + t.data.at;
-        if (t.order == "file") { file.read(place(layer, name), to); continue; }
-        const auto & from = bytes(layer, name);
-        const auto & o = order_of(t.order);
-        o.make(engine.chip, t, from.data(), to);
-        if (getenv("CORE_CHECK_ORDER")) {
-            std::vector<uint8_t> back(from.size());
-            o.back(engine.chip, t, to, back.data());
-            if (back != from) fail("order %s loses something of %s", t.order.c_str(), name.c_str());
-        }
+        if (t.order == "file") file.read(place(layer, name), (uint8_t *) b.contents + t.data.at);
+        else { bytes(layer, name); ordered.push_back({&name, &t}); }
     }
+    const bool test = getenv("CORE_CHECK_ORDER");
+    dispatch_apply(ordered.size(), DISPATCH_APPLY_AUTO, ^(size_t i) {
+        const auto & [name, t] = ordered[i];
+        const auto & from = read.at(*name);
+        const auto & o = order_of(t->order);
+        auto * to = (uint8_t *) b.contents + t->data.at;
+        o.make(engine.chip, *t, from.data(), to);
+        if (!test) return;
+        std::vector<uint8_t> back(from.size());
+        o.back(engine.chip, *t, to, back.data());
+        if (back != from) fail("order %s loses something of %s", t->order.c_str(), name->c_str());
+    });
     read.clear();
 }
 
@@ -135,11 +140,13 @@ void Model::Pass::begin() {
     if (model.engine.trace) return;
     buffer = [model.engine.queue commandBufferWithUnretainedReferences];
     e.enc = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+    [e.enc waitForFence:model.engine.fence];
     if (!e.held.empty()) [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     e.open = e.bound = false;
 }
 void Model::Pass::finish() {
     if (model.engine.trace) return;
+    [e.enc updateFence:model.engine.fence];
     [e.enc endEncoding]; [buffer commit];
     model.times.sent = now() - began;
     [buffer waitUntilCompleted];
@@ -180,7 +187,7 @@ const float * Model::repeat(const std::vector<Part> & parts) {
         pass.e.counts[i + 1] = p.count;
         pass.rows += p.count;
     }
-    c[0] = c[1]; c[0].rows = uint32_t(pass.rows);
+    c[0] = {}; c[0].rows = uint32_t(pass.rows); c[0].open = c[1].open;
     pass.e.engine = &engine; pass.e.checks = {checks, 0}; pass.e.counts[0] = pass.rows;
     hold(parts, pass.e.held);
     pass.begin();
