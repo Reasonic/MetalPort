@@ -1,5 +1,7 @@
 // Our engine's long Muse prompts against the values of stock llama.cpp, and their time.
-// t_muse_long MODEL KERNELS DUMP [both|time|trace]     DUMP comes from muse_dump.cpp: the tokens, and of 16 rows the stream after every layer and the scores
+// t_muse_long MODEL KERNELS DUMP [both|time|trace|find]     DUMP comes from muse_dump.cpp: the tokens, and of 16 rows the stream after every layer and the scores
+// t_muse_long MODEL KERNELS PROMPTS.txt:NAME ...           without stock: this line "NAME id id ..." against our own pieces of up to 99 tokens
+//   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
 //   without a word: the largest and the mean error of each layer's stream, relative to the length of a row, and the scores' errors. Fails above the limit
 #include "../../../metalport/gguf/core/model.h"
@@ -8,27 +10,68 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <sstream>
 
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 4) return 2;
     setvbuf(stdout, nullptr, _IOLBF, 0);
     const std::string what = argc > 4 ? argv[4] : "values";
-    FILE * f = fopen(argv[3], "rb");
-    int head[3] = {};       // tokens, layers, rows
-    if (!f || fread(head, 4, 3, f) != 3) { printf("no dump\n"); return 1; }
+    const std::string from = argv[3];
+    const size_t colon = from.rfind(".txt:");
+    std::vector<int32_t> prompt;
+    if (colon != std::string::npos) {
+        std::ifstream lines(from.substr(0, colon + 4));
+        for (std::string line, name; std::getline(lines, line);) { std::istringstream s(line); s >> name; if (name == from.substr(colon + 5)) for (int t; s >> t;) prompt.push_back(t); }
+        if (prompt.size() < 100) { printf("no such prompt, or a short one\n"); return 1; }
+    }
+    FILE * f = prompt.empty() ? fopen(argv[3], "rb") : nullptr;
+    int head[3] = {int(prompt.size()), muse::LAYERS, 16};       // tokens, layers, rows
+    if (prompt.empty() && (!f || fread(head, 4, 3, f) != 3)) { printf("no dump\n"); return 1; }
     const int n = head[0], layers = head[1], rows = head[2];
     const auto want = [&](auto & v) { if (fread(v.data(), sizeof v[0], v.size(), f) != v.size()) { printf("the dump is too short\n"); exit(1); } };
     std::vector<int32_t> ids(size_t(n), 0), at(size_t(rows), 0);
     std::vector<float> stream(size_t(layers)*size_t(rows)*muse::WIDTH), scores(size_t(rows)*muse::TOKENS);
-    want(ids); want(at); want(stream); want(scores);
-    fclose(f);
+    if (f) { want(ids); want(at); want(stream); want(scores); fclose(f); }
+    else { ids = prompt; for (int r = 0; r < rows; ++r) at[size_t(r)] = n - rows + r; }
     core::Engine engine({argv[2]});
-    setenv("CORE_LONG", "1", 1);
+    setenv("CORE_LONG", f ? "1" : "100", 1);
     const auto whole = core::open_model(engine, argv[1], n, false);
     auto * made = muse::long_of(*whole);
     if (!made || layers != muse::LAYERS) { printf("this model has no long prompts here\n"); return 1; }
     muse::Long & model = *made;
     const auto chat = whole->chat();
+    if (!f) {
+        int row = 0, seen = 0;                  // first token of the piece, and its tokens
+        whole->watch = [&](const char * name, int layer, const float * v, int width) {
+            if (std::string(name) != "l_out") return;
+            for (size_t r = 0; r < size_t(rows); ++r) if (at[r] >= row && at[r] < row + seen) std::copy(v + size_t(at[r] - row)*muse::WIDTH, v + size_t(at[r] - row + 1)*muse::WIDTH, stream.data() + (size_t(layer)*size_t(rows) + r)*muse::WIDTH);
+        };
+        for (; row < n; row += seen) {
+            seen = std::min(99, n - row);
+            const float * s = whole->read(*chat, ids.data() + row, seen);
+            if (row + seen == n) std::copy(s, s + muse::TOKENS, scores.data() + size_t(rows - 1)*muse::TOKENS);
+        }
+        whole->watch = nullptr;
+    }
+    if (what == "find") {
+        bool lost = false;
+        model.peek = [&](const char * name, int layer, const void * v, size_t count, bool half) {
+            if (lost) return;
+            size_t bad = 0, first = 0; double most = 0;
+            for (size_t i = 0; i < count; ++i) {
+                const double x = half ? double(((const __fp16 *) v)[i]) : double(((const float *) v)[i]);
+                if (!std::isfinite(x)) { if (!bad++) first = i; } else most = std::max(most, std::abs(x));
+            }
+            if (layer < 2 || bad) printf("layer %2d %-20s largest %.4g, %zu of %zu are no numbers%s\n", layer, name, most, bad, count, bad ? (", the first at " + std::to_string(first)).c_str() : "");
+            lost = bad;
+        };
+        chat->forget();
+        whole->read(*chat, ids.data(), n);
+        model.peek = nullptr;
+        printf(lost ? "FAILED\n" : "all are numbers\n");
+        if (lost) return 1;
+    }
     const int cut = getenv("LONG_CUT") ? atoi(getenv("LONG_CUT")) : 0;
     const auto read = [&] {
         chat->forget();

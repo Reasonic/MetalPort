@@ -194,6 +194,12 @@ void Long::take(Passes & p, const Slot & s) {
     if (s.cores) p.take(cores, s.cores);
 }
 
+void Long::show(Passes & p, const char * name, int layer, Span values, size_t count, bool half) {
+    if (!peek) return;
+    p.finish(); neural.finish(); cores.finish();
+    peek(name, layer, (const char *) values.buffer.contents + values.at, count, half);
+}
+
 void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
     const Parts & l = layers[size_t(number)];
     const int n = c.n;
@@ -212,6 +218,9 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
         product(p, "k and v", WIDTH, SMALL, own_k, tiles, n, k, SMALL, true); product(p, "k and v", WIDTH, SMALL, own_v, tiles, n, v, SMALL, true);
     }
     p.wait();
+    const size_t rows = size_t(n);
+    show(p, "attention's input", number, tiles, size_t(whole(n))*WIDTH, true);
+    show(p, "q", number, q, rows*QUERY, true); show(p, "k", number, k, rows*SMALL, true); show(p, "v", number, v, rows*SMALL, true); show(p, "gate", number, gate, rows*QUERY, true);
     // attention.metal: 16 questions of a token go to one head of keys. They are two SIMD groups, and WIDE of these share a copy of the keys
     const struct { int at, window; } share = {int(keep.at/2), l.window ? WINDOW : 0};
     const int groups = std::min(WIDE, 2*n);
@@ -219,6 +228,7 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
     p.wait();
     p.step("attention", "mu_prompt_attend_copy", {q, l.q_norm, checks, keep.table, seen, ends}, MTLSizeMake(1, SHARED, NSUInteger((2*n + groups - 1)/groups)), MTLSizeMake(NSUInteger(32*groups), 1, 1), share);
     p.wait();
+    show(p, "attention", number, seen, rows*QUERY, true);
     p.step("gate's sigmoid", "long_gate", {seen, gate, wide}, each(n), lanes, Args{QUERY, 0, n, 0, 0, 0, 0});
     p.wait();
     if (unit) {
@@ -229,6 +239,7 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
         unit_product(p, "attention's output", l.out, answer, 64, answer_codes, own_out, apart[4], WIDTH, n, c.owed, WIDTH);
     } else product(p, "attention's output", QUERY, WIDTH, own_out, wide, n, c.owed, WIDTH);
     p.wait();
+    show(p, "attention's output", number, c.owed, rows*WIDTH, false);
 }
 
 const float * Long::read(const Store & store, const int32_t * ids, int n, int rows_wanted) {
@@ -283,6 +294,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         if (s.size->neural) add(s.size->neural, end - s.size->neural, s.sums[0].apart_neural, s.sums[0].neural.at(s.size->N).span);
         if (kind.cores) add(kind.cores, end, s.sums[0].apart_cores, s.sums[0].cores);
         p.wait();
+        show(p, "feed-forward", step/count, c.owed, size_t(c.n)*WIDTH, false);
     };
     const auto middle = [&](int step) {
         const int number = step/count;
@@ -302,6 +314,8 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         if (kind.cores) add(kind.cores, end, s.sums[0].apart_cores, s.sums[1].apart_cores, s.sums[0].cores, s.sums[1].cores);
         if (own) p.step("SwiGLU", "long_glu", {s.sums[0].graphics, s.sums[1].graphics, wide}, each(c.n), lanes, Args{INNER, own, c.n, 0, own, 0, 0});
         p.wait();
+        if (own) { show(p, "up", number, s.sums[0].graphics, size_t(c.n)*size_t(own), false); show(p, "gate of up", number, s.sums[1].graphics, size_t(c.n)*size_t(own), false); }
+        show(p, "SwiGLU", number, wide, size_t(whole(c.n))*INNER, true);
         Slot & to = closing[size_t(step%downs)];
         give(p, kinds[1], to, wide, c.n, {{&l.feed_down, &set[2]}});
         if (const int mine = to.size->graphics) {

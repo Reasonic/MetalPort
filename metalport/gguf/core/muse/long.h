@@ -42,6 +42,8 @@ struct Long {
     const float * read(const Store & store, const int32_t * ids, int n, int rows);
 
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
+    // for tests: what the steps of a layer leave, [count] FP32 or FP16. Everything is then waited for
+    std::function<void(const char * name, int layer, const void * values, size_t count, bool half)> peek;
     bool trace = false;
     std::map<std::string, std::pair<double, int>> steps;
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
@@ -80,6 +82,7 @@ private:
     void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, std::initializer_list<std::pair<const Weight *, Rows *>> products);
     void take(core::Passes & p, const Slot & slot);
     void attention(core::Passes & p, int number, Piece & piece, const Keep & keep);
+    void show(core::Passes & p, const char * name, int layer, Span values, size_t count, bool half);
 
     core::Engine & engine;
     std::vector<Parts> layers;
