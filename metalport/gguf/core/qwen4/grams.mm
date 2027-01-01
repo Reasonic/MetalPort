@@ -3,6 +3,7 @@
 #include "../qwen4.h"
 #include <dispatch/dispatch.h>
 #include <cstring>
+#include <fcntl.h>
 #include <unistd.h>
 
 namespace qwen4 {
@@ -31,8 +32,13 @@ void Grams::numbers(int64_t token, int64_t before, int64_t before2, int64_t * to
         to[h] = int64_t(mixed%sizes[size_t(h)] + starts[size_t(h)]);
     }
 }
+bool Grams::ahead = getenv("CORE_GRAMS_AHEAD") && atoi(getenv("CORE_GRAMS_AHEAD"));
 void Grams::fetch(const int64_t * numbers, size_t count, float * to) const {
     __block bool bad = false;
+    if (ahead) dispatch_apply(count, dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^(size_t i) {
+        radvisory what = {off_t(table->at + size_t(numbers[i])*BYTES), int(BYTES)};
+        fcntl(file.cached[size_t(table->part)], F_RDADVISE, &what);         // only advice: if it fails, pread fetches the row
+    });
     // Most rows are in the system's cache. Those that aren't come from the disk, many at once
     dispatch_apply(count, dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^(size_t i) {
         static const float LEVELS[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};

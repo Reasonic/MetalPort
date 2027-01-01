@@ -10,6 +10,8 @@ struct Grams {
     void rows(const int32_t * text, size_t from, size_t count, float * to) const;
     // The same for one token with the two before it, -1 if there is none. For guesses, whose older tokens are on their path
     void row(int64_t token, int64_t before, int64_t before2, float * to) const;
+    // How rows that are not in the system's cache come from the disk. true: first the system is told all of them (F_RDADVISE), so that the disk has them all at once, then they are read
+    static bool ahead;
 private:
     void numbers(int64_t token, int64_t before, int64_t before2, int64_t * to) const;       // of the table's rows
     void fetch(const int64_t * numbers, size_t count, float * to) const;

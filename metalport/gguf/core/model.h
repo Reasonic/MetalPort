@@ -6,7 +6,7 @@
 
 namespace core {
 
-struct Times { double total = 0, sent = 0, chip = 0; int steps = 0, waits = 0; };       // ms, of the last check
+struct Times { double total = 0, sent = 0, chip = 0, fetched = 0; int steps = 0, waits = 0; };       // ms, of the last check. fetched: the part of `sent` for values that the processor brings (n-gram rows)
 
 // A chat's memory for keys and values lies in blocks of BLOCK tokens, one shelf of blocks for each kind of layer.
 struct Shelf { size_t bytes; int window; };         // bytes of a token. window: how many rows a row sees, itself included. 0: all before it
