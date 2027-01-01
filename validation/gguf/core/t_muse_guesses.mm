@@ -3,8 +3,9 @@
 // PROMPTS and ANSWERS: lines "name id id ..." (t_core_tokens). If there is no file ANSWERS, the engine writes the answers first, greedily, up to TOKENS (256), and keeps them there.
 // OUT, for each text: "text NAME PROMPT_TOKENS", "tokens ..." (the answer), and for each number of rows "kept ROWS ...": after answer token 1, 2, ... how many tokens a round
 // would keep, the target's own one included. Without guesses copied from the text.
-// ROWS=8,16: which rows. SOFTEN=0 or 1: the tree's rule for dear or cheap rows, otherwise the chip's. CORE_NO, CORE_ONLY: ways, as always. TEXTS=n: only the first n
+// ROWS=8,16: which rows. More than 16, up to 32: the tree is made on the processor, from a pass with 16 places. SOFTEN=0 or 1: the tree's rule for dear or cheap rows, otherwise the chip's. CORE_NO, CORE_ONLY: ways, as always. TEXTS=n: only the first n
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
+#include "../../../metalport/gguf/core/muse_draft/grow.h"
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
@@ -18,6 +19,7 @@ static std::vector<Text> texts(const char * path) {
     while (std::getline(f, line) && int(out.size()) < most) { std::istringstream s(line); out.emplace_back(); s >> out.back().first; for (int t; s >> t;) out.back().second.push_back(t); }
     return out;
 }
+static const char * bytes(const Span & s) { return (const char *) s.buffer.contents + s.at; }
 static std::vector<int32_t> answer(muse_draft::Writer & w, const std::vector<int32_t> & prompt, int want, int rows) {
     auto chat = w.chat();
     const Wish wish = core::wish(w.target.vocabulary(), 0, 0, 1, 0, 1, {200001, 200008});
@@ -38,7 +40,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     if (const char * s = getenv("SOFTEN")) draft.places.soften = atoi(s);
     std::vector<int> sizes;
     { std::istringstream s(getenv("ROWS") ? getenv("ROWS") : "8,16"); for (std::string n; std::getline(s, n, ',');) sizes.push_back(atoi(n.c_str())); }
-    for (int n : sizes) need(n > 1 && n <= ROWS, "ROWS");
+    for (int n : sizes) need(n > 1 && n <= 32, "ROWS");
     const auto prompts = texts(argv[4]);
     need(!prompts.empty(), "no prompts");
     if (!std::ifstream(argv[5])) {
@@ -72,8 +74,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf("%-9s %4d tokens:", prompts[t].first.c_str(), count + 1 - from);
         for (int rows : sizes) {
             std::vector<int> kept;
-            for (int at = from; at < count; at += AT_ONCE) @autoreleasepool {
-                const int n = std::min(AT_ONCE, count - at);
+            const bool ours = rows > ROWS;              // the tree is made here: then the pass's candidates are needed, one pass in a submission
+            const int once = ours ? 1 : AT_ONCE;
+            for (int at = from; at < count; at += once) @autoreleasepool {
+                const int n = std::min(once, count - at);
                 id<MTLCommandBuffer> cb = [engine.queue commandBuffer];
                 Encoder e;
                 e.engine = &engine;
@@ -84,13 +88,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
                     auto * check = (Check *) ((char *) memory.contents + size_t(k)*SLOT); auto * lines = (Line *) ((char *) check + 256);
                     check[0] = check[1] = {1, uint32_t(at + k), uint32_t(at + k), 0, 0, 1, 0, 0};
                     for (int r = 0; r < rows; ++r) lines[r] = {uint32_t(all[size_t(at + k)]), 0, uint32_t(r), 1u << r};
-                    draft.aim(e, {memory, size_t(k)*SLOT}, {memory, size_t(k)*SLOT + 256}, rows, {mine});
+                    draft.aim(e, {memory, size_t(k)*SLOT}, {memory, size_t(k)*SLOT + 256}, std::min(rows, ROWS), {mine});
                 }
                 [e.enc updateFence:engine.fence];
                 [e.enc endEncoding]; [cb commit]; [cb waitUntilCompleted];
                 if (cb.error) fail("%s", cb.error.localizedDescription.UTF8String);
+                Line big[32];
+                if (ours) muse_draft::grow_tree((const int *) bytes(draft.places.ids), (const float *) bytes(draft.places.pairs), all[size_t(at)], {uint32_t(rows), uint32_t(ROWS), uint32_t(draft.places.soften)}, big);
                 for (int k = 0; k < n; ++k) {
-                    const auto * lines = (const Line *) ((char *) memory.contents + size_t(k)*SLOT + 256);
+                    const auto * lines = ours ? big : (const Line *) ((char *) memory.contents + size_t(k)*SLOT + 256);
                     int row = 0, good = 1;
                     for (bool more = true; more && at + k + good < int(all.size());) {
                         more = false;

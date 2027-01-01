@@ -9,7 +9,7 @@ using uint = uint32_t; using std::exp; using core::Line;
 #define constant const
 #endif
 
-constant int GROW_BEST = 16, GROW_BRANCHES = 4, GROW_ROWS = 16;      // candidates of a place, most followers of a guess, most rows
+constant int GROW_BEST = 16, GROW_BRANCHES = 4, GROW_ROWS = 32;      // candidates of a place, most followers of a guess, most rows
 constant float GROW_SOFT = 1.15f, GROW_SLIP = 0.05f;
 
 struct Grow {
@@ -35,8 +35,8 @@ static inline void grow_followers(device const float * scores, bool soften, thre
 
 // lines[0] is the next token. Returns the number of rows, and rows behind them that no answer can reach. ids and pairs as in muse_draft.h
 static inline uint grow_tree(device const int * ids, device const float * pairs, int next, thread const Grow & a, device Line * lines) {
-    Open open[64];
-    int token[16], depth[16], parent[16], number = 0, waiting = 0, last = -1, pick = 0, deep = 0;      // guesses in the order in which they are taken
+    Open open[GROW_ROWS*GROW_BRANCHES];
+    int token[GROW_ROWS], depth[GROW_ROWS], parent[GROW_ROWS], number = 0, waiting = 0, last = -1, pick = 0, deep = 0;      // guesses in the order in which they are taken
     float chance = 1;
     while (true) {
         if (deep + 1 < int(a.places)) {
@@ -54,7 +54,7 @@ static inline uint grow_tree(device const int * ids, device const float * pairs,
         last = number++; pick = o.pick; deep = o.depth; chance = o.chance;
     }
     // rows by depth, those of one depth as they were taken
-    int at[16];
+    int at[GROW_ROWS];
     uint row = 1;
     { Line l; l.token = uint(next); l.depth = 0; l.parent = 0; l.sees = 1; lines[0] = l; }
     for (int d = 1; d < int(a.places); ++d) for (int i = 0; i < number; ++i) if (depth[i] == d) {
