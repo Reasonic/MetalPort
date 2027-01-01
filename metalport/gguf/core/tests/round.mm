@@ -80,7 +80,6 @@ struct Bench {
     Bench(const char * folder, int n) : e({folder}), chooser(e, n), words(n) {
         for (auto * s : {&lines, &wish, &chain, &record, &next, &next_lines, &check, &table}) s->buffer = e.room(16384);
         scores.buffer = e.room(size_t(ROWS)*n*4);
-        e.check = check;
     }
     template<class T> T & at(Span s) { return *(T *) ((char *) s.buffer.contents + s.at); }
     double run(int rows, std::function<void(Encoder &)> steps) {
@@ -89,7 +88,8 @@ struct Bench {
             Encoder en;
             en.engine = &e;
             en.enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
-            e.rows = rows;
+            en.checks = check; en.counts[0] = en.counts[1] = rows;      // the whole check and its only chat
+            en.chat(-1);
             steps(en);
             [en.enc endEncoding]; [cb commit]; [cb waitUntilCompleted];
             need(!cb.error, "the chip reports an error");
@@ -251,10 +251,9 @@ int main(int argc, char ** argv) {
     if (what == "chances") bad = test_chances();
     else if (what == "compile" && argc > 2) {
         Engine e({argv[2]});
-        e.rows = 1;
         for (const char * f : {"round_best", "round_top", "round_bins", "round_cut", "round_draw", "round_accept", "round_settle"}) {
             if (!e.where.count(f)) { printf("%s is missing\n", f); ++bad; continue; }
-            const auto p = e.pipeline(f);
+            const auto p = e.pipeline(f, 1);
             printf("%-14s at most %lu threads, %lu bytes for a group\n", f, (unsigned long) p.maxTotalThreadsPerThreadgroup, (unsigned long) p.staticThreadgroupMemoryLength);
         }
     }
