@@ -88,16 +88,10 @@ struct DFlash2 final : ProposalSource {
         auto mp = llama_model_default_params();
         mp.n_gpu_layers = 99;
         // A pass reads a few hundred rows of these two tables. On the CPU side they stay in the file cache.
-        // MP_DRAFT_TABLES=gpu puts them on the GPU, so a pass need not stop for the lookup. For Qwen4 that is 254 MB more.
-        const char * where = std::getenv("MP_DRAFT_TABLES");
-        check(!where || !std::strcmp(where,"gpu") || !std::strcmp(where,"cpu"),"invalid MP_DRAFT_TABLES");
-        const auto small = smaller_weights(path);
-        std::vector<llama_model_tensor_buft_override> tables;
-        if (!where || std::strcmp(where,"gpu")) tables.push_back({"selector_(predecessor|successor)", ggml_backend_cpu_buffer_type()});
-        if (small.pattern) tables.push_back(small);
-        tables.push_back({nullptr,nullptr});
-        mp.tensor_buft_overrides = tables.data();
-        if (small.pattern) mp.load_mode = LLAMA_LOAD_MODE_DIRECT_IO;
+        llama_model_tensor_buft_override tables[] = {
+            {"selector_(predecessor|successor)", ggml_backend_cpu_buffer_type()}, smaller_weights(path), {nullptr,nullptr}};
+        mp.tensor_buft_overrides = tables;
+        if (tables[1].pattern) mp.load_mode = LLAMA_LOAD_MODE_DIRECT_IO;
         model.reset(llama_model_load_from_file(path,mp));
         check(bool(model),"failed to load the draft model");
         auto * m = model.get();
@@ -150,7 +144,7 @@ struct DFlash2 final : ProposalSource {
         check(rule.sure>=0 && rule.sure<=1,"invalid draft probability");
         if (const char * s = std::getenv("MP_DRAFT_COSTS")) read_costs(s,most);
         else measure(most,both);
-        reset(true);        // ready for drafts: switching the features off and on again would throw the graphs away that the measurement has built
+        reset(false);
     }
 
     void read_costs(const char * text, int most) {
@@ -167,8 +161,7 @@ struct DFlash2 final : ProposalSource {
     }
 
     // Time every width once per round, on an empty context, and keep the faster round. The first round also
-    // compiles kernels. Kernels change with the width, so widths up to nine are all measured. The widest goes first: a context
-    // keeps its last eight graphs (build_t_qwen4_graphs), so those for 1 to 8 rows are there before the first question.
+    // compiles kernels. Kernels change with the width, so widths up to nine are all measured.
     void measure(int most, bool both) {
         extract(true);
         const int size = llama_vocab_n_tokens(vocab);
@@ -179,8 +172,7 @@ struct DFlash2 final : ProposalSource {
         std::vector<int> widths;
         for (int r=1; r<=most; ++r) if (r<=9 || r==most || r%4==0) widths.push_back(r);
         for (int round=0; round<2; ++round) {
-            for (auto w=widths.rbegin(); w!=widths.rend(); ++w) {
-                const int r = *w;
+            for (int r : widths) {
                 target.clear();
                 auto t = Clock::now();
                 target.submit(ids.data(),0,r,r);

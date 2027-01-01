@@ -121,20 +121,39 @@ class ModeTests(unittest.TestCase):
         with self.engine() as engine:
             self.assertEqual(engine.notices, [])
 
-    def test_only_qwen4_with_dflash2_keeps_graphs_unless_told_otherwise(self):
-        """Both modes, every chip. A user's own MP_M2_NO stays, and GRAPHS joins it for everything else. With MTP the graphs cost memory and gave nothing."""
-        own = {"MP_M2_NO": "ROWS,STEP"}
-        cases = (({}, "qwen4exp", "dflash2", set()), ({}, "qwen4exp", "qwen4-mtp", {"GRAPHS"}), ({}, "qwen4exp", "none", {"GRAPHS"}), ({}, None, "dflash2", {"GRAPHS"}),
-                 ({"MP_GRAPHS": "0"}, "qwen4exp", "dflash2", {"GRAPHS"}), (own, "qwen4exp", "dflash2", {"ROWS", "STEP"}), (own, "muse-glimmer", "dflash2", {"ROWS", "STEP", "GRAPHS"}),
-                 ({"MP_GRAPHS": "1"}, "qwen4exp", "qwen4-mtp", set()), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, "muse-glimmer", "dflash2", {"ROWS"}))
+    def test_chats_are_kept_by_default_only_for_models_that_passed_the_tests(self):
+        """Fast mode with Qwen4, and with Muse Glimmer on an M4 Max. Others keep them when the user names a limit, a folder or reading ahead. Exact mode never does."""
+        for chip, arch, own in (
+            ("M4 Max", "qwen4exp", -1), ("M5", "qwen4exp", -1), ("M2", "qwen4exp", -1), ("M4 Max", "muse-glimmer", -1), ("M5", "muse-glimmer", 0),
+            ("M4", "muse-glimmer", 0), ("M5 Max", "muse-glimmer", 0), ("", "muse-glimmer", 0), ("M4 Max", "llama", 0),
+        ):
+            with patch("metalport.gguf.modes.architecture", return_value=arch), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine:
+                for mode, settings, want in (
+                    ("fast", dict(chats_mb=None), own), ("fast", dict(chats_mb=0), 0), ("fast", dict(chats_mb=300), 300),
+                    ("fast", dict(chats_mb=None, read_ahead=32), -1), ("fast", dict(chats_mb=None, chats_dir=Path("x")), -1),
+                    ("exact", dict(chats_mb=300), 0),
+                ):
+                    engine.mode, engine.read_ahead, engine.chats_dir = mode, 0, None
+                    for name, value in settings.items():
+                        setattr(engine, name, value)
+                    self.assertEqual(engine._chats_limit(), want, (chip, arch, mode, settings))
+
+    def test_everyone_names_the_same_limit_for_kept_chats(self):
+        """The worker sets it, the option, the class and the page for users describe it."""
+        root = Path(backend.__file__).resolve().parents[2]
+        for name, want in (
+            ("metalport/gguf/engine.cpp", "CHATS_BOUND = size_t(768) << 20;"), ("metalport/gguf/engine.py", "most 768 MiB. When macOS runs short"),
+            ("metalport/gguf/cli.py", "has left, at most 768 MiB, and 0 for other models"), ("docs/NATIVE_ENGINE.md", "has left after the model, at most 768 MiB."),
+        ):
+            self.assertIn(want, (root / name).read_text(encoding="utf-8"), name)
+
+    def test_no_worker_keeps_graphs_unless_asked(self):
+        """Both modes, every chip. A user's own MP_M2_NO stays and GRAPHS joins it."""
         for chip in ("M1", "M2", "M4 Max", "M5"):
             for mode in ("exact", "fast"):
-                for user, kept, plugin, want in cases:
-                    said = {"return_value": kept} if kept else {"side_effect": ValueError("GGUF model has no architecture")}
-                    with patch.dict("os.environ", user), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine, \
-                            patch("metalport.gguf.modes.resolve", return_value=engine._prepare(mode)[0]), patch("metalport.gguf.modes.architecture", **said):
-                        engine.plugin = plugin
-                        self.assertEqual(set(engine._prepare(mode)[1].get("MP_M2_NO", "").split(",")) - {"", "STREAMGATE", "EXPERTS", "NET2", "HALF"}, want)
+                for user, want in (({}, {"GRAPHS"}), ({"MP_M2_NO": "ROWS,STEP"}, {"ROWS", "STEP", "GRAPHS"}), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, {"ROWS"})):
+                    with patch.dict("os.environ", user), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine:
+                        self.assertEqual(set(engine._prepare(mode)[1]["MP_M2_NO"].split(",")) - {"STREAMGATE", "EXPERTS", "NET2"}, want)
 
     def test_defaults_for_a_separate_draft(self):
         """Depth and prompt batch follow the mode and the chip. A setting by the user wins."""

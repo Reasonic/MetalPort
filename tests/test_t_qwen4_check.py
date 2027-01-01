@@ -182,6 +182,18 @@ def test_parts_of_fast_mode_run_only_on_the_chips_where_they_were_measured(monke
     assert engine._limits(b"..STREAMGATE..", env) == want and engine._limits(b"an exact library", env) == {}
 
 
+@pytest.mark.parametrize("library", [b"..FRONT..", b"..FRONT..STREAMGATE.."], ids=["exact", "fast"])
+def test_an_m4_max_joins_no_convolution_with_norms_in_either_mode(monkeypatch, library):
+    """It writes 0.4% slower with FRONT. An M5 reads 1.3% faster with it and keeps it in both modes. A library without the part gets no switch, and a user's own choice stays."""
+    from metalport.gguf import engine
+    monkeypatch.setattr(engine, "_chip", lambda: ["Apple", "M4", "Max"])
+    assert engine._limits(library, {}) == {"MP_M2_NO": "FRONT"} and engine._limits(library, {"MP_M2_NO": ""}) == {} and engine._limits(b"..STREAMGATE..", {}) == {}
+    env = engine._limits(library, {})
+    assert {**env, **engine._without_graphs(env)}["MP_M2_NO"] == "FRONT,GRAPHS"
+    monkeypatch.setattr(engine, "_chip", lambda: ["Apple", "M5"])
+    assert "FRONT" not in engine._limits(library, {}).get("MP_M2_NO", "")
+
+
 def test_our_own_settings_turn_off_nothing_that_an_m2_uses(monkeypatch):
     """MP_M2_NO is searched as text. The gate's first name, GATEROWS, held ROWS, a part for one row that is on by itself on an M2 only."""
     import re

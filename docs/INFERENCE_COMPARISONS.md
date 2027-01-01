@@ -1,6 +1,8 @@
 # MetalPort and other local inference engines
 
-27 December 2026 · Qwen4-35B-A3B and Muse Glimmer 1.5 30B · Single requests
+27 December 2026 to 1 January 2027 · Qwen4-35B-A3B and Muse Glimmer 1.5 30B · Single requests
+
+Newest: [Qwen4 against Splash 1.9.3 on an M4 Max and an M5](#qwen4-against-splash-193-on-an-m4-max-and-an-m5), 1 January 2027. Splash is ahead.
 
 On the M5 Max, MetalPort finished long requests sooner than stock llama.cpp and later than Splash 1.9.2. Splash also had the fastest time to first text in our older base M5 comparison. The tests below use different configurations. Read across each row within a comparison, without ranking engines from different tests.
 
@@ -49,6 +51,84 @@ Texts differ between the exact builds, the optional build and Splash, so generat
 | Splash 1.8.0, Inferrax 0.1.0 and MLX 0.32.5, short prompt | [258, 178–183 and 81.5 tokens/s](https://github.com/erfanzar/inferrax/blob/73e865941808c9824c820388ad6aa9ae50ac0fb4/BENCHMARKS.md) generation | 41-token coding prompt, 128 output tokens |
 
 The published Splash rate of 7,609 tokens/s comes from a 32-core chip with other weights. On our machine and file it reached 8,961. With INT8 prompt inputs switched off it reached 7,456.
+
+## Qwen4 against Splash 1.9.3 on an M4 Max and an M5
+
+**Measured on 1 January 2027, three rounds.** Splash is ahead in every text, at every prompt length and in every step of a chat, on both Macs. In writing, MetalPort's default is 31% behind on the M4 Max and 36% on the M5. With DFlash2 switched on it is 28% behind on both.
+
+- **Macs:** Mac Studio with M4 Max, 32 GPU cores, 36 GB, macOS 26.5.1. MacBook with M5, 10 GPU cores, 32 GB, macOS 26.7.5, the models on a fast external SSD.
+- **MetalPort:** fast mode, built from commit `34ded38`, with a context of 16,384 tokens and otherwise its own default settings. Without options it drafts with Qwen4's own MTP layers. DFlash2 needs `--plugin dflash2 --predictor draft --draft-model FILE`, here the Q8_0 file.
+- **Splash 1.9.3:** its default settings with its DFlash2 draft, only without its disk cache for chats, so that no round finds the chats of an earlier one.
+- **Model:** the same Qwen4-35B-A3B-UD-IQ4_XS file for both.
+- **Questions:** over each engine's own server, one at a time, temperature 0, after a pause of 0.3 s. Up to 256 tokens an answer for writing, 12 for first words, 32 for chats. Each round puts new numbers in front of the questions, the same ones for every engine.
+- **Order:** the engines took turns in one job, and who starts changed with every round.
+- **Cold start:** Qwen4 has a lookup table of 11.5 GB that stays on the SSD. macOS keeps what was read of it in memory, so an engine that runs second would find it there. We removed the table from macOS's memory before every start of an engine and checked that nothing was left.
+
+**Writing**, tokens/s, median of three rounds for each text:
+
+| | M4 Max: MTP (default) | M4 Max: DFlash2 | M4 Max: Splash 1.9.3 | M5: MTP (default) | M5: DFlash2 | M5: Splash 1.9.3 |
+|---|---:|---:|---:|---:|---:|---:|
+| Code | 114.3 | 122.6 | 193.5 | 64.6 | 66.3 | 97.3 |
+| JSON | 124.4 | 124.4 | 166.9 | 65.9 | 76.9 | 93.1 |
+| Story | 100.1 | 98.4 | 143.1 | 49.9 | 57.4 | 83.1 |
+| Essay | 109.5 | 109.0 | 144.1 | 48.1 | 61.5 | 77.3 |
+| Edit | 118.6 | 119.4 | 199.9 | 61.9 | 63.8 | 111.8 |
+| Maths | 137.7 | 201.1 | 250.9 | 70.2 | 106.9 | 135.2 |
+| Summary | 144.6 | 191.6 | 270.0 | 72.3 | 98.4 | 134.9 |
+| Thai | 96.7 | 92.6 | 113.8 | 46.0 | 44.1 | 62.9 |
+| Japanese | 82.3 | 72.0 | 95.7 | 42.8 | 44.4 | 52.8 |
+| HTML | 142.9 | 154.6 | 203.2 | 70.2 | 70.8 | 94.9 |
+| Email | 114.1 | 115.2 | 156.9 | 54.0 | 61.6 | 89.7 |
+| Shell | 113.3 | 108.6 | 156.1 | 57.6 | 57.8 | 89.9 |
+| **Geometric mean** | **115.1** | **120.9** | **167.5** | **57.8** | **65.2** | **90.5** |
+| Against Splash | −31% | −28% |  | −36% | −28% |  |
+
+Means of the single rounds: M4 Max: MTP 114.3 / 117.4 / 112.4, DFlash2 117.8 / 127.0 / 122.6, Splash 170.9 / 167.5 / 163.7. M5: MTP 57.9 / 57.4 / 56.4, DFlash2 66.0 / 64.2 / 65.2, Splash 88.9 / 93.6 / 88.8.
+
+**First visible text of a text the engine has not read since its start**, ms, median of three rounds, DFlash2 switched on. In brackets the same text a second time:
+
+| Tokens | M4 Max: MetalPort | M4 Max: Splash 1.9.3 | M5: MetalPort | M5: Splash 1.9.3 |
+|---|---:|---:|---:|---:|
+| 50 | 166 (163) | 86 (83) | 209 (208) | 115 (116) |
+| 65 | 176 (168) | 96 (94) | 219 (214) | 124 (121) |
+| 100 | 202 (190) | 118 (110) | 250 (240) | 134 (137) |
+| 190 | 264 (241) | 169 (157) | 337 (318) | 178 (172) |
+| 450 | 529 (474) | 368 (345) | 525 (476) | 305 (293) |
+| 1,100 | 1,046 (907) | 723 (696) | 894 (746) | 545 (529) |
+| 3,900 | 3,908 (2,915) | 2,347 (2,319) | 2,804 (2,476) | 1,720 (1,689) |
+
+The same with MTP, MetalPort's default, in **one** round on the M4 Max, Splash from the same run:
+
+| Tokens | M4 Max: MetalPort, MTP | M4 Max: Splash 1.9.3 |
+|---|---:|---:|
+| 50 | 196 (191) | 87 (83) |
+| 65 | 201 (194) | 98 (93) |
+| 100 | 229 (213) | 120 (110) |
+| 190 | 284 (267) | 168 (154) |
+| 450 | 561 (509) | 369 (348) |
+| 1,100 | 1,079 (924) | 725 (704) |
+| 3,900 | 4,068 (2,966) | 2,344 (2,316) |
+
+**Going on in a chat and switching between chats**, first visible text in ms, DFlash2 switched on, both engines keep chats by default. Median of three rounds:
+
+| | M4 Max: MetalPort | M4 Max: Splash 1.9.3 | M5: MetalPort | M5: Splash 1.9.3 |
+|---|---:|---:|---:|---:|
+| New chat, about 3,930 tokens | 3,121 | 2,296 | 2,752 | 1,669 |
+| The same chat goes on | 129 | 71 | 193 | 89 |
+| Another short chat in between | 182 | 106 | 236 | 126 |
+| Back to the first chat | 145 | 78 | 205 | 92 |
+| Back, with about 150 new tokens | 275 | 176 | 367 | 173 |
+
+**In the third round on the M5 the Mac was short of memory,** because more programs were open than in the first two. Both engines then dropped the kept chats, and coming back to a chat meant reading all of it again: about 2,550 ms with MetalPort and 1,690 ms with Splash, with 150 new tokens about 2,810 and 1,820 ms. Going on at once still worked with both. The medians above include this round.
+
+**What the numbers do not say:**
+
+- Answers differ between the engines, between MTP and DFlash2 and from round to round, and the speed depends on how many guesses a text accepts. In single texts the fastest round was up to 48% above the slowest, for Splash too. The means are steadier.
+- Splash's speeds are measured from outside, like ours: from the first visible text to the last. We did not compare the quality of the answers here.
+- The first-word times with MTP come from one round.
+- One request at a time. Several at once are not measured here.
+- New texts cost MetalPort more than repeated ones because the rows of the table come from the SSD first. At 3,900 tokens that is about 1,000 ms on the M4 Max and 330 ms on the M5. In this test MetalPort read 570 MB for such a prompt and Splash 168 MB.
+- Our older Qwen4 tables further down used Splash 1.9.2 and older builds, and did not control what macOS had kept of the table. Do not compare them row by row with these.
 
 ## Base M5, 10 GPU cores and 32 GB
 
