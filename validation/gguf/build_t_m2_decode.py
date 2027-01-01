@@ -7,7 +7,8 @@ stops operations from overlapping, so use mode 2 for shares and mode 1 for total
 m2Decode: the exact build with changes for graphs of one token. Three of them keep every bit of the scores:
   STEP    joining, storing, convolving and activating the short history of a delta net layer is one operation instead of four
   ROWS    Q5_K products take four rows per SIMD group instead of one
-  CHUNKS  three command buffers instead of one per 256 nodes, and READS copies the scores without one more buffer
+  CHUNKS  three command buffers instead of one per 256 nodes, and READS copies the scores without one more buffer. CHUNKS stays on the M2 even
+          with MP_M2_UNIT=1: on an M4 Max the chip then waited 3 ms for the last buffer of Qwen4 (17.3 instead of 14.3 ms), Muse did not change
 The fourth, the ranked head, is on when the worker says that a request only needs the best token (mp_rank_scores), or with
 MP_M2_RANK=12: a 2-bit copy of a Q6_K output head ranks all tokens, and only rows that could still win get the exact product.
 The best token has its exact score. The others are estimates, so audits turn it off. That no winner is missed is a matter of
@@ -456,7 +457,7 @@ def buffers(src):
 """)
     ctx = replace_once(ctx, "    ggml_metal_device_rsets_keep_alive(ctx->dev);\n", "    ggml_metal_device_rsets_keep_alive(ctx->dev);\n    if (ctx->mp_reads) ggml_metal_synchronize(ctx);   // the next graph may write to what still has to be read\n    ctx->mp_tag = nil;\n")
     ctx = replace_once(ctx, "            const int n_nodes_chunk = 256;\n", """            const bool single = mp_m2_single(gf);
-            const bool chunks = single && mp_m2_part(ctx->dev, "CHUNKS"), reads = single && mp_m2_part(ctx->dev, "READS");
+            const bool chunks = single && ggml_metal_device_get_props(ctx->dev)->gpu_family == 8 && mp_m2_part(ctx->dev, "CHUNKS"), reads = single && mp_m2_part(ctx->dev, "READS");
 """)
     ctx = replace_once(ctx, "                int i1 = i0;\n", "                const int n_nodes_chunk = chunks && i0 > 64 ? gf->n_nodes : 256;\n                int i1 = i0;\n")
     src[CONTEXT] = replace_once(ctx, """                ggml_metal_op_free(ctx_op);

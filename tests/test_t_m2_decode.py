@@ -73,3 +73,11 @@ def test_worker_ranks_only_direct_requests_without_an_audit():
 def test_unknown_mode_is_refused():
     with pytest.raises(ValueError):
         modes.patch_sources({}, "other")
+
+
+@needs_sources
+def test_one_large_command_buffer_stays_on_the_m2():
+    """MP_M2_UNIT=1 turns the parts on for other chips, but there the chip waited for this one."""
+    src = sources("fastTileChain", True)[build.CONTEXT]
+    assert 'const bool chunks = single && ggml_metal_device_get_props(ctx->dev)->gpu_family == 8 && mp_m2_part(ctx->dev, "CHUNKS")' in src
+    assert 'chunks && i0 > 64 ? gf->n_nodes : 256' in src
