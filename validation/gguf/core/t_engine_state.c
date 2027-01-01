@@ -1,8 +1,8 @@
 /* t_engine_state KERNELS TARGET.gguf DRAFT.gguf PROMPTS [TOKENS]: chats with a state of a fixed size (Qwen4) through engine_c.h alone, in plain C. This program is the store: it owns blocks and states.
    PROMPTS: a line "name id id ..." for each, at least four. Greedy, and no token ends an answer.
    Strict, word for word: Qwen4's checks give the same bits for any number of rows, so an answer may not depend on what happened around it. Each answer has to be the one that the same chat writes alone:
-   in turns with another chat, several at once, on a state that another chat has used, from a copy, after a second question, after going back inside the last round, and after going back and reading
-   just as many other tokens.
+   in turns with another chat, several at once, on a state that another chat has used, on blocks, states and copies that are full of other values, from a copy, after a second question, after going back
+   inside the last round, and after going back and reading just as many other tokens.
    And what can't be right has to be refused, without changing anything.
    FAULTS=1: no other test, but what happens if the chip or the disk fails (CORE_FAULT, see engine.h). The call has to say so, every later one has to fail too, and nothing may wait forever. */
 #include "../../../metalport/gguf/core/engine_c.h"
@@ -14,7 +14,7 @@
 enum { MOST = 2048, ENTRIES = MOST/256 + 1, ALL = 1 << 30 };
 static mp_engine * e;
 static mp_info info;
-static int bad, want = 64, most = ALL;          /* most: tokens in a piece of a prompt, if the engine would take more */
+static int bad, want = 64, most = ALL, full;    /* most: tokens in a piece of a prompt, if the engine would take more. full: new blocks are filled with 85.3, as if another chat had left that there */
 typedef struct { uint64_t number; int stored, count; int32_t text[MOST + 1]; uint64_t table[MP_KINDS][ENTRIES]; mp_piece state; } Chat;     /* text[stored] is the newest token, count: tokens of the answer */
 typedef struct { int count; int32_t ids[MOST]; char name[32]; } Prompt;
 static Prompt prompts[8];
@@ -34,7 +34,16 @@ static mp_piece leave(Chat * c, int keep_state) {               /* gives its mem
     free(c);
     return state;
 }
-static void room(Chat * c, int upto) { for (int k = 0; k < info.kinds; ++k) for (int i = 0; i*info.block < upto; ++i) if (!c->table[k][i]) c->table[k][i] = take(info.bytes[k]*(uint64_t) info.block).place; }
+static void room(Chat * c, int upto) {
+    for (int k = 0; k < info.kinds; ++k) for (int i = 0; i*info.block < upto; ++i) if (!c->table[k][i]) {
+        const uint64_t bytes = info.bytes[k]*(uint64_t) info.block;
+        const mp_piece p = take(bytes);
+        if (full) memset(p.at, 0x55, bytes);
+        c->table[k][i] = p.place;
+    }
+}
+/* A state or a copy of one that was used before: all behind the engine's own notes in front of it */
+static void fill(mp_piece p, uint64_t bytes) { const uint64_t place = info.state - info.saved, notes = info.saved - place; memset((char *) p.at + notes, 0x55, bytes - notes); }
 static mp_part part(const Chat * c, int left) {
     mp_part p;
     memset(&p, 0, sizeof(p));
@@ -106,6 +115,38 @@ static void go(Chat * c, int tokens) { go_on(&c, 1, tokens, ALL, NULL, 0); }
 /* The first `tokens` tokens of both texts */
 static int alike(const Chat * a, const Chat * b, int tokens) { for (int i = 0; i < tokens; ++i) if (a->text[i] != b->text[i]) return 0; return a->stored + 1 >= tokens && b->stored + 1 >= tokens; }
 
+/* A chat writes for a few rounds and its state is copied. Then it goes back up to `back` tokens, its state comes from the copy into other memory, and it goes on with rounds, or first with a piece of 40 other
+   tokens. filled: the copy, the other state and all blocks were full of other values before. Without it they are new */
+static Chat * from_copy(int back, int piece, int filled) {
+    const mp_piece keep = take(info.saved), to = take(info.state);
+    if ((full = filled)) { fill(keep, info.saved); fill(to, info.state); }
+    Chat * c = chat();
+    const mp_piece own = c->state;
+    read_all(c, prompts[1].ids, prompts[1].count);
+    go_on(&c, 1, want, 4 + back, NULL, 0);
+    const int stored = c->stored, count = c->count;
+    int most_back = 0;
+    while (most_back < back && count - most_back > 1 && mp_back(e, own.place, stored - most_back - 1)) ++most_back;
+    const mp_copy there = {own.place, keep.place}, home = {keep.place, to.place};
+    go_on(&c, 1, want, 1, &there, 1);
+    if (!mp_back(e, keep.place, stored - most_back)) { bad = 1; printf("the copy can't go back %d tokens\n", most_back); }
+    c->stored = stored - most_back; c->count = count - most_back; c->state = to;
+    memset(c->text + c->stored + 1, 0, (size_t) (MOST - c->stored)*4);
+    if (piece) {
+        memcpy(c->text + c->stored, prompts[2].ids, 40*4);
+        room(c, c->stored + 40);
+        const mp_part p = part(c, 1);
+        mp_result r;
+        must(mp_read(e, &p, c->text + c->stored, 40, 0, 1, 0, &home, 1), "a piece behind a copy");
+        must(mp_wait(e, NULL, NULL, &r), "waiting for it");
+        c->stored += 40; c->text[c->stored] = r.part[0].tokens[0];
+    }
+    go_on(&c, 1, c->count + 40, ALL, &home, !piece);
+    full = 0;
+    must(mp_give(e, &keep), "giving a copy back"); must(mp_give(e, &own), "giving a state back");
+    return c;
+}
+
 static void faults(char ** argv) {
     static const char * names[] = {"rows", "copy", "first", "round", "first"};
     char why[512];
@@ -169,10 +210,11 @@ int main(int argc, char ** argv) {
 
     /* Each alone */
     Chat * alone[4];
+    int alone_rounds[4];
     for (int i = 0; i < 4; ++i) {
         alone[i] = chat();
         const double ms = read_all(alone[i], prompts[i].ids, prompts[i].count), began = now();
-        const int rounds = go_on(&alone[i], 1, want, ALL, NULL, 0);
+        const int rounds = alone_rounds[i] = go_on(&alone[i], 1, want, ALL, NULL, 0);
         printf("%-8s prompt %3d in %5.1f ms on new memory, %d tokens in %d rounds of %.1f ms\n", prompts[i].name, prompts[i].count, ms, alone[i]->count, rounds, (now() - began)/rounds);
     }
 
@@ -186,7 +228,40 @@ int main(int argc, char ** argv) {
         check(alike(c, alone[i], prompts[i].count + want), "the same answer on a state that another chat has used");
         used = leave(c, 1);
     }
+
+    /* On memory that is full of other values. The engine empties what a new chat needs empty, and a copy brings all that a chat needs. The draft's guesses have to be the same as well, so also as many rounds */
+    full = 1;
+    for (int i = 0; i < 3; ++i) {
+        fill(used, info.state);
+        Chat * c = chat_on(used);
+        read_all(c, prompts[i].ids, prompts[i].count);
+        const int rounds = go_on(&c, 1, want, ALL, NULL, 0);
+        check(alike(c, alone[i], prompts[i].count + want) && rounds == alone_rounds[i], "the same answer and as many rounds on blocks and a state full of other values");
+        used = leave(c, 1);
+    }
+    {
+        const mp_piece keep = take(info.saved);
+        Chat * c = chat();
+        const mp_piece own = c->state;
+        read_all(c, prompts[0].ids, prompts[0].count);
+        const mp_copy there = {own.place, keep.place}, back = {keep.place, used.place};
+        fill(keep, info.saved); fill(used, info.state);
+        go_on(&c, 1, want, 2, &there, 1);
+        c->stored = prompts[0].count; c->count = 1; c->state = used;
+        const int rounds = go_on(&c, 1, want, ALL, &back, 1);
+        check(alike(c, alone[0], prompts[0].count + want) && rounds == alone_rounds[0], "the same answer and as many rounds from a copy, with the copy and the state full of other values before");
+        used = leave(c, 1);
+        must(mp_give(e, &keep), "giving a copy back"); must(mp_give(e, &own), "giving a state back");
+    }
+    full = 0;
     must(mp_give(e, &used), "giving a state back");
+    for (int piece = 0; piece < 2 && prompts[2].count >= 40; ++piece) for (int back = 0; back < 4; ++back) {
+        Chat * x = from_copy(back, piece, 0), * y = from_copy(back, piece, 1);
+        char what[160];
+        snprintf(what, sizeof what, "from a copy, back up to %d tokens, then %s: the same on memory full of other values", back, piece ? "a piece and rounds" : "rounds");
+        check(x->stored == y->stored && alike(x, y, x->stored + 1), what);
+        leave(x, 0); leave(y, 0);
+    }
 
     /* A long prompt in the pieces that the engine likes best, and in shorter ones. The draft has to know all of it too, so also as many rounds */
     {
