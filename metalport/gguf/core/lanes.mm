@@ -15,9 +15,9 @@ Lane::~Lane() {
     news.notify_all();
     thread.join();
 }
-uint64_t Lane::add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work) {
+uint64_t Lane::add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work, id<MTLSharedEvent> also, uint64_t also_after) {
     uint64_t number;
-    { std::lock_guard hold(lock); number = ++last; jobs.push_back({gate, after, number, std::move(name), std::move(work)}); }
+    { std::lock_guard hold(lock); number = ++last; jobs.push_back({gate, also, after, also_after, number, std::move(name), std::move(work)}); }
     news.notify_all();
     return number;
 }
@@ -40,8 +40,12 @@ void Lane::run() {
         // and the processor's own work took 1.5 to 2 times as long: 190 tokens of Muse 820 to 1,090 ms instead of 610 (M4 Max). CORE_LOOK=ms: another time, for trials
         static const double look = getenv("CORE_LOOK") ? atof(getenv("CORE_LOOK"))*1e-3 : 2e-2;
         const double ready = now();
-        for (const double since = ready; job.gate.signaledValue < job.after;)
-            if (now() - since > look) { while (![job.gate waitUntilSignaledValue:job.after timeoutMS:1000]) {} break; }
+        const auto wait = [&](id<MTLSharedEvent> gate, uint64_t after) {
+            for (const double since = now(); gate.signaledValue < after;)
+                if (now() - since > look) { while (![gate waitUntilSignaledValue:after timeoutMS:1000]) {} break; }
+        };
+        wait(job.gate, job.after);
+        if (job.also) wait(job.also, job.also_after);
         const double from = now();
         job.work();
         const double to = now();

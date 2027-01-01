@@ -2,10 +2,12 @@
 // At 256, 512 and 1,024 tokens: weights opened in the kernel against INT8 weights in memory, in turns. The time of writing those is not in it.
 #include "../../../metalport/gguf/core/lanes.h"
 #include "../../../metalport/gguf/core/engine.h"
+#include "../../../metalport/gguf/core/units.h"
 #include <cmath>
 #include <cstring>
 #include <cstdio>
 #include <random>
+#include <time.h>
 #include <string>
 #include <vector>
 
@@ -50,6 +52,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
                     ws[r*k + b*256 + c] = int8_t(((uint16_t(c%64 < 32 ? two & 15 : two >> 4)*a + z) >> 8 & 255) - 128);
                 }
             }
+        }
+        {   // the processor's way to these INT8 weights
+            std::vector<int8_t> mine(m*k);
+            std::vector<double> ms;
+            for (int i = 0; i < 6; ++i) { const double t = double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)); core::rows32_int8(ps, K, 0, M, cs, mine.data()); ms.push_back((double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) - t)*1e-6); }
+            std::sort(ms.begin(), ms.end());
+            const bool same = !memcmp(mine.data(), ws, m*k);
+            printf("%5d x %4d unpacked by the processor: %.2f ms, %.1f GB/s written, %s\n", K, M, ms[3], double(m*k)/ms[3]*1e-6, same ? "the same bytes" : "OTHER BYTES");
+            good = good && same;
         }
         for (const int N : {1024, 512, 256, 190, 1000}) for (int turn = 0; turn < (N == 1024 ? 1 : 2); ++turn) for (const char * size : {"open", "256_32_4", "128_64_4", "128_32_2", "64_64_2", "128_32_4", "256_64_8", "64_32_1"}) for (const char * order : {"", "t"}) {
             int T = 256, R = 32, S = 4;

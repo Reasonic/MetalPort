@@ -21,12 +21,13 @@ struct Lane {
     // ready: when the lane looked for this job's start signal, or when a submission was committed. scheduled: when the system was through with that one
     explicit Lane(id<MTLDevice> device);
     ~Lane();                                    // waits for its jobs
-    uint64_t add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work);
+    // `also`: a second count to wait for
+    uint64_t add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work, id<MTLSharedEvent> also = nil, uint64_t also_after = 0);
     void finish();                              // returns when all jobs are done
     id<MTLSharedEvent> count;
     std::vector<Time> times;                    // of each job. Read and cleared only after finish()
 private:
-    struct Job { id<MTLSharedEvent> gate; uint64_t after, number; std::string name; std::function<void()> work; };
+    struct Job { id<MTLSharedEvent> gate, also; uint64_t after, also_after, number; std::string name; std::function<void()> work; };
     void run();
     std::deque<Job> jobs;
     std::mutex lock;

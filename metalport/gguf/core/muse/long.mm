@@ -148,12 +148,21 @@ void Long::ready_rows(Passes & p, const Kind & kind, const Weight & w, Rows & to
     if (kind.cores) p.step("weights, INT8", w.rows32 ? "long_rows_panels_32" : "long_rows_panels", {w.data, w.scales, to.panels}, grid(kind.K/256, kind.cores/16), lanes, Part{kind.K, kind.cores, 0, 0, 0, end, kind.M});
 }
 
+// The same by the processor, which has nothing else to do beside a GPU with a matrix unit, while the other units work on the layer before.
+void Long::prepare(const Kind & kind, const Weight & w, Rows & to, const char * name) {
+    const auto * from = (const uint8_t *) w.data.buffer.contents + w.data.at;
+    const auto * scales = (const float *) w.scales.buffer.contents;
+    auto * lines = (int8_t *) to.lines.base + size_t(kind.whole - kind.widest)*size_t(kind.K);
+    const int K = kind.K, rows = kind.widest, first = kind.M - rows;
+    to.ready = cores.add(neural.count, to.last, name, [=] { core::rows32_int8(from, K, first, rows, scales, lines); });
+}
+
 // Gives products with the same inputs to all units. The GPU's own rows follow behind the cut.
 void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products) {
     s.n = n; s.size = nullptr; s.neural = s.cores = 0;
     // With several pieces under way the Neural Engine has time for its widest models: for 512 tokens the one for 640 takes longer, but spares the GPU 3,840 rows.
     // Of two pieces the GPU waits for the last product, so there it takes rows of that.
-    const bool wide = under_way > (&kind == &kinds[1] ? 2 : 1);
+    const bool wide = under_way > (&kind == &kinds[1] && !unit ? 2 : 1);       // on the M5 the GPU doesn't wait for it
     for (const auto & size : kind.sizes) if (size.N >= n && !s.size && (!wide || size.neural == kind.widest)) s.size = &size;
     const Size & size = *s.size;
     const int K = kind.K, all = whole(n);
@@ -169,7 +178,7 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
         for (const auto & product : products) {
             const std::string job = (&kind == &kinds[1] ? "down " : i ? "gate " : "up ") + std::to_string(piece);
             auto & sums = s.sums[i++];
-            const Rows * w = product.second;
+            Rows * w = product.second;
             if (size.neural) {
                 auto & y = sums.neural[size.N];
                 if (!y) { y = core::Shared::make(engine.chip.device, size.N, size.neural, false); need(bool(y), "shared memory"); }
@@ -184,7 +193,8 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
                     ++replaced;
                     const size_t K = size_t(size.model.K);
                     core::plain_product(size.model.K, size.neural, n, (const int8_t *) codes.base, (const int8_t *) w->lines.base + size_t(size.model.whole - size.neural)*K, (__fp16 *) y.base);
-                });
+                }, w->ready ? cores.count : nil, w->ready);
+                w->last = s.neural;
             }
             if (kind.cores) {
                 once(sums.cores, N*size_t(kind.cores)*2);
@@ -301,6 +311,10 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         const auto & c = pieces[size_t(piece)];
         watch(layer, piece, (const float *) c.stream.buffer.contents, c.first, c.n);
     };
+    const auto ahead = [&](const Kind & kind) { return unit && kind.whole && !kind.cores; };
+    for (auto & set : rows) for (auto & one : set) one.last = one.ready = 0;
+    if (ahead(kinds[0])) { prepare(kinds[0], layers[0].feed_up, rows[0][0], "weights of up"); prepare(kinds[0], layers[0].feed_gate, rows[0][1], "weights of gate"); }
+    if (ahead(kinds[1])) prepare(kinds[1], layers[0].feed_down, rows[0][2], "weights of down");
     // The sums of one unit's rows of the last product, added into what is owed.
     const auto close = [&](int step) {
         const Kind & kind = kinds[1];
@@ -326,7 +340,10 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         const int end = kind.M - kind.cores, own = s.size->graphics;
         auto & set = rows[number%2];
         take(p, s);
-        if (step%count == 0) ready_rows(p, kinds[1], l.feed_down, set[2]);       // the last layer but one is through with this memory
+        if (step%count == 0) {          // the last layer but one is through with this memory
+            if (!ahead(kinds[1])) ready_rows(p, kinds[1], l.feed_down, set[2]);
+            else if (number + 1 < depth) prepare(kinds[1], layers[size_t(number) + 1].feed_down, rows[(number + 1)%2][2], "weights of down");
+        }
         const auto add = [&](int rows, int from, const Span & up, const Span & gate, const Span & sums_up, const Span & sums_gate) {
             p.step("SwiGLU", "long_glu_add", {up, gate, s.large, s.steps, l.feed_up.scales, l.feed_gate.scales, sums_up, sums_gate, s.wide}, grid((c.n + 63)/64, rows/32), lanes,
                 Part{kind.K, rows, c.n, kind.most, PART, from, INNER});
@@ -358,7 +375,13 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         Slot & s = opened[size_t(step%ups)];
         auto & set = rows[number%2];
         if (!s.wide.buffer) { s.wide = room_for(size_t(PART)*INNER*2); s.shares = room_for(size_t(PART)*(INNER/16)*4); }
-        if (step%count == 0) { ready_rows(p, kinds[0], l.feed_up, set[0]); ready_rows(p, kinds[0], l.feed_gate, set[1]); }
+        if (step%count == 0) {
+            if (!ahead(kinds[0])) { ready_rows(p, kinds[0], l.feed_up, set[0]); ready_rows(p, kinds[0], l.feed_gate, set[1]); }
+            else if (number + 1 < depth) {
+                auto & next = rows[(number + 1)%2];
+                prepare(kinds[0], layers[size_t(number) + 1].feed_up, next[0], "weights of up"); prepare(kinds[0], layers[size_t(number) + 1].feed_gate, next[1], "weights of gate");
+            }
+        }
         give(p, kinds[0], s, text, c.n, step%count, {{&l.feed_up, &set[0]}, {&l.feed_gate, &set[1]}});
         const int own = s.size->graphics;
         if (own && unit) {

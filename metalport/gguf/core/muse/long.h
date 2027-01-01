@@ -64,7 +64,8 @@ private:
         bool one() const { return K <= 8192; }       // one list of large columns for all tokens
     };
     // A layer's INT8 weights for the Neural Engine and the processor. The GPU reads its rows as they are loaded.
-    struct Rows { core::Shared lines; Span panels; };
+    // With a matrix unit in the GPU the processor makes them, two layers' memory in turns: last is the Neural Engine's newest job with them, ready the processor's job that makes them.
+    struct Rows { core::Shared lines; Span panels; uint64_t last = 0, ready = 0; };
     struct Sums { std::map<int, core::Shared> neural; Span cores, apart_neural, apart_cores, apart_graphics, graphics; };
     struct Inputs { Span panels, sizes, classes, bits, list, large, steps; };      // of INT8 products: see long.metal
     struct Slot : Inputs {              // a product under way, from its inputs to its sums
@@ -82,6 +83,7 @@ private:
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. `apart` is room for the large columns of the weights.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart);
     void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
+    void prepare(const Kind & kind, const Weight & w, Rows & to, const char * name);
     void ready_rows(core::Passes & p, const Kind & kind, const Weight & w, Rows & to);
     void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products);
     void take(core::Passes & p, const Slot & slot);

@@ -32,6 +32,8 @@ private:
 bool cores_ready();
 void cores_pack(int K, int lines, const int8_t * from, int8_t * to);                // lines: a multiple of 16
 void cores_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y);     // panels. M and N: multiples of 32
+// Rows of a weight in the order q4.rows32 as INT8 lines [rows][K]. first and rows: multiples of 32. scales: of all rows, a row's INT8 step
+void rows32_int8(const uint8_t * from, int K, int first, int rows, const float * scales, int8_t * to);
 // The same without a matrix unit, slow: for tests.
 void plain_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y);     // lines, not panels
 
