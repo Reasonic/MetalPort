@@ -62,6 +62,17 @@ def test_the_graph_composes_with_the_other_changes():
     assert "graph_nodes_per_tensor() const override { return 64; }" in head[first:head.index("\n};\n", first)]
 
 
+@needs_source
+def test_the_models_load_before_the_first_prompt_and_nothing_waits_for_them(built):
+    context, device = built[0]["ggml-metal-context.m"], built[0][m2.DEVICE]
+    start = context.index("ggml_metal_t ggml_metal_init(")
+    assert context.count("mp_read_warm();") == 1 and start < context.index("mp_read_warm();") < context.index("\n}\n", start)
+    warm = device[device.index("void mp_read_warm(void) {"):device.index("bool mp_read_open(")]
+    assert device.count("mp_read_load(s, columns") == 1 and warm.index("dispatch_async(queue") < warm.index("mp_read_load(s, columns")
+    opened = device[device.index("bool mp_read_open("):device.index("static bool mp_read_memory(")]
+    assert "__atomic_load_n(&s->ready, __ATOMIC_ACQUIRE)) continue;" in opened and "mp_read_load" not in opened
+
+
 def test_the_library_asks_for_the_switch_in_all_places():
     """All three places have to agree: the graph, the order of its nodes and the hand-over."""
     from metalport.gguf import engine
@@ -97,7 +108,7 @@ def test_steps_come_in_an_order_that_every_piece_can_follow(count, layers=5):
 
 def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
     text = pieces.CODE[pieces.CODE.index("static int mp_piece_sizes("):pieces.CODE.index("ggml_tensor * llama_model_qwen4exp::graph::mp_product")]
-    text = pieces.fill(text, LARGE=pieces.SIZES[0], LEAST=pieces.LEAST, MOST=pieces.MOST)
+    text = pieces.fill(text, LARGE=pieces.SIZES[0], START=pieces.START, MOST=pieces.MOST)
     (tmp_path / "sizes.cpp").write_text("#include <algorithm>\n#include <cstdio>\n#include <cstdlib>\n" + text +
         'int main() { for (int n = 1; n <= 5000; ++n) { int s[6], c = mp_piece_sizes(n, s); for (int i = 0; i < c; ++i) std::printf("%d ", s[i]); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", tmp_path / "sizes.cpp", "-o", tmp_path / "sizes"], check=True)
@@ -107,6 +118,9 @@ def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
         for n, s in enumerate(rows, 1):
             assert not s or (sum(s) == n and len(s) <= pieces.MOST and max(s) <= pieces.SIZES[0] and min(s) > 0)
         assert not rows[510] and not rows[4096]
+        assert not any(rows[:pieces.START - 1])
+        if not size:        # two pieces for every length from there on, also for 128*k + 1 tokens, which once left a third one of a single token
+            assert all(len(s) == 2 and min(s) >= pieces.LEAST for s in rows[pieces.START - 1:4096])
         assert rows[4095] == ([1024]*4 if size else [2048]*2)
 
 
