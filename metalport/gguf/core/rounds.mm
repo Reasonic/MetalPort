@@ -43,8 +43,25 @@ bool Rounds::send() {
         id<MTLCommandBuffer> cb = [engine.queue commandBuffer];
         Encoder e;
         e.engine = &engine;
-        e.enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
-        [e.enc waitForFence:engine.fence];             // our buffers are not tracked, so without it two rounds could run at the same time
+        int opened = 0;
+        // One encoder for all. With CORE_PARTS each of PARTS has its own, with its time
+        const auto open = [&] {
+            if (opened && !engine.stamps) return;
+            if (opened) { [e.enc updateFence:engine.fence]; [e.enc endEncoding]; }
+            MTLComputePassDescriptor * d = [MTLComputePassDescriptor computePassDescriptor];
+            d.dispatchType = MTLDispatchTypeConcurrent;
+            if (engine.stamps) {
+                auto * a = d.sampleBufferAttachments[0];
+                a.sampleBuffer = engine.stamps;
+                a.startOfEncoderSampleIndex = size_t(2*(3*slot + opened)); a.endOfEncoderSampleIndex = a.startOfEncoderSampleIndex + 1;
+            }
+            e.enc = [cb computeCommandEncoderWithDescriptor:d];
+            [e.enc waitForFence:engine.fence];         // our buffers are not tracked, so without it two rounds could run at the same time
+            if (!e.held.empty()) [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+            e.open = e.bound = false;
+            ++opened;
+        };
+        open();
         e.checks = checks[slot];
         e.counts[0] = chats*each;
         for (int i = 0; i < chats; ++i) e.counts[i + 1] = each;
@@ -52,12 +69,14 @@ bool Rounds::send() {
         e.chat(-1);
         check(e, pass);
         e.wait();
+        open();
         for (int i = 0; i < chats; ++i) {
             const size_t n = size_t(i);
             e.chat(i);
             chooser.encode(e, *in<Wish>(wishes + n*WISH), each, scores, pass.lines, wishes + n*WISH, chains + n*CHAIN, pass.records + n*RECORD, pass.next_checks + (n + 1)*sizeof(Check), pass.next_lines);
             e.wait();
         }
+        open();
         e.chat(-1);
         after(e, pass);
         [e.enc updateFence:engine.fence];
@@ -81,6 +100,13 @@ const Record * Rounds::next() {
         while (dispatch_semaphore_wait(told, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC/2))) if (cb.status >= MTLCommandBufferStatusCompleted) break;
     }
     if (cb.status == MTLCommandBufferStatusError) fail("the chip stopped a round: %s", cb.error.localizedDescription.UTF8String);
+    if (engine.stamps) {
+        [cb waitUntilCompleted];
+        NSData * data = [engine.stamps resolveCounterRange:NSMakeRange(size_t(6*slot), 6)];
+        const auto * s = (const MTLCounterResultTimestamp *) data.bytes;
+        static const char * const PARTS[] = {"round: check", "round: choice", "round: rest (draft)"};
+        for (int i = 0; i < 3; ++i) { auto & t = engine.times[PARTS[i]]; t.first += double(s[2*i + 1].timestamp - (i ? s[2*i - 1].timestamp : s[0].timestamp))/1e9; ++t.second; }
+    }
     ++read;
     going = false;
     for (int i = 0; i < chats; ++i) {

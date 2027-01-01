@@ -6,12 +6,12 @@
 namespace muse_draft {
 using namespace core;
 
-Memory::Memory(Engine & engine, int room) {
-    const size_t count = (size_t(room) + muse::BLOCK - 1)/muse::BLOCK, block = LAYERS*SHARE;
-    blocks = engine.room(count*block);
-    table = engine.room(count*8);
+Memory::Memory(Engine & engine, int room, bool own) {
     text = engine.room(sizeof(Copy) + (size_t(room) + 2*ROWS)*4);
-    for (size_t i = 0; i < count; ++i) ((uint64_t *) table.contents)[i] = blocks.gpuAddress + i*block;
+    if (!own) return;
+    core::Chat c(room);
+    c.own(engine, {SHELF});
+    table = c.tables[0]; held = c.held;
 }
 
 Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int rows) : Model(engine, path, room, false), target(t) {
@@ -86,7 +86,7 @@ void Draft::store(Encoder & e, const core::Places & check, const std::vector<Mem
         p.chats = 1;
         p.guests[0].rows = n;
         p.lines = check.lines + row*sizeof(Line);
-        p.table[0] = {chats[size_t(i)]->table, 0};
+        p.table[0] = chats[size_t(i)]->table;
         for (auto & t : p.taken) t = t + row*WIDTH*4;
         p.text = true;
         p.from = from;
@@ -106,7 +106,7 @@ void Draft::guess(Encoder & e, const Trip & trip, int each, const std::vector<Me
     p.chats = int(chats.size());
     for (int i = 0; i < p.chats; ++i) {
         p.guests[i].row = i*each; p.guests[i].rows = each;
-        p.table[i] = {chats[size_t(i)]->table, 0};
+        p.table[i] = chats[size_t(i)]->table;
         p.path[i] = trip.records + size_t(i)*Rounds::RECORD + offsetof(Record, path);
     }
     if (copies) {                                   // beside the first steps of `fresh`: they have nothing to do with each other
@@ -133,7 +133,7 @@ void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vecto
     e.checks = checks;
     for (int i = 0; i < int(chats.size()); ++i) {
         p.chat = i;
-        p.table[i] = {chats[size_t(i)]->table, 0};
+        p.table[i] = chats[size_t(i)]->table;
         p.next = lines + size_t(i)*size_t(each)*sizeof(Line);
         e.counts[i + 1] = count;
         e.chat(i);

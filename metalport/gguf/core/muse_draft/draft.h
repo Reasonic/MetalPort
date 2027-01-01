@@ -9,8 +9,14 @@ namespace muse_draft {
 // What the draft uses of the target: its embedding, and its output table with the way that was chosen for it
 struct Target { const muse::Layer & start, & end; const core::Choice * table; };
 
-// What a chat keeps for the draft
-struct Memory : core::Chat::Extra { id<MTLBuffer> blocks = nil, table = nil, text = nil; Memory(core::Engine & engine, int room); };        // text: see Places::history
+// What a chat keeps for the draft: a shelf more, in the same way as the target's, and its text (see Places::history)
+constexpr core::Shelf SHELF = {LAYERS*SHARE/muse::BLOCK, WINDOW};
+struct Memory : core::Chat::Extra {
+    core::Span table;
+    std::vector<id<MTLResource>> held;
+    id<MTLBuffer> text = nil;
+    Memory(core::Engine & engine, int room, bool own);
+};
 
 struct Draft : core::Model {
     Span taken[TAKEN];                          // places for the target's joins, in layers TAKEN_LAYERS. Room for `rows` rows each
@@ -43,7 +49,7 @@ private:
     void part(core::Encoder & e, const core::Choice * c, int rows, const core::Layer & l, const Places & p);
     void fresh(core::Encoder & e, int rows, const Places & p);
 
-    std::unique_ptr<core::Chat> chat() override { core::fail("a draft has no chats of its own"); }
+    std::unique_ptr<core::Chat> chat(bool) override { core::fail("a draft has no chats of its own"); }
     int vocabulary() const override { return TOKENS; }
     void encode(Pass &, const std::vector<core::Part> &, const core::Places &) override { core::fail("a draft has no check of its own"); }
     Span score_place() const override { return places.scores; }

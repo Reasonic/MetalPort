@@ -2,12 +2,11 @@
 // PROMPTS: a line "name id id ..." for each (t_core_tokens). Greedy. For every text: tokens, tokens a round, ms a round, tokens/s from the first token on.
 // PLAIN=3: the first three texts are also written row by row without a draft, and compared. PAIRS=1: then two chats at once, 8 rows each if ROWS is 16.
 // TEMPERATURE=70: in hundredths, with seed 1. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text. SKIP=0: the draft runs even if its guesses are not used.
-// TEXTS=n: only the first n. SHOW=1: the tokens of each answer
+// CORE_PARTS=1: how long check, choice and the rest take in a round, and the parts of the prompts. TEXTS=n: only the first n. SHOW=1: the tokens of each answer
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
-#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -35,8 +34,10 @@ static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::
     const double began = now();
     double before = began;
     w.begin(starts, rows);
+    while (w.send()) {}
     std::vector<bool> over(prompts.size(), false);
     while (const Record * r = w.next()) {
+        while (w.send()) {}
         const double at = now();
         for (size_t i = 0; i < prompts.size(); ++i) {
             if (over[i]) continue;
@@ -66,10 +67,7 @@ static double median(std::vector<double> v) { std::sort(v.begin(), v.end()); ret
 
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 5) fail("usage: CORE_FOLDER TARGET DRAFT PROMPTS [TOKENS] [ROWS]");
-    const std::string folder = argv[1];
-    std::vector<std::string> folders = {folder};         // a copy made by build_core.sh has no folders inside
-    for (const char * f : {"/muse", "/muse_draft"}) if (std::filesystem::exists(folder + f)) folders.push_back(folder + f);
-    Engine engine(folders);
+    Engine engine({argv[1]});
     const int want = argc > 5 ? atoi(argv[5]) : 200, rows = argc > 6 ? atoi(argv[6]) : engine.chip.unit ? 16 : 8;
     std::vector<std::string> names; std::vector<std::vector<int32_t>> prompts;
     { std::ifstream f(argv[4]); std::string line; while (std::getline(f, line) && int(names.size()) < setting("TEXTS", 12)) { std::istringstream s(line); std::string n; s >> n; names.push_back(n); prompts.emplace_back(); for (int t; s >> t;) prompts.back().push_back(t); } }
@@ -82,6 +80,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     target->list(); writer.draft.list();
     std::vector<double> rates, gaps; int tokens = 0, rounds = 0, same = 0, compared = 0;
     write(writer, {prompts[0]}, 24, rows);              // pipelines
+    engine.times.clear();
     for (size_t i = 0; i < names.size(); ++i) @autoreleasepool {
         const auto a = write(writer, {prompts[i]}, want, rows)[0];
         const double rate = double(a.tokens.size() - 1)/a.ms*1e3;
@@ -97,6 +96,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (getenv("SHOW")) { for (int t : a.tokens) printf(" %d", t); printf("\n"); }
         fflush(stdout);
     }
+    if (engine.stamps) engine.report(rounds);
     printf("middle of %zu texts: %.1f tokens/s, %.2f tokens a round, %.1f ms a round", rates.size(), median(rates), double(tokens)/rounds, median(gaps));
     if (compared) printf(", %d of %d the same as row by row", same, compared);
     printf("\n");

@@ -1,16 +1,19 @@
 // The engine's own parts: the chip with its kernels, and the model's file. Kernels need core.h and the model's header only.
 #pragma once
 #include "core.h"
+#include <stdexcept>
 #include <string_view>
 #include <unordered_map>
 
 namespace core {
 
+struct Failure : std::runtime_error { using std::runtime_error::runtime_error; };
+inline bool fail_throws = false;        // for engine_c.mm. Otherwise a program ends with the message and 1
 [[noreturn]] void fail(const char * format, ...);
 inline void need(bool ok, const char * what) { if (!ok) fail("%s", what); }
 
-// Every .metal file of the folders is compiled on its own, with core.metal in front, so names only clash between kernels. `#include "x"` takes a
-// file of the first folder.
+// Every .metal file of the folders, and of the folders in them except `tests`, is compiled on its own, with core.metal in front, so names only clash
+// between kernels. `#include "x"` takes a file of the first folder.
 struct Engine {
     Chip chip;
     id<MTLCommandQueue> queue = nil;

@@ -75,26 +75,20 @@ Register r_table({"muse.table", "muse.table.plain", false, 1, ROWS, false, {}, {
         e.step("table.limit", "muse_plain_limit", {p.scores}, groups((TOKENS + 255)/256, rows), LANES);
     }), 1e-4});
 
-// Two kinds of blocks, as in muse.h: those of the layers that see everything, and those with a window. Here each kind is one long stretch.
+// Two shelves, as in muse.h: the layers that see everything (3, 7, ...), and those with a window.
 struct Talk : Chat {
-    id<MTLBuffer> blocks, tables;
-    Talk(Engine & engine, int room) : Chat(room) {
-        const size_t count = size_t(room/BLOCK), whole = LAYERS/4*SHARE, window = (LAYERS - LAYERS/4)*SHARE;
-        blocks = engine.room(count*(whole + window));
-        tables = engine.room(2*count*8);
-        auto * to = (uint64_t *) tables.contents;
-        for (size_t i = 0; i < count; ++i) { to[i] = blocks.gpuAddress + i*whole; to[count + i] = blocks.gpuAddress + count*whole + i*window; }
-    }
-    Keep keep(int layer) const {            // layers 3, 7, ... see everything
+    using Chat::Chat;
+    Keep keep(int layer) const {
         const bool whole = layer%4 == 3;
-        return {{tables, whole ? 0 : size_t(room/BLOCK)*8}, uint32_t(size_t(whole ? layer/4 : layer - layer/4)*SHARE)};
+        return {tables[whole ? 0 : 1], uint32_t(size_t(whole ? layer/4 : layer - layer/4)*SHARE)};
     }
-    std::vector<std::pair<char *, size_t>> memory() const override {       // layer by layer, block by block
+    std::vector<std::pair<char *, size_t>> memory() const override {       // its own: layer by layer, block by block
         std::vector<std::pair<char *, size_t>> list;
-        const auto * to = (const uint64_t *) tables.contents;
         for (int layer = 0; layer < LAYERS; ++layer) {
             const auto k = keep(layer);
-            for (int b = 0; b*BLOCK < stored; ++b) list.push_back({(char *) blocks.contents + (to[k.table.at/8 + size_t(b)] - blocks.gpuAddress) + k.at, SHARE});
+            const auto * to = (const uint64_t *) ((const char *) k.table.buffer.contents + k.table.at);
+            id<MTLBuffer> blocks = (id<MTLBuffer>) held[layer%4 == 3 ? 0 : 1];
+            for (int b = 0; b*BLOCK < stored; ++b) list.push_back({(char *) blocks.contents + (to[b] - blocks.gpuAddress) + k.at, SHARE});
         }
         return list;
     }
@@ -110,6 +104,7 @@ struct Glimmer : Model {
         expect("muse-glimmer.", {{"block_count", LAYERS}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED},
             {"attention.key_length", HEAD}, {"attention.value_length", HEAD}, {"attention.sliding_window", WINDOW}, {"attention.layer_norm_rms_epsilon", PRE}, {"rope.freq_base", ROPE},
             {"rope.dimension_count", HEAD}, {"logit_scale", SCALE}, {"final_logit_softcapping", CAP}});
+        shelves = {{LAYERS/4*SHARE/BLOCK, 0}, {(LAYERS - LAYERS/4)*SHARE/BLOCK, WINDOW}};
         std::vector<core::Layer *> all;
         for (auto & l : layers) all.push_back(&l);
         fill({}, start, "token_embd");
@@ -132,7 +127,11 @@ struct Glimmer : Model {
         plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
             {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
     }
-    std::unique_ptr<Chat> chat() override { return std::make_unique<Talk>(engine, room); }
+    std::unique_ptr<Chat> chat(bool own) override {
+        auto c = std::make_unique<Talk>(room);
+        if (own) c->own(engine, shelves);
+        return c;
+    }
     int vocabulary() const override { return TOKENS; }
     Span score_place() const override { return first.scores; }
     Lent lend() override { return {&start, &end, table, &taken}; }
@@ -142,7 +141,7 @@ struct Glimmer : Model {
         const int all = LAYERS/4;
         for (int layer : {0, 3}) e.step("settle", "round_settle", {record, talk.keep(layer).table}, groups(1, layer ? all : LAYERS - all), {2*SHARED, 1, 1}, size);       // one layer of each kind: both begin their blocks
     }
-    void hold(const std::vector<Part> & parts, std::vector<id<MTLResource>> & list) override { for (const auto & p : parts) list.push_back(static_cast<Talk *>(p.chat)->blocks); }
+    void hold(const std::vector<Part> & parts, std::vector<id<MTLResource>> & list) override { for (const auto & p : parts) list.insert(list.end(), p.chat->held.begin(), p.chat->held.end()); }
 
     void encode(Pass & pass, const std::vector<Part> & parts, const core::Places & guests) override {
         Places p = first;

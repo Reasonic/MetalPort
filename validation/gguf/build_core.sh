@@ -1,17 +1,24 @@
 #!/bin/zsh
-# Builds the engine with its test program t_core, and the reference program if a build of stock llama.cpp and its sources are given.
+# Builds the engine with its test programs t_core, t_muse_write, t_muse_draft and t_engine_c, and the reference program t_core_values if a build of stock
+# llama.cpp and its sources are given. Kernels are compiled when a program starts, from OUT/core, a copy of ours with the same folders.
 #   build_core.sh OUT
 #   LLAMA=sources STOCK=build build_core.sh OUT
-# Kernels are compiled when the program starts, from the folder in CORE_KERNELS. OUT/core is a copy of ours: muse/feed.metal becomes muse_feed.metal.
-set -e; setopt extendedglob
-here=${0:a:h}; core=${here:h:h}/metalport/gguf/core; out=$1
-mkdir -p $out/core
-rm -f $out/core/*.metal(N) $out/core/*.metalh(N)
-cd $core
-parts=(**/*.mm~tests/*)
-for m in **/*.metal~tests/* **/*.metalh~tests/*; do cp $m $out/core/${m//\//_}; done
-clang++ -std=c++17 -O2 -fobjc-arc -mmacosx-version-min=14.0 -Wall -I. -o $out/t_core $parts $here/t_core.mm -framework Metal -framework Foundation -framework IOKit
+setopt extendedglob
+here=${0:a:h}; core=${here:h:h}/metalport/gguf/core; out=${1:a}
+rm -rf $out/core $out/o; mkdir -p $out/o; cd $core || exit 1
+mac=-mmacosx-version-min=14.0; warn=(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
+cpp=(clang++ -std=c++20 -O2 -fobjc-arc $mac $warn -I.); jobs=(); bad=0
+for f in **/*.mm~tests/*; do $cpp -c $f -o $out/o/engine_${f//\//_}.o & jobs+=($!); done
+for f in t_core.mm core/t_muse_write.mm core/t_muse_draft.mm; do $cpp -c $here/$f -o $out/o/${f:t:r}.o & jobs+=($!); done
+clang -std=c11 -O2 -pedantic $mac $warn -c $here/core/t_engine_c.c -o $out/o/t_engine_c.o & jobs+=($!)
+for j in $jobs; do wait $j || bad=1; done
+for t in t_core t_muse_write t_muse_draft t_engine_c; do
+    (( bad )) || clang++ $mac $out/o/engine_*.o $out/o/$t.o -framework Metal -framework Foundation -framework IOKit -o $out/$t || bad=1
+done
+(( bad )) && exit 1
+rm -rf $out/o
+for f in **/*.(metal|metalh|h)~tests/*; do mkdir -p $out/core/${f:h}; cp $f $out/core/$f || exit 1; done
 if [[ -n $STOCK ]]; then
-    clang++ -std=c++17 -O2 -mmacosx-version-min=14.0 -Wall -I$LLAMA/include -I$LLAMA/ggml/include -o $out/t_core_values $here/t_core_values.cpp -L$STOCK -lllama -lggml -lggml-base -Wl,-rpath,@executable_path
+    clang++ -std=c++20 -O2 $mac -Wall -I$LLAMA/include -I$LLAMA/ggml/include -o $out/t_core_values $here/t_core_values.cpp -L$STOCK -lllama -lggml -lggml-base -Wl,-rpath,@executable_path || exit 1
 fi
-echo built $out
+print "built $out"
