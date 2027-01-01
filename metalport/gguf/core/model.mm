@@ -150,13 +150,21 @@ struct Model::Chain {
     bool closed = false, halted = false;
     void more() { while (!halted && sent < all.size() && sent - done < 2) [all[sent++] commit]; }        // `lock` is held
     bool over() const { return halted ? done == sent : closed && done == all.size(); }
-    static void add(const std::shared_ptr<Chain> & c, id<MTLCommandBuffer> b) {
+    static void add(std::shared_ptr<Chain> c, id<MTLCommandBuffer> b) {       // by value: a block keeps a reference as a reference, and this one outlives its caller
         [b addCompletedHandler:^(id<MTLCommandBuffer>) { const std::lock_guard<std::mutex> hold(c->lock); ++c->done; c->more(); c->change.notify_all(); }];
         const std::lock_guard<std::mutex> hold(c->lock);
         c->all.push_back(b);
         c->more();
     }
 };
+Model::Pass::~Pass() {
+    if (buffer && e.enc) [e.enc endEncoding];
+    if (!chain) return;
+    std::unique_lock<std::mutex> hold(chain->lock);
+    chain->halted = true;
+    chain->change.wait(hold, [&] { return chain->over(); });
+    chain->all.clear();
+}
 void Model::Pass::begin() {
     if (model.engine.trace) return;
     if (!chain) chain = std::make_shared<Chain>();

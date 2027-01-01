@@ -12,7 +12,7 @@ struct Resident::State {
     bool held = false;
     std::atomic<bool> wanted{false};                    // asked for, and somebody watches for the end
     std::atomic<uint64_t> last{0};                      // when work was sent, in ns
-    static void watch(const std::shared_ptr<State> & s, double seconds);
+    static void watch(std::shared_ptr<State> s, double seconds);       // by value: a block keeps a reference as a reference, and this one outlives its caller
 };
 
 double Resident::keep() {
@@ -39,7 +39,7 @@ void Resident::add(const std::vector<id<MTLBuffer>> & together) {
 }
 static uint64_t now() { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 // On the queue: looks again when `keep` seconds have passed since the last work, and ends if there was none
-void Resident::State::watch(const std::shared_ptr<State> & s, double seconds) {
+void Resident::State::watch(std::shared_ptr<State> s, double seconds) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(seconds*1e9)), s->queue, ^{
         s->wanted = false;              // work from here on asks anew
         const double idle = double(now() - s->last)*1e-9;
