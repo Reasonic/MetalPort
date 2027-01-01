@@ -1,0 +1,70 @@
+// What stock llama.cpp calculates for a Muse prompt, for t_muse_long.mm: the stream after every layer and the scores, of 16 rows.
+// muse_dump MODEL TEXT TOKENS OUT. Rows: the last 8 tokens and 8 others spread over the prompt.
+// OUT: tokens, layers, rows as int32, the tokens, the rows' places, then [layers][rows][6656] and [rows][words] as FP32.
+#include "ggml-backend.h"
+#include "llama.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+constexpr int ROWS = 16, LAYERS = 52, WIDTH = 6656;
+struct Want { std::vector<int> at; std::vector<float> stream; int seen = 0; };
+
+static bool look(ggml_tensor * t, bool ask, void * to) {
+    int layer = -1;
+    if (sscanf(t->name, "l_out-%d", &layer) != 1) return !ask;
+    if (ask) return true;
+    auto & w = *(Want *) to;
+    if (t->type != GGML_TYPE_F32 || t->ne[0] != WIDTH || layer < 0 || layer >= LAYERS) { printf("unexpected %s\n", t->name); exit(1); }
+    for (int r = 0; r < ROWS; ++r)       // after the last layer only the rows with scores are left
+        ggml_backend_tensor_get(t, w.stream.data() + size_t(layer*ROWS + r)*WIDTH, size_t(t->ne[1] == ROWS ? r : w.at[r])*t->nb[1], WIDTH*4);
+    ++w.seen;
+    return true;
+}
+
+int main(int c, char ** v) {
+    if (c != 5) return 2;
+    const int n = atoi(v[3]);
+    if (n < ROWS || n > 4096) return 2;
+    llama_log_set([](ggml_log_level l, const char * s, void *) { if (l == GGML_LOG_LEVEL_ERROR) fputs(s, stderr); }, nullptr);
+    llama_backend_init();
+    auto mp = llama_model_default_params();
+    mp.n_gpu_layers = 99;
+    auto * m = llama_model_load_from_file(v[1], mp);
+    if (!m) return 1;
+    Want want;
+    for (int i = 0; i < 8; ++i) want.at.push_back(i*(n - 8)/8);
+    for (int i = 0; i < 8; ++i) want.at.push_back(n - 8 + i);
+    want.stream.resize(size_t(LAYERS)*ROWS*WIDTH);
+    auto cp = llama_context_default_params();
+    cp.n_ctx = 4096; cp.n_batch = cp.n_ubatch = 4096; cp.swa_full = false; cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+    cp.cb_eval = look; cp.cb_eval_user_data = &want;
+    auto * x = llama_init_from_model(m, cp);
+    if (!x) return 1;
+    const auto * words = llama_model_get_vocab(m);
+    std::ifstream f(v[2]);
+    std::stringstream s;
+    s << f.rdbuf();
+    const std::string text = s.str().substr(0, 60000);
+    std::vector<llama_token> ids(text.size() + 8);
+    const int got = llama_tokenize(words, text.c_str(), int(text.size()), ids.data(), int(ids.size()), true, false);
+    if (got < n) { printf("the text is too short\n"); return 1; }
+    ids.resize(size_t(n));
+    llama_batch b = llama_batch_init(n, 0, 1);
+    b.n_tokens = n;
+    for (int i = 0; i < n; ++i) { b.token[i] = ids[size_t(i)]; b.pos[i] = i; b.n_seq_id[i] = 1; b.seq_id[i][0] = 0; b.logits[i] = 0; }
+    for (int i : want.at) b.logits[i] = 1;
+    if (llama_decode(x, b) || want.seen != LAYERS) { printf("decoding failed, %d layers seen\n", want.seen); return 1; }
+    FILE * o = fopen(v[4], "wb");
+    const int head[3] = {n, LAYERS, ROWS};
+    fwrite(head, 4, 3, o); fwrite(ids.data(), 4, ids.size(), o); fwrite(want.at.data(), 4, want.at.size(), o); fwrite(want.stream.data(), 4, want.stream.size(), o);
+    for (int i : want.at) fwrite(llama_get_logits_ith(x, i), 4, size_t(llama_vocab_n_tokens(words)), o);
+    const bool bad = ferror(o) || fclose(o);
+    printf("%s %d tokens\n", bad ? "could not write" : "wrote", n);
+    llama_batch_free(b); llama_free(x); llama_model_free(m); llama_backend_free();
+    return bad;
+}
