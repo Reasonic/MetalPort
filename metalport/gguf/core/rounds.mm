@@ -1,9 +1,11 @@
 #include "rounds.h"
+#include <algorithm>
 
 namespace core {
 
 static constexpr size_t WISH = 256, CHAIN = 256, RECORD = Rounds::RECORD;
 static_assert(sizeof(Wish) <= WISH && sizeof(Chain) <= CHAIN && sizeof(Record) <= RECORD && sizeof(Check)*(CHATS + 1) <= 1024 && sizeof(Line)*ROWS <= 1024);
+static constexpr int STAMPS = 4;            // CORE_PARTS: a start and an end for each of these: the check in front of the processor's answer, behind it, the choice, the rest
 template<class T> static T * in(Span s) { return (T *) ((char *) s.buffer.contents + s.at); }
 
 Rounds::Rounds(Engine & e, int words, Span s, Part c, Part a) : chooser(e, words), engine(e), scores(s), check(std::move(c)), after(std::move(a)) {
@@ -91,7 +93,8 @@ bool Rounds::send() {
             if (engine.stamps) {
                 auto * a = d.sampleBufferAttachments[0];
                 a.sampleBuffer = engine.stamps;
-                a.startOfEncoderSampleIndex = size_t(2*(3*slot + opened)); a.endOfEncoderSampleIndex = answer && !opened ? MTLCounterDontSample : a.startOfEncoderSampleIndex + 1;
+                const int part = opened ? opened + 1 : 0;       // 0 and 1: the check in front of the processor's answer and behind it. Without one, 1 stays empty
+                a.startOfEncoderSampleIndex = size_t(2*(STAMPS*slot + part)); a.endOfEncoderSampleIndex = a.startOfEncoderSampleIndex + 1;
             }
             e.enc = [cb computeCommandEncoderWithDescriptor:d];
             [e.enc waitForFence:engine.fence];         // our buffers are not tracked, so without it two rounds could run at the same time
@@ -115,10 +118,10 @@ bool Rounds::send() {
                 [cb encodeWaitForEvent:answers value:number];
                 MTLComputePassDescriptor * d = [MTLComputePassDescriptor computePassDescriptor];
                 d.dispatchType = MTLDispatchTypeConcurrent;
-                if (engine.stamps) {        // the time of this part ends with this encoder
+                if (engine.stamps) {
                     auto * a = d.sampleBufferAttachments[0];
                     a.sampleBuffer = engine.stamps;
-                    a.startOfEncoderSampleIndex = MTLCounterDontSample; a.endOfEncoderSampleIndex = size_t(2*(3*slot + opened - 1)) + 1;
+                    a.startOfEncoderSampleIndex = size_t(2*(STAMPS*slot + 1)); a.endOfEncoderSampleIndex = a.startOfEncoderSampleIndex + 1;
                 }
                 now.enc = [cb computeCommandEncoderWithDescriptor:d];
                 [now.enc waitForFence:engine.fence];
@@ -152,10 +155,14 @@ const Record * Rounds::next() {
     if (!wrong.empty()) { const auto text = std::exchange(wrong, {}); fail("the processor's part of a round: %s", text.c_str()); }      // written before this round could go on
     if (engine.stamps) {
         [cb waitUntilCompleted];
-        NSData * data = [engine.stamps resolveCounterRange:NSMakeRange(size_t(6*slot), 6)];
+        NSData * data = [engine.stamps resolveCounterRange:NSMakeRange(size_t(2*STAMPS*slot), 2*STAMPS)];
         const auto * s = (const MTLCounterResultTimestamp *) data.bytes;
-        static const char * const PARTS[] = {"round: check", "round: choice", "round: rest (draft)"};
-        for (int i = 0; i < 3; ++i) { auto & t = engine.times[PARTS[i]]; t.first += double(s[2*i + 1].timestamp - (i ? s[2*i - 1].timestamp : s[0].timestamp))/1e9; ++t.second; }
+        const auto note = [&](const char * name, uint64_t from, uint64_t to) { auto & t = engine.times[name]; t.first += double(to - from)/1e9; ++t.second; };
+        const uint64_t checked = s[answer ? 3 : 1].timestamp;
+        note("round: check", s[0].timestamp, checked);
+        if (answer) note("round: of it, waiting for the processor", s[1].timestamp, std::max(s[1].timestamp, s[2].timestamp));
+        note("round: choice", checked, s[5].timestamp);
+        note("round: rest (draft)", s[5].timestamp, s[7].timestamp);
     }
     ++read;
     going = false;
