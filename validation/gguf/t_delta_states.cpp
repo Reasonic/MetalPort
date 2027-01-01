@@ -79,7 +79,7 @@ static int run(const char * path, const char * out) {
         load(second, second_pos, 0); step(name + ", back in it", 3, 3, 8*n + 2);
     }
     auto b = save(PART); put("state at the end", 1, b.data(), b.size());
-    printf("%d batches, %d repeats differ\n", steps, wrong); llama_batch_ext_free(batch); llama_free(ctx); llama_model_free(model); file.close(); return file.fail() ? 1 : wrong ? 1 : 0;
+    printf("vocabulary %d, %d batches, %d repeats differ\n", size, steps, wrong); llama_batch_ext_free(batch); llama_free(ctx); llama_model_free(model); file.close(); return file.fail() ? 1 : wrong ? 1 : 0;
 }
 static std::vector<Part> read(const char * path) {
     std::ifstream f(path, std::ios::binary); std::vector<Part> all; uint32_t l;
