@@ -78,13 +78,14 @@ typedef struct {
 /* Reads tokens behind a chat. more: tokens of the same prompt that other pieces will bring later. Nobody sees all of a long prompt at its end, so this saves
    work. last: also chooses the first token of the answer. Only when nothing is under way.
    guesses: 0 to MP_ROWS - 1, only with `last`. So many of these tokens, the last ones, are no part of the prompt but a likely beginning of the answer, for
-   example silent markup. They are checked in the same piece, like guesses in a round: the result has those that came true and the token behind them. */
+   example silent markup. They are checked in the same piece, like guesses in a round: the result has those that came true and the token behind them.
+   The prompt's last token has to be in the same piece, so whoever divides a prompt leaves at least 1 + guesses tokens for its last piece. */
 int mp_read(mp_engine *, const mp_part *, const int32_t * tokens, int32_t count, int32_t more, int32_t last, int32_t guesses, const mp_copy *, int32_t copies);
 /* One round for these chats, each goes on by one token or more. Together at most MP_ROWS rows, so each chat gets info.rows or its share of them. There
    has to be room for info.rows rows behind everything under way. If a round is under way already, it has the same chats in the same order. */
 int mp_round(mp_engine *, const mp_part *, int32_t parts, const mp_copy *, int32_t copies);
 
-enum { MP_GOES_ON = 0, MP_END, MP_LIMIT, MP_HALT, MP_FAULT };      /* FAULT: a score was no number */
+enum { MP_GOES_ON = 0, MP_END, MP_LIMIT, MP_HALT, MP_FAULT };      /* FAULT: a score was no number. The tokens before it still count */
 typedef struct {
     int32_t count;          /* new tokens. All but the last are in memory now, and so is the one that was the newest before (or the prompt) */
     int32_t rows;           /* that were checked: the newest token and the guesses behind it. A piece: the prompt's last token and its guesses, but 1 if this
