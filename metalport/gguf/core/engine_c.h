@@ -7,7 +7,12 @@
    Who owns what:
    - The engine owns its weights and working places.
    - The caller owns the chats. Their memory comes in blocks from mp_take and goes back with mp_give. The engine keeps no list of chats.
-   - A block that a piece or round uses or copies must not be given back or written until mp_wait has returned that piece or round. */
+   - A block that a piece or round uses or copies must not be given back or written until mp_wait has returned that piece or round. The same holds for states.
+
+   States: some models mix all tokens of a chat into a state of a fixed size (mp_info.state isn't 0). Then a chat needs one of those too, besides its blocks.
+   - The caller takes it with mp_take(info.state) and names it in every part of this chat. Only the engine writes there, also what it needs to know about it.
+   - With `stored` = 0 the engine empties it first, so a state can go from a finished chat to a new one.
+   - A state can only go back a few tokens: see mp_back. For places further back the caller keeps copies, each in a piece of info.saved bytes. */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
@@ -33,6 +38,8 @@ typedef struct {
     int32_t kinds;          /* kinds of blocks that a chat needs, at most MP_KINDS */
     int32_t window[MP_KINDS];       /* how many rows a row sees in this kind, itself included. 0: all before it */
     uint64_t bytes[MP_KINDS];       /* of one token */
+    uint64_t state;         /* bytes of a chat's state. 0: this model has none */
+    uint64_t saved;         /* bytes of a copy of it */
 } mp_info;
 
 /* kernels: the folder with the engine's .metal files. model and draft: GGUF files. draft NULL: answers without guesses, one row a round. models: a folder of Core ML models, with which
@@ -43,13 +50,16 @@ void mp_close(mp_engine *);         /* after the last block was given back. Wait
 void mp_about(const mp_engine *, mp_info * to);
 const char * mp_error(const mp_engine *);       /* of the last call that failed */
 
-/* Memory for one block: info.bytes*info.block bytes of its kind. place: what goes into the tables, never 0. at: for the processor. NULL: the system
+/* Memory for one block: info.bytes*info.block bytes of its kind. Or for a state or a copy of one: exactly info.state or info.saved bytes. New memory is slow when it is used for the
+   first time, so for states it pays to keep one ready. place: what goes into the tables, never 0. at: for the processor. NULL: the system
    has no more, and then mp_take has failed without harm. */
 typedef struct { void * at; uint64_t place; } mp_piece;
 int mp_take(mp_engine *, uint64_t bytes, mp_piece * to);
 int mp_give(mp_engine *, const mp_piece *);
 
-/* A whole block, copied before anything else of the same piece or round happens, and after all that is under way. */
+/* A whole block, copied before anything else of the same piece or round happens, and after all that is under way.
+   Also from a state to a copy, back, or between two of a kind, but only when nothing is under way. It copies the newest tokens that the state has, and how far it can go back from there. The
+   chat of this piece or round may be one of the two: a state that is copied first and then written, or one that comes from a copy and then goes on. */
 typedef struct { uint64_t from, to; } mp_copy;
 
 /* How tokens are chosen. temperature 0: always the best one, and the rest doesn't matter. top_k 0, top_p 1 and min_p 0 are off. With the same seed a
@@ -67,10 +77,11 @@ typedef struct {
     int32_t stored;         /* tokens that the caller has accepted. What is under way comes behind them, and the engine knows how much that is */
     int32_t entries;        /* of each table */
     const uint64_t * table[MP_KINDS];       /* entry i: the place of tokens i*block and following, 0: no row sees them */
+    uint64_t state;         /* the place of the chat's state, 0 if this model has none. If it can't go on from `stored` tokens (mp_back), or had other tokens than `text`, the call fails */
     mp_choice choice;       /* a piece needs it only with `last` */
     /* Only for a round, and only if the round before (without one, or with one piece in between) was not of the same chats in the same order, each
        where it is now. Then the engine begins anew with them, which costs one more pass of the draft. Otherwise it goes on by what it knows. */
-    const int32_t * text;   /* the stored tokens */
+    const int32_t * text;   /* the stored tokens. If the model has states, mp_read needs them too */
     int32_t token;          /* the newest one, behind them, not in memory yet */
     int32_t left;           /* how many more the answer may get, at least 1. A piece needs it only with guesses */
 } mp_part;
@@ -79,6 +90,12 @@ typedef struct {
    what is in front, and it grows some time after mp_open, when the Neural Engine is ready for long prompts. guesses: how many of the `left` tokens, the last ones, are a likely beginning of
    the answer. They and the prompt's last token then come in the same piece. 0: there is nothing to divide. */
 int32_t mp_cut(const mp_engine *, int32_t stored, int32_t left, int32_t guesses);
+/* These tokens of a chat will be read soon: tokens[known] to tokens[count - 1], with all tokens before them in front. Some models look up something on the disk for every token, and the engine
+   does that in the background from now on. It only saves time and never changes a result. Allowed at any moment, also while pieces or rounds are under way, and nobody has to read them in the end. */
+int mp_soon(mp_engine *, const int32_t * tokens, int32_t known, int32_t count);
+/* 1: this state or copy can go on from `stored` tokens, 0: it can't. That is where it is, a few tokens before, inside the last round, and often the round or piece before that one too. So an answer that ends
+   inside a round, at a stop text for example, can usually go on from there. 0 also while something of this chat is under way. Always 1 if the model has no states. */
+int32_t mp_back(const mp_engine *, uint64_t state, int32_t stored);
 /* Reads tokens behind a chat. more: tokens of the same prompt that other pieces will bring later. Nobody sees all of a long prompt at its end, so this saves
    work. last: also chooses the first token of the answer. Only when nothing is under way.
    guesses: 0 to MP_ROWS - 1, only with `last`. So many of these tokens, the last ones, are no part of the prompt but a likely beginning of the answer, for

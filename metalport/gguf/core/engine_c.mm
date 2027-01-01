@@ -1,4 +1,4 @@
-// engine_c.h on top of the engine. Muse Glimmer with its draft is the only model that writes answers so far.
+// engine_c.h on top of the engine. Muse Glimmer and Qwen4 write answers, each with its draft.
 #include "engine_c.h"
 #include "muse_draft/writer.h"
 #include <algorithm>
