@@ -19,6 +19,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <numeric>
 #include <unistd.h>
 
 using namespace core;
@@ -173,7 +174,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::vector<Ids> prompts;
     const auto stretch = [&](int n) { need(n > ROWS && n + WANT + 2*ROWS <= ROOM && at + size_t(n) <= text.size(), "a length, or the text is too short"); at += size_t(n); return Ids(text.begin() + long(at) - n, text.begin() + long(at)); };
     for (const int n : lengths) prompts.push_back(stretch(n));
-    const Ids small = stretch(SHORT), other = stretch(OTHER);
+    const Ids small = stretch(SHORT), other = stretch(OTHER + BLOCK);
     const bool two = getenv("CORE_TWO") || (getenv("CORE_LONG") && getenv("CORE_MODELS"));
     std::vector<Left> right;
     directly(argv, prompts, right);
@@ -186,7 +187,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         for (const double from = now(); info.piece == before && now() - from < 1e3*(getenv("WAIT") ? atof(getenv("WAIT")) : 60); mp_about(e, &info)) usleep(50000);
         check(info.piece != before, "the Neural Engine is ready");
     }
-    printf("through the border: %s, pieces of at most %d, a state of %.1f MB, %d kinds of blocks\n", info.architecture, info.piece, double(info.state)/1e6, info.kinds);
+    printf("through the border: %s, pieces of at most %d, a state of %.1f MB, %d kinds of blocks with %.3f MB for a token\n", info.architecture, info.piece, double(info.state)/1e6, info.kinds, double(std::accumulate(info.bytes, info.bytes + info.kinds, uint64_t(0)))/1e6);
     double longest = 0;
     for (size_t i = 0; i < prompts.size(); ++i) {
         Talker t(prompts[i]);
@@ -231,7 +232,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
         check(writes.stored == alone.stored && std::equal(alone.text.begin(), alone.text.begin() + alone.stored + 1, writes.text.begin()), "the chat that writes as alone");
     }
 
-    {
+    // A piece that didn't count leaves values behind the chat's last token. Nobody reads them, but they lie in the block that is only partly full. So first OTHER tokens, where that block doesn't count, and
+    // then as many as fill it: there every byte does
+    for (int turn = 0, turns = 1; turn < turns; ++turn) {
         Talker t(prompts[last]);
         const bool first = mp_cut(e, 0, int(t.prompt.size()), 0) == int(t.prompt.size());
         printf("giving up in the %s piece\n", first ? "first" : "second");
@@ -246,8 +249,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
         Left is;
         if (t.stopped) {
             check(mp_back(e, t.state.place, before), "the chat is where it was");
+            turns = 2;
+            const int goes_on = turn ? (before + OTHER + BLOCK - 1)/BLOCK*BLOCK - before : OTHER;
             const Ids rest = t.prompt;
-            t.prompt.resize(size_t(before)); t.prompt.insert(t.prompt.end(), other.begin(), other.end());
+            t.prompt.resize(size_t(before)); t.prompt.insert(t.prompt.end(), other.begin(), other.begin() + goes_on);
             while (t.piece()) {}
             t.look(is); t.finish(is);
             Talker fresh(rest);                                         // reads the same first piece as if more came, and then the other tokens
@@ -256,7 +261,13 @@ int main(int argc, char ** argv) { @autoreleasepool {
             while (fresh.piece()) {}
             Left should;
             fresh.look(should); fresh.finish(should);
-            check(fresh.calls == t.calls - 1 && same(is, should) && same_words(is, should), "it goes on with other tokens as if nobody had begun that piece");
+            if (t.prompt.size()%BLOCK) for (size_t k = 0; k < is.blocks.size(); ++k) {
+                printf("  behind %zu tokens, kind %zu: %zu bytes differ in the block that is only partly full\n", t.prompt.size(), k, apart(is.blocks[k].back(), should.blocks[k].back()));
+                is.blocks[k].back().clear(); should.blocks[k].back().clear();
+            }
+            printf("  goes on with %d other tokens, in %d pieces and %d without the one that was given up\n", goes_on, t.calls - 1, fresh.calls);
+            check(fresh.calls == t.calls - 1 && same_words(is, should), "the answer and its rounds as if nobody had begun that piece");
+            check(same(is, should), turn ? "every value, too" : "every value of the full blocks, too");
         } else {
             check(t.stored > before && (!before || !info.state || !mp_back(e, t.state.place, before)), "the chat is behind that piece and can't go back");
             while (t.piece()) {}
