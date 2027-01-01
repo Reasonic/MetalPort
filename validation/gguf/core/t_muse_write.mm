@@ -67,6 +67,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     double began = now();
     auto target = open_model(engine, argv[2], 4096, false);
     muse_draft::Writer writer(engine, *target, argv[3]);
+    writer.draft.copies = setting("COPIES", 1);
     printf("%s, %d rows, loaded in %.1f s\n", engine.chip.device.name.UTF8String, rows, (now() - began)/1e3);
     target->list(); writer.draft.list();
     std::vector<double> rates, gaps; int tokens = 0, rounds = 0, same = 0, compared = 0;
@@ -95,5 +96,6 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf("%s and %s at once, 8 rows each: %.1f tokens/s together, alone %.1f and %.1f, same answers as alone: %s, %s\n", names[i].c_str(), names[i + 1].c_str(), double(both[0].tokens.size() + both[1].tokens.size() - 2)/std::max(both[0].ms, both[1].ms)*1e3,
             double(one.tokens.size() - 1)/one.ms*1e3, double(two.tokens.size() - 1)/two.ms*1e3, one.tokens == both[0].tokens ? "yes" : "no", two.tokens == both[1].tokens ? "yes" : "no");
     }
+    if (setting("COPIES", 1) == 0) printf("without copies\n");
     printf("finished\n");
 } }

@@ -4,6 +4,7 @@
 //   draft.fuse       the five inputs of the target's layers -> one sum. Can run as soon as each layer has its input, before it is known what is accepted
 //   draft.keys       the sum -> norm -> keys and values of all 5 layers, in `fresh`
 //   draft.take       the accepted rows of `fresh` -> the chat's blocks
+//   draft.copy       guesses from the text before the answer, if it goes on like that. Runs beside the steps above. draft.grow then adds none
 //   draft.start      the next token and masks -> the stream
 //   draft.join       before attention
 //   draft.attention
@@ -33,6 +34,7 @@ constexpr int WINDOW = 2048;                            // in every layer, as in
 constexpr int GROUP = 16, GROUPS = WIDTH/GROUP;         // the convolutions have one pair of factors for 16 columns
 constexpr int RANK = 256, BEST = 16;                    // of the scores for pairs
 constexpr float EPS = 1e-5f, ROPE = 500000;             // value i of a head is turned together with value i + 64
+constexpr int CONTROL = 200000;                         // tokens from here on are no text
 constexpr int MASK = 201818;                            // the token of a place that is still open
 
 // What a chat keeps, per token: keys (normed and turned) and values in blocks of muse::BLOCK tokens, as in muse::Keep. A layer's share begins at
@@ -46,11 +48,13 @@ struct Places : muse::Places {          // stream, added, owed, input, input16, 
     bool text = false;      // for take: every row is taken (a prompt, one chat at a time). Otherwise `path` of the chat's Record says which ones
     int from = 0;           // for take, with text: these rows begin so many behind the chat's first
     Span path[CHATS];       // for take: [ROWS] uint
+    Span history[CHATS];    // for copy: a Copy (copy.metal), then the token of every position. Its tokens are at record + offsetof(Record, tokens)
+    Span record[CHATS];
     Span table[CHATS];      // the chats' blocks for the draft: one address for 256 tokens
 
     // For a pass, which is always that of one chat: buffer 0 is its next Check, `rows` are the places
     int chat = 0;           // whose it is
-    Span next;              // Line             the next token. grow writes the guesses behind it
+    Span next;              // Line             the next token. copy and grow write the guesses behind it
     Span mix;               // [2][PLACES][4][GROUPS]    factors of the convolutions, for the part that is owed and the coming one: see `turn`
     int turn = 0;           // the coming part's factors are at `turn`, those of the part before at 1 - turn
     Span ids;               // [PLACES][BEST]   int: the best tokens of each place, the best first. Place 0 is the next token itself and stays unused

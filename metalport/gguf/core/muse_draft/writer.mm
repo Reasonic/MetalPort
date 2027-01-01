@@ -1,4 +1,5 @@
 #include "writer.h"
+#include "copy.h"
 #include <algorithm>
 
 namespace muse_draft {
@@ -39,6 +40,8 @@ void Writer::hold(Encoder & e) {
 const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
     need(!rounds.under_way(), "a prompt can't be read while rounds are under way");
     memories = {static_cast<Memory *>(chat.extra.get())};
+    auto * text = (uint32_t *) ((char *) memories[0]->text.contents + sizeof(Copy));
+    std::copy(tokens, tokens + count, text + chat.stored);
     const int useful = chat.stored + count - WINDOW + 1;            // nobody will look further back
     target.then = [&](Encoder & e, const core::Places & check) {
         hold(e);
@@ -56,6 +59,9 @@ void Writer::begin(const std::vector<Start> & list, int rows) {
     std::vector<Rounds::Start> starts;
     for (const auto & s : list) {
         chats.push_back(s.chat); memories.push_back(static_cast<Memory *>(s.chat->extra.get()));
+        auto * copy = (Copy *) memories.back()->text.contents;
+        *copy = Copy{uint32_t(s.chat->stored + 1), 0, 0, 0, 0, 0, {}};
+        ((uint32_t *) (copy + 1))[s.chat->stored] = s.token;
         starts.push_back({s.wish, s.left, s.token, uint32_t(s.chat->stored)});
     }
     rounds.begin(starts, each);
