@@ -4,7 +4,8 @@ from off import load, D
 tag, out, prompts = sys.argv[1:4]; z = np.load(D/f"lat_{tag}_1.npz")
 with open(out, "wb") as f, open(prompts, "w") as g:
     for name, ids, prompt, values in load(tag):
-        top, sc = z[name+"_top"], z[name+"_sc"]; n = len(top); assert (z[name+"_ids"] == ids).all() and int(z[name+"_p"]) == prompt and len(values) >= len(ids) - 1
+        assert (z[name+"_ids"] == ids).all() and int(z[name+"_p"]) == prompt
+        n = min(len(z[name+"_top"]), len(values) - prompt + 1); top, sc = z[name+"_top"][:n], z[name+"_sc"][:n]      # a recording can lack the values of its last tokens, so leave out the passes that would see them
         e = np.exp(sc - sc.max(-1, keepdims=True)); e /= e.sum(-1, keepdims=True)
         chain, chance, pick = np.empty((n, 7), "<i4"), np.empty((n, 7), "<f4"), np.zeros(n, int); r = np.arange(n)
         for d in range(7): row = e[r, d, pick]; pick = row.argmax(-1); chain[:, d] = top[r, d, pick]; chance[:, d] = row[r, pick]
