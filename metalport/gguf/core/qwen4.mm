@@ -321,6 +321,14 @@ struct Exp : Model {
             text.resize(old + 1);
         }
     }
+    // The last token chosen is the next check's first row, so its n-gram rows are wanted whatever the guesses will be
+    void early(const std::vector<Question> & list) override {
+        for (const auto & q : list) if (q.chosen && q.count) {
+            auto & text = static_cast<Talk *>(q.chat)->text;
+            this->text(*q.chat, int(q.check->stored) + 1 - q.count, (const int32_t *) q.chosen, q.count);
+            grams->soon(text.data(), text.size() - 1, 1);
+        }
+    }
     Lent lend() override { return {&start, &end, table, &taken}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);

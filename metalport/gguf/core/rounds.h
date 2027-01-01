@@ -2,6 +2,7 @@
 // the choice of tokens (round.h), and whatever makes the next guesses. Here is only the order of things. Nothing knows a model.
 #pragma once
 #include "round.h"
+#include <atomic>
 #include <functional>
 
 namespace core {
@@ -30,6 +31,9 @@ struct Rounds {
     const Record * next();
     // For Model::asks. The first round's tokens are there when `begun` has the value `starts`: whoever sends its guesses lets the chip signal that
     std::function<void(const Trip & trip, Span before)> answer;     // before: the records of the round before, without a buffer for the first round
+    // The same call as soon as the round before has chosen its tokens, while the chip still makes the guesses behind them. Of the trip only `before` and Check.stored are there by then. From here on the
+    // processor looks without a pause whether the round is over (about 2 ms), because waking up takes longer than what it then has to do. CORE_EARLY=0: not at all, 1: without looking
+    std::function<void(const Trip & trip, Span before)> early;
     id<MTLSharedEvent> begun;
     uint64_t starts = 0;
     void halt(int chat);                        // nobody wants this answer any more. Up to two more rounds may still have tokens for it: throw them away
@@ -46,16 +50,18 @@ private:
     // Encoder::Gate: [slot] wanted [step][3], real [step][3], whose [step]. A round that was sent before its last answer ended calculates no check. In other rounds only
     // the steps of a chat alone are left out once its answer is over, so that its states stay as they are
     Span gates;
-    id<MTLSharedEvent> event, answers;          // rounds that are over, rounds that have their answer
+    id<MTLSharedEvent> event, answers, chosen;  // rounds that are over, rounds that have their answer, rounds that have chosen
     MTLSharedEventListener * listener;
     uint64_t began = 0;                         // number of the first round
     std::string wrong;                          // what went wrong in an answer
+    std::atomic<bool> broken{false};            // the chip has stopped a round, so nothing more comes
+    struct Clock { double heard = 0, brought = 0; } clocks[SLOTS];     // of an answer, for CORE_PARTS, in seconds as MTLCommandBuffer counts them
     std::vector<id<MTLCommandBuffer>> buffers;  // by slot
     int chats = 0, each = 0;
     bool going = false;                         // an answer may still go on, as far as read
     uint64_t sent = 0, read = 0;                // rounds since the program started
     Record last[CHATS];
-    void encode(Encoder & e, const Trip & trip, const std::function<void()> & open);
+    void encode(Encoder & e, const Trip & trip, const std::function<void(int part)> & open);        // parts: the check, the choice, the rest
 };
 
 }  // namespace core

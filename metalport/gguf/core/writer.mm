@@ -11,7 +11,8 @@ Writer::Writer(Engine & engine, Model & model) : target(model), rounds(engine, m
         for (auto * c : chats) c->turn ^= 1;
     },
     [this](Encoder & e, const Trip & trip) { guess(e, trip); }) {
-    if (model.asks()) rounds.answer = [this](const Trip & trip, Span before) {
+    if (!model.asks()) return;
+    const auto questions = [this](const Trip & trip, Span before) {
         const auto at = [](Span s, size_t bytes) { return (const char *) s.buffer.contents + s.at + bytes; };
         std::vector<Model::Question> list;
         for (size_t i = 0; i < chats.size(); ++i) {
@@ -19,8 +20,10 @@ Writer::Writer(Engine & engine, Model & model) : target(model), rounds(engine, m
             const auto * record = before.buffer ? (const Record *) at(before, i*Rounds::RECORD) : nullptr;
             list.push_back({chats[i], check, (const Line *) at(trip.lines, check->row*sizeof(Line)), record ? record->tokens : nullptr, record ? int(record->kept) : 0});
         }
-        target.answer(list);
+        return list;
     };
+    rounds.answer = [this, questions](const Trip & trip, Span before) { target.answer(questions(trip, before)); };
+    rounds.early = [this, questions](const Trip & trip, Span before) { target.early(questions(trip, before)); };
 }
 
 void Writer::lend(Chat & chat, size_t shelf, Span table, const std::vector<id<MTLResource>> & blocks) {

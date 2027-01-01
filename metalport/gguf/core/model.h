@@ -90,6 +90,7 @@ struct Model {
     struct Question { Chat * chat; const Check * check; const Line * lines; const uint32_t * chosen; int count; };      // lines: the chat's. chosen: the tokens of the round before. Null: this is the first round
     virtual bool asks() const { return false; }
     virtual void answer(const std::vector<Question> &) {}
+    virtual void early(const std::vector<Question> &) {}        // the same question while the chip still makes the guesses: only `chosen` and check->stored are there. The model may prepare what belongs to these tokens
     virtual void soon(const Chat &, const int32_t * /*tokens*/, int /*count*/) {}              // these tokens will come behind what the chat has: the processor may fetch what belongs to them. Changes nothing but the time
     virtual void text(Chat &, int /*at*/, const int32_t * /*tokens*/, int /*count*/) {}         // tokens of the chat from place `at` on, if the model wants them. The same ones may come again
     virtual bool states() const { return false; }               // its chats keep states with two places (Check.turn)
