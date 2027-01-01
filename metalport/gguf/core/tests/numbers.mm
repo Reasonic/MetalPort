@@ -5,6 +5,12 @@
 #include "round_numbers.metalh"
 #include <cstdio>
 using namespace core;
+// The earlier form, with a division by the loop's counter, and its steps one by one
+static uint old_share(uint y, uint last) {
+    uint sum = 0x80000000u;
+    for (uint k = 10; k > last; --k) sum = 0x80000000u - mulhi(y, sum)/k;
+    return sum;
+}
 static uint want(uint which, uint x) {
     const uint y = x*2654435761u ^ 0x5bd1e995u;
     switch (which) {
@@ -20,12 +26,19 @@ static uint want(uint which, uint x) {
         case 9: return uint(ulong(x)*3098164009u >> 23);
         case 10: return round_random(uint4{x, y, 0, 0}, 1, 2)[x & 3];
         case 11: { const ulong whole = (ulong(y) << 7) + x; const uint p = x & 0xffffff; return uint((whole >> 24)*p + (((whole & 0xffffff)*p + 0xffffff) >> 24)); }
-        default: return uint(round_luck(x%ROUND_FAR, y%200000, x, 3, 4));
+        case 12: return uint(round_luck(x%ROUND_FAR, y%200000, x, 3, 4));
+        case 13: return old_share(x, 0);
+        case 14: return old_share(x, 1);
+        case 15: return old_share(x, 8);
+        case 16: return old_share(x, 9);
+        case 17: return mulhi(x, y)/2;
+        case 18: return 0x80000000u - mulhi(x, y)/3;
     }
+    return 0;
 }
 int main(int argc, char ** argv) {
     need(argc == 3, "numbers CORE NUMBERS");
-    const char * names[] = {"share", "noise", "log2", "behind", "fixed", "order", "high half of a product", "division", "product >> 55", "product >> 23", "random", "part of a sum", "luck"};
+    const char * names[] = {"share", "noise", "log2", "behind", "fixed", "order", "high half of a product", "division", "product >> 55", "product >> 23", "random", "part of a sum", "luck", "old share", "old share, 9 steps", "old share, 2 steps", "old share, 1 step", "product/2", "1 - product/3"};
     Engine e({argv[1], argv[2]});
     constexpr uint N = 1 << 22;
     Span out{e.room(size_t(N)*4), 0};
@@ -48,7 +61,7 @@ int main(int argc, char ** argv) {
             if (got != right && wrong++ < 4) printf("  %s of %u: %u instead of %u (%d)\n", names[which], x, got, right, int(got - right));
         }
         printf("%-24s %d wrong\n", names[which], wrong);
-        bad += wrong != 0;
+        bad += wrong && which < 13;         // from 13 on only to know: nothing uses them
     }
     puts(bad ? "NOT good" : "good");
     return bad != 0;

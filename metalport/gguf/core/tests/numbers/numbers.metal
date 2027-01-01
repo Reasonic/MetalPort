@@ -1,5 +1,11 @@
 // Every calculation of round_numbers.metalh on its own, for tests/numbers.mm
 #include "round_numbers.metalh"
+// The earlier form, with a division by the loop's counter, and its steps one by one
+static uint old_share(uint y, uint last) {
+    uint sum = 0x80000000u;
+    for (uint k = 10; k > last; --k) sum = 0x80000000u - mulhi(y, sum)/k;
+    return sum;
+}
 struct Ask { uint which, from, step; };
 kernel void numbers(device uint * out [[buffer(1)]], constant Ask & a [[buffer(30)]], uint i [[thread_position_in_grid]]) {
     const uint x = a.from + i*a.step, y = x*2654435761u ^ 0x5bd1e995u;
@@ -18,6 +24,12 @@ kernel void numbers(device uint * out [[buffer(1)]], constant Ask & a [[buffer(3
         case 10: r = round_random(uint4{x, y, 0, 0}, 1, 2)[x & 3]; break;
         case 11: { const ulong whole = (ulong(y) << 7) + x; const uint p = x & 0xffffff; r = uint((whole >> 24)*p + (((whole & 0xffffff)*p + 0xffffff) >> 24)); break; }
         case 12: r = uint(round_luck(x%ROUND_FAR, y%200000, x, 3, 4)); break;
+        case 13: r = old_share(x, 0); break;
+        case 14: r = old_share(x, 1); break;
+        case 15: r = old_share(x, 8); break;
+        case 16: r = old_share(x, 9); break;
+        case 17: r = mulhi(x, y)/2; break;
+        case 18: r = 0x80000000u - mulhi(x, y)/3; break;
     }
     out[i] = r;
 }
