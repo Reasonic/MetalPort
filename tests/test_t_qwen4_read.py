@@ -110,21 +110,20 @@ def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
         assert rows[4095] == ([1024]*4 if size else [2048]*2)
 
 
-@pytest.mark.parametrize("rounded, cache, halves", [(True, 0, True), (True, 1, True), (False, 0, False), (True, 0, False)])
-def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache, halves):
-    """Compiles the loop of the shipped worker. Without halves, as for Muse and on an M5, every batch but the last is full."""
+@pytest.mark.parametrize("rounded, cache", [(True, 0), (True, 1), (False, 0)])
+def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache):
+    """Compiles the loop of the shipped worker."""
     from validation.gguf import build_t_expert_worker as worker
     cpp, _ = worker.sources("safe4")
     loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
-    (tmp_path / "loop.cpp").write_text(f"#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() {{ const bool hybrid = true, rounded = {str(rounded).lower()}, halves = {str(halves).lower()}; const int keep = 4, cap = {cache}, shared_cap = 0; for (int n=1; n<=13000; ++n) {{\n"
+    (tmp_path / "loop.cpp").write_text(f"#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() {{ const bool hybrid = true, rounded = {str(rounded).lower()}; const int keep = 4, cap = {cache}, shared_cap = 0; for (int n=1; n<=13000; ++n) {{\n"
                                        + loop + 'for (int e: ends) std::printf("%d ", e); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", "-O1", tmp_path / "loop.cpp", "-o", tmp_path / "loop"], check=True)
     rows = [list(map(int, line.split())) for line in subprocess.run([tmp_path / "loop"], capture_output=True, text=True, check=True).stdout.splitlines()]
     for n, ends in enumerate(rows, 1):
         assert ends[-1] == n and all(0 < b - a <= 4096 for a, b in zip([0, *ends], ends))
         if cache or not rounded: assert n <= 4 or n - 4 in ends
-        elif halves: assert len(ends) == -(-n // 4096) and (n <= 4096 or min(b - a for a, b in zip([0, *ends], ends)) >= 512)
-        else: assert ends == [*range(4096, n, 4096), n]
+        else: assert len(ends) == -(-n // 4096) and (n <= 4096 or min(b - a for a, b in zip([0, *ends], ends)) >= 512)
 
 
 def test_two_parts_of_an_input_are_as_good_as_15_bits():
@@ -195,10 +194,3 @@ def test_only_an_m4_max_with_the_models_reads_on_the_neural_engine_by_itself(tmp
         for name in pieces.NAMES:
             (tmp_path / "share" / name).mkdir()
     assert engine._pieces(tmp_path, env).get("MP_READ_NE") == want
-
-
-def test_only_qwen4_with_full_batches_is_read_in_halves():
-    """Muse lost 20% at 4,270 tokens on an M4 Max, and batches of 2,048 tokens would make four passes of three."""
-    from metalport.gguf import engine
-    cpp = Path(engine.__file__).with_name("engine.cpp").read_text()
-    assert cpp.count("const bool halves = rounded && hybrid && int(settings.n_batch) >= 4096;") == 1 and cpp.count("if (halves && end < n") == 1

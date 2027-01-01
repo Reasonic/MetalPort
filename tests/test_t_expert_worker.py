@@ -23,7 +23,7 @@ def test_safe_pieces_in_cpp_match_and_keep_small_ones(tmp_path):
     cpp, _ = build.sources("safe4")
     loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
     source = tmp_path / "loop.cpp"
-    source.write_text("#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() { const bool hybrid = true, rounded = false, halves = false; const int keep = 4, cap = 0, shared_cap = 0; for (int n=1; n<=13000; ++n) {\n"
+    source.write_text("#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() { const bool hybrid = true, rounded = false; const int keep = 4, cap = 0, shared_cap = 0; for (int n=1; n<=13000; ++n) {\n"
                       + loop + 'for (int e: ends) std::printf("%d ", e); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", "-O1", source, "-o", tmp_path / "loop"], check=True)
     rows = subprocess.run([tmp_path / "loop"], capture_output=True, text=True, check=True).stdout.splitlines()
