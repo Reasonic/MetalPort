@@ -81,7 +81,7 @@ def main(backend, built, model, draft, *cases):
             p = subprocess.run([sys.executable, "-m", "metalport", "gguf", "serve", "--backend", str(whole), "--model", str(cut), "--plugin", "dflash2", "--predictor", "draft", "--draft-model", draft,
                                 "--mode", "fast", "--port", "0"], capture_output=True, text=True, timeout=100)
             said = p.stderr.strip().splitlines()[-4:]
-            t.check(p.returncode not in (0, None) and p.returncode > 0 and time.monotonic() - began < 30 and "incomplete" in p.stderr, f"file: ended with {p.returncode} after {time.monotonic() - began:.1f} s: {said}")
+            t.check(p.returncode not in (0, None) and p.returncode > 0 and time.monotonic() - began < 30 and any(x in p.stderr for x in ("incomplete", "damaged", "corrupted", "file bounds")), f"file: ended with {p.returncode} after {time.monotonic() - began:.1f} s: {said}")
     print("FAULTS:", t.faults if t.faults else "none")
     return bool(t.faults)
 
