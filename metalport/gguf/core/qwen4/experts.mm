@@ -16,17 +16,20 @@ bool as_in_the_file(const core::Layer & l) {
 
 // Four steps in a row. The shared expert runs beside the router and the choice. 9 to 16 rows are two sets of 8 side by side.
 // Rows that were encoded but don't count (Check.rows of their chat) only get the shared expert.
-const Register four({"qwen4.experts", "qwen4.experts.four", false, 1, ROWS, true, {}, {"experts_router_few", "experts_router_tiles", "experts_q8", "experts_q8_glu", "experts_choice", "experts_glu", "experts_down"},
+// full: the chosen experts in FP32, for its error. Otherwise inputs, products and the values between the two steps are FP16.
+core::Way way(const char * name, bool full, double error) {
+    const char * glu = full ? "experts_glu_full" : "experts_glu_half", * down = full ? "experts_down_full" : "experts_down_half";
+    return {"qwen4.experts", name, false, 1, ROWS, !full, {}, {"experts_router_few", "experts_router_tiles", "experts_q8", "experts_q8_glu", "experts_choice", glu, down},
     [](const Chip & c, const core::Layer & l) { return c.matrices && c.threadgroup >= 1024 && as_in_the_file(l); },
-    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+    steps([full, glu, down](Encoder & e, const Layer & l, const Places & p, int rows) {
         constexpr int SET = 8;
         const int all = std::min(rows, SET), places = all*CHOSEN;       // of a set
-        struct Set { Span input, input16, owed, logits, gate, list, share, middle, both, shared; uint32_t from, rows; };
+        struct Set { Span input, same, owed, logits, gate, list, share, middle, both, shared; uint32_t from, rows; };
         std::vector<Set> sets;
         Pieces piece{p.scratch};
         for (int from = 0; from < rows; from += SET) {
             const size_t at = size_t(from)*WIDTH;
-            sets.push_back({p.input + at*4, p.input16 + at*2, p.owed + at*4, piece(all*EXPERTS), piece(all), piece(65*4), piece(places), piece(places*INNER/2), piece(2*SET*INNER), piece(all*WIDTH), uint32_t(from), uint32_t(std::min(rows - from, SET))});       // middle is FP16
+            sets.push_back({p.input + at*4, full ? p.input + at*4 : p.input16 + at*2, p.owed + at*4, piece(all*EXPERTS), piece(all), piece(65*4), piece(places), piece(places*INNER), piece(2*SET*INNER), piece(all*WIDTH), uint32_t(from), uint32_t(std::min(rows - from, SET))});
         }
         struct Q8 { uint32_t in, out, from, to; };
         struct Asked { uint32_t from, rows, chats; };
@@ -43,8 +46,10 @@ const Register four({"qwen4.experts", "qwen4.experts.four", false, 1, ROWS, true
             q8("experts.shared_down", "experts_q8_glu", "ffn_down_shexp", s.both, s.shared, {INNER, WIDTH, INNER, WIDTH});
         }
         e.wait();
-        for (const Set & s : sets) e.step("experts.glu", "experts_glu", {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, s.input16, s.list, s.middle}, groups(INNER/4, places), LANES);
+        for (const Set & s : sets) e.step("experts.glu", glu, {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, s.same, s.list, s.middle}, groups(INNER/4, places), LANES);
         e.wait();
-        for (const Set & s : sets) e.step("experts.down", "experts_down", {l["ffn_down_exps"].data, s.middle, s.list, s.share, s.shared, s.gate, s.owed}, groups(WIDTH/8), MTLSizeMake(size_t(32*std::min(12, places)), 1, 1));
-    }), 3e-3});
+        for (const Set & s : sets) e.step("experts.down", down, {l["ffn_down_exps"].data, s.middle, s.list, s.share, s.shared, s.gate, s.owed}, groups(WIDTH/8), MTLSizeMake(size_t(32*std::min(12, places)), 1, 1));
+    }), error};
+}
+const Register four(way("qwen4.experts.four", false, 3e-3)), full(way("qwen4.experts.full", true, 1e-4));
 } }

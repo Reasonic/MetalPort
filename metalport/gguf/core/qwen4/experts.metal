@@ -13,7 +13,7 @@ inline short lane_col(ushort l) { return ((l/4) & 2)*2 + (l % 2)*2; }
 inline float lanes_of_row(float v) { v += simd_shuffle_xor(v, 1); return v + simd_shuffle_xor(v, 8); }        // over the 4 lanes with the same lane_row
 
 // ---------------------------------------------------------------- products with Q8_0
-// One thread group takes 16 outputs, each of its 8 SIMD groups an eighth of the inputs. 2 to 8 rows of text: 8 x 8 matrices. One row: a lane has 8 inputs of every 32, FP16 products.
+// One thread group takes 16 outputs, each of its 8 SIMD groups an eighth of the inputs. 2 to 8 rows of text: 8 x 8 matrices. One row: a lane has 8 inputs of every 32.
 struct Product { uint in, out, from, to; };      // number of inputs and outputs, values from one row of text to the next
 inline void q8_codes(device const ushort * q, thread half2 * f) {        // 8 codes: columns 0 and 2, 1 and 3, 4 and 6, 5 and 7
     FOR_UNROLL (short a = 0; a < 2; ++a) {
@@ -32,10 +32,10 @@ template<bool GLU> inline void q8_product(device const char * w, device const fl
     if (W == 1) {
         float acc[2] = {0, 0}; const uint at = first*32 + 4*fn;
         for (short b = 0; b < blocks; ++b) {
-            const half4 v0 = half4(q8_input<GLU, float4>(x, at + b*32, up)), v1 = half4(q8_input<GLU, float4>(x, at + b*32 + 4, up));
+            const float4 v0 = q8_input<GLU, float4>(x, at + b*32, up), v1 = q8_input<GLU, float4>(x, at + b*32 + 4, up);
             FOR_UNROLL (short t = 0; t < 2; ++t) {
                 device const char * block = w + (row + 8*t + fm)*pitch + (first + b)*34; half2 f[4]; q8_codes((device const ushort *) (block + 2 + 4*fn), f);
-                acc[t] += float(*(device const half *) block)*(float(dot(half4(f[0], f[1]), v0.xzyw)) + float(dot(half4(f[2], f[3]), v1.xzyw)));
+                acc[t] += float(*(device const half *) block)*(dot(float4(f[0], f[1]), v0.xzyw) + dot(float4(f[2], f[3]), v1.xzyw));
             }
         }
         FOR_UNROLL (short t = 0; t < 2; ++t) { const float v = lanes_of_row(acc[t]); if (!fn) part[(sg*2 + t)*8 + fm] = v; }
@@ -163,21 +163,22 @@ inline Values iq4_take(uint bytes) {
 #define WEIGHT_ROWS _Pragma("clang loop unroll(disable)") for (short r = 0; r < 4; ++r)      // unrolled, it is slower
 
 // Gate and up (IQ4_XS, 2048 -> 512) with SwiGLU: 4 outputs of both for M rows of text. 8 outputs for each load of the inputs were slower. A lane has 16 columns of every 512.
-// FP16 ends at 65504: inputs are divided by 16, the results by 256. Largest result seen: 49,740 (JSON).
-template<short M> inline void glu(device const uint2 * gate, device const uint2 * up, device const half4 * x, device half * out, thread const uint * at, uint row, ushort lane) {
+// T: half or float, for the inputs, the products and the values that go to the next step; sums are FP32 in both. FP16 ends at 65504: inputs are divided by 16, the results by 256. Largest result seen:
+// 49,740 (JSON).
+template<typename T, short M> inline void glu(device const uint2 * gate, device const uint2 * up, device const vec<T, 4> * x, device T * out, thread const uint * at, uint row, ushort lane) {
     const short j = (lane%16)/2, side = lane%2; const ushort low = 4*j, high = 12 + 2*j;
     float2 sum[4*M]; FOR_UNROLL (short i = 0; i < 4*M; ++i) sum[i] = 0;
     uint from[M]; FOR_UNROLL (short m = 0; m < M; ++m) from[m] = (at[m]/8)*512 + (lane/16)*64 + j*8 + side*2;
     uint block = (row*8 + lane/16)*17;      // of 256 columns: 17 pairs of 32 bits, the factor and the scales, then two pairs for every 32 columns
     for (short b = 0; b < 4; ++b) {
-        half4 y[M][4]; FOR_UNROLL (short m = 0; m < M; ++m) { FOR_UNROLL (short i = 0; i < 4; ++i) y[m][i] = x[from[m] + i%2 + i/2*4]*(1/16.0h); from[m] += 128; }
+        vec<T, 4> y[M][4]; FOR_UNROLL (short m = 0; m < M; ++m) { FOR_UNROLL (short i = 0; i < 4; ++i) y[m][i] = x[from[m] + i%2 + i/2*4]*T(1/16.0h); from[m] += 128; }
         WEIGHT_ROWS {
             const uint first = block + r*136; float2 scale, part[M];
             FOR_UNROLL (short g = 0; g < 2; ++g) {
                 device const uint2 * w = g ? up : gate; const uint2 head = w[first], code = w[first + 1 + 2*j + side];
                 scale[g] = float(as_type<half2>(head.x).x)*float(short(((head.y >> low) & 15) | ((head.x >> high) & 48)) - 32);
-                const Values a = iq4_take(code.x), c = iq4_take(code.y);
-                FOR_UNROLL (short m = 0; m < M; ++m) part[m][g] = float(dot(a.low, y[m][0])) + float(dot(c.low, y[m][1])) + float(dot(a.high, y[m][2])) + float(dot(c.high, y[m][3]));
+                const Values a = iq4_take(code.x), c = iq4_take(code.y); const vec<T, 4> v[4] = {vec<T, 4>(a.low), vec<T, 4>(c.low), vec<T, 4>(a.high), vec<T, 4>(c.high)};
+                FOR_UNROLL (short m = 0; m < M; ++m) part[m][g] = float(dot(v[0], y[m][0])) + float(dot(v[1], y[m][1])) + float(dot(v[2], y[m][2])) + float(dot(v[3], y[m][3]));
             }
             FOR_UNROLL (short m = 0; m < M; ++m) sum[r*M + m] = fma(scale, part[m], sum[r*M + m]);
         }
@@ -185,20 +186,24 @@ template<short M> inline void glu(device const uint2 * gate, device const uint2 
     }
     float2 v = 0; FOR_UNROLL (short i = 0; i < 4*M; ++i) { const float2 whole = simd_sum(sum[i]); v = select(v, whole, lane == i); }
     v *= 128*16.0f;
-    if (lane < 4*M) out[at[lane%M]*512 + row + lane/M] = half(clamp(silu(v.x)*v.y*(1/256.0f), -272.0f, 272.0f));      // 16 times this times a code of 15 still fits
+    if (lane >= 4*M) return;
+    const float y = silu(v.x)*v.y*(1/256.0f); out[at[lane%M]*512 + row + lane/M] = sizeof(T) == 4 ? T(y) : T(clamp(y, -272.0f, 272.0f));      // 16 times this times a code of 15 still fits
 }
 // Groups: 128 x places. Groups behind the end of the list have nothing to do. Giving a group two passes instead was slower (M4 Max, 2 rows: 55 us against 48).
-kernel void experts_glu(device const char * gate [[buffer(1)]], device const char * up [[buffer(2)]], device const half4 * x [[buffer(3)]], device const List & list [[buffer(4)]], device half * out [[buffer(5)]],
+template<typename T> kernel void experts_glu(device const char * gate [[buffer(1)]], device const char * up [[buffer(2)]], device const vec<T, 4> * x [[buffer(3)]], device const List & list [[buffer(4)]], device T * out [[buffer(5)]],
         uint2 g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     if (g.y >= list.count) return;
     const Pass m = list.pass[g.y]; const ulong skip = ulong(m.expert)*(512*1088); device const uint2 * a = (device const uint2 *) (gate + skip), * b = (device const uint2 *) (up + skip);
-    if (m.n == 1) glu<1>(a, b, x, out, m.at, g.x*4, lane); else glu<2>(a, b, x, out, m.at, g.x*4, lane);
+    if (m.n == 1) glu<T, 1>(a, b, x, out, m.at, g.x*4, lane); else glu<T, 2>(a, b, x, out, m.at, g.x*4, lane);
 }
+typedef decltype(experts_glu<half>) glu_half; typedef decltype(experts_glu<float>) glu_full;
+template [[host_name("experts_glu_half")]] kernel glu_half experts_glu<half>;
+template [[host_name("experts_glu_full")]] kernel glu_full experts_glu<float>;
 
 // Down (Q4_K, 512 -> 2048), 8 outputs for M rows of text: 16 lanes share 4 outputs, each has 32 columns. A block of 256 columns is 9 times 128 bits: factors and scales, then the codes.
-template<short M> inline void down(device const uint4 * w, device const half4 * x, threadgroup float * out, thread const uint * at, uint row, ushort lane) {
+template<typename T, short M> inline void down(device const uint4 * w, device const vec<T, 4> * x, threadgroup float * out, thread const uint * at, uint row, ushort lane) {
     const short l = lane%16, part = l/2, side = l%2, part4 = part%4, upper = lane/16*4; const ushort shift = 16*(part4%2); const bool high = part4 > 1;
-    half4 y[M][8]; float2 total[M];
+    vec<T, 4> y[M][8]; float2 total[M];
     FOR_UNROLL (short m = 0; m < M; ++m) {
         const uint from = at[m]*128 + part*16 + side*4; float4 a = 0, b = 0;
         FOR_UNROLL (short i = 0; i < 4; ++i) { y[m][i] = x[from + i]; y[m][4 + i] = x[from + 8 + i]; a += float4(y[m][i]); b += float4(y[m][4 + i]); }
@@ -206,11 +211,12 @@ template<short M> inline void down(device const uint4 * w, device const half4 * 
     }
     float sum[4*M]; const uint first = ((row + upper)*2 + part/4)*9;
     WEIGHT_ROWS {
-        const uint4 head = w[first + r*18], code = w[first + r*18 + 1 + 2*part4 + side]; half2 s[M]; FOR_UNROLL (short m = 0; m < M; ++m) s[m] = 0;
+        const uint4 head = w[first + r*18], code = w[first + r*18 + 1 + 2*part4 + side]; vec<T, 2> s[M]; FOR_UNROLL (short m = 0; m < M; ++m) s[m] = 0;
         FOR_UNROLL (short i = 0; i < 4; ++i) {
             const uint2 c = uint2(code[i], code[i] >> 8);           // the code becomes the fraction of an FP16 number from 1024 on; then -8 to 7
             const half4 a = as_type<half4>((c & 0x000f000fu) | 0x64006400u) - 1032, b = (as_type<half4>((c & 0x00f000f0u) | 0x64006400u) - 1152)/16;
-            FOR_UNROLL (short m = 0; m < M; ++m) { s[m].x += dot(a.xzyw, y[m][i]); s[m].y += dot(b.xzyw, y[m][4 + i]); }
+            const vec<T, 4> v = vec<T, 4>(a.xzyw), u = vec<T, 4>(b.xzyw);
+            FOR_UNROLL (short m = 0; m < M; ++m) { s[m].x += dot(v, y[m][i]); s[m].y += dot(u, y[m][4 + i]); }
         }
         const uint3 t = head.yzw >> shift;              // six bits each: the scale and the smallest value of both groups of 32 columns
         const uint scales = high ? (t.z & 0x0f0fu) | ((t.x >> 2) & 0x3030u) : t.x & 0x3f3fu, least = high ? ((t.z >> 4) & 0x0f0fu) | ((t.y >> 2) & 0x3030u) : t.y & 0x3f3fu;
@@ -220,17 +226,20 @@ template<short M> inline void down(device const uint4 * w, device const half4 * 
     FOR_UNROLL (short i = 0; i < 4*M; ++i) { float v = sum[i]; FOR_UNROLL (short k = 1; k < 16; k *= 2) v += simd_shuffle_xor(v, ushort(k)); if (l == i) out[at[i%M]*8 + upper + i/M] = v; }
 }
 // A thread group has 8 outputs of all chosen experts, a SIMD group one pass after the other. So their weighted sum needs no step of its own, and the shared expert is added on the way.
-kernel void experts_down(device const char * weights [[buffer(1)]], device const half4 * x [[buffer(2)]], device const List & list [[buffer(3)]], device const float * by [[buffer(4)]],
+template<typename T> kernel void experts_down(device const char * weights [[buffer(1)]], device const vec<T, 4> * x [[buffer(2)]], device const List & list [[buffer(3)]], device const float * by [[buffer(4)]],
         device const float * shared [[buffer(5)]], device const float * gate [[buffer(6)]], device float * out [[buffer(7)]],
         uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort simds [[simdgroups_per_threadgroup]]) {
     threadgroup float part[64*8];
     for (uint i = sg; i < list.count; i += simds) {
         const Pass m = list.pass[i]; device const uint4 * w = (device const uint4 *) (weights + ulong(m.expert)*(2048*288));
-        if (m.n == 1) down<1>(w, x, part, m.at, g*8, lane); else down<2>(w, x, part, m.at, g*8, lane);
+        if (m.n == 1) down<T, 1>(w, x, part, m.at, g*8, lane); else down<T, 2>(w, x, part, m.at, g*8, lane);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
     const int i = sg*32 + lane, t = i/8, o = i%8; if (t >= W) return;
     float sum = 0; if (by[t*8] >= 0) FOR_UNROLL (short k = 0; k < 8; ++k) sum += by[t*8 + k]*part[(t*8 + k)*8 + o];      // less than 0: a row that does not count
     out[t*2048 + g*8 + o] = sum + shared[t*2048 + g*8 + o]/(1.0f + exp(-gate[t]));
 }
+typedef decltype(experts_down<half>) down_half; typedef decltype(experts_down<float>) down_full;
+template [[host_name("experts_down_half")]] kernel down_half experts_down<half>;
+template [[host_name("experts_down_full")]] kernel down_full experts_down<float>;
 #undef WEIGHT_ROWS
