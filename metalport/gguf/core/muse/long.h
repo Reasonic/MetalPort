@@ -98,7 +98,7 @@ private:
     std::vector<Slot> opened, closing;  // first two products under way, and last ones
     std::vector<Piece> pieces;
     Span checks, scores, text, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums, own_q, own_k, own_v, own_gate, own_out;
-    bool overlap = false;               // several pieces are under way at once
+    int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes, apart[5];

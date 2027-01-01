@@ -161,7 +161,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
             const double start = all.front().t.from, span = model.total/muse::LAYERS, from = start + 20*span;
             printf("in order, from layer 20 on (ms from the prompt's start: from, to, waited):\n");
             for (const auto & w : all) if (w.t.from >= from && w.t.from < from + 2*span)
-                printf("  %8.2f %8.2f %6.2f  %-14s %s\n", (w.t.from - start)*1e3, (w.t.to - start)*1e3, w.gap*1e3, w.unit, w.t.name.c_str());
+                printf("  %8.2f %8.2f %6.2f  %-14s %s, %s %.2f%s\n", (w.t.from - start)*1e3, (w.t.to - start)*1e3, w.gap*1e3, w.unit, w.t.name.c_str(), w.t.scheduled ? "sent" : "looked at", (w.t.ready - start)*1e3,
+                    w.t.scheduled ? (", scheduled " + std::to_string((w.t.scheduled - start)*1e3)).c_str() : "");
         }
         std::vector<std::pair<double, std::string>> by;
         for (const auto & [name, t] : model.steps) by.push_back({t.first, name});

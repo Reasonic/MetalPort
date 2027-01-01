@@ -59,15 +59,16 @@ void Passes::settle() {
     [s.buffer waitUntilCompleted];
     if (s.buffer.error) fail("a submission failed: %s", s.buffer.error.localizedDescription.UTF8String);
     const double from = s.buffer.GPUStartTime, to = s.buffer.GPUEndTime;
-    if (to > from) times.push_back({from, to, s.what});
+    if (to > from) times.push_back({from, to, s.what, s.at, s.buffer.kernelEndTime});
     if (!s.name.empty()) { auto & t = steps[s.name]; t.first += to - from; ++t.second; }
 }
 void Passes::end(bool signal) {
     begin();
     if (encoder) { [encoder updateFence:fence]; [encoder endEncoding]; }
     if (signal) [buffer encodeSignalEvent:count value:++value];
+    const double at = now();
     [buffer commit];
-    sent.push_back({buffer, name, waits + first + (first == last ? "" : " to " + last)});
+    sent.push_back({buffer, name, waits + first + (first == last ? "" : " to " + last), at});
     waits.clear(); first.clear(); last.clear();
     buffer = nil; encoder = nil; name.clear(); open = false;
     while (int(sent.size()) > ahead) settle();

@@ -153,8 +153,10 @@ void Long::ready_rows(Passes & p, const Kind & kind, const Weight & w, Rows & to
 // Gives products with the same inputs to all units. The GPU's own rows follow behind the cut.
 void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products) {
     s.n = n; s.size = nullptr; s.neural = s.cores = 0;
-    // With several pieces under way the Neural Engine has time for its widest models: for 512 tokens the one for 640 takes a fifth longer and spares the GPU 3,840 rows.
-    for (const auto & size : kind.sizes) if (size.N >= n && !s.size && (!overlap || size.neural == kind.widest)) s.size = &size;
+    // With several pieces under way the Neural Engine has time for its widest models: for 512 tokens the one for 640 takes longer, but spares the GPU 3,840 rows.
+    // Of two pieces the GPU waits for the last product, so there it takes rows of that.
+    const bool wide = under_way > (&kind == &kinds[1] ? 2 : 1);
+    for (const auto & size : kind.sizes) if (size.N >= n && !s.size && (!wide || size.neural == kind.widest)) s.size = &size;
     const Size & size = *s.size;
     const int K = kind.K, all = whole(n);
     const size_t N = PART;
@@ -263,7 +265,9 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         c = {}; c.rows = uint32_t(parts[size_t(j)]); c.stored = c.first = uint32_t(store.stored + at);
     }
     // Products under way at once. A step gives a last product before it closes an older one, so those need one place more.
-    overlap = after > 0;
+    under_way = after ? count : 1;
+    // Of two pieces one is in attention while the Neural Engine has up and gate of the other: what follows those comes behind the attention.
+    const bool behind = after == 1 && count == 2;
     const int ups = std::max(1, after), downs = count - after + (after ? 1 : 0);
     if (int(opened.size()) < ups) opened.resize(size_t(ups));
     if (int(closing.size()) < downs) closing.resize(size_t(downs));
@@ -365,7 +369,8 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     for (int step = 0; step < (depth + 1)*count; ++step) {
         const int number = step/count, piece = step%count;
         if (store.stop && store.stop()) { p.finish(); neural.finish(); cores.finish(); return nullptr; }
-        if (after && step >= after && step - after < depth*count) middle(step - after);
+        const bool due = after && step >= after && step - after < depth*count;
+        if (due && (!behind || number == depth)) middle(step - after);
         if (number) close(step - count);
         if (number == depth) {          // the prompt's last tokens, or for a test all of them
             if (!watch && piece < count - 1) continue;
@@ -392,6 +397,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         p.check = checks + size_t(piece)*sizeof(core::Check);
         attention(p, number, pieces[size_t(piece)], store.keep(number));
         join(pieces[size_t(piece)], l.attn_post, l.feed_norm, false);
+        if (due && behind) middle(step - after);
         open(step);
         if (!after) middle(step);
     }

@@ -17,7 +17,8 @@
 namespace core {
 
 struct Lane {
-    struct Time { double from, to; std::string name; double ready = 0; };       // seconds, the clock of MTLCommandBuffer's GPUStartTime. ready: when the lane looked for this job's start signal
+    struct Time { double from, to; std::string name; double ready = 0, scheduled = 0; };      // seconds, the clock of MTLCommandBuffer's GPUStartTime
+    // ready: when the lane looked for this job's start signal, or when a submission was committed. scheduled: when the system was through with that one
     explicit Lane(id<MTLDevice> device);
     ~Lane();                                    // waits for its jobs
     uint64_t add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work);
@@ -56,7 +57,7 @@ private:
     void begin();
     void end(bool signal);
     void settle();
-    struct Sent { id<MTLCommandBuffer> buffer; std::string name, what; };
+    struct Sent { id<MTLCommandBuffer> buffer; std::string name, what; double at; };
     id<MTLCommandQueue> queue;
     id<MTLFence> fence;
     Find pipeline;
