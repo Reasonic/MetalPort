@@ -1,4 +1,5 @@
 #include "lanes.h"
+#include "engine.h"
 #include <cstdio>
 #include <cstdlib>
 #include <pthread/qos.h>
@@ -55,7 +56,7 @@ void Passes::settle() {
     const Sent s = sent.front();
     sent.pop_front();
     [s.buffer waitUntilCompleted];
-    if (s.buffer.error) { fprintf(stderr, "a submission failed: %s\n", s.buffer.error.localizedDescription.UTF8String); exit(1); }
+    if (s.buffer.error) fail("a submission failed: %s", s.buffer.error.localizedDescription.UTF8String);
     const double from = s.buffer.GPUStartTime, to = s.buffer.GPUEndTime;
     if (to > from) times.push_back({from, to});
     if (!s.name.empty()) { auto & t = steps[s.name]; t.first += to - from; ++t.second; }
@@ -92,7 +93,7 @@ void Passes::step(const char * what, const char * function, std::initializer_lis
         if (!held.empty()) [encoder useResources:held.data() count:held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     }
     id<MTLComputePipelineState> p = pipeline(function);
-    if (p.maxTotalThreadsPerThreadgroup < threads.width*threads.height*threads.depth) { fprintf(stderr, "%s: too many threads in a group\n", function); exit(1); }
+    if (p.maxTotalThreadsPerThreadgroup < threads.width*threads.height*threads.depth) fail("%s: too many threads in a group", function);
     [encoder setComputePipelineState:p];
     if (check.buffer) [encoder setBuffer:check.buffer offset:check.at atIndex:0];
     NSUInteger i = 1;

@@ -1,6 +1,7 @@
 // What every model needs: choosing the ways, loading the weights, and sending a check. A model's file adds its sizes, its chats, and the list of parts.
 #pragma once
 #include "engine.h"
+#include <algorithm>
 #include <memory>
 
 namespace core {
@@ -30,6 +31,14 @@ struct Chat {
 };
 struct Part { Chat * chat; const int32_t * tokens; int count; bool open; };     // a chat's rows in a check. open: they can still be taken back
 
+// What a draft adds behind a piece of a prompt. from: the piece's first row that it needs. streams: for each layer that the draft asked for (Model::lend), the
+// stream before it, its rows from `first` of the piece on. Encoder::checks and guests are those of these rows
+struct Follow {
+    int from = 0;
+    std::function<void(Encoder &, const Places & guests, const std::map<int, Span> & streams, int first)> steps;
+};
+using Stop = std::function<bool()>;                 // asked about every millisecond: true if nobody wants the piece any more
+
 struct Choice { const char * part; const Way * at[PIECE + 1] = {}; };
 
 struct Model {
@@ -49,12 +58,14 @@ struct Model {
     virtual int vocabulary() const = 0;
     const float * check(const std::vector<Part> & parts);       // scores [rows][vocabulary], valid until the next check
     const float * repeat(const std::vector<Part> & parts);      // the same without counting it
-    const float * read(Chat & chat, const int32_t * tokens, int count);         // a prompt, in pieces of `most` rows. Scores of its last token [vocabulary]
-    // A piece of a prompt, at most `most` rows, without waiting for it. Nothing else may be sent before `finish`, which waits, gives the scores of the last
-    // token, and counts the piece unless nobody wants it any more
-    void start(Chat & chat, const int32_t * tokens, int count);
-    bool ready() const;
-    const float * finish(bool counts = true);
+    const float * read(Chat & chat, const int32_t * tokens, int count);         // a prompt, in pieces. Scores of its last token [vocabulary]
+    // A piece of a prompt, at most piece(count) tokens, without waiting for it. Nothing else may be sent before `finish`, which waits, gives the scores of the
+    // last token and counts the piece. If it was stopped there are no scores (null), and the chat has no more tokens than before. A long piece that all
+    // units of the chip read together only begins in `finish`
+    void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {});
+    const float * finish(const Stop & stop = nullptr);
+    int piece(int left) const { return std::min(left, left >= together_from() ? LONGEST : most); }      // tokens of the next piece, if so many are left
+    static constexpr int LONGEST = 4096;            // a longer piece would only need more memory
     // A check as a part of somebody else's submission, for Rounds: `each` rows for every chat, whose numbers and lines are written later. tokens: the most that
     // each chat can have by then, with these rows. Its scores are at score_place()
     void ride(Encoder & e, const std::vector<Chat *> & chats, int each, const std::vector<int> & tokens, Span checks, Span lines);
@@ -62,7 +73,6 @@ struct Model {
     virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants
-    std::function<void(Encoder &, const Places & guests)> then;         // for the draft alone: more steps behind every check, in the same submission
     int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many
     void list() const;                              // prints the chosen ways
     std::string used(int rows) const;               // their names for a check of so many rows
@@ -78,7 +88,10 @@ protected:
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     const float * scores() const { return values(score_place()); }
-    virtual const float * read_whole(Chat &, const int32_t *, int) { return nullptr; }          // a long prompt with all units of the chip, if the model has such a way. It doesn't count the tokens
+    // A long piece with all units of the chip, if the model has such a way: from so many tokens on. It doesn't count them. Null: stopped
+    virtual int together_from() const { return 1 << 30; }
+    virtual const float * read_together(Chat &, const int32_t *, int, const Follow &, const Stop &) { return nullptr; }
+    void behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow);      // sends the draft's steps for these rows of such a piece
     virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses
 
     void expect(const char * front, const std::map<std::string, double> & values) const;        // the file's keys have to have these values
@@ -93,8 +106,10 @@ private:
     std::map<std::string, std::vector<uint8_t>> raw;            // bytes of the layer that is being loaded
     id<MTLBuffer> checks = nil;
     std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it
-    std::vector<Part> piece;
-    void send(const std::vector<Part> & parts, int wanted);
+    std::vector<Part> reading;                                  // the piece under way
+    Follow later;                                               // of a long piece that has not begun
+    std::vector<int32_t> tokens;
+    void send(const std::vector<Part> & parts, int wanted, const Follow & follow = {});
     const float * wait();
     void count(const std::vector<Part> & parts);
     const std::vector<uint8_t> & bytes(const Layer & layer, const std::string & name);

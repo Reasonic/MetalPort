@@ -29,13 +29,16 @@ struct Store {
     std::function<Keep(int layer)> keep;
     std::vector<id<MTLResource>> blocks;    // what the tables' addresses lie in
     int stored = 0;                         // tokens in it. The prompt goes behind them
+    std::map<int, Span> taken;              // for a draft: layer -> [tokens from `from` on][WIDTH] FP32, the stream before its attention
+    int from = 0;
+    std::function<bool()> stop;             // asked before each step: true if nobody wants the prompt any more
 };
 
 struct Long {
     // start: the embedding, end: the output's norm and table. They have to outlive this.
     Long(core::Engine & engine, const muse::Layer & start, const muse::Layer * layers, int count, const muse::Layer & end, const Split & split);
     static bool fits(const muse::Layer & layer, const muse::Layer & end);       // the large weights have an order that the kernels can read
-    // Reads n tokens. Returns the scores of the last `rows` of them, at most 16.
+    // Reads n tokens. Returns the scores of the last `rows` of them, at most 16. Null: stopped, and nothing is under way any more.
     const float * read(const Store & store, const int32_t * ids, int n, int rows);
 
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for

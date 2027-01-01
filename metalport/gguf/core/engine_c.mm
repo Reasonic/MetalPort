@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
-#include <unistd.h>
 
 using namespace core;
 static_assert(MP_ROWS == ROWS && MP_CHATS == CHATS && sizeof(Record::tokens) == sizeof(mp_gain::tokens) && MP_ENDS <= sizeof(Wish::end)/4);
@@ -67,7 +66,7 @@ mp_engine * mp_open(const char * kernels, const char * model, const char * draft
 void mp_close(mp_engine * e) {
     if (!e) return;
     @autoreleasepool {
-        if (e->reading) try { e->model->finish(false); } catch (const std::exception &) {}
+        if (e->reading) try { e->model->finish([] { return true; }); } catch (const std::exception &) {}
         delete e;
     }
 }
@@ -78,7 +77,7 @@ void mp_about(const mp_engine * e, mp_info * to) {
     snprintf(to->architecture, sizeof(to->architecture), "%s", e->model->file.texts.at("general.architecture").c_str());
     to->vocab = e->model->vocabulary();
     to->context = e->model->room;
-    to->piece = e->model->most;
+    to->piece = e->model->piece(e->model->room);
     to->rows = e->engine->chip.unit ? 16 : 8;           // 16 rows cost the matrix unit of an M5 hardly more than 8
     to->together = CHATS;
     to->ahead = Rounds::AHEAD;
@@ -157,7 +156,7 @@ static void known(const mp_engine * e, int32_t token) { if (token < 0 || token >
 int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t count, int32_t more, int32_t last, const mp_copy * copies, int32_t copied) {
     return guarded(e, [&] {
         need(!e->reading && !e->writer->rounds.under_way(), "a prompt can only be read when nothing is under way");
-        need(count > 0 && count <= e->model->most && more >= 0, "number of tokens in a piece");
+        need(count > 0 && count <= e->model->piece(count) && more >= 0, "number of tokens in a piece");
         look(e, *p, p->stored, count);
         look(e, copies, copied);
         std::for_each(tokens, tokens + count, [&](int32_t t) { known(e, t); });
@@ -226,9 +225,10 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
         need(e->reading || e->writer->rounds.under_way(), "nothing is under way");
         e->stopped = true;
         if (e->reading) {
-            bool wanted = true;
-            if (stop) while (wanted && !e->model->ready()) { wanted = !stop(self); if (wanted) usleep(1000); }
-            const float * scores = e->model->finish(wanted);
+            Stop asked;
+            if (stop) asked = [&] { return stop(self) != 0; };
+            const float * scores = e->model->finish(asked);
+            const bool wanted = scores;
             const auto & chat = *e->seats[CHATS].chat;
             to->stopped = !wanted;
             to->parts = 1;

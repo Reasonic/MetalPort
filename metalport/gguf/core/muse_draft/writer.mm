@@ -44,15 +44,18 @@ void Writer::start(Chat & chat, const int32_t * tokens, int count, int more) {
     need(!rounds.under_way(), "a prompt can't be read while rounds are under way");
     const std::vector<Memory *> one = {static_cast<Memory *>(chat.extra.get())};
     const int useless = std::max(0, count + more - WINDOW + 1);     // nobody will look further back
-    target.then = [&](Encoder & e, const core::Places & check) { hold(e, one); draft.store(e, check, one, useless); };
-    target.start(chat, tokens, count);
-    target.then = nullptr;
+    target.start(chat, tokens, count, {useless, [=, this](Encoder & e, const core::Places & check, const std::map<int, Span> & streams, int first) {
+        Span from[TAKEN];
+        for (int k = 0; k < TAKEN; ++k) from[k] = streams.at(TAKEN_LAYERS[k]);
+        hold(e, one);
+        draft.store(e, check, one, useless - first, from);
+    }});
 }
 const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
     auto * text = (uint32_t *) ((char *) static_cast<Memory *>(chat.extra.get())->text.contents + sizeof(Copy));
     std::copy(tokens, tokens + count, text + chat.stored);
     const float * scores = nullptr;
-    for (int at = 0; at < count; at += target.most) { const int n = std::min(target.most, count - at); start(chat, tokens + at, n, count - at - n); scores = target.finish(); }
+    for (int at = 0, n; at < count; at += n) { n = target.piece(count - at); start(chat, tokens + at, n, count - at - n); scores = target.finish(); }
     return scores;
 }
 

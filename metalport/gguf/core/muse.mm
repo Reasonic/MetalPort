@@ -100,6 +100,7 @@ struct Glimmer : Model {
     const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
     Places first;                           // where a check starts
     std::unique_ptr<Long> whole;            // long prompts with all units of the chip, made by the first one
+    Span streams;                           // what the draft reads of a long piece
     std::map<int, Span> taken;              // layers whose input (the stream before their attention) the draft reads, and its places for it [ROWS][WIDTH]
 
     Glimmer(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
@@ -148,12 +149,23 @@ struct Glimmer : Model {
         whole = std::make_unique<Long>(engine, start, layers, LAYERS, end, split);
         return whole.get();
     }
-    const float * read_whole(Chat & chat, const int32_t * tokens, int n) override {
-        static const int from = getenv("CORE_LONG") ? atoi(getenv("CORE_LONG")) : 1 << 30;
-        if (n < from || !taken.empty() || !together()) return nullptr;
-        need(chat.stored + n <= chat.room, "no room in the chat for this prompt");
+    int together_from() const override {
+        static const int from = getenv("CORE_LONG") ? std::max(1, atoi(getenv("CORE_LONG"))) : 1 << 30;
+        return exact || !Long::fits(layers[0], end) ? 1 << 30 : from;
+    }
+    const float * read_together(Chat & chat, const int32_t * tokens, int n, const Follow & follow, const Stop & stop) override {
+        need(together(), "this model has no long prompts");
         const auto & talk = static_cast<const Talk &>(chat);
-        return whole->read({[&](int layer) { return talk.keep(layer); }, talk.held, chat.stored}, tokens, n, 1);
+        Store store{[&](int layer) { return talk.keep(layer); }, talk.held, chat.stored, {}, std::min(n, follow.from), stop};
+        const size_t rows = follow.steps ? size_t(n - store.from) : 0, each = rows*WIDTH*F;
+        if (rows) {
+            if (!streams.buffer || streams.buffer.length < each*taken.size()) streams = {engine.room(each*taken.size()), 0};
+            size_t i = 0;
+            for (const auto & t : taken) store.taken[t.first] = streams + each*i++;
+        }
+        const float * s = whole->read(store, tokens, n, 1);
+        if (s && rows) behind(chat, store.from, int(rows), store.taken, follow);
+        return s;
     }
     Lent lend() override { return {&start, &end, table, &taken}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {

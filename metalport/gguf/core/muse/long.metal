@@ -70,6 +70,11 @@ kernel void long_join(constant Long & a [[buffer(30)]], device const float4 * st
 template [[host_name("long_join")]] kernel decltype(long_join<false>) long_join<false>;
 template [[host_name("long_join_first")]] kernel decltype(long_join<true>) long_join<true>;
 
+// Rows of the stream as they are, for the draft. Groups: rows
+kernel void long_taken(constant Long & a [[buffer(30)]], device const float4 * stream [[buffer(1)]], device float4 * to [[buffer(2)]], uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    for (int i = lane; i < a.K/4; i += 32) to[ulong(n)*(a.K/4) + i] = stream[ulong(n)*(a.K/4) + i];
+}
+
 // Weights as FP16 in tiles: [32 rows][columns/8][row][8 columns]. One SIMD group for 16 rows x 256 columns. A word has eight neighbours of a row, which are written together.
 kernel void long_unpack(constant Long & a [[buffer(30)]], device const uchar * w [[buffer(1)]], device half4 * out [[buffer(2)]],
         uint2 tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {

@@ -329,6 +329,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     };
     for (int step = 0; step < (depth + 1)*count; ++step) {
         const int number = step/count, piece = step%count;
+        if (store.stop && store.stop()) { p.finish(); neural.finish(); cores.finish(); return nullptr; }
         if (after && step >= after && step - after < depth*count) middle(step - after);
         if (number) close(step - count);
         if (number == depth) {          // the prompt's last tokens, or for a test all of them
@@ -342,6 +343,11 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
             unpack(p, *w, w->M, to);
         join(pieces[size_t(piece)], number ? layers[size_t(number) - 1].feed_post : Span{}, l.attn_norm, number == 0);
         if (number) look(number - 1, piece);
+        if (const auto to = store.taken.find(number); to != store.taken.end()) {
+            const auto & c = pieces[size_t(piece)];
+            const int skipped = std::max(0, store.from - c.first);
+            if (skipped < c.n) p.step("for the draft", "long_taken", {c.stream + size_t(skipped)*WIDTH*4, to->second + size_t(c.first + skipped - store.from)*WIDTH*4}, each(c.n - skipped), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
+        }
         p.check = checks + size_t(piece)*sizeof(core::Check);
         attention(p, number, pieces[size_t(piece)], store.keep(number));
         join(pieces[size_t(piece)], l.attn_post, l.feed_norm, false);

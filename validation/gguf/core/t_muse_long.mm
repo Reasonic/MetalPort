@@ -22,7 +22,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::vector<float> stream(size_t(layers)*size_t(rows)*muse::WIDTH), scores(size_t(rows)*muse::TOKENS);
     want(ids); want(at); want(stream); want(scores);
     fclose(f);
-    core::Engine engine({argv[2], std::string(argv[2]) + "/muse"});
+    core::Engine engine({argv[2]});
     setenv("CORE_LONG", "1", 1);
     const auto whole = core::open_model(engine, argv[1], n, false);
     auto * made = muse::long_of(*whole);

@@ -75,7 +75,7 @@ void Draft::fresh(Encoder & e, int rows, const Places & given) {
     for (int i = 0; i < LAYERS; ++i) part(e, keys[i], rows, layers[i], p);
 }
 
-void Draft::store(Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip) {
+void Draft::store(Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip, const Span * given) {
     const std::vector<int> counts(e.counts, e.counts + CHATS + 1);
     for (int i = 0; i < check.chats; ++i) for (int from = skip; from < check.guests[i].rows; from += ROWS) {
         const int n = std::min(ROWS, check.guests[i].rows - from);
@@ -87,7 +87,7 @@ void Draft::store(Encoder & e, const core::Places & check, const std::vector<Mem
         p.guests[0].rows = n;
         p.lines = check.lines + row*sizeof(Line);
         p.table[0] = chats[size_t(i)]->table;
-        for (auto & t : p.taken) t = t + row*WIDTH*4;
+        for (int k = 0; k < TAKEN; ++k) p.taken[k] = (given ? given[k] : taken[k]) + row*WIDTH*4;
         p.text = true;
         p.from = from;
         e.checks = all + size_t(i)*sizeof(Check);           // so its Check is number 0, and that of chat 0 is the same
