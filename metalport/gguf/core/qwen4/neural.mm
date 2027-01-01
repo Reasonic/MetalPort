@@ -93,6 +93,10 @@ bool Neural::begin(const std::vector<int> & pieces) {
 }
 void Neural::end() {
     lane.finish();
+    if (replaced) {
+        fprintf(stderr, "the Neural Engine failed twice at %d of %d products of a prompt, so the processor calculated them%s\n", replaced.load(), products.load(), again ? "" : ". The GPU reads the next ones alone until the engine is opened again");
+        if (!again) good = false;
+    }
     uint64_t now;
     { std::lock_guard hold(lock); busy = false; now = prompts; }
     if (tight) return drop();

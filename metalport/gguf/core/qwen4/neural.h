@@ -35,6 +35,7 @@ public:
     void add(core::Encoder & e, int set, core::Span out);
     core::Lane lane;
     std::atomic<int> products{0}, repeated{0}, replaced{0};         // replaced: failed twice, so the processor calculated it
+    bool again = false;                                             // for tests: goes on behind a prompt with products that failed twice. Otherwise works() is false from then on, as each of them costs about 0.15 s
     std::function<bool(int product, int attempt)> spoil;            // for tests: true lets an attempt fail
     std::atomic<bool> idle{false};                                  // for measurements: the jobs do nothing, and what comes out means nothing
     std::atomic<bool> tight{false};                                 // the system has said that memory is short. For tests, too
