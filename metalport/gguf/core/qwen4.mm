@@ -3,6 +3,7 @@
 #include "model.h"
 #include "plain.h"
 #include "qwen4/grams.h"
+#include <chrono>
 #include <cstring>
 
 namespace qwen4 {
@@ -240,6 +241,7 @@ struct Exp : Model {
         std::copy(guests.guests, guests.guests + CHATS, p.guests);
         p.chats = guests.chats; p.lines = guests.lines;
         const int rows = pass.rows;
+        const auto began = std::chrono::steady_clock::now();
         if (ngram) for (size_t c = 0; c < parts.size(); ++c) if (parts[c].tokens) {
             auto & text = static_cast<Talk *>(parts[c].chat)->text;
             const size_t old = size_t(parts[c].chat->stored), n = size_t(parts[c].count);
@@ -251,6 +253,7 @@ struct Exp : Model {
             const auto older = [&](int row, int back) { for (; back && row; --back) row = parents[row]; const int64_t at = int64_t(old) + row - back; return at < 0 ? int64_t(-1) : int64_t(text[size_t(at)]); };
             for (int r = 0; r < int(n); ++r) grams->row(text[old + size_t(r)], older(r, 1), older(r, 2), to + size_t(r)*WIDTH);
         }
+        times.fetched = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
         Keep keep[CHATS];
         p.keep = keep;
         pass.part(embed, start, p);
