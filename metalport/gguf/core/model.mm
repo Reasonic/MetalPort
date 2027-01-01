@@ -150,6 +150,12 @@ struct Model::Chain {
     bool closed = false, halted = false;
     void more() { while (!halted && sent < all.size() && sent - done < 2) [all[sent++] commit]; }        // `lock` is held
     bool over() const { return halted ? done == sent : closed && done == all.size(); }
+    // When it is over: those that were never sent hold the chain, and it them. They also hold the fence's last update, which then never comes. Nothing is under way, so a new fence is right
+    void drop(Engine & engine) {
+        const std::lock_guard<std::mutex> hold(lock);
+        if (sent < all.size()) engine.fence = [engine.chip.device newFence];
+        all.resize(sent);
+    }
     static void add(std::shared_ptr<Chain> c, id<MTLCommandBuffer> b) {       // by value: a block keeps a reference as a reference, and this one outlives its caller
         [b addCompletedHandler:^(id<MTLCommandBuffer>) { const std::lock_guard<std::mutex> hold(c->lock); ++c->done; c->more(); c->change.notify_all(); }];
         const std::lock_guard<std::mutex> hold(c->lock);
@@ -163,7 +169,8 @@ Model::Pass::~Pass() {
     std::unique_lock<std::mutex> hold(chain->lock);
     chain->halted = true;
     chain->change.wait(hold, [&] { return chain->over(); });
-    chain->all.clear();
+    hold.unlock();
+    chain->drop(model.engine);
 }
 void Model::Pass::begin() {
     if (model.engine.trace) return;
@@ -214,7 +221,7 @@ bool Model::Pass::finish(const Stop & stop) {
             if (!wanted) c->halted = true;
         }
     }
-    if (!wanted) { const std::lock_guard<std::mutex> hold(c->lock); c->all.resize(c->sent); }        // those that were never sent hold the chain, and it them
+    if (!wanted) c->drop(model.engine);
     for (size_t i = 0; i < c->sent; ++i) {
         if (c->all[i].error) fail("a check failed: %s", c->all[i].error.localizedDescription.UTF8String);
         model.times.chip += (c->all[i].GPUEndTime - c->all[i].GPUStartTime)*1e3;
