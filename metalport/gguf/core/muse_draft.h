@@ -10,8 +10,9 @@
 //   draft.join       before the feed-forward product
 //   muse.feed        the target's own part, with the draft's weights. And so on for every layer
 //   draft.join       after layer 4: only the output's norm
-//   muse.table       the target's output table, its raw product (Places::raw): the target's scale and soft limit make the guesses much worse (3.99 -> 2.56 tokens a step)
-//   draft.best       the 16 best of each place, and a score for each pair of neighbours
+//   draft.words      the 16 best tokens of each place. The plain way uses muse.table, the raw product (Places::raw): the target's scale and soft limit make
+//                    the guesses much worse (3.99 -> 2.56 tokens a step)
+//   draft.pairs      a score for each pair of neighbours
 //   draft.grow       the most likely guesses as a tree: the next check's lines
 //
 // Who adds: as in the target, attention and feed write their plain result to `owed`. The next join runs the layer's second convolution over it, adds it to
@@ -53,6 +54,9 @@ struct Places : muse::Places {          // stream, added, owed, input, input16, 
     Span mix;               // [2][PLACES][4][GROUPS]    factors of the convolutions, for the part that is owed and the coming one: see `turn`
     int turn = 0;           // the coming part's factors are at `turn`, those of the part before at 1 - turn
     Span ids;               // [PLACES][BEST]   int: the best tokens of each place, the best first. Place 0 is the next token itself and stays unused
+    Span unary;             // [PLACES][BEST]   their scores, the raw product
+    const core::Way * table_way = nullptr;          // for words: the target's output table, and the way that was chosen for it. Written by muse.table: `scores`
+    const muse::Layer * table_layer = nullptr;
     Span pairs;             // [PLACES][BEST][BEST]      score of candidate b at place p behind candidate a of place p - 1. At place 1 all a are equal
     int guesses = 0;        // for grow: the chat's rows in the next check, the next token included
     bool soften = false;    // for grow, see grow.metal

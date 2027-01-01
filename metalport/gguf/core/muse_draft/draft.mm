@@ -38,13 +38,14 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     take = choose("draft.take", end);
     start = choose("draft.start", end);
     join[2*LAYERS] = choose("draft.join", end);
-    best = choose("draft.best", end);
+    words = choose("draft.words", end);
+    pairs = choose("draft.pairs", end);
     grow = choose("draft.grow", end);
     load(end);
     constexpr size_t ROW = size_t(WIDTH)*4;
     auto & p = places;
     std::vector<std::pair<Span *, size_t>> list = {{&p.stream, PLACES*ROW}, {&p.added, PLACES*ROW}, {&p.owed, PLACES*ROW}, {&p.input, PLACES*ROW}, {&p.input16, PLACES*ROW/2}, {&p.factor, PLACES*4}, {&p.sums, PLACES*ROW/256},
-        {&p.scores, size_t(PLACES)*TOKENS*4}, {&p.scratch, Places::SCRATCH}, {&p.sum, ROWS*ROW}, {&p.fresh, size_t(LAYERS)*2*SHARED*ROWS*HEAD*2}, {&p.mix, size_t(2)*PLACES*4*GROUPS*4}, {&p.ids, PLACES*BEST*4}, {&p.pairs, PLACES*BEST*BEST*4}};
+        {&p.scores, size_t(PLACES)*TOKENS*4}, {&p.scratch, Places::SCRATCH}, {&p.sum, ROWS*ROW}, {&p.fresh, size_t(LAYERS)*2*SHARED*ROWS*HEAD*2}, {&p.mix, size_t(2)*PLACES*4*GROUPS*4}, {&p.ids, PLACES*BEST*4}, {&p.unary, PLACES*BEST*4}, {&p.pairs, PLACES*BEST*BEST*4}};
     for (auto & s : taken) list.push_back({&s, size_t(rows)*ROW});
     plan(list);
     for (int k = 0; k < TAKEN; ++k) p.taken[k] = taken[k];
@@ -161,12 +162,15 @@ void Draft::pass(Encoder & e, int count, const Places & given) {
     p.second = false;
     p.join = Places::LAST;
     p.norm = end["output_norm"].data;
-    p.input16.buffer = target.table->at[count] && target.table->at[count]->input16 ? given.input16.buffer : nil;
+    p.table_way = target.table->at[count];
+    p.table_layer = &target.end;
+    need(p.table_way, "the target's table has no way for the draft's places");
+    p.input16.buffer = p.table_way->input16 || words->at[count]->input16 ? given.input16.buffer : nil;
     part(e, join[2*LAYERS], count, end, p);
     show("l_out", LAYERS - 1, p.added);
     show("result_norm", -1, p.input);
-    part(e, target.table, count, target.end, p);
-    part(e, best, count, end, p);
+    part(e, words, count, end, p);
+    part(e, pairs, count, end, p);
 }
 
 }  // namespace muse_draft

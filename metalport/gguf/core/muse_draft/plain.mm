@@ -83,13 +83,19 @@ Register attention(plain("draft.attention", "draft.attention.plain", {"draft_att
     e.wait();
     product(e, "draft.attention.out", l["attn_output"], out, p.owed);
 })));
-Register best(plain("draft.best", "draft.best.plain", {"draft_best", "draft_pairs"}, steps([](Encoder & e, const Layer & end, const Places & p, int rows) {
-    const Span unary = p.scratch, gate = p.scratch + PLACES*BEST*4;
-    const auto columns = uint32_t(TOKENS);
-    e.step("draft.best", "draft_best", {p.scores, p.ids, unary}, groups(rows), MTLSizeMake(1024, 1, 1), columns);
-    product(e, "draft.best.gate", end["selector_hidden"], p.input, gate);
+Register words(plain("draft.words", "draft.words.plain", {"draft_best"}, steps([](Encoder & e, const Layer &, const Places & p, int rows) {
+    e.round = p.table_way->round;
+    p.table_way->encode(e, *p.table_layer, p, rows);
+    e.round = 1;
     e.wait();
-    e.step("draft.best.pairs", "draft_pairs", {p.ids, unary, gate, end["selector_predecessor"].data, end["selector_successor"].data, p.next, p.pairs}, groups(rows), MTLSizeMake(BEST*32, 1, 1));
+    const auto columns = uint32_t(TOKENS);
+    e.step("draft.words.best", "draft_best", {p.scores, p.ids, p.unary}, groups(rows), MTLSizeMake(1024, 1, 1), columns);
+})));
+Register pairs(plain("draft.pairs", "draft.pairs.plain", {"draft_pairs"}, steps([](Encoder & e, const Layer & end, const Places & p, int rows) {
+    const Span gate = p.scratch;
+    product(e, "draft.pairs.gate", end["selector_hidden"], p.input, gate);
+    e.wait();
+    e.step("draft.pairs", "draft_pairs", {p.ids, p.unary, gate, end["selector_predecessor"].data, end["selector_successor"].data, p.next, p.pairs}, groups(rows), MTLSizeMake(BEST*32, 1, 1));
 })));
 // The next Check is buffer 0, and written too: its number of rows
 struct Grow { uint32_t rows, places, soften; };

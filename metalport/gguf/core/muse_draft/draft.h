@@ -33,7 +33,7 @@ struct Draft : core::Model {
 private:
     Layer layers[LAYERS], end;
     Target target;
-    const core::Choice * fuse, * keys[LAYERS], * take, * start, * join[2*LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * best, * grow;
+    const core::Choice * fuse, * keys[LAYERS], * take, * start, * join[2*LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * words, * pairs, * grow;
     void part(core::Encoder & e, const core::Choice * c, int rows, const core::Layer & l, const Places & p);
     void fresh(core::Encoder & e, int rows, const Places & p);
 
