@@ -116,7 +116,19 @@ static void pairs(muse_draft::Writer & one, muse_draft::Writer & two, const std:
         other += a[0].tokens != a[1].tokens;
         printf("%-8s", names[i].c_str());
         for (int k = 0; k < 2; ++k) printf("  %s %s %.1f tokens/s, %.2f a round of %.1f ms", k ? "other" : "first", clock[k], double(a[k].tokens.size() - 1)/a[k].ms*1e3, double(a[k].tokens.size() - 1)/a[k].rounds, a[k].ms/a[k].rounds);
-        printf("  same answer: %s\n", a[0].tokens == a[1].tokens ? "yes" : "no"); fflush(stdout);
+        printf("  same answer: %s\n", a[0].tokens == a[1].tokens ? "yes" : "no");
+        const auto n = size_t(std::mismatch(a[0].tokens.begin(), a[0].tokens.begin() + long(std::min(a[0].tokens.size(), a[1].tokens.size())), a[1].tokens.begin()).first - a[0].tokens.begin());
+        if (n < a[0].tokens.size() && n < a[1].tokens.size()) {         // both words' scores behind the same text, read as a prompt
+            std::vector<int32_t> text = prompts[i];
+            text.insert(text.end(), a[0].tokens.begin(), a[0].tokens.begin() + long(n));
+            auto chat = one.target.chat();
+            const float * s = one.target.read(*chat, text.data(), int(text.size()));
+            std::vector<float> all(s, s + one.target.vocabulary());
+            const float x = all[size_t(a[0].tokens[n])], y = all[size_t(a[1].tokens[n])];
+            std::sort(all.rbegin(), all.rend());
+            printf("         other from token %zu: %d or %d, scores read as a prompt %.4f and %.4f. The three best: %.4f %.4f %.4f\n", n, a[0].tokens[n], a[1].tokens[n], x, y, all[0], all[1], all[2]);
+        }
+        fflush(stdout);
     }
     for (int k = 0; k < 2; ++k) printf("%s: %.2f tokens/s over all texts, %.3f tokens a round, %.2f ms a round\n", k ? "other" : "first", sum[k].tokens/sum[k].ms*1e3, double(sum[k].tokens)/sum[k].rounds, sum[k].ms/sum[k].rounds);
     printf("other against first: %+.2f%% tokens/s, %d of %zu answers differ\nfinished\n", (sum[1].tokens/sum[1].ms/(sum[0].tokens/sum[0].ms) - 1)*100, other, names.size());
