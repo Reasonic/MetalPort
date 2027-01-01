@@ -6,6 +6,7 @@
 #include "qwen4.h"
 #include "model.h"
 #include "qwen4/grams.h"
+#include "qwen4/piece.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -86,6 +87,44 @@ static double worst(const float * is, const float * should, int rows, int width,
 }
 
 static int check_grams(Engine & e, const File & file, const std::vector<int32_t> & text, const std::vector<float> & streams, const std::vector<float> & owed);
+// The shared products of piece.h with made-up inputs against the plain ones, both with the same FP16 inputs
+static int check_products(Engine & e, const File & file) {
+    std::mt19937 g(3); std::normal_distribution<float> nd;
+    int bad = 0;
+    for (const auto & [name, outputs] : std::vector<std::pair<const char *, int>>{{"blk.2.hc_ffn_down_inject.weight", 256}, {"blk.2.hc_ffn_up.weight", 0}, {"blk.1.ple_key.weight", 0}}) {
+        Tensor w = load(e, file, name);
+        if (outputs) w.ne[1] = outputs;
+        const int inputs = int(w.ne[0]), to = int(w.ne[1]) + 64, from = inputs + 32;
+        const bool wide = w.type == "BF16";
+        const Span x = {e.room(size_t(PIECE)*size_t(from)*4), 0}, x16 = {e.room(size_t(PIECE)*size_t(from)*2), 0}, is = {e.room(size_t(PIECE)*size_t(to)*4), 0}, should = {e.room(size_t(PIECE)*size_t(to)*4), 0}, checks = {e.room(4096), 0};
+        for (size_t i = 0; i < size_t(PIECE)*size_t(from); ++i) values(x)[i] = ((__fp16 *) values(x16))[i] = __fp16(nd(g));
+        std::vector<float> whole; double top = 0; int other_bits = 0, wrong = 0;
+        for (const int rows : {256, 255, 100, 64, 50, 32, 31, 24, 17, 16, 9, 8, 1}) @autoreleasepool {
+            memset(is.buffer.contents, 0x7e, is.buffer.length);
+            id<MTLCommandBuffer> cb = [e.queue commandBuffer];
+            Encoder en;
+            en.engine = &e; en.enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent]; en.checks = checks;
+            en.counts[0] = rows; en.round = PIECE;
+            en.chat(-1);
+            if (whole.empty()) product(en, "plain", w, x, from, should, to, PIECE);
+            qwen4::piece_product(en, "piece", w, wide ? x : x16, from, is, to, rows, e.chip.unit);
+            [en.enc endEncoding]; [cb commit]; [cb waitUntilCompleted];
+            if (cb.error) fail("%s", cb.error.localizedDescription.UTF8String);
+            if (whole.empty()) whole.assign(values(is), values(is) + size_t(PIECE)*size_t(to));
+            for (int i = 0; i < rows; ++i) {
+                int row = 0; const double d = worst(values(is) + i*to, values(should) + i*to, 1, int(w.ne[1]), row);
+                top = std::max(top, d); wrong += !(d <= 2e-3);
+                other_bits += memcmp(values(is) + i*to, whole.data() + i*to, size_t(w.ne[1])*4) != 0;
+                for (int n = int(w.ne[1]); n < to; ++n) wrong += ((const uint32_t *) values(is))[i*to + n] != 0x7e7e7e7e;
+            }
+            const int end = (rows + (e.chip.unit ? 15 : 7))/(e.chip.unit ? 16 : 8)*(e.chip.unit ? 16 : 8);
+            for (size_t n = size_t(end)*size_t(to); n < size_t(PIECE)*size_t(to); ++n) wrong += ((const uint32_t *) values(is))[n] != 0x7e7e7e7e;
+        }
+        printf("product %-5s %d to %d: largest distance of a row from the plain one %.1e, %d values or rows wrong, %d rows with other bits than among 256\n", w.type.c_str(), inputs, int(w.ne[1]), top, wrong, other_bits);
+        bad += wrong != 0;
+    }
+    return bad;
+}
 static int check(Engine & e, const char * path, const char * list) {
     FILE * f = fopen(list, "rb");
     if (!f) fail("cannot open %s", list);
@@ -142,7 +181,7 @@ static int check(Engine & e, const char * path, const char * list) {
         // the model went on with the same streams, up to the made-up amounts at the start
     }
     printf("mix: %d tests, %d wrong. Largest distance of a row from the plain way: streams %.1e, amounts %.1e, input %.1e, in FP16 %.1e. Rows with other bits than among 256: %d\n", tests, bad, top[0], top[1], top[2], top[3], other_bits);
-    return bad + check_grams(e, file, all, taken("l_last", 1, ALL), taken("ffn_out", 1, WIDTH));
+    return bad + check_products(e, file) + check_grams(e, file, all, taken("l_last", 1, ALL), taken("ffn_out", 1, WIDTH));
 }
 
 // The n-gram layer. Its weights are in layer 1
