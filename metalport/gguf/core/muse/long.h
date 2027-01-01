@@ -59,6 +59,7 @@ struct Long {
     bool narrow = getenv("CORE_LONG_LISTS") && atoi(getenv("CORE_LONG_LISTS"));       // for trials: up and gate too pick their large columns anew for every 128 tokens. Not for a chip with a matrix unit, which has no kernel for it
     int by = 16;                // the processor takes tokens by so many. 64: for trials, as before
     bool by_hand = getenv("CORE_LONG_HAND") && atoi(getenv("CORE_LONG_HAND"));        // for comparisons: a chip with a matrix unit looks over the stored tokens without it, as before
+    bool all_last = getenv("CORE_LONG_LAST") && atoi(getenv("CORE_LONG_LAST"));      // for comparisons: the last layer calculates all tokens, as before, also those whose scores nobody wants
     std::vector<int> cuts;      // for trials: the pieces of a prompt with just so many tokens. Multiples of 64 but for the last, at most PART
     std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
     Span answers;
@@ -106,7 +107,7 @@ private:
     void ready_rows(core::Passes & p, const Kind & kind, const Weight & w, Rows & to);
     void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products);
     void take(core::Passes & p, const Slot & slot);
-    void attention(core::Passes & p, int number, Piece & piece, const Keep & keep);
+    void attention(core::Passes & p, int number, Piece & piece, const Keep & keep, bool stored_only = false);       // stored_only: ends when keys and values are stored
     void show(core::Passes & p, const char * name, int layer, Span values, size_t count, bool half);
 
     core::Engine & engine;

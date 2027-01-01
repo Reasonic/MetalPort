@@ -292,7 +292,7 @@ void Long::show(Passes & p, const char * name, int layer, Span values, size_t co
     peek(name, layer, (const char *) values.buffer.contents + values.at, count, half);
 }
 
-void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
+void Long::attention(Passes & p, int number, Piece & c, const Keep & keep, bool stored_only) {
     const Parts & l = layers[size_t(number)];
     const int n = c.n;
     if (unit) {
@@ -300,10 +300,10 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
         ready_inputs(p, WIDTH, 64, look, text, look_codes, n, false, text_sizes);
         p.wait();
         const std::tuple<const Weight *, Span, const char *> all[] = {{&l.q, q, "q and gate"}, {&l.gate, gate, "q and gate"}, {&l.k, k, "k and v"}, {&l.v, v, "k and v"}};
-        for (const auto & [w, out, name] : all) unit_product(p, name, *w, look, 64, look_codes, w->M, n, out, w->M, true);
+        for (const auto & [w, out, name] : all) if (!stored_only || w->M == SMALL) unit_product(p, name, *w, look, 64, look_codes, w->M, n, out, w->M, true);
     } else {
         product(p, "k and v", "mu_prompt_query_", l.k, text, factor, sums, n, k, 2); product(p, "k and v", "mu_prompt_query_", l.v, text, factor, sums, n, v, 2);
-        product(p, "q and gate", "mu_prompt_query_", l.q, text, factor, sums, n, q, 2); product(p, "q and gate", "mu_prompt_query_", l.gate, text, factor, sums, n, gate, 2);
+        if (!stored_only) { product(p, "q and gate", "mu_prompt_query_", l.q, text, factor, sums, n, q, 2); product(p, "q and gate", "mu_prompt_query_", l.gate, text, factor, sums, n, gate, 2); }
     }
     p.wait();
     const size_t rows = size_t(n);
@@ -312,6 +312,7 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
     const struct { int at, window; } share = {int(keep.at/2), l.window ? WINDOW : 0};
     p.step("store", "mu_prompt_store", {k, v, l.k_norm, keep.table}, grid(n, SHARED), lanes, share);
     p.wait();
+    if (stored_only) return;
     // 16 questions of a token go to one head of keys. attention_unit.metal: one SIMD group has them. attention.metal: two, and WIDE of these share a copy of the keys
     const std::initializer_list<Span> looks = {q, l.q_norm, checks, keep.table, seen, ends};
     if (unit && !by_hand) p.step("attention", "mu_unit_prompt_attend", looks, MTLSizeMake(1, SHARED, NSUInteger(n)), lanes, share);
@@ -378,12 +379,16 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         watch(layer, piece, (const float *) c.stream.buffer.contents, c.first, c.n);
     };
     const auto mark = [&](int step) { if (trace_pieces) p.part = std::to_string(step%count) + (layers[size_t(std::min(step/count, depth - 1))].window ? " w|" : " a|"); };
+    // Of the last layer only the last piece goes on to scores. The others leave their keys and values there, and nobody reads the rest.
+    const bool all_needed = all_last || watch || peek || !asked.empty();
+    const auto spare = [&](int step) { return !all_needed && step/count == depth - 1 && step%count < count - 1; };
     const auto ahead = [&](const Kind & kind) { return unit && m5.ahead && kind.whole && !kind.cores; };
     for (auto & set : rows) for (auto & one : set) one.last = one.ready = 0;
     if (ahead(kinds[0])) { prepare(kinds[0], layers[0].feed_up, rows[0][0], "weights of up"); prepare(kinds[0], layers[0].feed_gate, rows[0][1], "weights of gate"); }
     if (ahead(kinds[1])) prepare(kinds[1], layers[0].feed_down, rows[0][2], "weights of down");
     // The sums of one unit's rows of the last product, added into what is owed.
     const auto close = [&](int step) {
+        if (spare(step)) return;
         mark(step);
         const Kind & kind = kinds[1];
         const Slot & s = closing[size_t(step%downs)];
@@ -408,11 +413,12 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         Slot & s = opened[size_t(step%ups)];
         const int end = kind.M - kind.cores, own = s.size->graphics;
         auto & set = rows[number%2];
-        take(p, s);
+        if (!spare(step)) take(p, s);
         if (step%count == 0) {          // the last layer but one is through with this memory
             if (!ahead(kinds[1])) ready_rows(p, kinds[1], l.feed_down, set[2]);
             else if (number + 1 < depth) prepare(kinds[1], layers[size_t(number) + 1].feed_down, rows[(number + 1)%2][2], "weights of down");
         }
+        if (spare(step)) return;
         const auto add = [&](int rows, int from, const Span & up, const Span & gate, const Span & sums_up, const Span & sums_gate) {
             p.step("SwiGLU", "long_glu_add", {up, gate, s.large, s.steps, l.feed_up.scales, l.feed_gate.scales, sums_up, sums_gate, s.wide}, grid((c.n + 63)/64, rows/32), lanes,
                 Part{kind.K, rows, c.n, kind.most, group(kind.K), from, INNER});
@@ -452,6 +458,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
                 prepare(kinds[0], layers[size_t(number) + 1].feed_up, next[0], "weights of up"); prepare(kinds[0], layers[size_t(number) + 1].feed_gate, next[1], "weights of gate");
             }
         }
+        if (spare(step)) return;
         give(p, kinds[0], s, text, c.n, step%count, {{&l.feed_up, &set[0]}, {&l.feed_gate, &set[1]}});
         const int own = s.size->graphics;
         if (own && unit) {
@@ -475,7 +482,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         if (number) close(step - count);
         mark(step);
         if (number == depth) {          // the prompt's last tokens, or for a test all of them
-            if (!watch && asked.empty() && piece < count - 1) continue;
+            if (!all_needed && piece < count - 1) continue;
             join(pieces[size_t(piece)], layers.back().feed_post, output_norm, false);
             look(number - 1, piece);
             for (size_t i = 0; i < asked.size(); ++i) {
@@ -495,8 +502,8 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
             if (skipped < c.n) p.step("for the draft", "long_taken", {c.stream + size_t(skipped)*WIDTH*4, to->second + size_t(c.first + skipped - store.from)*WIDTH*4}, each(c.n - skipped), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
         }
         p.check = checks + size_t(piece)*sizeof(core::Check);
-        attention(p, number, pieces[size_t(piece)], store.keep(number));
-        join(pieces[size_t(piece)], l.attn_post, l.feed_norm, false);
+        attention(p, number, pieces[size_t(piece)], store.keep(number), spare(step));
+        if (!spare(step)) join(pieces[size_t(piece)], l.attn_post, l.feed_norm, false);
         if (due && behind) middle(step - after);
         open(step);
         if (!after) middle(step);
