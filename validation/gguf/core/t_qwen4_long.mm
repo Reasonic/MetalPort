@@ -153,6 +153,12 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (!rest) printf(" | two in turns on the GPU %8.1f, KL %.1e", middle(ms[GPU]), distance(scores[GPU], scores[TODAY]));
         printf(" | with the Neural Engine %8.1f ms (%.1f to %.1f), %+.1f%%, KL %.1e%s, %d products, %d repeated, %d replaced\n", middle(ms[NEURAL]), *std::min_element(ms[NEURAL].begin(), ms[NEURAL].end()),
             *std::max_element(ms[NEURAL].begin(), ms[NEURAL].end()), 100*(middle(ms[NEURAL])/middle(ms[TODAY]) - 1), far, best(scores[NEURAL]) == best(scores[TODAY]) ? "" : ", ANOTHER BEST WORD", products/TURNS, repeated, replaced);
+        if (const size_t a = best(scores[TODAY]), b = best(scores[NEURAL]); a != b) {
+            // a near tie? The distance of both words, in both ways, as scores and as shares
+            const auto share = [](const std::vector<float> & v, size_t w) { double sum = 0; for (const float s : v) sum += std::exp(double(s) - v[w]); return 100/sum; };
+            printf("  word %zu or %zu: GPU alone %+.3f (%.1f%% and %.1f%%), two in turns on the GPU %+.3f, Neural Engine %+.3f (%.1f%% and %.1f%%)\n", a, b, scores[TODAY][a] - scores[TODAY][b], share(scores[TODAY], a), share(scores[TODAY], b),
+                scores[GPU].empty() ? 0.f : scores[GPU][a] - scores[GPU][b], scores[NEURAL][a] - scores[NEURAL][b], share(scores[NEURAL], a), share(scores[NEURAL], b));
+        }
         if (far > LIMIT || (n > WIDE && !products)) good = false;
     }
     if (wanted("waits")) for (const int n : lengths) {
