@@ -20,9 +20,9 @@ void Writer::lend(Chat & chat, size_t shelf, Span table, const std::vector<id<MT
 }
 void Writer::guess(Encoder &, const Trip &) {}
 
-void Writer::start(Chat & chat, const int32_t * tokens, int count, int more) {
+void Writer::start(Chat & chat, const int32_t * tokens, int count, int more, int guesses) {
     need(!rounds.under_way(), "a prompt can't be read while rounds are under way");
-    target.start(chat, tokens, count, follow(chat, count, more));
+    target.start(chat, tokens, count, follow(chat, count, more - guesses), guesses);      // the draft's window has to be full without the guesses too
 }
 const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
     text(chat, chat.stored, tokens, count);
