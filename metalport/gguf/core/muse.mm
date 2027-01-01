@@ -161,7 +161,11 @@ struct Glimmer : Model {
     // time after a rest, as before most questions. After 5 s, weights asked for again meanwhile (resident.h): 130 tokens 659 and 690, 160 766 and 683, 200 943 and 717. Behind 2,000 stored tokens 684 and 728,
     // 789 and 732, 978 and 748. Calculated from that: both are level at 138 tokens, and at 143 behind stored ones. So 140 and 145. Close enough to stock on plain text: perplexity
     // t_muse_nll, single places t_muse_behind. Answers inside chats, M4 Max: +0.07%
-    // perplexity against stock in one go and +0.04% turn by turn, but in one go further from it than llama.cpp's fast mode (mean KL 8.8e-4 and 7.8e-4). CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
+    // perplexity against stock in one go and +0.04% turn by turn, but in one go further from it than llama.cpp's fast mode (mean KL 8.8e-4 and 7.8e-4). CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones.
+    // M5 with 10 GPU cores, GPU pieces against GPU and Neural Engine, 1 January 2027, without rest: 335 tokens 922 and 942 ms, 400 1,075 and 1,101, 512 1,312 and 1,164, 700 1,807 and 1,755; behind 1,000 stored
+    // tokens 400 1,117 and 1,137, 512 1,398 and 1,214. After 5 s of rest 400 1,125 and 1,139, 512 1,324 and 1,218. So 512 in both cases, and nothing between 400 and 512 was measured. Against stock, with 2 standard errors:
+    // perplexity at 1,024 tokens +0.36%, at 3,072 +0.27%, answers inside 12 chats +0.20% in one go and +0.22% turn by turn (limit 1%; the first 16 tokens of an answer turn by turn are clearly a little worse than with
+    // llama.cpp's fast mode). Not tested: sampled answers, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096. M5 Pro and Max have more GPU beside the same Neural Engine: not measured, so never
     bool can_together() const override { return !exact && Long::fits(layers[0], end); }
     // How a prompt of more than 256 tokens is divided for the matrix unit: what a piece takes is no straight line (see TILES8). 340 tokens as 192 + 148 instead of 256 + 84.
     // Milliseconds of a piece at the beginning of a chat, M5, 1 January 2027, from up to so many rows; each row less saves about 0.7. Other chips with a unit should have the same steps
@@ -191,8 +195,8 @@ struct Glimmer : Model {
     int together_from(int stored) const override { return whole && whole->works() ? wished(stored) : NEVER; }
     int wished(int stored) const {
         if (!can_together()) return NEVER;
-        const bool on = !engine.chip.unit && !engine.models.empty() && core::cores_ready();
-        int first = on ? 140 : NEVER, behind = on ? 145 : NEVER;
+        const bool unit = engine.chip.unit, on = !engine.models.empty() && (unit ? engine.chip.cores > 0 && engine.chip.cores <= 10 : core::cores_ready());
+        int first = !on ? NEVER : unit ? 512 : 140, behind = !on ? NEVER : unit ? 512 : 145;
         if (const char * v = getenv("CORE_LONG")) if (sscanf(v, "%d,%d", &first, &behind) == 1) behind = first;
         return std::max(1, stored ? behind : first);
     }
