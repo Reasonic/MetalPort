@@ -173,7 +173,7 @@ def test_only_the_fast_library_has_the_kernels():
 
 
 @pytest.mark.parametrize("chip, env, want", [
-    ("M4 Max", {}, {}), ("M5", {}, {"MP_M2_NO": "EXPERTS,NET2", "MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"}), ("M5", {"MP_M2_NO": "", "MP_DRAFT_TREE": "2", "MP_DRAFT_REPEAT": "1"}, {}),
+    ("M4 Max", {}, {"MP_M2_NO": "EXPERTS"}), ("M4 Max", {"MP_M2_NO": ""}, {}), ("M5", {}, {"MP_M2_NO": "EXPERTS,NET2", "MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"}), ("M5", {"MP_M2_NO": "", "MP_DRAFT_TREE": "2", "MP_DRAFT_REPEAT": "1"}, {}),
     ("M5 Max", {}, {"MP_M2_NO": "STREAMGATE,EXPERTS,NET2", "MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"}), ("M2", {}, {"MP_M2_NO": "STREAMGATE,EXPERTS,NET2", "MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"}),
     ("M2", {"MP_M2_NO": ""}, {"MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"})])
 def test_parts_of_fast_mode_run_only_on_the_chips_where_they_were_measured(monkeypatch, chip, env, want):
