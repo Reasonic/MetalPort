@@ -23,8 +23,5 @@ Way last(const char * name, std::string kernel, int outputs, int simds, int pass
             e.step("last.table", kernel.c_str(), {l["output"].data, unit ? input16 : p.input, p.scores}, groups(TOKENS/outputs, (rows + pass - 1)/pass), MTLSizeMake(size_t(simds)*32, 1, 1));
         }), error};
 }
-const Register on_unit(last("qwen4.last.unit", "last_unit", 32, 4, ROWS, true, 2e-3));
-// Trials: shapes of the table
-const Register a(last("qwen4.last.a", "last_dots_2_4", 2, 4, 4, false, 1e-4)), b(last("qwen4.last.b", "last_dots_4_4", 4, 4, 4, false, 1e-4)), c(last("qwen4.last.c", "last_dots_4_8", 4, 8, 4, false, 1e-4)),
-    x(last("qwen4.last.x", "last_tiles_2_8", 16, 8, 8, false, 1e-4)), y(last("qwen4.last.y", "last_tiles_2_4", 16, 4, 8, false, 1e-4)), z(last("qwen4.last.z", "last_tiles_1_8", 8, 8, 8, false, 1e-4));
+const Register unit(last("qwen4.last.unit", "last_unit", 32, 4, ROWS, true, 2e-3)), tiles(last("qwen4.last.tiles", "last_tiles", 16, 8, 8, false, 1e-4));
 } }
