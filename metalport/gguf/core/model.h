@@ -88,20 +88,19 @@ struct Model {
     std::string used(int rows) const;               // their names for a check of so many rows
 
 protected:
-    // Command buffers of one pass, in order. Only two of them are with the GPU at a time, and the next follows by itself: so a long piece of a prompt can be stopped between them
-    struct Chain;
-    struct Pass {                                   // one submission, or a few for a long piece of a prompt
+    struct Pass {                                   // one submission
         Model & model; Encoder e; int rows = 0, wanted = 0; double began = 0; id<MTLCommandBuffer> buffer = nil;       // wanted: the last rows whose scores are wanted
-        ~Pass();                                    // after an error: waits for what the GPU already has, because nothing else holds the memory it uses
+        ~Pass();                                    // after an error: an encoder has to be ended before it goes
         void part(const Choice * c, const Layer & l, const Places & p, bool last = false);      // last: only the wanted rows. The places have to begin at them
         void show(const char * name, int layer, Span values, int width);        // only after a part
-        void begin(); void commit();
-        bool finish(const Stop & stop = nullptr);   // waits. False: stopped, and what the GPU had not begun was thrown away
+        void begin(); void commit(); void finish();
         std::vector<const char *> stamped;          // with CORE_PARTS: the parts in order
         void open(const char * name);
-        void close();
-        std::shared_ptr<Chain> chain;
-        int cuts = 1, cut = 1;                      // into so many command buffers of about as many layers each, and the one that is being encoded
+        // Before every second layer of a longer piece of a prompt the GPU looks for a stop sign, and leaves out all that follows if it finds one. So a piece stays one submission (a cut costs 3 ms on
+        // the M5) and is still over after two layers
+        void look();
+        int looks = 0;
+        Encoder::Gate gate;
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     const float * scores() const { return values(score_place()); }
@@ -124,6 +123,7 @@ private:
     std::vector<std::unique_ptr<Choice>> choices;
     id<MTLBuffer> checks = nil;
     int blocks = 0;                                             // layers
+    Span signs;                                                 // for Pass::look: [look] a stop sign, each in a line of its own, [look] was it open, [look][wanted, real][LOOK_STEPS][3] of Encoder::Gate
     std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it
     std::vector<Part> reading;                                  // the piece under way
     int guessed = 0;                                            // its last tokens that are guesses

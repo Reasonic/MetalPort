@@ -148,7 +148,7 @@ static int alike(const Chat * a, const Chat * b) { return a->count == b->count &
 static int soon(void * asked) { return ++*(int *) asked > 3; }
 
 /* STOPS=N: no other test, but how long a prompt's piece takes, N times, and how long after the store said "stop" the engine is free again. The wish comes at N places over the piece's time.
-   Pieces of 48, 128 and 256 tokens and the largest. Over 200 ms is a fault. WAIT: first waits at most so many seconds for the Neural Engine. CORE_CUTS=1: the GPU gets a piece in one */
+   Pieces of 48, 128 and 256 tokens and the largest. Over 200 ms is a fault. WAIT: first waits at most so many seconds for the Neural Engine. CORE_GATE=0: no stop signs for the chip, and no gate for empty rounds */
 static double due, wished;
 static int from_then(void * self) { (void) self; const double t = now(); if (t < due) return 0; if (!wished) wished = t; return 1; }
 static void stops(const Prompt * prompts, int known, int repeats) {
@@ -204,12 +204,17 @@ static void stops(const Prompt * prompts, int known, int repeats) {
         leave(c);
     }
     printf("an answer of one token: its round %.1f ms, the empty one behind it %.1f\n", first_ms, second);
-    c = chat();
-    read_all(c, &prompts[0]);
-    whole = now();
-    const int rounds = go_on(&c, 1, 128, ALL);
-    printf("an answer of %d tokens in %d rounds: %.2f ms a round\n", c->count, rounds, (now() - whole)/rounds);
-    leave(c);
+    printf("20 rounds that all have work:");              /* none of them comes behind the end of the answer */
+    for (int i = 0; i <= repeats; ++i) {
+        c = chat();
+        read_all(c, &prompts[0]);
+        whole = now();
+        const int rounds = go_on(&c, 1, 512, 20);
+        if (i) printf(" %.2f", (now() - whole)/rounds);
+        if (c->over) printf(" (the answer ended)");
+        leave(c);
+    }
+    printf(" ms a round\n");
     if (second > first_ms/4 && !(getenv("CORE_GATE") && !atoi(getenv("CORE_GATE")))) bad = 1;
     printf(bad ? "FAILED\n" : "good\n");
 }
