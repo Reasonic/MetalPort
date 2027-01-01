@@ -110,11 +110,27 @@ void Long::load(const std::string & folder) {
         need(folder.empty() || (!kind.sizes.empty() && kind.sizes.back().N == PART), "no models for the Neural Engine in this folder");
         if (kind.sizes.empty()) { Size s; s.N = PART; s.graphics = kind.graphics = kind.M - kind.cores; kind.sizes.push_back(s); }
     }
+    if (const Size & small = kinds[0].sizes.front(); small.neural) {
+        wake_codes = core::Shared::make(engine.chip.device, small.N, kinds[0].K, true); wake_sums = core::Shared::make(engine.chip.device, small.N, small.neural, false);
+        need(wake_codes && wake_sums, "shared memory");
+    }
     for (auto & set : rows) for (int i = 0; i < 3; ++i) {
         const auto & kind = kinds[i/2];
         if (kind.whole) { set[i].lines = core::Shared::make(engine.chip.device, kind.whole, kind.K, true); need(bool(set[i].lines), "shared memory"); }
         if (kind.cores) set[i].panels = room_for(size_t(kind.cores)*size_t(kind.K));
     }
+}
+
+void Long::wake() {
+    if (!works()) return;
+    const Size & small = kinds[0].sizes.front();
+    if (small.neural) neural.add(neural.count, 0, "wake", [&small, this] { small.model.run(wake_codes, rows[0][0].lines, wake_sums); });        // what comes out is for nobody
+    if (kinds[0].cores) cores.add(cores.count, 0, "wake", [] {
+        static const std::vector<int8_t> x(256*32, 1), w(256*32, 1);
+        std::vector<__fp16> y(32*32);
+        const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(1);
+        while (std::chrono::steady_clock::now() < until) core::cores_product(256, 32, 32, x.data(), w.data(), y.data());
+    });
 }
 
 // Its kernels, in the background. Otherwise the first long prompt would make them one after the other.
@@ -125,6 +141,7 @@ void Long::build() {
     if (panels) { all.push_back(rows32 ? "long_rows_panels_32" : "long_rows_panels"); all.push_back("long_codes_panels"); }
     if (unit || !kinds[0].cores || !kinds[1].cores) all.push_back("long_codes");
     if (unit) {
+        all.push_back("mu_unit_prompt_attend");
         all.push_back(m5.halves ? "long_glu_half" : "long_glu");
         for (const int some : {64, 128, 192, 256}) for (const char * lists : {"", "_lists"}) all.push_back("long_open_" + std::to_string(some) + lists);
     } else {
@@ -152,9 +169,11 @@ void Long::product(Passes & p, const char * name, const char * kernel, const Wei
         p.step(name, (kernel + std::to_string(some/8)).c_str(), {w.data, x + r*size_t(w.K)*2, factor + r*4, sums + r*size_t(w.K/256)*4, out + r*size_t(w.M*bytes)}, grid(w.M/16, tiles), eight, size);
     });
 }
+int Long::group(int K) const { return K <= 8192 && !narrow ? PART : 128; }
 void Long::ready_inputs(Passes & p, int K, int most, Inputs & s, Span x, Span codes, int n, bool panels, Span sizes) {
-    const bool one = K <= 8192;         // one list of large columns for all tokens
-    const Part a{K, 0, n, most, one ? PART : 128, 0, 0};
+    const int some = group(K), lists = (n + some - 1)/some;         // one list of large columns for so many tokens
+    const bool one = some == PART;
+    const Part a{K, 0, n, most, some, 0, 0};
     const size_t k = size_t(K), N = PART;
     const auto once = [&](Span & to, size_t bytes) { if (!to.buffer) to = room_for(bytes); };
     once(s.sizes, N*4); once(s.classes, 8*k*2); once(s.bits, 8*k/8); once(s.list, size_t(8*most)*4); once(s.large, N*size_t(most)*2); once(s.steps, N*8);
@@ -167,18 +186,19 @@ void Long::ready_inputs(Passes & p, int K, int most, Inputs & s, Span x, Span co
     p.step("inputs: peaks", "long_peaks", {x, sizes, s.classes}, grid(K/256, (n + 127)/128), lanes, a);
     p.wait();
     if (one) { p.step("inputs: widest", "long_widest", {s.classes}, each(K/256), MTLSizeMake(64, 1, 1), a); p.wait(); }
-    p.step("inputs: pick", "long_pick", {s.classes, s.bits, s.list}, each(one ? 1 : (n + 127)/128), lanes, a);
+    p.step("inputs: pick", "long_pick", {s.classes, s.bits, s.list}, each(lists), lanes, a);
     p.wait();
     p.step("inputs: codes", panels ? "long_codes_panels" : "long_codes", {x, s.bits, s.list, codes, s.large, s.steps, s.panels}, each(n), lanes, a);
 }
 void Long::columns(Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart, const char * whose) {
-    const bool one = w.K <= 8192;
-    if (!apart.buffer) apart = room_for(size_t((one ? 1 : 8)*w.M*most)*2);
-    p.step(whose, w.rows32 ? "long_apart_32" : "long_apart", {w.data, in.list, w.scales, apart}, each(rows), lanes, Part{w.K, rows, n, most, one ? PART : 128, from, w.M});
+    const int some = group(w.K);
+    if (!apart.buffer) apart = room_for(size_t(PART/some*w.M*most)*2);
+    p.step(whose, w.rows32 ? "long_apart_32" : "long_apart", {w.data, in.list, w.scales, apart}, each(rows), lanes, Part{w.K, rows, n, most, some, from, w.M});
 }
 // The GPU's own rows with its matrix unit: whole tiles of 256 tokens, then one of 64 to 256 for the rest.
 void Long::unit_product(Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, int rows, int n, Span out, int pitch, bool halves) {
-    const bool lists = w.K > 8192;
+    const bool lists = group(w.K) < PART;
+    need(!lists || w.K > 8192, "no kernel of the matrix unit picks these columns for 128 tokens");
     const auto tiles = [&](int some, int first, int count) {
         p.step(name, ("long_open_" + std::to_string(some) + (lists ? "_lists" : "")).c_str(), {w.data, codes, in.list, in.large, in.steps, w.scales, out}, grid(count, rows/32), MTLSizeMake(128, 1, 1),
             Unit{w.K, rows, n, most, lists ? 128 : PART, 0, pitch, halves, first});
@@ -272,7 +292,8 @@ void Long::show(Passes & p, const char * name, int layer, Span values, size_t co
     peek(name, layer, (const char *) values.buffer.contents + values.at, count, half);
 }
 
-void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
+int Long::batch() const { return look_rows > 0 ? std::min(look_rows, PART) : PART; }
+void Long::attention(Passes & p, int number, Piece & c, const Keep & keep, bool stored_only) {
     const Parts & l = layers[size_t(number)];
     const int n = c.n;
     if (unit) {
@@ -280,21 +301,36 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
         ready_inputs(p, WIDTH, 64, look, text, look_codes, n, false, text_sizes);
         p.wait();
         const std::tuple<const Weight *, Span, const char *> all[] = {{&l.q, q, "q and gate"}, {&l.gate, gate, "q and gate"}, {&l.k, k, "k and v"}, {&l.v, v, "k and v"}};
-        for (const auto & [w, out, name] : all) unit_product(p, name, *w, look, 64, look_codes, w->M, n, out, w->M, true);
+        for (const auto & [w, out, name] : all) if (!stored_only || w->M == SMALL) unit_product(p, name, *w, look, 64, look_codes, w->M, n, out, w->M, true);
     } else {
         product(p, "k and v", "mu_prompt_query_", l.k, text, factor, sums, n, k, 2); product(p, "k and v", "mu_prompt_query_", l.v, text, factor, sums, n, v, 2);
-        product(p, "q and gate", "mu_prompt_query_", l.q, text, factor, sums, n, q, 2); product(p, "q and gate", "mu_prompt_query_", l.gate, text, factor, sums, n, gate, 2);
+        if (!stored_only) { product(p, "q and gate", "mu_prompt_query_", l.q, text, factor, sums, n, q, 2); product(p, "q and gate", "mu_prompt_query_", l.gate, text, factor, sums, n, gate, 2); }
     }
     p.wait();
     const size_t rows = size_t(n);
     show(p, "attention's input", number, text, size_t(n)*WIDTH, true);
     show(p, "q", number, q, rows*QUERY, true); show(p, "k", number, k, rows*SMALL, true); show(p, "v", number, v, rows*SMALL, true); show(p, "gate", number, gate, rows*QUERY, true);
-    // attention.metal: 16 questions of a token go to one head of keys. They are two SIMD groups, and WIDE of these share a copy of the keys
     const struct { int at, window; } share = {int(keep.at/2), l.window ? WINDOW : 0};
-    const int groups = std::min(WIDE, 2*n);
     p.step("store", "mu_prompt_store", {k, v, l.k_norm, keep.table}, grid(n, SHARED), lanes, share);
     p.wait();
-    p.step("attention", "mu_prompt_attend_copy", {q, l.q_norm, checks, keep.table, seen, ends}, MTLSizeMake(1, SHARED, NSUInteger((2*n + groups - 1)/groups)), MTLSizeMake(NSUInteger(32*groups), 1, 1), share);
+    if (stored_only) return;
+    // 16 questions of a token go to one head of keys. attention_unit.metal: one SIMD group has them. attention.metal: two, and WIDE of these share a copy of the keys
+    // With the matrix unit few tokens look at once, so that they go over the same keys together and these come from the chip's cache: each such batch is a piece for itself behind all before it
+    if (unit_looks) {
+        const int some = batch();
+        const Span whole = p.check;
+        for (int at = 0; at < n; at += some) {
+            const size_t from = size_t(at);
+            if (at) p.wait();
+            p.check = looks_checks + (size_t(c.at)*PART + from)*sizeof(core::Check);
+            p.step("attention", "mu_unit_prompt_attend", {q + from*QUERY*2, l.q_norm, checks, keep.table, seen + from*QUERY*2, ends + from*HEADS*4}, MTLSizeMake(1, SHARED, NSUInteger(std::min(some, n - at))), lanes, share);
+        }
+        p.check = whole;
+    }
+    else {
+        const int groups = std::min(WIDE, 2*n);
+        p.step("attention", "mu_prompt_attend_copy", {q, l.q_norm, checks, keep.table, seen, ends}, MTLSizeMake(1, SHARED, NSUInteger((2*n + groups - 1)/groups)), MTLSizeMake(NSUInteger(32*groups), 1, 1), share);
+    }
     p.wait();
     show(p, "attention", number, seen, rows*QUERY, true);
     p.step("gate's sigmoid", "mu_prompt_gate_sums", {seen, ends, gate, mid, mid_factor, mid_sums}, grid(n, HEADS/2), MTLSizeMake(64, 1, 1), 1);
@@ -316,6 +352,8 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     const auto parts = cut ? cuts : sizes_of(n, small, rows_wanted);
     while (pieces.size() < parts.size()) pieces.push_back({0, 0, room_for(size_t(PART)*WIDTH*4), room_for(size_t(PART)*WIDTH*4)});
     if (!checks.buffer || checks.buffer.length < parts.size()*sizeof(core::Check)) checks = room_for(parts.size()*sizeof(core::Check));
+    unit_looks = unit && !by_hand && store.stored + n >= look_from;
+    if (unit_looks && (!looks_checks.buffer || looks_checks.buffer.length < parts.size()*PART*sizeof(core::Check))) looks_checks = room_for(parts.size()*PART*sizeof(core::Check));
     const int count = int(parts.size()), depth = int(layers.size());
     need(rows_wanted > 0 && rows_wanted <= ROWS && rows_wanted <= parts.back(), "number of rows with scores");
     const int after = count == 1 ? 0 : late >= 0 ? std::min(late, count - 1) : count > 2 ? 2 : 1;
@@ -323,6 +361,11 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         pieces[size_t(j)].first = at; pieces[size_t(j)].n = parts[size_t(j)];
         auto & c = ((core::Check *) checks.buffer.contents)[j];
         c = {}; c.rows = uint32_t(parts[size_t(j)]); c.stored = c.first = uint32_t(store.stored + at);
+        pieces[size_t(j)].at = j;
+        if (unit_looks) for (int i = 0; i < int(c.rows); i += batch()) {        // here, before the first step is sent, as every layer reads them
+            auto & b = ((core::Check *) looks_checks.buffer.contents)[j*PART + i];
+            b = {}; b.rows = uint32_t(std::min(batch(), int(c.rows) - i)); b.stored = b.first = c.stored + uint32_t(i);
+        }
     }
     // Products under way at once. A step gives a last product before it closes an older one, so those need one place more.
     under_way = after ? count : 1;
@@ -333,7 +376,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     if (int(closing.size()) < downs) closing.resize(size_t(downs));
     engine.ready->touch();
     neural_products = repeated = replaced = 0;
-    neural.times.clear(); cores.times.clear();
+    neural.forget(); cores.forget();
 
     const auto began = std::chrono::steady_clock::now();
     Passes p(engine.queue, engine.fence, [this](std::string_view f) { return engine.pipeline(f, 1); }, 8);
@@ -353,12 +396,18 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         const auto & c = pieces[size_t(piece)];
         watch(layer, piece, (const float *) c.stream.buffer.contents, c.first, c.n);
     };
+    const auto mark = [&](int step) { if (trace_pieces) p.part = std::to_string(step%count) + (layers[size_t(std::min(step/count, depth - 1))].window ? " w|" : " a|"); };
+    // Of the last layer only the last piece goes on to scores. The others leave their keys and values there, and nobody reads the rest.
+    const bool all_needed = all_last || watch || peek || !asked.empty();
+    const auto spare = [&](int step) { return !all_needed && step/count == depth - 1 && step%count < count - 1; };
     const auto ahead = [&](const Kind & kind) { return unit && m5.ahead && kind.whole && !kind.cores; };
     for (auto & set : rows) for (auto & one : set) one.last = one.ready = 0;
     if (ahead(kinds[0])) { prepare(kinds[0], layers[0].feed_up, rows[0][0], "weights of up"); prepare(kinds[0], layers[0].feed_gate, rows[0][1], "weights of gate"); }
     if (ahead(kinds[1])) prepare(kinds[1], layers[0].feed_down, rows[0][2], "weights of down");
     // The sums of one unit's rows of the last product, added into what is owed.
     const auto close = [&](int step) {
+        if (spare(step)) return;
+        mark(step);
         const Kind & kind = kinds[1];
         const Slot & s = closing[size_t(step%downs)];
         const Weight & w = layers[size_t(step/count)].feed_down;
@@ -374,6 +423,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         show(p, "feed-forward", step/count, c.owed, size_t(c.n)*WIDTH, false);
     };
     const auto middle = [&](int step) {
+        mark(step);
         const int number = step/count;
         const Kind & kind = kinds[0];
         const Parts & l = layers[size_t(number)];
@@ -381,14 +431,15 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         Slot & s = opened[size_t(step%ups)];
         const int end = kind.M - kind.cores, own = s.size->graphics;
         auto & set = rows[number%2];
-        take(p, s);
+        if (!spare(step)) take(p, s);
         if (step%count == 0) {          // the last layer but one is through with this memory
             if (!ahead(kinds[1])) ready_rows(p, kinds[1], l.feed_down, set[2]);
             else if (number + 1 < depth) prepare(kinds[1], layers[size_t(number) + 1].feed_down, rows[(number + 1)%2][2], "weights of down");
         }
+        if (spare(step)) return;
         const auto add = [&](int rows, int from, const Span & up, const Span & gate, const Span & sums_up, const Span & sums_gate) {
             p.step("SwiGLU", "long_glu_add", {up, gate, s.large, s.steps, l.feed_up.scales, l.feed_gate.scales, sums_up, sums_gate, s.wide}, grid((c.n + 63)/64, rows/32), lanes,
-                Part{kind.K, rows, c.n, kind.most, PART, from, INNER});
+                Part{kind.K, rows, c.n, kind.most, group(kind.K), from, INNER});
         };
         if (s.size->neural) add(s.size->neural, end - s.size->neural, s.sums[0].apart_neural, s.sums[1].apart_neural, s.sums[0].neural.at(s.size->N).span, s.sums[1].neural.at(s.size->N).span);
         if (kind.cores) add(kind.cores, end, s.sums[0].apart_cores, s.sums[1].apart_cores, s.sums[0].cores, s.sums[1].cores);
@@ -411,6 +462,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         p.wait();
     };
     const auto open = [&](int step) {
+        mark(step);
         const int number = step/count;
         const Parts & l = layers[size_t(number)];
         const auto & c = pieces[size_t(step%count)];
@@ -424,6 +476,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
                 prepare(kinds[0], layers[size_t(number) + 1].feed_up, next[0], "weights of up"); prepare(kinds[0], layers[size_t(number) + 1].feed_gate, next[1], "weights of gate");
             }
         }
+        if (spare(step)) return;
         give(p, kinds[0], s, text, c.n, step%count, {{&l.feed_up, &set[0]}, {&l.feed_gate, &set[1]}});
         const int own = s.size->graphics;
         if (own && unit) {
@@ -445,6 +498,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         const bool due = after && step >= after && step - after < depth*count;
         if (due && (!behind || number == depth)) middle(step - after);
         if (number) close(step - count);
+        mark(step);
         if (number == depth) {          // the prompt's last tokens, or for a test all of them
             if (!watch && asked.empty() && piece < count - 1) continue;
             join(pieces[size_t(piece)], layers.back().feed_post, output_norm, false);
@@ -466,8 +520,8 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
             if (skipped < c.n) p.step("for the draft", "long_taken", {c.stream + size_t(skipped)*WIDTH*4, to->second + size_t(c.first + skipped - store.from)*WIDTH*4}, each(c.n - skipped), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
         }
         p.check = checks + size_t(piece)*sizeof(core::Check);
-        attention(p, number, pieces[size_t(piece)], store.keep(number));
-        join(pieces[size_t(piece)], l.attn_post, l.feed_norm, false);
+        attention(p, number, pieces[size_t(piece)], store.keep(number), spare(step));
+        if (!spare(step)) join(pieces[size_t(piece)], l.attn_post, l.feed_norm, false);
         if (due && behind) middle(step - after);
         open(step);
         if (!after) middle(step);
