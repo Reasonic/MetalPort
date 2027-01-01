@@ -1,4 +1,4 @@
-"""Qwen4 prompts from 256 tokens on chips with a matrix unit: the delta net in 16 bits, fast mode. Off unless MP_READ_TRY names HALF.
+"""Qwen4 prompts from 256 tokens on chips with a matrix unit: the delta net in 16 bits, fast mode. MP_M2_NO=HALF switches it off.
 
 On top of build_t_prompt_front. Its step also writes query, key and value in 16 bits, and the block recurrence (build_t_prompt_blocks) works
 on them with FP16 products. Sums and the state stay in 32 bits. On random numbers output and state differ by 5e-4 of their rms.
@@ -13,16 +13,14 @@ from .build_t_prompt_front import CODE as FRONT, MEMBER, SHADERS
 
 FIRST = 32      # tokens that are also there in 32 bits
 START = "struct ggml_metal_op {\n"
-# Parts that are still being tried, by name. Nothing is on without the variable.
-SWITCH = """static bool mp_read_try(const char * part) { static const char * parts = std::getenv("MP_READ_TRY"); return parts && std::strstr(parts, part); }
+SWITCH = """static bool mp_half_on() { static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "HALF"); }(); return on; }
 """
 
 CODE = """// The delta net behind a convolution, if all its inputs can come in 16 bits.
 static const ggml_tensor * mp_half_plan(ggml_metal_op_t ctx, int idx, const ggml_tensor * silu, const ggml_tensor * const * out, const int64_t * head) {
-    static const bool on = mp_read_try("HALF");
     const int64_t T = silu->ne[1];
     const auto * props = ggml_metal_device_get_props(ctx->dev);
-    if (!on || !props->has_tensor || T < 2*@F@) return nullptr;
+    if (!mp_half_on() || !props->has_tensor || T < 2*@F@) return nullptr;
     const auto whole = [](const ggml_tensor * t, const ggml_tensor * r) { return mp_root(t) == r && t->data == r->data && t->ne[2] == r->ne[2] && t->ne[1] == r->ne[1] && t->nb[2] == r->nb[2]; };
     const ggml_tensor * gdn = nullptr;
     int q = 0;

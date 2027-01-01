@@ -18,7 +18,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_M2_TRY", "MP_READ_TRY")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_M2_TRY")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -183,8 +183,8 @@ def _limits(metal, env):
     Their switches in the environment replace this choice. The exact library has none of them."""
     more = {}
     if b"STREAMGATE" in metal and not _is_m4_max():
-        # For Qwen4's checks of a few rows: the gate in one kernel (also measured on an M5), experts two rows at a time, and the matrix before the delta net for 2 and 3 rows.
-        more["MP_M2_NO"] = ",".join(["STREAMGATE"]*(not _is_m5()) + ["EXPERTS", "NET2"])
+        # For Qwen4's checks of a few rows: the gate in one kernel and experts two rows at a time (both also measured on an M5), and the matrix before the delta net for 2 and 3 rows. HALF: the delta net of long prompts in 16 bits, measured on an M5 only.
+        more["MP_M2_NO"] = "NET2" if _is_m5() else "STREAMGATE,EXPERTS,NET2,HALF"
         more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones showed no gain on an M5
         more["MP_DRAFT_REPEAT"] = "0"       # guesses copied from the prompt
     return {k: v for k, v in more.items() if k not in env}

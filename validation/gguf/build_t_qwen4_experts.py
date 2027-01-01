@@ -143,7 +143,7 @@ bool mp_few_fits(const ggml_tensor * const * nodes) {
 """
 
 PLAN = """
-// 2 rows on an M4 Max. Off on chips with a matrix unit until the joint accuracy run has passed, then from 6 rows (MP_M2_TRY=EXPERTS6):
+// From 2 rows on an M4 Max, from 6 on chips with a matrix unit:
 // real checks on an M5 took 2.8 (code) and 1.3 ms (documents) less at 8 rows, 1.3 and 0.7 at 6, 1.1 and 0.2 at 5, and 0.5 more at 4 on documents.
 static int mp_few_usable(ggml_metal_op_t ctx) {
     static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "EXPERTS"); }();
@@ -155,7 +155,7 @@ static int mp_few_usable(ggml_metal_op_t ctx) {
     }
     const char * yes = std::getenv("MP_M2_TRY");        // EXPERTS4, EXPERTS5: another number of rows, for measuring
     const char * rows = yes ? std::strstr(yes, "EXPERTS") : nullptr;
-    return rows && rows[7] >= '2' && rows[7] <= '8' ? rows[7] - '0' : props->has_tensor ? 0 : 2;
+    return rows && rows[7] >= '2' && rows[7] <= '8' ? rows[7] - '0' : props->has_tensor ? 6 : 2;
 }
 // The experts of a check of 2 to 8 rows. The values between the two kernels are FP16 and nobody else reads them.
 static void mp_few_experts(ggml_metal_op_t ctx, const ggml_tensor * const * nodes) {

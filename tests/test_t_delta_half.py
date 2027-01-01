@@ -8,7 +8,7 @@ def test_pieces_fit_together():
     host = half.START + half.MEMBER + "\n" + front.CODE + block
     out = half.apply({half.HOST: host, half.SHADERS: "x", half.MATMUL: "y"})
     made = out[half.HOST] + out[half.SHADERS] + out[half.MATMUL]
-    assert "@F@" not in made and made.index("mp_half_plan(ggml_metal_op_t") < made.index("static bool mp_front_run") and 'mp_read_try("HALF")' in made and made.count(half.SWITCH) == 1
+    assert "@F@" not in made and made.index("mp_half_plan(ggml_metal_op_t") < made.index("static bool mp_front_run") and 'std::strstr(no, "HALF")' in made and made.count(half.SWITCH) == 1 and "if (!mp_half_on() ||" in made
     for name in ("kernel_mp_front_half", "kernel_mp_half_plan", "kernel_mp_half_apply"):
         assert made.count("kernel void " + name + "(") == 1
 
