@@ -57,8 +57,8 @@ ROUND_INLINE uint round_share(uint far) {
     const uint whole = uint(bits >> 55);
     if (whole > 30) return 0;
     const uint y = mulhi(uint(bits >> 23), 2977044472u);    // the rest in nats, 2^32*ln 2. 32 bits behind the point
-    // 1 - y(1 - y/2(1 - y/3(...))), the divisions as products with 2^32/10, 2^32/9, ...: a loop that divided by its counter was wrong in the last
-    // digits on an M4 Max, see tests/numbers.mm
+    // 1 - y(1 - y/2(1 - y/3(...))), the divisions as products with 2^32/10, 2^32/9, ... Never write c - mulhi(a, b)/3 in Metal:
+    // an M4 Max calculates it wrong (macOS 26; an M5 does not), though mulhi(a, b), x/k and mulhi(a, b)/2 are right. See tests/numbers.mm
     uint sum = 0x80000000u;
     sum = 0x80000000u - mulhi(mulhi(y, sum), 429496729u);
     sum = 0x80000000u - mulhi(mulhi(y, sum), 477218588u);
