@@ -87,6 +87,11 @@ struct Encoder {
     void wait();            // every later step sees everything written before
     void chat(int i);       // buffer 0 and `rows` of the next steps: those of guest i, or of the whole check with -1. A part starts with the whole check
 
+    // Steps that the chip itself may leave out. While `gate` is set, a step writes its groups into `wanted` and runs with those at the same place in `real`, three numbers
+    // each. An earlier step of the same submission has to fill `real`: with the same numbers, or with zeros
+    struct Gate { Span wanted, real; int most = 0, count = 0; };
+    Gate * gate = nullptr;
+
     // the engine's own
     struct Engine * engine = nullptr;
     id<MTLComputeCommandEncoder> enc = nil;

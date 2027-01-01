@@ -76,9 +76,10 @@ kernel void dt_conv(device const float4 * x [[buffer(1)]], device const float * 
 
 // Queries and keys of the places normed and turned, values as they are, all in FP16 and in the order of a block: [32 heads of q, 8 of k, 8 of v][16 rows][128].
 // Groups: 48 heads x rows, one SIMD group
-kernel void dt_ready(constant Check & c [[buffer(0)]], device const float * q [[buffer(1)]], device const float * k [[buffer(2)]], device const float * v [[buffer(3)]], device const float2 * q_norm [[buffer(4)]], device const float2 * k_norm [[buffer(5)]], device half2 * out [[buffer(6)]],
+kernel void dt_ready(constant Check & c [[buffer(0)]], device const float * q [[buffer(1)]], device const float * k [[buffer(2)]], device const float * v [[buffer(3)]], device const float2 * q_norm [[buffer(4)]], device const float2 * k_norm [[buffer(5)]], device half2 * out [[buffer(6)]], device float * sums [[buffer(7)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const int head = at.x, row = at.y;
+    if (head < DT_HEADS/2 && lane == 0) sums[row*(DT_HEADS/2) + head] = 0;        // dt_look adds to them
     const bool query = head < DT_HEADS, value = head >= DT_HEADS + DT_SHARED;
     device const float2 * x = (device const float2 *) (query ? q + (row*DT_HEADS + head)*128 : value ? v + (row*DT_SHARED + head - DT_HEADS - DT_SHARED)*128 : k + (row*DT_SHARED + head - DT_HEADS)*128), * norm = query ? q_norm : k_norm;
     out += (head*16 + row)*64 + lane;
@@ -88,16 +89,16 @@ kernel void dt_ready(constant Check & c [[buffer(0)]], device const float * q [[
     const float2 u = a*f*norm[lane], w = b*f*norm[32 + lane], turn = float(c.first + row)*pow(float2(DT_BASE), -float2(2*lane, 2*lane + 1)/64), cs = cos(turn), sn = sin(turn);       // value i turns with value i + 64
     out[0] = half2(u*cs - w*sn); out[32] = half2(u*sn + w*cs);
 }
-// Attention of two heads and eight places over the window and all places. Four SIMD groups for a head, which take the stored tokens in turns of 32. Every thread loads its own
+// Attention of one head and eight places over the window and all places. Eight SIMD groups take the stored tokens in turns of 32. Every thread loads its own
 // elements of the matrices, as half4, so matrix i has every fourth value of a head. No maximum for the softmax, as in the target: tiles.mm says why exp stays inside FP32.
-// out [row][head][128] in FP16 with a factor of 1 and the sum of each 256, as the output product wants it. Groups: 16 pairs of heads x sets of 8 places
+// out [row][head][128] in FP16 with a factor of 1 and the sum of each 256, as the output product wants it: two heads add to each. Groups: 32 heads x sets of 8 places
 inline short dt_value(short i, short j) { return i/4*32 + j*4 + i%4; }
-kernel void dt_look(constant Check & c [[buffer(0)]], device const half4 * own [[buffer(1)]], device const dt_block * table [[buffer(2)]], device half4 * out [[buffer(3)]], device float * factor [[buffer(4)]], device float * sums [[buffer(5)]], constant int & layer [[buffer(30)]],
+kernel void dt_look(constant Check & c [[buffer(0)]], device const half4 * own [[buffer(1)]], device const dt_block * table [[buffer(2)]], device half4 * out [[buffer(3)]], device float * factor [[buffer(4)]], device atomic_float * sums [[buffer(5)]], constant int & layer [[buffer(30)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     threadgroup half4 part[8][8][32];
     threadgroup float ends[8][8];
     const short2 place = dt_place(lane);
-    const int head = at.x*2 + sg/4, shared = head/4, row = at.y*8 + place.x, stored = c.stored, low = max(0, int(c.first) + row - DT_WINDOW + 1), lowest = max(0, int(c.first) + int(at.y)*8 - DT_WINDOW + 1);
+    const int head = at.x, shared = head/4, row = at.y*8 + place.x, stored = c.stored, low = max(0, int(c.first) + row - DT_WINDOW + 1), lowest = max(0, int(c.first) + int(at.y)*8 - DT_WINDOW + 1);
     simdgroup_half8x8 in[16];
     simdgroup_float8x8 res[16];
     { device const half4 * q = own + (head*16 + min(row, rows - 1))*32 + place.y;
@@ -112,11 +113,11 @@ kernel void dt_look(constant Check & c [[buffer(0)]], device const half4 * own [
         DT_UNROLL (short e = 0; e < 2; ++e) { const int n = place.y + e; const float y = (SEEN) ? exp(x.thread_elements()[e]*0.08838834764831845f) : 0; x.thread_elements()[e] = y; sum += y; } \
         DT_UNROLL (short g = 0; g < 4; ++g) { const half4 one = v_[place.x*32 + g*8 + place.y], two = v_[place.x*32 + g*8 + place.y + 1]; \
             DT_UNROLL (short j = 0; j < 4; ++j) { simdgroup_half8x8 value; value.thread_elements()[0] = one[j]; value.thread_elements()[1] = two[j]; simdgroup_multiply_accumulate(res[g*4 + j], x, value, res[g*4 + j]); } } }
-    for (int chunk = lowest/32 + sg%4; chunk*32 < stored; chunk += 4) {
+    for (int chunk = lowest/32 + sg; chunk*32 < stored; chunk += 8) {
         device const half4 * k = (device const half4 *) table[chunk/(DT_BLOCK/32)].at + ((layer*2*DT_SHARED + shared)*DT_BLOCK + chunk%(DT_BLOCK/32)*32)*32, * v = k + DT_SHARED*DT_BLOCK*32;
         DT_UNROLL (short b = 0; b < 4; ++b) { const int first = chunk*32 + 8*b; DT_EIGHT(k + 8*b*32, v + 8*b*32, first + n >= low && first + n < stored) }
     }
-    if (sg%4 < dt_sets) { const int first = sg%4*8; device const half4 * k = own + ((DT_HEADS + shared)*16 + first)*32; DT_EIGHT(k, k + DT_SHARED*16*32, first + n < rows) }
+    if (sg < dt_sets) { const int first = sg*8; device const half4 * k = own + ((DT_HEADS + shared)*16 + first)*32; DT_EIGHT(k, k + DT_SHARED*16*32, first + n < rows) }
     sum += simd_shuffle_xor(sum, 1); sum += simd_shuffle_xor(sum, 8);
     const float w = sum > 0 ? 1/sum : 0;
     DT_UNROLL (short i = 0; i < 16; ++i) DT_UNROLL (short e = 0; e < 2; ++e) ((threadgroup half *) part[sg][place.x])[dt_value(i, place.y + e)] = half(res[i].thread_elements()[e]*w);
@@ -124,14 +125,10 @@ kernel void dt_look(constant Check & c [[buffer(0)]], device const half4 * own [
     threadgroup_barrier(mem_flags::mem_threadgroup);
     const int mine = at.y*8 + sg;                       // from here on a SIMD group has one place
     if (mine >= rows) return;
-    float s = 0;
-    DT_UNROLL (short h = 0; h < 2; ++h) {
-        float4 v = 0; float all = 0;
-        DT_UNROLL (short p = 0; p < 4; ++p) { const float e = ends[h*4 + p][sg]; all += e; v += e*float4(part[h*4 + p][sg][lane]); }
-        const half4 y = half4(v/all);
-        out[(mine*DT_HEADS + int(at.x)*2 + h)*32 + lane] = y;
-        s += dot(float4(y), float4(1));
-    }
-    s = simd_sum(s);
-    if (lane == 0) { sums[mine*(DT_HEADS/2) + at.x] = s; if (at.x == 0) factor[mine] = 1; }
+    float4 v = 0; float all = 0;
+    DT_UNROLL (short p = 0; p < 8; ++p) { const float e = ends[p][sg]; all += e; v += e*float4(part[p][sg][lane]); }
+    const half4 y = half4(v/all);
+    out[(mine*DT_HEADS + head)*32 + lane] = y;
+    const float s = simd_sum(dot(float4(y), float4(1)));
+    if (lane == 0) { atomic_fetch_add_explicit(sums + mine*(DT_HEADS/2) + head/2, s, memory_order_relaxed); if (head == 0) factor[mine] = 1; }
 }
