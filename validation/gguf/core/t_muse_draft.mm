@@ -6,6 +6,7 @@
 #include "../../../metalport/gguf/core/muse_draft/draft.h"
 #include "../../../metalport/gguf/core/muse_draft/grow.h"
 #include <algorithm>
+#include <filesystem>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -77,10 +78,12 @@ static double median(std::vector<double> v) { std::sort(v.begin(), v.end()); ret
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 2) fail("usage: CORE_FOLDER TARGET DRAFT REFERENCE [REPEATS]");
     const std::string folder = argv[1];
-    Engine engine({folder, folder + "/muse", folder + "/muse_draft"});
+    std::vector<std::string> folders = {folder};         // a copy made by build_core.sh has no folders inside
+    for (const char * f : {"/muse", "/muse_draft"}) if (std::filesystem::exists(folder + f)) folders.push_back(folder + f);
+    Engine engine(folders);
     printf("%s\n", engine.chip.device.name.UTF8String);
     if (argc < 5) {
-        for (auto & w : ways()) if (!strncmp(w.part, "draft.", 6)) { if (!engine.has(w)) fail("%s lacks a kernel", w.name); for (int rows : {8, 16}) for (auto & f : w.functions) engine.pipeline(f, rows); printf("%s\n", w.name); }
+        for (auto & w : ways()) if (!strncmp(w.part, "draft.", 6)) { if (!engine.has(w)) { const size_t n = strlen(w.name); if (engine.chip.unit || n < 5 || strcmp(w.name + n - 5, ".unit")) fail("%s lacks a kernel", w.name); continue; } for (int rows : {8, 16}) for (auto & f : w.functions) engine.pipeline(f, rows); printf("%s\n", w.name); }
         return 0;
     }
     const int repeats = argc > 5 ? atoi(argv[5]) : 9;

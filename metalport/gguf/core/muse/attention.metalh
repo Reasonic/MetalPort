@@ -1,0 +1,9 @@
+// What both ways of Muse's attention share: attention.metal for SIMD matrices, attention_unit.metal for the matrix unit.
+#define MU_UNROLL(x) _Pragma("clang loop unroll(full)") for (x)
+constant float MU_EPS = 1e-5f, MU_BASE = 500000; constant int MU_BLOCK = 256;
+struct mu_block { device half * at; };
+// By how much a position turns a pair of neighbours in a head
+inline float2 mu_turn(int position, short pair) { const float a = position*pow(MU_BASE, -pair/64.0f); return float2(cos(a), sin(a)); }
+struct mu_attend_args { int at, window; };      // where the layer's share of a block begins, in values. window 0: a row sees everything before it, and then keys and questions are not turned
+// Which tokens a row sees: of the stored ones those from `from` on, and of its check those whose bit is in `sees`, or in a chain all before it and itself.
+struct mu_seen { int from, stored, row, rows; uint sees; bool chain; bool operator()(int token) const { return token < stored ? token >= from : chain ? token <= stored + row && token >= from : token < stored + rows && (sees >> (token - stored) & 1); } };

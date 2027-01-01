@@ -10,18 +10,18 @@ using core::Chat;
 namespace {
 constexpr size_t F = 4;
 
-Register r_embed({"muse.embed", "muse.embed.plain", false, 1, ROWS, false, {}, {"muse_plain_embed"}, always,
+Register r_embed({"muse.embed", "muse.embed.plain", false, 1, PIECE, false, {}, {"muse_plain_embed"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         e.step("embed", "muse_plain_embed", {l["token_embd"].data, p.lines, p.stream, p.owed}, groups(rows), LANES);
-    }), 1e-4});
+    }), 1e-4, 1 << 30, PIECE});
 
-Register r_join({"muse.join", "muse.join.plain", false, 1, ROWS, false, {}, {"muse_plain_join", "muse_plain_half"}, always,
+Register r_join({"muse.join", "muse.join.plain", false, 1, PIECE, false, {}, {"muse_plain_join", "muse_plain_half"}, always,
     steps([](Encoder & e, const Layer &, const Places & p, int rows) {
         e.step("join", "muse_plain_join", {p.stream, p.owed, p.post, p.norm, p.added, p.input}, groups(rows), LANES);
         if (!p.input16.buffer) return;
         e.wait();
         e.step("join.half", "muse_plain_half", {p.input, p.input16, p.factor, p.sums}, groups(rows, WIDTH/256), LANES);
-    }), 1e-4});
+    }), 1e-4, 1 << 30, PIECE});
 
 Register r_attention({"muse.attention", "muse.attention.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_query", "muse_plain_store", "muse_plain_attention"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
