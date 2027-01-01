@@ -213,7 +213,10 @@ void Rounds::halt(int chat) { in<Wish>(wishes + size_t(chat)*WISH)->halt = 1; }
 void Rounds::finish() {
     // without the first guesses the first round would wait for its answer forever
     if (opening && read < sent) { [opening waitUntilCompleted]; if (spoiled(opening, "first")) { broken = true; answers.signaledValue = sent; } }
-    for (; read < sent; ++read) [buffers[read%SLOTS] waitUntilCompleted];
+    for (; read < sent; ++read) {
+        [buffers[read%SLOTS] waitUntilCompleted];
+        if (spoiled(buffers[read%SLOTS], "round")) { broken = true; answers.signaledValue = sent; }         // it never tells that it is ready, so nobody would bring the next round's answer
+    }
 }
 
 }  // namespace core
