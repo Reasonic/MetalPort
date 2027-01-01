@@ -18,7 +18,7 @@
 //   MP_DRAFT_STEADY 1: check all of up to 7 tokens from a short pass, 0: let the depth rule choose. Default: 1 on
 //                   the M2 family, where that was the fastest for six kinds of text, 0 elsewhere.
 //   MP_DRAFT_TREE   0: check a chain of guesses also where the engine allows branches. Default: 1.
-//   MP_DRAFT_REPEAT 0: never guess from repeated text, see repeated_text.h. Only requests that allow branches do it. Default: 1.
+//   MP_DRAFT_REPEAT 0: never copy guesses from the prompt, see repeated_text.h. Only requests that allow branches do it. Default: 1.
 //   MP_DRAFT_TRACE  1: the report lists every draft as [position, tokens, probabilities]. For measurements only.
 #include "draft_depth.h"
 #include "repeated_text.h"
