@@ -96,7 +96,7 @@ protected:
 
     void expect(const char * front, const std::map<std::string, double> & values) const;        // the file's keys have to have these values
     void fill(std::vector<Layer *> layers, Layer & end, const char * last);                     // each layer's list of weights. `last`: front of the names after the layers
-    const Choice * choose(const char * part, Layer & layer);    // before load: it decides the order of the weights
+    const Choice * choose(const char * part, Layer & layer, const char * other = nullptr);    // before load: it decides the order of the weights. other: the part to take if there is no way for this one
     void load(Layer & layer);
     void settle(std::initializer_list<const Choice *> last);    // after the last choose: sets `most`. `last`: parts that only see the wanted rows
     void plan(std::vector<std::pair<Span *, size_t>> places);   // one buffer for values that go from part to part

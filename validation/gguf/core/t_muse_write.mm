@@ -4,6 +4,7 @@
 // TEMPERATURE=70: in hundredths, with seed 1. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text. SKIP=0: the draft runs even if its guesses are not used.
 // CORE_PARTS=1: how long check, choice and the rest take in a round, and the parts of the prompts. TEXTS=n: only the first n. SHOW=1: the tokens of each answer
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
+#include "../../../metalport/gguf/core/muse_draft/copy.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -15,7 +16,7 @@ static double now() { return std::chrono::duration<double, std::milli>(std::chro
 static int setting(const char * name, int other) { const char * v = getenv(name); return v ? atoi(v) : other; }
 static const std::vector<int> ENDS = {200001, 200008};
 
-struct Answer { std::vector<int> tokens; int rounds = 0; double first = 0, ms = 0; std::vector<double> gaps; };
+struct Answer { std::vector<int> tokens; int rounds = 0; double first = 0, ms = 0; std::vector<double> gaps; int copies = 0, guesses = 0, kept = 0; };      // copies: rounds whose guesses came from the text
 static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::vector<int32_t>> & prompts, int want, int rows) {
     std::vector<Answer> out(prompts.size());
     std::vector<std::unique_ptr<Chat>> chats;
@@ -48,6 +49,7 @@ static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::
         }
         before = at;
     }
+    for (size_t i = 0; i < prompts.size(); ++i) { const auto & c = *(const muse_draft::Copy *) static_cast<muse_draft::Memory &>(*chats[i]->extra).text.contents; out[i].copies = int(c.copies); out[i].guesses = int(c.guesses); out[i].kept = int(c.kept); }
     return out;
 }
 static std::vector<int> plain(Model & m, const std::vector<int32_t> & prompt, int want) {
@@ -86,6 +88,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const double rate = double(a.tokens.size() - 1)/a.ms*1e3;
         rates.push_back(rate); gaps.insert(gaps.end(), a.gaps.begin() + std::min<size_t>(a.gaps.size(), 2), a.gaps.end()); tokens += int(a.tokens.size()) - 1; rounds += a.rounds;
         printf("%-8s prompt %3zu in %4.0f ms, %3zu tokens in %2d rounds: %.2f a round, %.1f ms a round, %.1f tokens/s", names[i].c_str(), prompts[i].size(), a.first, a.tokens.size(), a.rounds, double(a.tokens.size() - 1)/a.rounds, median(a.gaps), rate);
+        if (a.copies) printf(", %d rounds copied, %d of their %d guesses right", a.copies, a.kept, a.guesses);
         if (int(i) < setting("PLAIN", 0)) {
             const auto b = plain(*target, prompts[i], want);
             const auto n = size_t(std::mismatch(a.tokens.begin(), a.tokens.begin() + long(std::min(a.tokens.size(), b.size())), b.begin()).first - a.tokens.begin());

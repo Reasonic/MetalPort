@@ -148,6 +148,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                         const auto here = [&](int t) { return std::count(ids + i*16, ids + (i + 1)*16, t) ? "in" : "not in"; }; const auto there = [&](int t) { return std::count(r, r + 16, float(t)) ? "in" : "not in"; };
                         printf("  %d stored, place %d of %d: stock guesses %d with %.3f, we %d with %.3f. Stock's is %s our 16, its own score here %.4f, our 16th (%d) has %.4f and is %s stock's 16. Ours is %s stock's 16, own score %.4f\n",
                             at, i, count, a, u[x], b_, v[y], here(a), raw[a], last16, unary[15], there(last16), there(b_), raw[b_]);
+                        for (int c = 0; c < 16; ++c) if (!std::count(ids + i*16, ids + (i + 1)*16, int(r[c]))) printf("    stock's %d is missing here: own score %.4f, %.4f behind our 16th\n", int(r[c]), raw[int(r[c])], unary[15] - raw[int(r[c])]);
                     }
                 }
                 if (chain) { chain = int(r[x]) == ids[i*16 + y]; ++s.guesses; s.right += chain; }
