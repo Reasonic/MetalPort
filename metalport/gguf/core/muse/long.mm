@@ -141,6 +141,7 @@ void Long::build() {
     if (panels) { all.push_back(rows32 ? "long_rows_panels_32" : "long_rows_panels"); all.push_back("long_codes_panels"); }
     if (unit || !kinds[0].cores || !kinds[1].cores) all.push_back("long_codes");
     if (unit) {
+        all.push_back("mu_unit_prompt_attend");
         all.push_back(m5.halves ? "long_glu_half" : "long_glu");
         for (const int some : {64, 128, 192, 256}) for (const char * lists : {"", "_lists"}) all.push_back("long_open_" + std::to_string(some) + lists);
     } else {
@@ -308,12 +309,16 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
     const size_t rows = size_t(n);
     show(p, "attention's input", number, text, size_t(n)*WIDTH, true);
     show(p, "q", number, q, rows*QUERY, true); show(p, "k", number, k, rows*SMALL, true); show(p, "v", number, v, rows*SMALL, true); show(p, "gate", number, gate, rows*QUERY, true);
-    // attention.metal: 16 questions of a token go to one head of keys. They are two SIMD groups, and WIDE of these share a copy of the keys
     const struct { int at, window; } share = {int(keep.at/2), l.window ? WINDOW : 0};
-    const int groups = std::min(WIDE, 2*n);
     p.step("store", "mu_prompt_store", {k, v, l.k_norm, keep.table}, grid(n, SHARED), lanes, share);
     p.wait();
-    p.step("attention", "mu_prompt_attend_copy", {q, l.q_norm, checks, keep.table, seen, ends}, MTLSizeMake(1, SHARED, NSUInteger((2*n + groups - 1)/groups)), MTLSizeMake(NSUInteger(32*groups), 1, 1), share);
+    // 16 questions of a token go to one head of keys. attention_unit.metal: one SIMD group has them. attention.metal: two, and WIDE of these share a copy of the keys
+    const std::initializer_list<Span> looks = {q, l.q_norm, checks, keep.table, seen, ends};
+    if (unit && !by_hand) p.step("attention", "mu_unit_prompt_attend", looks, MTLSizeMake(1, SHARED, NSUInteger(n)), lanes, share);
+    else {
+        const int groups = std::min(WIDE, 2*n);
+        p.step("attention", "mu_prompt_attend_copy", looks, MTLSizeMake(1, SHARED, NSUInteger((2*n + groups - 1)/groups)), MTLSizeMake(NSUInteger(32*groups), 1, 1), share);
+    }
     p.wait();
     show(p, "attention", number, seen, rows*QUERY, true);
     p.step("gate's sigmoid", "mu_prompt_gate_sums", {seen, ends, gate, mid, mid_factor, mid_sums}, grid(n, HEADS/2), MTLSizeMake(64, 1, 1), 1);

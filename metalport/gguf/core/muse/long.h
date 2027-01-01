@@ -58,6 +58,7 @@ struct Long {
     std::function<void(const char * name, int layer, const void * values, size_t count, bool half)> peek;
     bool narrow = getenv("CORE_LONG_LISTS") && atoi(getenv("CORE_LONG_LISTS"));       // for trials: up and gate too pick their large columns anew for every 128 tokens. Not for a chip with a matrix unit, which has no kernel for it
     int by = 16;                // the processor takes tokens by so many. 64: for trials, as before
+    bool by_hand = getenv("CORE_LONG_HAND") && atoi(getenv("CORE_LONG_HAND"));        // for comparisons: a chip with a matrix unit looks over the stored tokens without it, as before
     std::vector<int> cuts;      // for trials: the pieces of a prompt with just so many tokens. Multiples of 64 but for the last, at most PART
     std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
     Span answers;
