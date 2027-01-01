@@ -25,7 +25,8 @@ struct Lane {
     uint64_t add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work, id<MTLSharedEvent> also = nil, uint64_t also_after = 0);
     void finish();                              // returns when all jobs are done
     id<MTLSharedEvent> count;
-    std::vector<Time> times;                    // of each job. Read and cleared only after finish()
+    std::vector<Time> times;                    // of each job. Read only after finish()
+    void forget() { std::lock_guard hold(lock); times.clear(); }        // the times so far. A job may still run
 private:
     struct Job { id<MTLSharedEvent> gate, also; uint64_t after, also_after, number; std::string name; std::function<void()> work; };
     void run();

@@ -2,6 +2,8 @@
 // FILE.nll comes from muse_nll.cpp, its first piece gives the tokens. CORE_MODELS: folder of Core ML models. CORE_KEEP=seconds: weights held ready, see resident.h
 // Every prompt comes behind another one of the same length. Arms, in turns:  warm: at once.  rest: after SECONDS.  gpu: after them too, but the GPU gets 100 ms of other work just before.
 // cores: two processor threads are busy for 100 ms before.  both: both.  late: the GPU's other work, 30 ms of it, begins together with the prompt.  pieces-ARM: the GPU alone in short pieces
+// wake: the GPU's 30 ms and a tiny product for each of the other units begin together with the prompt. wake-100: 100 ms before it.  beat-N: the GPU gets 0.1 ms of work every N ms of the rest.
+// beatall-N: the other units their tiny products too. For every arm with a rest: watts while it lasts, from macOS's own counters (IOReport), of the processor, the GPU, the Neural Engine and the memory
 // Times of the long way: start: from the call to the first work on the GPU. Then each unit's work in layers 0 to 3, 4 to 15 and the others, against the arm `warm`
 #include "../../../metalport/gguf/core/model.h"
 #include "../../../metalport/gguf/core/muse/long.h"
@@ -10,12 +12,43 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <dlfcn.h>
+#include <map>
 #include <pthread/qos.h>
 #include <thread>
 #include <time.h>
 #include <unistd.h>
 
 static double now() { return double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW))*1e-9; }
+
+// macOS's energy counters, without admin rights. Nothing where they are missing
+struct Energy {
+    CFDictionaryRef (*find)(CFStringRef, CFStringRef, uint64_t, uint64_t, uint64_t); CFTypeRef (*subscribe)(void *, CFMutableDictionaryRef, CFMutableDictionaryRef *, uint64_t, CFTypeRef);
+    CFDictionaryRef (*sample)(CFTypeRef, CFMutableDictionaryRef, CFTypeRef), (*delta)(CFDictionaryRef, CFDictionaryRef, CFTypeRef); CFStringRef (*name)(CFDictionaryRef), (*unit)(CFDictionaryRef); int64_t (*value)(CFDictionaryRef, int);
+    CFTypeRef all = nullptr; CFMutableDictionaryRef channels = nullptr;
+    Energy() {
+        void * lib = dlopen("/usr/lib/libIOReport.dylib", RTLD_NOW);
+        const auto take = [&](auto & f, const char * n) { f = lib ? (std::remove_reference_t<decltype(f)>) dlsym(lib, n) : nullptr; return f != nullptr; };
+        if (!(int(take(find, "IOReportCopyChannelsInGroup")) & int(take(subscribe, "IOReportCreateSubscription")) & int(take(sample, "IOReportCreateSamples")) & int(take(delta, "IOReportCreateSamplesDelta"))
+            & int(take(name, "IOReportChannelGetChannelName")) & int(take(unit, "IOReportChannelGetUnitLabel")) & int(take(value, "IOReportSimpleGetIntegerValue")))) return;
+        CFDictionaryRef some = find(CFSTR("Energy Model"), nullptr, 0, 0, 0);
+        if (some) all = subscribe(nullptr, CFDictionaryCreateMutableCopy(nullptr, 0, some), &channels, 0, nullptr);
+    }
+    CFDictionaryRef read() const { return all ? sample(all, channels, nullptr) : nullptr; }
+    std::map<std::string, double> watts(CFDictionaryRef a, CFDictionaryRef b, double seconds) const {
+        std::map<std::string, double> out;
+        if (!a || !b) return out;
+        CFDictionaryRef d = delta(a, b, nullptr);
+        for (NSDictionary * one in ((__bridge NSDictionary *) d)[@"IOReportChannels"]) {
+            CFDictionaryRef c = (__bridge CFDictionaryRef) one;
+            const std::string n = ((__bridge NSString *) name(c)).UTF8String, u = [((__bridge NSString *) unit(c)) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet].UTF8String;
+            const char * kind = n == "CPU Energy" ? "processor" : n == "GPU Energy" ? "GPU" : n.rfind("ANE", 0) == 0 ? "Neural Engine" : n.rfind("DRAM", 0) == 0 ? "memory" : nullptr;
+            if (kind) out[kind] += double(value(c, 0))*(u == "nJ" ? 1e-9 : u == "uJ" ? 1e-6 : 1e-3)/seconds;
+        }
+        CFRelease(d);
+        return out;
+    }
+};
 
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 7) return 2;
@@ -55,17 +88,33 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (int i = 0; i < 20; ++i) { id<MTLCommandBuffer> b = send(steps); [b waitUntilCompleted]; const double ms = (b.GPUEndTime - b.GPUStartTime)*1e3; steps = uint32_t(std::clamp(steps/std::max(ms, 1e-3), 10.0, 1e7)); }
     printf("%d tokens, %.0f s of rest, weights held ready for %.0f s. Other work: %u steps for 1 ms\n", n, seconds, core::Resident::keep(), steps);
 
-    struct Arm { std::string name; std::vector<double> ms, start; std::vector<std::array<std::array<double, 3>, 4>> parts; };    // parts: [GPU, Neural Engine, processor, whole][layers]
+    const Energy energy;
+    struct Arm { std::string name; std::map<std::string, double> watts; std::vector<double> ms, start; std::vector<std::array<std::array<double, 3>, 4>> parts; };    // parts: [GPU, Neural Engine, processor, whole][layers]
     std::vector<Arm> arms;
-    for (int a = 7; a < argc; ++a) arms.push_back({argv[a], {}, {}, {}});
-    if (arms.empty()) for (const char * name : {"warm", "rest", "gpu", "cores", "both", "late"}) arms.push_back({name, {}, {}, {}});
+    for (int a = 7; a < argc; ++a) arms.push_back({argv[a], {}, {}, {}, {}});
+    if (arms.empty()) for (const char * name : {"warm", "rest", "gpu", "cores", "both", "late"}) arms.push_back({name, {}, {}, {}, {}});
     for (int r = -1; r < runs; ++r) for (auto & arm : arms) @autoreleasepool {
         const bool pieces = arm.name.rfind("pieces-", 0) == 0;
         const std::string how = pieces ? arm.name.substr(7) : arm.name;
         setenv("CORE_LONG", pieces ? "1000000" : "1", 1);
         chat->forget();
         whole->read(*chat, ids.data(), n);
-        if (how != "warm" && r >= 0) usleep(useconds_t(seconds*1e6));
+        if (how != "warm" && r >= 0) @autoreleasepool {
+            CFDictionaryRef before = energy.read();
+            const double began = now(), until = began + seconds;
+            const int beat = how.rfind("beat-", 0) == 0 ? atoi(how.c_str() + 5) : how.rfind("beatall-", 0) == 0 ? atoi(how.c_str() + 8) : 0;
+            if (beat) for (double at = began + beat*1e-3; at < until; at += beat*1e-3) {
+                usleep(useconds_t(std::max(0.0, at - now())*1e6));
+                send(steps/10);
+                if (how[4] == 'a') model->wake();
+            }
+            usleep(useconds_t(std::max(0.0, until - now())*1e6));
+            CFDictionaryRef after = energy.read();
+            for (const auto & [unit, w] : energy.watts(before, after, now() - began)) arm.watts[unit] += w/runs;
+            if (before) CFRelease(before);
+            if (after) CFRelease(after);
+        }
+        if (how == "wake-100") { for (int i = 0; i < 30; ++i) send(steps); model->wake(); usleep(100000); }
         const bool gpu = how == "gpu" || how == "both", cores = how == "cores" || how == "both";
         if (gpu || cores) {
             const double until = now() + 0.1;
@@ -77,7 +126,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
         }
         chat->forget();
         const double from = now();
-        if (how == "late") for (int i = 0; i < 30; ++i) send(steps);
+        if (how == "wake") model->wake();
+        if (how == "late" || how == "wake") for (int i = 0; i < 30; ++i) send(steps);
         whole->read(*chat, ids.data(), n);
         const double to = now();
         if (r < 0) continue;            // the first round makes the memory
@@ -89,9 +139,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
         arm.parts.push_back({});
         auto & parts = arm.parts.back();
         const std::vector<core::Lane::Time> * lists[3] = {&g, &model->neural.times, &model->cores.times};
-        for (size_t u = 0; u < 3; ++u) for (size_t i = 0; i < lists[u]->size(); ++i) {       // as many jobs for every layer
-            const size_t layer = i*size_t(muse::LAYERS)/lists[u]->size();
-            parts[u][layer < 4 ? 0 : layer < 16 ? 1 : 2] += ((*lists[u])[i].to - (*lists[u])[i].from)*1e3;
+        for (size_t u = 0; u < 3; ++u) {
+            std::vector<double> took;
+            for (const auto & t : *lists[u]) if (t.name != "wake") took.push_back((t.to - t.from)*1e3);
+            for (size_t i = 0; i < took.size(); ++i) { const size_t layer = i*size_t(muse::LAYERS)/took.size(); parts[u][layer < 4 ? 0 : layer < 16 ? 1 : 2] += took[i]; }     // as many jobs for every layer
         }
         const double at[4] = {from, g[g.size()*4/size_t(muse::LAYERS)].from, g[g.size()*16/size_t(muse::LAYERS)].from, to};
         for (size_t i = 0; i < 3; ++i) parts[3][i] = (at[i + 1] - at[i])*1e3;
@@ -103,6 +154,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf("%-13s %6.0f ms (", a.name.c_str(), middle(a.ms));
         for (const double x : a.ms) printf(" %.0f", x);
         printf(" )");
+        if (!a.watts.empty()) { printf("  resting:"); for (const auto & [unit, w] : a.watts) printf(" %s %.3f W", unit.c_str(), w); }
         if (!a.parts.empty()) {
             printf("  start %.1f ms", middle(a.start));
             const char * names[4] = {"whole", "GPU", "Neural Engine", "processor"};

@@ -110,11 +110,27 @@ void Long::load(const std::string & folder) {
         need(folder.empty() || (!kind.sizes.empty() && kind.sizes.back().N == PART), "no models for the Neural Engine in this folder");
         if (kind.sizes.empty()) { Size s; s.N = PART; s.graphics = kind.graphics = kind.M - kind.cores; kind.sizes.push_back(s); }
     }
+    if (const Size & small = kinds[0].sizes.front(); small.neural) {
+        wake_codes = core::Shared::make(engine.chip.device, small.N, kinds[0].K, true); wake_sums = core::Shared::make(engine.chip.device, small.N, small.neural, false);
+        need(wake_codes && wake_sums, "shared memory");
+    }
     for (auto & set : rows) for (int i = 0; i < 3; ++i) {
         const auto & kind = kinds[i/2];
         if (kind.whole) { set[i].lines = core::Shared::make(engine.chip.device, kind.whole, kind.K, true); need(bool(set[i].lines), "shared memory"); }
         if (kind.cores) set[i].panels = room_for(size_t(kind.cores)*size_t(kind.K));
     }
+}
+
+void Long::wake() {
+    if (!works()) return;
+    const Size & small = kinds[0].sizes.front();
+    if (small.neural) neural.add(neural.count, 0, "wake", [&small, this] { small.model.run(wake_codes, rows[0][0].lines, wake_sums); });        // what comes out is for nobody
+    if (kinds[0].cores) cores.add(cores.count, 0, "wake", [] {
+        static const std::vector<int8_t> x(256*32, 1), w(256*32, 1);
+        std::vector<__fp16> y(32*32);
+        const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(1);
+        while (std::chrono::steady_clock::now() < until) core::cores_product(256, 32, 32, x.data(), w.data(), y.data());
+    });
 }
 
 // Makes the kernels now, otherwise the first prompt waits for them.
@@ -331,7 +347,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     if (int(closing.size()) < downs) closing.resize(size_t(downs));
     engine.ready->touch();
     neural_products = repeated = replaced = 0;
-    neural.times.clear(); cores.times.clear();
+    neural.forget(); cores.forget();
 
     const auto began = std::chrono::steady_clock::now();
     Passes p(engine.queue, engine.fence, [this](std::string_view f) { return engine.pipeline(f, 1); }, 8);

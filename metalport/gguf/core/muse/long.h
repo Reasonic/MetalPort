@@ -46,6 +46,8 @@ struct Long {
     bool loaded() const { return done; }
     bool works() const { return done && !broken; }
     void settle();              // waits for them
+    // A tiny product for the Neural Engine and one for the processor, so that both are awake when a prompt needs them. Never waits. For trials: nothing calls it yet
+    void wake();
     static bool fits(const muse::Layer & layer, const muse::Layer & end);       // the large weights have an order that the kernels can read
     // Reads n tokens. Returns the scores of the last `rows` of them, at most 16. Null: stopped, and nothing is under way any more.
     const float * read(const Store & store, const int32_t * ids, int n, int rows);
@@ -122,6 +124,7 @@ private:
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes;
+    core::Shared wake_codes, wake_sums;
 public:
     core::Lane neural, cores;           // the last members: their jobs use the others
 };

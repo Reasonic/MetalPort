@@ -1,5 +1,6 @@
 // From which length on all units together read a Muse prompt sooner than the GPU does in pieces of up to 256 tokens. Both in turns in one program.
 // t_muse_lengths MODEL KERNELS FILE.nll LENGTH,LENGTH,... RUNS SECONDS     FILE.nll comes from muse_nll.cpp, its first piece gives the tokens. CORE_MODELS: folder of Core ML models
+// STORED=N: behind the first N tokens, read once
 // SECONDS: rest before each prompt. A question after a pause finds the chip slowed down, one right after another doesn't. Time: from the call to the scores of the last token
 #include "../../../metalport/gguf/core/model.h"
 #include "../../../metalport/gguf/core/muse/long.h"
@@ -28,12 +29,14 @@ int main(int argc, char ** argv) { @autoreleasepool {
     const double rest = atof(argv[6]);
     const auto now = [] { return double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW))*1e-6; };
     int best = 0;
+    const int stored = getenv("STORED") ? atoi(getenv("STORED")) : 0;
+    if (stored) { core::need(stored > 0 && stored < int(ids.size()), "STORED"); setenv("CORE_LONG", "1", 1); whole->read(*chat, ids.data(), stored); printf("behind %d stored tokens\n", stored); }
     const auto read = [&](int n, bool together) {
         setenv("CORE_LONG", together ? "1" : "1000000", 1);
-        chat->forget();
+        if (stored) { chat->stored = stored; chat->kept = 0; } else chat->forget();
         usleep(useconds_t(rest*1e6));
         const double from = now();
-        const float * s = whole->read(*chat, ids.data(), n);
+        const float * s = whole->read(*chat, ids.data() + stored, n);
         const double ms = now() - from;
         best = int(std::max_element(s, s + muse::TOKENS) - s);
         return ms;
@@ -41,7 +44,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::stringstream list(argv[4]);
     for (std::string one; std::getline(list, one, ',');) @autoreleasepool {
         const int n = atoi(one.c_str());
-        if (n < 2 || n > int(ids.size())) { printf("%d tokens: not in the file\n", n); return 1; }
+        if (n < 2 || stored + n > int(ids.size())) { printf("%d tokens: not in the file\n", n); return 1; }
         std::vector<double> ms[2];
         int token[2] = {};
         for (int i = 0; i < 2; ++i) read(n, i);         // the first time makes the memory
