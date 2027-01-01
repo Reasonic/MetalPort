@@ -179,7 +179,7 @@ kernel void draft_glu(device const float4 * gate [[buffer(1)]], device const flo
 
 // The 16 best of a row of scores, the best first, the lower token before an equal one. Each SIMD group finds the best of its part. The 16th best of these is a
 // floor that at least 16 scores reach. The second reading collects those, and they are ranked among themselves. If too many reach it, the floor rises and it reads again.
-struct Best { uint columns; };
+struct Best { uint columns, apart; };     // the first `columns` scores of each row count. apart: from row to row
 constant int ROOM = 512;
 static uint key(float x) { const uint y = as_type<uint>(x); return y & 0x80000000u ? ~y : y | 0x80000000u; }      // rising with the score
 static bool before(uint2 a, uint2 b) { return a.x > b.x || (a.x == b.x && a.y < b.y); }
@@ -189,7 +189,7 @@ kernel void draft_best(device const float * scores [[buffer(1)]], device int * i
         uint row [[threadgroup_position_in_grid]], uint me [[thread_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]], uint part [[simdgroup_index_in_threadgroup]], uint parts [[simdgroups_per_threadgroup]]) {
     threadgroup uint2 found[ROOM], best[64], low;
     threadgroup atomic_uint count;
-    device const float * x = scores + ulong(row)*a.columns;
+    device const float * x = scores + ulong(row)*a.apart;
     const uint size = (a.columns + parts - 1)/parts, from = part*size, to = min(from + size, a.columns);
     uint2 mine = uint2(0, UINT_MAX);
     for (uint i = from + lane; i < to; i += 32) { const uint2 v = uint2(key(x[i]), i); if (before(v, mine)) mine = v; }

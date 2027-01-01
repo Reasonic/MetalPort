@@ -1,9 +1,10 @@
-// t_q4_write CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS [TOKENS]: Qwen4 writes answers on the engine with its draft, greedy, one text after the other, in the three ways
+// t_q4_write CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS [TOKENS]: Qwen4 writes answers on the engine with its draft, greedy, one text after the other, in some of these ways
 //   plain   one row a round, no draft
 //   eight   7 guesses in every round
-//   rule    as many guesses as are worth their time
+//   rule    as many guesses as are worth their time, the draft looks at the common part of the vocabulary while the text stays there
+//   whole   as rule, but it always looks at the whole vocabulary
 // which take turns from text to text. All must write the same. Where one doesn't, the scores of both words behind the same text say how near they are.
-// PROMPTS: a line "name id id ..." for each. TEXTS=n: only the first n. WAYS=plain,eight,rule. CORE_PARTS=1: how long check, choice and the rest take.
+// PROMPTS: a line "name id id ..." for each. TEXTS=n: only the first n. WAYS=plain,eight,rule,whole. CORE_PARTS=1: how long check, choice and the rest take.
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
 #include <algorithm>
 #include <chrono>
@@ -62,6 +63,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::vector<std::string> ways; { std::istringstream s(chosen ? chosen : "plain,eight,rule"); for (std::string n; std::getline(s, n, ',');) ways.push_back(n); }
     const auto run = [&](const std::string & way, size_t i, int tokens) {
         writer.draft.rule.fixed = way == "eight";
+        writer.draft.words_used = way == "rule" ? qwen4_draft::Draft::BY_TEXT : qwen4_draft::Draft::ALL;
         return way == "plain" ? write(alone, nullptr, prompts[i], tokens, 1) : write(writer, &writer, prompts[i], tokens, 8);
     };
     for (const auto & way : ways) run(way, 0, 24);              // pipelines

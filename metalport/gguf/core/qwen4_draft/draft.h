@@ -15,6 +15,7 @@ constexpr core::Shelf SHELF = {LAYERS*SHARE/BLOCK, WINDOW};
 struct Memory : core::Chat::Extra {
     core::Span table;
     std::vector<id<MTLResource>> held;
+    bool few = false;                           // Draft::look has chosen the first part of the vocabulary
     id<MTLBuffer> text = nil;                   // Learnt, then at COPY a Copy and the token of every position
     static constexpr size_t COPY = 256;
     Memory(core::Engine & engine, int room, bool own);
@@ -34,6 +35,11 @@ struct Draft : core::Model {
     struct Luck { uint32_t cold = 0, seed[2] = {0, 0}; } luck[CHATS];
     ChainRule rule = {};                        // rows is set for each round. ms: what a round takes on this chip
     bool skip = true, copies = true;
+    // The vocabulary goes from common to rare. While the newest RECENT tokens of a chat have at most LOW of the rare part, its draft scores the first FIRST tokens only, until there
+    // are more than HIGH. It changes guesses at most, as the check scores all. Asked for each round, with the tokens that the processor knows by then.
+    static constexpr int FIRST = 98304, RECENT = 192, LOW = 1, HIGH = 3;
+    enum { BY_TEXT, ALL, FEW } words_used = BY_TEXT;
+    void look(Memory & chat, int stored) const;         // stored: the chat's text is known up to this place, which is its newest token
     Places places;                              // for tests
     std::function<void(const char * name, int layer, Span values)> seen;
     void pass(core::Encoder & e, int count, const Places & p);

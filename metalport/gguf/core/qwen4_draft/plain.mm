@@ -99,7 +99,7 @@ Register words(plain("qdraft.words", "qdraft.words.plain", {"draft_best"}, steps
     p.table_way->encode(e, *p.table_layer, p, rows);
     e.round = 1;
     e.wait();
-    const auto columns = uint32_t(TOKENS);
+    const uint32_t columns[2] = {uint32_t(p.words), TOKENS};
     e.step("qdraft.words.best", "draft_best", {p.scores, p.ids, p.unary}, groups(rows), MTLSizeMake(1024, 1, 1), columns);
 })));
 Register pairs(plain("qdraft.pairs", "qdraft.pairs.plain", {"draft_pairs"}, steps([](Encoder & e, const Layer & end, const Places & p, int rows) {

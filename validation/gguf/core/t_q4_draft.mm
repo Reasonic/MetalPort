@@ -88,6 +88,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (const auto & t : texts) room = std::max(room, (t.tokens + 511)/256*256);
     Few target(engine, argv[2], room);
     D::Draft draft(engine, argv[3], room, {target.start, target.end, target.table});
+    if (getenv("FEW")) draft.places.words = D::Draft::FIRST;
     target.list(); draft.list();
     printf("weights and places of the draft %.2f GB, %zu texts\n", double(draft.resident)/1e9, texts.size());
     Bench b(engine, draft);
@@ -131,6 +132,16 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf("%-8s same 16 words in %d of %d places, same chain in %d of %d passes, rounds with 7 guesses %d (reference %d)\n", t.name.c_str(), n_same, n*7, n_equal, n, rounds[0], rounds[1]);
     }
     printf("all: same 16 words %.2f%%, same chain %.2f%%, largest difference of a chance %.3f, rounds %d (reference %d), pass %.2f ms\n", 100.0*same/places, 100.0*equal/passes, off, all_rounds[0], all_rounds[1], median(times));
+    {   // a pass with all words and with the first part, in turns, behind the last text
+        const auto & t = texts.back();
+        D::Memory m(engine, room, true); b.e.held = {m.held[0]};
+        const int at = t.prompt + t.passes - 1;
+        for (int fed = 0; fed < at;) { const int k = std::min(ROWS, at - fed); b.store(t, fed, k, m); fed += k; }
+        const int was = draft.places.words; std::vector<double> ms[2];
+        for (int i = 0; i < 24; ++i) { draft.places.words = i%2 ? D::Draft::FIRST : D::TOKENS; const double x = b.pass(at, t.ids[at], m, 4); if (i > 3) ms[i%2].push_back(x); }
+        draft.places.words = was;
+        printf("four passes in one submission, each: all words %.2f ms, the first %d %.2f ms\n", median(ms[0]), D::Draft::FIRST, median(ms[1]));
+    }
     bad += equal < 0.9*passes || std::abs(all_rounds[0] - all_rounds[1]) > 0.02*all_rounds[1];
 
     // whole rounds: some of each chat's rows stay, in 1 chat of 8 rows or 2 of 4. The same guesses as storing the text and one pass alone

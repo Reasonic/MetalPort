@@ -57,6 +57,8 @@ void Writer::ready(const std::vector<Start> & list) {
         memories.back()->copy() = Copy{uint32_t(s.chat->stored + 1), 0, 0, 0, 0, 0, {}};
         memories.back()->tokens()[s.chat->stored] = s.token;
         chain_forget(memories.back()->learnt());
+        memories.back()->few = false;
+        draft.look(*memories.back(), s.chat->stored);
         draft.luck[i] = same_luck ? Draft::Luck{s.wish.cold, {s.wish.seed[0], s.wish.seed[1]}} : Draft::Luck{};
     }
 }
@@ -75,6 +77,9 @@ void Writer::first(const std::vector<Start> &) { @autoreleasepool {
     [cb commit];
 } }
 // The kept rows of a chain are its first ones, so nothing has to be gathered
-void Writer::guess(Encoder & e, const Trip & trip) { draft.guess(e, trip, each, memories); }
+void Writer::guess(Encoder & e, const Trip & trip) {
+    for (size_t i = 0; i < memories.size(); ++i) draft.look(*memories[i], chats[i]->stored);
+    draft.guess(e, trip, each, memories);
+}
 
 }  // namespace qwen4_draft

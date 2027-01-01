@@ -129,6 +129,13 @@ void Draft::guess(Encoder & e, const Trip & trip, int each, const std::vector<Me
     aim(e, trip.next_checks, trip.next_lines, each, chats);
 }
 
+void Draft::look(Memory & m, int stored) const {
+    const uint32_t * t = m.tokens();
+    int rare = 0, seen = 0;
+    for (int i = stored; i >= 0 && seen < RECENT; --i) if (t[i] < uint32_t(CONTROL)) { ++seen; rare += t[i] >= uint32_t(FIRST); }      // marks of the chat format are no words
+    m.few = words_used == FEW || (words_used == BY_TEXT && rare <= (m.few ? HIGH : LOW));
+}
+
 void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats) {
     need(each <= PLACES, "this draft guesses at most 7 tokens");
     Places p = places;
@@ -136,6 +143,7 @@ void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vecto
     e.checks = checks;
     for (int i = 0; i < int(chats.size()); ++i) {
         p.chat = i;
+        p.words = chats[size_t(i)]->few ? FIRST : TOKENS;
         p.table[i] = chats[size_t(i)]->table;
         p.next = lines + size_t(i)*size_t(each)*sizeof(Line);
         e.counts[i + 1] = PLACES;
