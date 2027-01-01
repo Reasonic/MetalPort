@@ -1,7 +1,7 @@
 // The plain product of any matrix in the file's order. Every model can use it.
 #include "unpack.metalh"
 
-// out[row][output] of a matrix. Groups: outputs x rows
+// out[row][output] of a matrix. Groups: outputs x rows. Unpacking a weight once for all rows was slower, not faster
 struct Product { uint inputs, from, to; };          // from, to: distance of two rows in x and out
 template<class T> kernel void plain_product(device const uchar * w [[buffer(1)]], device const float * x [[buffer(2)]], device float * out [[buffer(3)]], constant Product & p [[buffer(30)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {

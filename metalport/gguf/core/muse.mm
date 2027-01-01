@@ -43,7 +43,7 @@ Register r_attention({"muse.attention", "muse.attention.plain", false, 1, ROWS, 
             }
         };
         each([&](int i, int n, size_t all, size_t few, Span lines) {
-            e.step("attention.query", "muse_plain_query", {q + all, l["attn_q_norm"].data, lines, turned + all}, groups(HEADS, n), LANES);
+            e.step("attention.query", "muse_plain_query", {q + all, l["attn_q_norm"].data, lines, turned + all}, groups(HEADS, n), LANES, share[i]);
             e.step("attention.store", "muse_plain_store", {k + few, v + few, l["attn_k_norm"].data, lines, p.keep[i].table}, groups(SHARED, n), LANES, share[i]);
         });
         e.wait();
@@ -70,6 +70,7 @@ Register r_feed({"muse.feed", "muse.feed.plain", false, 1, ROWS, false, {}, {"pl
 Register r_table({"muse.table", "muse.table.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_limit"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         product(e, "table", l["output"], p.input, WIDTH, p.scores, TOKENS, rows);
+        if (p.raw) return;
         e.wait();
         e.step("table.limit", "muse_plain_limit", {p.scores}, groups((TOKENS + 255)/256, rows), LANES);
     }), 1e-4});
@@ -88,12 +89,22 @@ struct Talk : Chat {
         const bool whole = layer%4 == 3;
         return {{tables, whole ? 0 : size_t(room/BLOCK)*8}, uint32_t(size_t(whole ? layer/4 : layer - layer/4)*SHARE)};
     }
+    std::vector<std::pair<char *, size_t>> memory() const override {       // layer by layer, block by block
+        std::vector<std::pair<char *, size_t>> list;
+        const auto * to = (const uint64_t *) tables.contents;
+        for (int layer = 0; layer < LAYERS; ++layer) {
+            const auto k = keep(layer);
+            for (int b = 0; b*BLOCK < stored; ++b) list.push_back({(char *) blocks.contents + (to[k.table.at/8 + size_t(b)] - blocks.gpuAddress) + k.at, SHARE});
+        }
+        return list;
+    }
 };
 
 struct Glimmer : Model {
     Layer start, layers[LAYERS], end;
     const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
-    Places first;                           // where a check starts. The swaps of a check are made on a copy
+    Places first;                           // where a check starts
+    std::map<int, Span> taken;              // layers whose input (the stream before their attention) the draft reads, and its places for it [ROWS][WIDTH]
 
     Glimmer(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
         expect("muse-glimmer.", {{"block_count", LAYERS}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED},
@@ -116,9 +127,10 @@ struct Glimmer : Model {
         join[LAYERS] = choose("muse.join", end);
         table = choose("muse.table", end);
         load(end);
-        constexpr size_t ROW = WIDTH*F;
-        plan({{&first.stream, ROWS*ROW}, {&first.added, ROWS*ROW}, {&first.owed, ROWS*ROW}, {&first.input, ROWS*ROW}, {&first.input16, ROWS*ROW/2}, {&first.factor, ROWS*F}, {&first.sums, ROWS*ROW/256},
-            {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH}});
+        settle({table});
+        const size_t n = size_t(most), row = WIDTH*F;
+        plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
+            {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
     }
     std::unique_ptr<Chat> chat() override { return std::make_unique<Talk>(engine, room); }
     int vocabulary() const override { return TOKENS; }
@@ -129,18 +141,21 @@ struct Glimmer : Model {
         Places p = first;
         std::copy(guests.guests, guests.guests + CHATS, p.guests);
         p.chats = guests.chats; p.lines = guests.lines;
-        const int rows = pass.rows;
+        const int rows = pass.rows, skipped = rows - pass.wanted;
         pass.part(embed, start, p);
-        auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm) {
+        auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm, Span to = {}) {
+            p.added = to.buffer ? to : p.stream.buffer == first.stream.buffer && p.stream.at == first.stream.at ? first.added : first.stream;
             p.post = post.data; p.norm = norm.data;
-            p.input16.buffer = next->at[rows] && next->at[rows]->input16 ? first.input16.buffer : nil;
+            const Way * w = next->at[next == table ? pass.wanted : rows];
+            p.input16.buffer = w && w->input16 ? first.input16.buffer : nil;
             pass.part(joined, l, p);
-            std::swap(p.stream, p.added);
+            p.stream = p.added;
         };
         for (int i = 0; i < LAYERS; ++i) {
             const auto & l = layers[i];
             p.second = false;
-            before(attention[i], join[i], l, layers[std::max(0, i - 1)]["post_ffw_norm"], l["attn_norm"]);
+            const auto wanted = taken.find(i);
+            before(attention[i], join[i], l, layers[std::max(0, i - 1)]["post_ffw_norm"], l["attn_norm"], wanted == taken.end() ? Span{} : wanted->second);
             if (i) pass.show("l_out", i - 1, p.stream, WIDTH);
             pass.show("attn_norm", i, p.input, WIDTH);
             for (size_t c = 0; c < parts.size(); ++c) p.keep[c] = static_cast<Talk *>(parts[c].chat)->keep(i);
@@ -157,7 +172,9 @@ struct Glimmer : Model {
         before(table, join[LAYERS], end, layers[LAYERS - 1]["post_ffw_norm"], end["output_norm"]);
         pass.show("l_out", LAYERS - 1, p.stream, WIDTH);
         pass.show("result_norm", -1, p.input, WIDTH);
-        pass.part(table, end, p);
+        const size_t n = size_t(skipped);
+        p.input = p.input + n*WIDTH*F; p.input16 = p.input16 + n*WIDTH*F/2; p.factor = p.factor + n*F; p.sums = p.sums + n*(WIDTH/256)*F;
+        pass.part(table, end, p, true);
     }
 };
 Known known({"muse-glimmer", [](Engine & e, const std::string & path, int room, bool exact) { return std::make_unique<Glimmer>(e, path, room, exact); }});

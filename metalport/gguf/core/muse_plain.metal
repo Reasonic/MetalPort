@@ -52,24 +52,25 @@ struct Block { device half * at; };
 struct Share { uint at, window; };
 static device half * place(device const Block * table, uint at, uint token, uint part) { return table[token/BLOCK].at + at/2 + (part*BLOCK + token%BLOCK)*HEAD; }
 
-// A head's norm, and its rotation: neighbours are a pair
-static void ready(device const float * in, device const float * gamma, uint position, ushort lane, thread float * v) {
+// A head's norm, and its rotation in layers with a window: neighbours are a pair
+static void ready(device const float * in, device const float * gamma, bool turned, uint position, ushort lane, thread float * v) {
     float sum = 0;
     for (int n = 0; n < 4; ++n) { v[n] = in[n*32 + lane]; sum += v[n]*v[n]; }
     const float f = 1/sqrt(simd_sum(sum)/HEAD + PRE);
     for (int n = 0; n < 4; ++n) {
         const int i = n*32 + lane;
         v[n] *= f*gamma[i];
+        if (!turned) continue;
         const float other = simd_shuffle_xor(v[n], 1), a = float(position)*pow(ROPE, -float(i/2*2)/HEAD), c = cos(a), s = sin(a);
         v[n] = i%2 ? other*s + v[n]*c : v[n]*c - other*s;
     }
 }
 // Groups: heads x rows
-kernel void muse_plain_query(constant Check & c [[buffer(0)]], device const float * in [[buffer(1)]], device const float * gamma [[buffer(2)]], device const Line * lines [[buffer(3)]], device float * out [[buffer(4)]],
+kernel void muse_plain_query(constant Check & c [[buffer(0)]], device const float * in [[buffer(1)]], device const float * gamma [[buffer(2)]], device const Line * lines [[buffer(3)]], device float * out [[buffer(4)]], constant Share & p [[buffer(30)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const int from = (at.y*HEADS + at.x)*HEAD;
     float v[4];
-    ready(in + from, gamma, c.first + lines[at.y].depth, lane, v);
+    ready(in + from, gamma, p.window, c.first + lines[at.y].depth, lane, v);
     for (int n = 0; n < 4; ++n) out[from + n*32 + lane] = v[n];
 }
 kernel void muse_plain_store(constant Check & c [[buffer(0)]], device const float * k [[buffer(1)]], device const float * v [[buffer(2)]], device const float * gamma [[buffer(3)]], device const Line * lines [[buffer(4)]],
@@ -77,7 +78,7 @@ kernel void muse_plain_store(constant Check & c [[buffer(0)]], device const floa
     const int from = (at.y*SHARED + at.x)*HEAD;
     device half * keys = place(table, p.at, c.stored + at.y, at.x), * values = place(table, p.at, c.stored + at.y, SHARED + at.x);
     float x[4];
-    ready(k + from, gamma, c.first + lines[at.y].depth, lane, x);
+    ready(k + from, gamma, p.window, c.first + lines[at.y].depth, lane, x);
     for (int n = 0; n < 4; ++n) { keys[n*32 + lane] = half(x[n]); values[n*32 + lane] = half(v[from + n*32 + lane]); }
 }
 // A lane has every 32nd token. First the largest score, then the shares. Groups: heads x rows
