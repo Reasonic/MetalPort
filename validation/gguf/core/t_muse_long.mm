@@ -1,9 +1,10 @@
 // Our engine's long Muse prompts against the values of stock llama.cpp, and their time.
-// t_muse_long MODEL KERNELS DUMP [both|time|trace|waits|find]     DUMP comes from muse_dump.cpp: the tokens, and of 16 rows the stream after every layer and the scores
+// t_muse_long MODEL KERNELS DUMP [both|time|trace|waits|find]     DUMP comes from muse_dump.cpp: the tokens, and of 72 rows the stream after every layer and the scores
 // t_muse_long MODEL KERNELS PROMPTS.txt:NAME ...           without stock: this line "NAME id id ..." against our own pieces of up to 99 tokens
 //   waits: what each unit does and what it waits for before, by name, and everything in order for two layers in the middle
 //   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
+// LONG_OUT=FILE: our values of the dump's rows, in the same form, for muse_far.cpp
 //   without a word: the largest and the mean error of each layer's stream, relative to the length of a row, and the scores' errors. Fails above the limit
 #include "../../../metalport/gguf/core/model.h"
 #include "../../../metalport/gguf/core/muse/long.h"
@@ -88,24 +89,32 @@ int main(int argc, char ** argv) { @autoreleasepool {
     while (last < rows && at[size_t(rows - 1 - last)] == n - 1 - last) ++last;
     bool good = true;
     if (what == "values" || what == "both") {
-        std::vector<double> worst(size_t(layers), 0), sum(size_t(layers), 0), each(size_t(rows), 0);
+        const char * out = cut ? nullptr : getenv("LONG_OUT");
+        std::vector<float> ours(out ? stream.size() : 0);
+        if (out) model.asked = std::vector<int>(at.begin(), at.end());
+        std::vector<double> worst(size_t(layers), 0), sum(size_t(layers), 0);
         model.watch = [&](int layer, int, const float * x, int first, int count) {
             for (size_t r = 0; r < size_t(rows); ++r) {
                 const int t = at[r] - chat->stored - first;
                 if (t < 0 || t >= count) continue;
                 const float * a = x + size_t(t)*muse::WIDTH, * b = stream.data() + (size_t(layer)*size_t(rows) + r)*muse::WIDTH;
+                if (out) std::copy(a, a + muse::WIDTH, ours.data() + (b - stream.data()));
                 double off = 0, all = 0;
                 for (int d = 0; d < muse::WIDTH; ++d) { off += std::pow(double(a[d]) - b[d], 2); all += double(b[d])*b[d]; }
                 const double e = std::sqrt(off/all);
-                worst[size_t(layer)] = std::max(worst[size_t(layer)], e); sum[size_t(layer)] += e; each[r] += e/layers;
+                worst[size_t(layer)] = std::max(worst[size_t(layer)], e); sum[size_t(layer)] += e;
                 if (!(e < 1e9)) worst[size_t(layer)] = 1e9;
             }
             if (chat->stored + first + count == n) printf("layer %2d: mean error %.2e, largest %.2e\n", layer, sum[size_t(layer)]/rows, worst[size_t(layer)]);
         };
         const float * got = read();
-        printf("mean error of each token over all layers:");
-        for (size_t r = 0; r < size_t(rows); ++r) printf(" %d (id %d) %.3f", at[r], ids[size_t(at[r])], each[r]);
-        printf("\n");
+        if (out) {
+            FILE * o = fopen(out, "wb");
+            const auto put = [&](const void * v, size_t count) { if (!o || fwrite(v, 4, count, o) != count) { printf("could not write\n"); exit(1); } };
+            put(head, 3); put(ids.data(), ids.size()); put(at.data(), at.size()); put(ours.data(), ours.size()); put((const char *) model.answers.buffer.contents + model.answers.at, scores.size());
+            fclose(o);
+            model.asked.clear();
+        }
         core::need(last > 0, "the dump has no last token");
         {
             const float * a = got, * b = scores.data() + size_t(rows - 1)*muse::TOKENS;

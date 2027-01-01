@@ -371,6 +371,12 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
             if (!watch && piece < count - 1) continue;
             join(pieces[size_t(piece)], layers.back().feed_post, output_norm, false);
             look(number - 1, piece);
+            if (watch) for (size_t i = 0; i < asked.size(); ++i) {
+                const auto & c = pieces[size_t(piece)];
+                if (!answers.buffer || answers.buffer.length < asked.size()*TOKENS*4) answers = room_for(asked.size()*TOKENS*4);
+                if (asked[i] >= c.first && asked[i] < c.first + c.n) p.step("table", output.rows32 ? "long_table_32" : "long_table", {output.data, text, answers + i*TOKENS*4}, grid(TOKENS/16, 1), lanes, Args{WIDTH, TOKENS, 1, asked[i] - c.first, TOKENS, 0, 0});
+            }
+            p.wait();
             continue;
         }
         const Parts & l = layers[size_t(number)];
