@@ -197,7 +197,7 @@ def test_only_an_m4_max_with_the_models_reads_on_the_neural_engine_and_only_if_a
 
 @pytest.mark.parametrize("chip", ["M1", "M1 Ultra", "M2", "M2 Pro", "M3", "M3 Ultra", "M4", "M4 Pro", "M4 Max", "M5", "M5 Pro", "M5 Max"])
 def test_qwen4_stays_off_the_neural_engine_on_every_chip_unless_asked(tmp_path, monkeypatch, chip):
-    """Some requests failed with it on an M4 Max. What the worker gets is what counts, with all models there."""
+    """It waits for longer tests. What the worker gets is what counts, with all models there."""
     from metalport.gguf import engine
     monkeypatch.setattr(engine, "_chip", lambda: ["Apple", *chip.split()])
     monkeypatch.setattr(engine, "_macos", lambda: 26)

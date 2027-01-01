@@ -173,7 +173,7 @@ def _pieces(root, env):
             if not own.is_dir():
                 more["MP_FIRST"] = env.get("MP_FIRST", "0")
             more["MP_FIRST_LEAST"] = env.get("MP_FIRST_LEAST", "350")       # models for short prompts: 450 tokens gain 24% there, 190 got slower
-        elif any(share.glob("read*-*.mlmodelc")):        # Qwen4's prompts too, if asked for: some requests failed with it, see docs/QWEN4_NEURAL_ENGINE.md
+        elif any(share.glob("read*-*.mlmodelc")):        # Qwen4's prompts too, if asked for, see docs/QWEN4_NEURAL_ENGINE.md
             more["MP_READ_NE"] = env.get("MP_READ_NE", "0")
     return more
 
@@ -190,7 +190,7 @@ def _limits(metal, env):
 
 def _without_graphs(env):
     """Both modes build a graph again when the number of checked rows changes. Keeping one for each number, build_t_qwen4_graphs, saves that time,
-    but one of them can need a larger buffer while drafted steps are queued, and then the old one may go too early. Until that is solved
+    but when one of them needs a larger buffer while drafted steps are queued, the old one goes too early and the request fails. Until that is solved
     GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs, for trials."""
     off = env.get("MP_M2_NO", "")
     if env.get("MP_GRAPHS") == "1" or "GRAPHS" in off.split(","):

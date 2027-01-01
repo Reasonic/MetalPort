@@ -1,10 +1,10 @@
 # Qwen4 prompts on the Neural Engine
 
-**Fast mode on an M4 Max with macOS 26 reads Qwen4 prompts of about 4,000 tokens 36% faster when the Neural Engine helps. Not exact, and off by default: some requests fail with it, see below. `MP_READ_NE=1` turns it on.** Exact mode does not contain this code. Measured on 31 December 2026 with Qwen4-35B-A3B (IQ4_XS) on an M4 Max with 32 GPU cores, 36 GB and macOS 26.5.1. Builder: [build_t_qwen4_pieces.py](../validation/gguf/build_t_qwen4_pieces.py).
+**Fast mode on an M4 Max with macOS 26 reads Qwen4 prompts of about 4,000 tokens 36% faster when the Neural Engine helps. Not exact, and off by default, see below. `MP_READ_NE=1` turns it on.** Exact mode does not contain this code. Measured on 31 December 2026 with Qwen4-35B-A3B (IQ4_XS) on an M4 Max with 32 GPU cores, 36 GB and macOS 26.5.1. Builder: [build_t_qwen4_pieces.py](../validation/gguf/build_t_qwen4_pieces.py).
 
 ## Why it is off
 
-**A request can fail with it.** In the check before the merge, 31 December 2026, one worker got 23 prompts of 500 to 5,400 tokens after each other. In 3 of 5 such rows one request ended with "graph execution failed". Metal's error was Invalid Resource. Twice it was the prompt of 2,045 tokens, which worked alone and in the two other rows. Without the Neural Engine 3 of 3 rows went through. The cause is not known yet.
+**Requests failed in the check before the merge.** On 31 December 2026 one worker got 23 prompts of 500 to 5,400 tokens after each other, and in 3 of 6 such rows one request ended with "graph execution failed", Metal's error Invalid Resource. The cause is not the Neural Engine but the kept graphs of [build_t_qwen4_graphs.py](../validation/gguf/build_t_qwen4_graphs.py): when drafted steps are queued across a multiple of 256 tokens, a kept graph gets a larger buffer and its old one is freed too early. A test that provokes this fails with kept graphs in both modes, with and without the Neural Engine, and passes without them. They are off now. The Neural Engine comes back when 200 mixed requests in a row have passed with it.
 
 **Short prompts get a little slower.** With drafting, the first visible text of prompts of about 65 tokens came after 205 instead of 198 ms, although they do not use the Neural Engine. The first prompt over 512 tokens in a new worker takes about 150 ms longer, because the models are loaded then.
 
