@@ -150,12 +150,13 @@ struct Glimmer : Model {
         return whole.get();
     }
     // Which way for which number of tokens, for each kind of chip: the one place where that is decided. Shorter pieces: the sizes of the parts' ways decide.
-    // Off everywhere until the crossings are measured with t_muse_read, and the memory of the whole process with them
+    // Measured with t_muse_read. M4 Max, GPU pieces against all units: 100 tokens 489 and 496 ms, 140 667 and 629, 190 888 and 655, 1,000 4,666 and 1,944. Behind 2,000 stored
+    // tokens 100 507 and 533, 190 917 and 697. The process then has 20.4 GB with the draft. Chips with a matrix unit: not measured yet, so never
     bool can_together() const override { return !exact && Long::fits(layers[0], end); }
     int together_from() const override {
         if (!can_together()) return NEVER;
         if (const char * v = getenv("CORE_LONG")) return std::max(1, atoi(v));
-        return NEVER;
+        return !engine.chip.unit && !engine.models.empty() && core::cores_ready() ? 140 : NEVER;
     }
     const float * read_together(Chat & chat, const int32_t * tokens, int n, const Follow & follow, const Stop & stop) override {
         need(together(), "this model has no long prompts");

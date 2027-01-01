@@ -1,10 +1,12 @@
 // t_muse_read CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS [VISITS]: from how many tokens on a Muse prompt is read faster by all units of the chip together than in the
 // GPU's own pieces, the draft's steps included. Both ways in turns in one process, the other one first at every second visit.
 // PROMPTS: lines "name id id ...", put one behind the other until there are enough tokens. CORE_MODELS: folder of Core ML models, without it the GPU reads long pieces alone.
-// LENGTHS="64 100 190": which lengths. STORED=2000 BEHIND="48 190": then these lengths behind so many stored tokens, as after a kept beginning or chat. PIECES=N: the GPU's own pieces only up to so many tokens. At the end: the memory of the whole process. Fails if a best token differs.
+// LENGTHS="64 100 190": which lengths. STORED=2000 BEHIND="48 190": then these lengths behind so many stored tokens, as after a kept beginning or chat. PIECES=N: the GPU's own pieces only up to so many tokens. At the end: the memory of the whole process.
+// Fails if the scores of the last token differ by more than KL 0.02. Another best token alone is no fault with INT8, if the two were close: then it says how close.
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <mach/mach.h>
@@ -38,31 +40,38 @@ int main(int argc, char ** argv) { @autoreleasepool {
     target->together = 1;
     need(target->piece(room) == room, "this model can't read long pieces here");
     const auto chat = writer.chat();
-    std::vector<float> first(size_t(target->vocabulary()));
-    const auto best = [&](const float * s) { return int(std::max_element(s, s + target->vocabulary()) - s); };
+    const int words = target->vocabulary();
+    std::vector<float> of[2];           // the last scores of each way
+    const auto best = [&](const std::vector<float> & s) { return int(std::max_element(s.begin(), s.end()) - s.begin()); };
+    const auto apart = [&] {            // KL of the second way from the first
+        double sum[2] = {}, kl = 0; const double top[2] = {of[0][size_t(best(of[0]))], of[1][size_t(best(of[1]))]};
+        for (int w = 0; w < 2; ++w) for (const float s : of[w]) sum[w] += std::exp(s - top[w]);
+        for (size_t i = 0; i < size_t(words); ++i) { const double p = of[0][i] - top[0] - std::log(sum[0]), q = of[1][i] - top[1] - std::log(sum[1]); kl += std::exp(p)*(p - q); }
+        return kl;
+    };
     int stored = 0;                 // tokens in front, read once. What comes behind them is overwritten each time
     const auto read = [&](int n, bool all) {
         target->together = all ? 1 : Model::NEVER;
         chat->stored = stored; chat->kept = 0;
         const double from = now();
         const float * s = writer.read(*chat, text.data() + stored, n);
-        return std::pair{now() - from, best(s)};
+        const double ms = now() - from;
+        of[all].assign(s, s + words);
+        return ms;
     };
-    for (const bool all : {false, true}) { const double ms = read(200, all).first, again = read(200, all).first; printf("the first 200 tokens after loading, %s: %.0f ms, the second time %.0f\n", all ? "together" : "GPU pieces", ms, again); }
+    for (const bool all : {false, true}) { const double ms = read(200, all), again = read(200, all); printf("the first 200 tokens after loading, %s: %.0f ms, the second time %.0f\n", all ? "together" : "GPU pieces", ms, again); }
     memory("with both ways ready");
-    int other = 0;
+    int bad = 0;
     const auto table = [&](const std::vector<int> & lengths) {
         int crossing = -1;
         printf("tokens   GPU pieces   together%s\n", stored ? (", behind " + std::to_string(stored) + " stored ones").c_str() : "");
         for (const int n : lengths) @autoreleasepool {
             if (stored + n > room) continue;
             std::vector<double> ms[2];
-            int token[2] = {-1, -1};
             for (int v = 0; v < visits; ++v) for (int w = 0; w < 2; ++w) {
                 const int way = (v + w)%2;
                 if (!way && n > own) continue;
-                const auto [t, b] = read(n, way);
-                ms[way].push_back(t); token[way] = b;
+                ms[way].push_back(read(n, way));
             }
             const double a = median(ms[0]), b = median(ms[1]);
             printf("%6d  ", n);
@@ -70,7 +79,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
             printf("%7.0f ms  (", b);
             for (const auto & list : ms) { for (const double t : list) printf(" %.0f", t); printf(&list == ms ? " |" : " )"); }
             if (!ms[0].empty()) {
-                if (token[0] != token[1]) { ++other; printf("  OTHER best token"); }
+                const double kl = apart();
+                printf("  KL %.1e", kl);
+                if (!(kl < 0.02)) { ++bad; printf(" TOO FAR"); }
+                if (const int x = best(of[0]), y = best(of[1]); x != y) printf(", other best token: %d was %.3f ahead of %d, now %.3f behind", x, double(of[0][size_t(x)] - of[0][size_t(y)]), y, double(of[1][size_t(y)] - of[1][size_t(x)]));
                 if (b >= a) crossing = -1; else if (crossing < 0) crossing = n;
             }
             printf("\n");
@@ -80,6 +92,6 @@ int main(int argc, char ** argv) { @autoreleasepool {
     table(lengths);
     if (const int front = numbers("STORED", "2000")[0]) { chat->forget(); read(front, true); stored = front; table(numbers("BEHIND", "32 64 100 190 400 1000")); }
     memory("at the end");
-    printf(other ? "FAILED: %d other best tokens\n" : "good\n", other);
-    return other != 0;
+    printf(bad ? "FAILED at %d lengths\n" : "good\n", bad);
+    return bad != 0;
 } }
