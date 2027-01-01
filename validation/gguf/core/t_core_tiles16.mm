@@ -1,7 +1,7 @@
 // The order q4.tiles16 on the processor, with made-up weights: nothing is lost, every code and pair lies where q4_tiles16.metalh says, every minimum
 // comes back, also where it is far from 7.5 scales, and files with other scales are refused. With a model: every Q4_K matrix of it comes back, how
 // many blocks stand in the list, and how far the weights are off. No GPU.
-// clang++ -std=c++20 -O2 -fobjc-arc -framework Foundation -framework Metal -framework IOKit validation/gguf/core/t_core_tiles16.mm metalport/gguf/core/{engine,file,q4_tiles16}.mm -o t_core_tiles16
+// clang++ -std=c++20 -O2 -fobjc-arc -framework Foundation -framework Metal -framework IOKit validation/gguf/core/t_core_tiles16.mm metalport/gguf/core/{engine,resident,file,q4_tiles16}.mm -o t_core_tiles16
 // ./t_core_tiles16 [MODEL.gguf]
 #include "../../../metalport/gguf/core/engine.h"
 #include <algorithm>
@@ -153,6 +153,14 @@ int main(int argc, char ** argv) {
     auto many = file;
     for (size_t i = 0; i < 40000; ++i) head(&many[i*144], 0x3c00, uint16_t(0x1000 + i%4096), 1 + int(i%63));
     check(!o.fits(t, many.data()), "more blocks than the list has room for are refused");
+    // without the way back: the same bytes, only the end is missing. There the list's room doesn't count
+    const Order & way = *std::find_if(orders().begin(), orders().end(), [](const Order & x) { return std::string(x.name) == "q4.tiles16.oneway"; });
+    std::vector<uint8_t> shorter(way.bytes(t) + 64, 0xa5);
+    way.make(chip, t, file.data(), shorter.data());
+    check(way.bytes(t) == file.size()/144*132 && !memcmp(shorter.data(), made.data(), way.bytes(t)), "the order without the way back has the same codes and pairs");
+    check(std::all_of(shorter.end() - 64, shorter.end(), [](uint8_t v) { return v == 0xa5; }), "it writes nothing behind them");
+    check(way.fits(t, many.data()) && !way.back, "it takes what the list has no room for");
+    { auto other = file; other[size_t(12345)*144 + 4] ^= 2; check(!way.fits(t, other.data()), "it refuses a block with several scales too"); }
     file = made = again = many = {};
     if (argc > 1) model(o, argv[1]);
     puts(wrong ? "FAILED" : "all right");

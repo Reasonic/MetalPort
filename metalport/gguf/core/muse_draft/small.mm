@@ -6,6 +6,7 @@
 //   small_table   Q4_K [columns, 202048]     about the output table in these directions. The first 128 numbers have 8 bits, as two columns each, the others 4. So
 //                                            columns = numbers + 128
 // Without them the plain way is used. Nothing here can change an answer, only how many guesses are right.
+// The step draft.words, 1 January 2027, M4 Max: 8 rows 0.69 ms instead of 1.99, 16 rows 1.10 instead of 3.75. M5: 8 rows 1.41 instead of 5.25, 16 rows 1.66 instead of 5.24.
 #include "../engine.h"
 #include "../muse_draft.h"
 #include "../plain.h"
@@ -42,7 +43,7 @@ void words(Encoder & e, const Layer & end, const Places & p, int rows, bool unit
     e.wait();
     e.step("draft.words.best", "small_best", {list, exact, p.ids, p.unary}, each, MTLSizeMake(ROOM, 1, 1), a);
 }
-const Register tiles({"draft.words", "draft.words.small", false, 1, PLACES, /*input16*/ true, {{"small_table", "q4.tiles16"}}, {"small_ask", "small_columns", "small_score_8", "small_score_16", "small_pick", "small_exact", "small_best"},
+const Register tiles({"draft.words", "draft.words.small", false, 1, PLACES, /*input16*/ true, {{"small_table", "q4.tiles16.oneway"}}, {"small_ask", "small_columns", "small_score_8", "small_score_16", "small_pick", "small_exact", "small_best"},
     [](const Chip & c, const core::Layer & l) { return c.matrices && !c.unit && fits(l); },
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) { words(e, l, p, rows, false); }), 1e-3});
 const Register unit({"draft.words", "draft.words.small.unit", false, 1, PLACES, /*input16*/ true, {{"small_table", "q4.rows32"}}, {"small_ask", "small_columns", "small_score_unit", "small_pick", "small_exact_unit", "small_best"},

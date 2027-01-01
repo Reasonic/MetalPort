@@ -170,11 +170,13 @@ int main(int argc, char ** argv) { @autoreleasepool {
         bool good = true;
         for (size_t i = 0; i < prompts.size(); ++i) @autoreleasepool {
             muse_draft::Writer fresh(engine, *target, argv[3]);         // without the table again
-            const auto middle = write(fresh, {prompts[i]}, want, rows, [&] { need(fresh.draft.small(a, int(asks.ne[1]), b, int(table.ne[0])), "no way for the small table"); });
+            double took = 0;
+            const auto middle = write(fresh, {prompts[i]}, want, rows, [&] { const double at = now(); need(fresh.draft.small(a, int(asks.ne[1]), b, int(table.ne[0])), "no way for the small table"); took = now() - at; });
             const auto after = write(fresh, {prompts[i]}, want, rows);
             good &= all[i][0].tokens == middle[0].tokens && middle[0].tokens == after[0].tokens;
             printf("%-8s %zu tokens, rounds without the table %d, with the change after ten %d, with the table %d. Same answer: %s, %s\n", names[i].c_str(), middle[0].tokens.size(), all[i][0].rounds, middle[0].rounds, after[0].rounds,
                 parts(all[i][0], middle[0]).c_str(), parts(middle[0], after[0]).c_str());
+            if (middle[0].gaps.size() > 13) printf("         the change took %.0f ms, the three rounds behind it %.0f, %.0f and %.0f ms, the middle round %.0f ms\n", took, middle[0].gaps[10] - took, middle[0].gaps[11], middle[0].gaps[12], median(middle[0].gaps));
             fflush(stdout);
         }
         printf(good ? "finished\n" : "FAILED\n");
