@@ -69,6 +69,7 @@ static int check(Engine & e) {
         });
     int bad = 0, answers = 0, tokens = 0, sent = 0, late = 0;
     for (int turn = 0; turn < 120; ++turn) {
+        g.seed(uint(turn) + 1000);                              // the same texts on every chip, whatever happened before
         chats = turn%3 ? 1 : 1 + int(below(4)); each = chats == 1 ? 1 + int(below(16)) : 1 + int(below(uint(ROWS/chats)));
         std::vector<Rounds::Start> starts;
         std::vector<std::vector<uint>> texts;
@@ -128,6 +129,35 @@ static int check(Engine & e) {
                     printf(" %s %u: number %zu of the allowed, gap %.4f, luck %.6f.", t == got[n][same] ? "Chip" : "Processor", t, place + 1, round_gap(best, score)/1048576.0, round_luck(round_behind(round_gap(best, score), w.cold), t, uint(text.size()), w.seed[0], w.seed[1])/16777216.0);
                 }
                 puts("");
+                // the same choice alone, with the same scores: as the first row, at this place and at the next ones
+                Chooser alone(e, WORDS);
+                Span room{e.room(1 << 16), 0}, one_row{e.room(WORDS*4), 0};
+                memcpy(one_row.buffer.contents, x.data(), WORDS*4);
+                auto at = [&](int i) { return room + size_t(i)*4096; };
+                uint edge = 0;
+                for (const auto & a : all) edge = std::max(edge, a.gap);
+                printf("    alone on the chip:");
+                for (uint more = 0; more < 4; ++more) {
+                    const uint place = uint(text.size()) + more;
+                    auto * to = (char *) room.buffer.contents;
+                    *(Wish *) to = w; *(Chain *) (to + 4096) = Chain{0, 5, 0, 0, 0, {}};
+                    for (int i = 0; i < 2; ++i) ((Check *) (to + 2*4096))[i] = Check{1, place - 1, place - 1, 0, 0, 1, 0, 0};
+                    *(Line *) (to + 3*4096) = Line{text.back(), 0, 0, 1};
+                    alone.clean();
+                    id<MTLCommandBuffer> cb = [e.queue commandBuffer];
+                    Encoder en;
+                    en.engine = &e;
+                    en.enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+                    en.checks = at(2); en.counts[0] = en.counts[1] = 1;
+                    en.chat(0);
+                    alone.encode(en, w, 1, one_row, at(3), at(0), at(1), at(4), at(5), at(6));
+                    [en.enc endEncoding]; [cb commit]; [cb waitUntilCompleted];
+                    const auto & cut = *(const Cut *) ((const char *) alone.cuts.buffer.contents + alone.cuts.at);
+                    printf(" place %u: %u (processor %d), last gap %u (processor %u), sum wanted %llu;", place, ((const Record *) (to + 4*4096))->tokens[0], choose(x.data(), w, place), cut.limit, edge, (unsigned long long) cut.whole);
+                }
+                ulong sum = 0, before = 0;
+                for (const auto & a : all) { const uint s = round_share(round_behind(a.gap, 65536)); sum += s; if (a.gap < edge) before += s; }
+                printf(" processor's sum up to its edge %llu, without the edge %llu\n", (unsigned long long) sum, (unsigned long long) before);
             }
             ++bad;
         }
