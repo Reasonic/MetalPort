@@ -9,15 +9,23 @@
 //   memory  what a prompt of the last length takes: this process (now and its peak) and the whole Mac, behind two prompts and after 13 s. Run it once with CORE_MODELS and once without: the difference counts
 //   faults  the processor's sums beside the Neural Engine's for one product of every layer, a product that fails once, one that fails twice, and a Mac short of memory (only the sign for it, not the shortage itself)
 // CORE_MODELS: folder of the models, needed for all but `bits`. DRAFT=FILE: the draft reads along. WIDE: most tokens of a piece, 512. Ends with 1 if something is wrong; a distance above LIMIT counts as wrong, too.
-#include "../../../metalport/gguf/core/qwen4_draft/writer.h"
+#include "../../../metalport/gguf/core/engine.h"
+#include "../../../metalport/gguf/core/lanes.h"
+#include "../../../metalport/gguf/core/units.h"
+#include <array>
+#include <atomic>
+#include <map>
+#include <vector>
+#define private public          // `faults` looks at the sums themselves, before they become results
 #include "../../../metalport/gguf/core/qwen4/neural.h"
+#undef private
+#include "../../../metalport/gguf/core/qwen4_draft/writer.h"
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
-#include <map>
 #include <random>
 #include <sstream>
 #include <libproc.h>
@@ -231,54 +239,79 @@ int main(int argc, char ** argv) { @autoreleasepool {
     }
     if (wanted("faults")) {
         const int n = lengths.back();
-        // The same product once on the Neural Engine and once on the processor, with the layer's weights and made-up inputs, some columns 20 times as large. The limit is that of t_units
+        // The same product once on the Neural Engine and once on the processor, with the layer's weights and made-up inputs, some columns 20 times as large.
+        // THE LIMIT, calculated from the formats and fixed before any result of this comparison was read (1 January 2027): a sum is a whole number below 2^25 (2,048 x 127 x 127), and comes times 2^-15 as FP16.
+        // Both sides have the same INT8 inputs and weights, so the rounding to INT8 allows no difference at all. Rounding once to FP16, in whatever direction, moves a sum by less than one place, and the two results
+        // are numbers of FP16: so they are equal or neighbours, one place apart (2^-10 of the value, or less). Below 2^-14, FP16's smallest normal number, a chip may take 0, so that much is always allowed.
+        // More than that means another calculation, or more than one rounding, and isn't passed. The control: one row of the processor's sums gets those of the next row, and exactly that row has to be found.
         {
             const int rows = 975;
             id<MTLDevice> device = engine.chip.device;
             const auto shared = [&](size_t bytes) { return Span{[device newBufferWithLength:bytes options:MTLResourceStorageModeShared]}; };
-            const Span x = shared(size_t(rows)*qwen4::Neural::INPUTS*2), check = shared(1024), out[2] = {shared(size_t(rows)*qwen4::Neural::OUTPUTS*4), shared(size_t(rows)*qwen4::Neural::OUTPUTS*4)};
+            const Span x = shared(size_t(rows)*qwen4::Neural::INPUTS*2), check = shared(1024);
             std::mt19937 dice(7);
             std::normal_distribution<float> normal;
             for (size_t i = 0; i < size_t(rows)*qwen4::Neural::INPUTS; ++i) ((__fp16 *) x.buffer.contents)[i] = __fp16(normal(dice)*(i%qwen4::Neural::INPUTS%97 ? 1 : 20));
-            const auto encode = [&](auto f) {
-                id<MTLCommandBuffer> b = [engine.queue commandBuffer];
-                Encoder e; e.engine = &engine; e.check = check; e.rows = 1; e.enc = [b computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
-                f(e);
-                [e.enc endEncoding]; [b commit]; [b waitUntilCompleted];
-                need(!b.error, "the GPU failed");
+            const size_t wide = qwen4::Neural::OUTPUTS, values = size_t(2*rows)*wide;
+            struct Found { size_t other = 0, wrong = 0, rows = 0, row = 0; double places = 0; };      // other: sums that differ. wrong: by more than allowed, in so many rows, the last of them `row`
+            const auto compare = [&](const std::vector<__fp16> & unit, const __fp16 * cores) {
+                Found f;
+                for (size_t r = 0; r < size_t(2*rows); ++r) {
+                    size_t wrong = 0;
+                    for (size_t i = r*wide; i < (r + 1)*wide; ++i) {
+                        const double a = double(unit[i]), b = double(cores[i]), d = std::abs(a - b), top = std::max(std::abs(a), std::abs(b));
+                        if (d == 0) continue;
+                        const double place = top > 0 ? std::exp2(std::floor(std::log2(top)) - 10) : 0;
+                        ++f.other;
+                        if (!(d <= std::max(place, std::exp2(-14)))) ++wrong;       // also what is not a number
+                        f.places = std::isfinite(d) ? std::max(f.places, d/std::max(place, std::exp2(-14))) : INFINITY;
+                    }
+                    if (wrong) { f.wrong += wrong; ++f.rows; f.row = r; }
+                }
+                return f;
             };
             need(neural->begin({rows}), "no room for a product");
             neural->spoil = [](int product, int) { return product%2 == 1; };
             id<MTLSharedEvent> gate = [device newSharedEvent];
-            double worst = 0, middling = 0;
-            int layers = 0;
-            for (int layer = 0; layer < qwen4::LAYERS; ++layer) if (neural->has(layer)) {
-                for (const Span & to : out) {
-                    memset(to.buffer.contents, 0, to.buffer.length);
-                    encode([&](Encoder & e) { neural->open(e, 0, layer, x, rows); });
+            auto & set = neural->sets[0];
+            int layers = 0, controls = 0;
+            Found all;
+            for (int layer = 0; layer < qwen4::LAYERS; ++layer) if (neural->weights[size_t(layer)]) {
+                id<MTLCommandBuffer> b = [engine.queue commandBuffer];
+                Encoder e; e.engine = &engine; e.check = check; e.rows = 1; e.enc = [b computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+                neural->open(e, 0, layer, x, rows);
+                [e.enc endEncoding]; [b commit]; [b waitUntilCompleted];
+                need(!b.error, "the GPU failed");
+                __fp16 * sums = (__fp16 *) set.sums.at(set.model->rows).base;
+                std::vector<__fp16> unit;
+                for (const bool cores : {false, true}) {
+                    std::fill(sums, sums + values, __fp16(NAN));        // nothing left from before may count
                     neural->start(0, gate, 0);
                     neural->lane.finish();
-                    encode([&](Encoder & e) { neural->add(e, 0, to); });
+                    if (!cores) unit.assign(sums, sums + values);
                 }
-                const float * unit = (const float *) out[0].buffer.contents, * cores = (const float *) out[1].buffer.contents;
-                double far = 0, most = 0, off = 0, all = 0;
-                for (size_t i = 0; i < size_t(rows)*qwen4::Neural::OUTPUTS; ++i) { const double d = double(unit[i]) - double(cores[i]); far = std::max(far, std::abs(d)); most = std::max(most, std::abs(double(cores[i]))); off += d*d; all += double(cores[i])*double(cores[i]); }
-                need(most > 0 && std::isfinite(all) && std::isfinite(off), "a product is empty or not a number");
-                worst = std::max(worst, far/most); middling = std::max(middling, std::sqrt(off/all)); ++layers;
+                const Found f = compare(unit, sums);
+                all.other += f.other; all.wrong += f.wrong; all.rows += f.rows; all.places = std::max(all.places, f.places); ++layers;
+                const size_t bad = size_t(layer*37 + 5)%size_t(2*rows - 1);
+                memcpy(sums + bad*wide, sums + (bad + 1)*wide, wide*2);
+                const Found c = compare(unit, sums);
+                controls += c.rows == f.rows + 1 && c.wrong > f.wrong && (f.rows || c.row == bad);
             }
             const int replaced = neural->replaced;
             neural->end();
             neural->spoil = nullptr;
-            const bool fine = layers && replaced == layers && worst <= 2e-3;
-            printf("faults: the processor's sums beside the Neural Engine's, %d layers: %s: at most %.1e of the largest, %.1e of all in the worst layer (root of the squares)\n", layers, fine ? "fine" : "NOT GOOD", worst, middling);
+            const bool fine = layers && replaced == layers && !all.wrong && controls == layers;
+            printf("faults: the processor's sums beside the Neural Engine's, %d layers, %d by the processor: %s: %zu of %zu differ, by at most %.2f of what one rounding allows, %zu by more, in %zu rows\n",
+                layers, replaced, fine ? "fine" : "NOT GOOD", all.other, size_t(layers)*values, all.places, all.wrong, all.rows);
+            printf("faults: the control, one wrong row in every layer: found in %d of %d\n", controls, layers);
             good = good && fine;
         }
         const auto right = read(NEURAL, 0, n, true), today = read(TODAY, 0, n, true);
         const auto check = [&](const char * what, const Read & r, const Read & should, int repeated, int replaced) {
-            // Replaced: the processor may round a sum's last bit in FP16 another way (the products above show how far). The last token then moves as far as with any other change of bits: 975 rows with other neighbours
-            // on the GPU alone moved it by 6.9e-3, the Neural Engine by up to 6.0e-2 (M4 Max). So this limit only finds a product that is plainly wrong
+            // Replaced: a sum's last place in FP16 may be another one, as above, and then all that follows has other bits. The yardstick for the answer: 3,900 tokens in two pieces of 975 in turns on the GPU alone, which
+            // only gives the rows other neighbours, moved the last token by KL 6.9e-3 (M4 Max, time-3). faults-2 had 1e-3 as its limit, a guess from before that was known, and failed with 5.5e-3
             const bool bits = same(r.scores, should.scores) && same(r.kept, should.kept) && same(r.next, should.next);
-            const bool fine = (bits || (replaced && distance(r.scores, should.scores) < 5e-2)) && neural->repeated == repeated && neural->replaced == replaced;
+            const bool fine = (bits || (replaced && distance(r.scores, should.scores) <= 6.9e-3)) && neural->repeated == repeated && neural->replaced == replaced;
             printf("faults: %s: %s%s (%.1f ms, %d repeated, %d replaced, KL %.1e)\n", what, fine ? "fine" : "NOT GOOD", bits ? ", the same bits" : ", other bits", r.ms, neural->repeated.load(), neural->replaced.load(), distance(r.scores, should.scores));
             good = good && fine;
         };
@@ -287,6 +320,11 @@ int main(int argc, char ** argv) { @autoreleasepool {
         neural->spoil = [](int product, int) { return product == 7; };
         check("one product fails twice", read(NEURAL, 0, n, true), right, 1, 1);
         neural->spoil = nullptr;
+        // only for comparison, nothing is judged by it: how far other cuts alone move the last token, on the GPU
+        printf("faults: on the GPU alone, other cuts move the last token by KL");
+        for (const auto & cuts : std::vector<std::vector<int>>{{n/4, n/4, n/4, n - n/4*3}, {n/4 + 10, n/4 - 10, n/4 + 10, n - n/4*3 - 10}, {n/4 - 7, n/4 + 7, n/4 - 7, n - n/4*3 + 7}, {n/4 + 21, n/4 + 2, n/4 - 30, n - n/4*3 + 7}})
+            printf(" %.1e", distance(read(GPU, 0, n, false, cuts).scores, today.scores));
+        puts("");
         check("and then none", read(NEURAL, 0, n, true), right, 0, 0);
         neural->keep = 1;
         read(NEURAL, 0, n, false);
