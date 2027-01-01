@@ -4,6 +4,8 @@
 //   time    with the Neural Engine: time in turns with the GPU alone, the last token's scores beside the GPU's, and how many products it did
 //   rest    the same after REST seconds without work, 5. After 10 the shared memory is gone, too
 //   divide  DIVIDE="300+300 512+88": the time of these divisions with the Neural Engine, beside the GPU alone as today. In turns
+//   waits   every handover on its own: how long the GPU waits for the product, what it loses beside that, how fast a product starts, and whether the GPU gets slower beside the Neural Engine (then the same
+//           with jobs that do nothing, whose scores mean nothing)
 //   memory  what a prompt of the last length takes: this process (now and its peak) and the whole Mac, behind two prompts and after 13 s. Run it once with CORE_MODELS and once without: the difference counts
 //   faults  a product that fails once, one that fails twice, and a Mac short of memory (only the sign for it, not the shortage itself)
 // CORE_MODELS: folder of the models, needed for all but `bits`. DRAFT=FILE: the draft reads along. WIDE: most tokens of a piece, 512. Ends with 1 if something is wrong; a distance above LIMIT counts as wrong, too.
@@ -78,6 +80,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
 
     struct Read { double ms; std::vector<float> scores, next; std::vector<char> kept, draft; };
     // keep: also what the chat keeps, and the next token
+    std::vector<qwen4::Segment> * segments = nullptr;
     const auto read = [&](How how, int before, int n, bool keep, const std::vector<int> & pieces = {}) { @autoreleasepool {
         Read r;
         auto chat = writer ? writer->chat() : model->chat();
@@ -85,7 +88,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         model->together = Model::NEVER;
         if (before) some(text.data(), before);
         model->together = how == TODAY ? Model::NEVER : 1;
-        qwen4::trial = {false, how == GPU, WIDE, pieces};
+        qwen4::trial = {false, how == GPU, WIDE, pieces, segments};
         const double from = now();
         const float * s = some(text.data() + before, n);
         r.ms = now() - from;
@@ -150,6 +153,35 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf(" | with the Neural Engine %8.1f ms (%.1f to %.1f), %+.1f%%, KL %.1e%s, %d products, %d repeated, %d replaced\n", middle(ms[NEURAL]), *std::min_element(ms[NEURAL].begin(), ms[NEURAL].end()),
             *std::max_element(ms[NEURAL].begin(), ms[NEURAL].end()), 100*(middle(ms[NEURAL])/middle(ms[TODAY]) - 1), far, best(scores[NEURAL]) == best(scores[TODAY]) ? "" : ", ANOTHER BEST WORD", products/TURNS, repeated, replaced);
         if (far > LIMIT || (n > WIDE && !products)) good = false;
+    }
+    if (wanted("waits")) for (const int n : lengths) {
+        struct Sum { std::vector<double> total, busy, held, lost, start, job, worst; } sums[2];
+        int handovers = 0;
+        // at most two pieces a call, and the times are those of the last call: so a division of the whole prompt
+        const int count = std::max(2, (n + 2*WIDE - 1)/(2*WIDE)*2);
+        std::vector<int> pieces;
+        for (int i = 0; i < count; ++i) pieces.push_back(n*(i + 1)/count - n*i/count);
+        for (int turn = 0; turn < 2*TURNS; ++turn) {
+            auto & to = sums[turn%2];
+            std::vector<qwen4::Segment> all;
+            neural->idle = turn%2; segments = &all;
+            to.total.push_back(read(NEURAL, 0, n, false, pieces).ms);
+            neural->idle = false; segments = nullptr;
+            double busy = 0, held = 0, lost = 0, start = 0, job = 0, worst = 0;
+            handovers = 0;
+            for (size_t i = 0; i < all.size(); ++i) {
+                const auto & s = all[i];
+                const double begins = s.waits ? std::max(s.from, s.job_to) : s.from, before = i ? all[i - 1].to : s.from, ready = s.waits ? std::max(before, s.job_to) : before;
+                busy += s.to - begins;
+                held += ready - before; lost += std::max(0., begins - ready); worst = std::max(worst, begins - ready);
+                if (s.waits) { ++handovers; start += s.job_from - s.asked; job += s.job_to - s.job_from; }
+            }
+            need(handovers, "no product was handed over");
+            to.busy.push_back(busy*1e3); to.held.push_back(held*1e3); to.lost.push_back(lost*1e3); to.worst.push_back(worst*1e3); to.start.push_back(start*1e3/handovers); to.job.push_back(job*1e3/handovers);
+        }
+        printf("waits: %4d tokens in %d pieces, %d products: %.1f ms. The GPU works %.1f ms (%.1f with an idle Neural Engine), waits %.1f ms for products, and loses %.1f ms between submissions, %.3f ms each product, at most %.3f."
+            " A product starts %.3f ms after the GPU gave it and takes %.3f ms\n", n, count, handovers, middle(sums[0].total), middle(sums[0].busy), middle(sums[1].busy), middle(sums[0].held), middle(sums[0].lost),
+            middle(sums[0].lost)/handovers, middle(sums[0].worst), middle(sums[0].start), middle(sums[0].job));
     }
     if (wanted("divide")) {
         std::map<int, std::vector<std::vector<int>>> all;

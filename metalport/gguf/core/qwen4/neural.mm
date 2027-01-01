@@ -82,6 +82,7 @@ bool Neural::begin() {
     busy = true; ++prompts;
     products = repeated = replaced = 0;
     lane.forget();
+    lane.forget();
     return true;
 }
 void Neural::end() {
@@ -131,6 +132,7 @@ uint64_t Neural::start(int set, id<MTLSharedEvent> gate, uint64_t after) {
     const int rows = s->rows;
     return lane.add(gate, after, "layer " + std::to_string(s->layer) + ", piece " + std::to_string(set), [=, this] {
         const int product = products++;
+        if (idle) return;
         const auto & codes = s->codes.at(m->rows); const auto & sums = s->sums.at(m->rows);
         for (int attempt = 0; attempt < 2; ++attempt) {
             if (attempt) ++repeated;

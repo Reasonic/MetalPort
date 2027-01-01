@@ -381,6 +381,8 @@ struct Exp : Model {
         int first = 0;                          // its first token's place in the prompt
         uint64_t product = 0;                   // what the Neural Engine's count has to reach before it goes on. 0: nothing
         bool begun = false;
+        struct Sent { uint64_t number, product; };
+        std::vector<Sent> sent;                 // for trial.segments: of each submission its number and the product it waited for
     };
     bool can_together() const override { return !exact && most > ROWS && !engine.trace && !engine.stamps && !watch; }
     int together_from(int) const override { static const int from = getenv("CORE_LONG") ? atoi(getenv("CORE_LONG")) : NEVER; return can_together() && neural && neural->works() ? std::max(ROWS + 1, from) : NEVER; }
@@ -442,6 +444,7 @@ struct Exp : Model {
         const auto go = [&](Turn & t, size_t place, bool beside) {
             auto & pass = *t.pass;
             pass.resume(t.product ? neural->lane.count : nil, t.product);
+            t.sent.push_back({sent + 1, t.product});
             if (!t.begun) {
                 t.begun = true;
                 enter(*t.walk, t.guests);
@@ -505,6 +508,7 @@ struct Exp : Model {
                 }
                 if (go(*t, place, two && (under[place ^ 1] || next < sizes.size()))) through.push_back(std::move(t));
             }
+            if (trial.segments) segments(through, unit);
             for (auto & t : through) t->pass->finish();
         } catch (...) {
             // the chip still works with buffers that nobody else keeps
@@ -521,6 +525,26 @@ struct Exp : Model {
         // Model::finish counts the whole prompt, with one change of the place
         chat.stored = stored; chat.turn = turn ^ int(sizes.size()%2) ^ 1;
         return this->scores();
+    }
+    void segments(const std::vector<std::unique_ptr<Turn>> & turns, bool unit) {
+        std::map<uint64_t, Segment> all;
+        std::map<uint64_t, uint64_t> wanted;
+        for (size_t i = 0; i < turns.size(); ++i) for (size_t k = 0; k < turns[i]->sent.size(); ++k) {
+            id<MTLCommandBuffer> b = turns[i]->pass->sent.at(k);
+            [b waitUntilCompleted];
+            const auto & s = turns[i]->sent[k];
+            auto & to = all[s.number] = {int(turns[i]->first), b.GPUStartTime, b.GPUEndTime};
+            if (!s.product) continue;
+            to.waits = true; to.asked = all.at(turns[i]->sent.at(k - 1).number).to; wanted[s.number] = s.product;
+        }
+        if (unit) {
+            neural->lane.finish();
+            const auto & times = neural->lane.times;
+            const uint64_t last = neural->lane.count.signaledValue;         // of the last job
+            for (const auto & [number, product] : wanted) { const auto & t = times.at(times.size() - 1 - size_t(last - product)); all[number].job_from = t.from; all[number].job_to = t.to; }
+        }
+        trial.segments->clear();
+        for (const auto & [number, s] : all) trial.segments->push_back(s);
     }
     int second_rows = 0;                    // what the second places have room for
     void room_for_two(int rows) {

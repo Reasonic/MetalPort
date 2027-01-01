@@ -35,6 +35,7 @@ public:
     core::Lane lane;
     std::atomic<int> products{0}, repeated{0}, replaced{0};         // replaced: failed twice, so the processor calculated it
     std::function<bool(int product, int attempt)> spoil;            // for tests: true lets an attempt fail
+    std::atomic<bool> idle{false};                                  // for measurements: the jobs do nothing, and what comes out means nothing
     std::atomic<bool> tight{false};                                 // the system has said that memory is short. For tests, too
     size_t bytes() const;                                           // of the shared memory now
     double keep = 10;
@@ -57,12 +58,15 @@ private:
     dispatch_source_t pressure = nil;
 };
 
+// One submission of a piece: when the GPU had it, what it had waited for, and that product's time on the Neural Engine. Seconds, one clock
+struct Segment { int piece; double from, to, job_from = 0, job_to = 0, asked = 0; bool waits = false; };      // asked: when the GPU was through with what the product needs
 // For tests and measurements, of Exp::read_together in qwen4.mm
 struct Trial {
     bool off = false;       // the pieces one after the other, as without models
     bool gpu = false;       // two pieces in turns, but all products by the GPU: has to give the same bits as `off`
     int widest = 0;         // most tokens of a piece. 0: as many as there is room for
     std::vector<int> pieces;// this division of the prompt
+    std::vector<Segment> * segments = nullptr;      // gets the times of the last call, in the GPU's order
 };
 inline Trial trial;
 Neural * neural_of(core::Model & model);    // null: this Mac or this file can't do it
