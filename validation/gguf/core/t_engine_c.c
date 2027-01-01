@@ -174,6 +174,7 @@ static void stops(const Prompt * prompts, int known, int repeats) {
             must(mp_wait(e, NULL, NULL, &r), "waiting for a piece");
             const double ms = now() - began;
             if (i) { printf(" %.1f", ms); whole = whole && whole < ms ? whole : ms; }
+            fflush(stdout);
         }
         printf(" ms, the fastest %.1f. Free again after", whole);
         for (int i = 0; i < repeats; ++i) {
@@ -184,6 +185,7 @@ static void stops(const Prompt * prompts, int known, int repeats) {
             if (!r.stopped) { ++early; continue; }
             const double ms = now() - wished;
             printf(" %.0f", ms); sum += ms; high = high > ms ? high : ms;
+            fflush(stdout);
         }
         printf(" ms, at most %.0f, mean %.0f. %d were done before\n", high, early < repeats ? sum/(repeats - early) : 0, early);
         if (high > 200) bad = 1;
