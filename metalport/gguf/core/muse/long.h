@@ -67,7 +67,7 @@ private:
     // A layer's INT8 weights for the Neural Engine and the processor. The GPU reads its rows as they are loaded.
     // With a matrix unit in the GPU the processor makes them, two layers' memory in turns: last is the Neural Engine's newest job with them, ready the processor's job that makes them.
     struct Rows { core::Shared lines; Span panels; uint64_t last = 0, ready = 0; };
-    struct Sums { std::map<int, core::Shared> neural; Span cores, apart_neural, apart_cores, apart_graphics, graphics; };
+    struct Sums { std::map<int, core::Shared> neural; Span cores, apart_neural, apart_cores, graphics; };
     struct Inputs { Span panels, sizes, classes, bits, list, large, steps; };      // of INT8 products: see long.metal
     struct Slot : Inputs {              // a product under way, from its inputs to its sums
         std::map<int, core::Shared> codes;   // by the model's tokens
@@ -81,9 +81,9 @@ private:
     Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
     void product(core::Passes & p, const char * name, const char * kernel, const Weight & w, Span x, Span factor, Span sums, int n, Span out, int bytes);       // on the GPU without a matrix unit: the whole weight
     void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels, Span sizes = {});
-    // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. `apart` is room for the large columns of the weights.
+    // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. The kernel picks the large columns' weights itself.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart, const char * whose = "large columns");
-    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
+    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, int rows, int n, Span out, int pitch, bool halves = false);
     // What the chips with a matrix unit do differently. M5, 1,024 tokens, in turns: ahead 2.12 -> 1.99 s (with a warm chip 2.13 -> 2.08), halves 15 ms less work for the GPU. wide, the widest
     // model for down too, makes the Neural Engine the limit: 2.12 -> 2.22 s. CORE_LONG_M5=ahead,wide,halves tries others
     struct { bool ahead = true, wide = false, halves = true; } m5;
@@ -109,7 +109,7 @@ private:
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     core::Resident ready;       // the weights, while there is work
     Inputs look, answer;                // of the attention's products
-    Span look_codes, answer_codes, apart[5];
+    Span look_codes, answer_codes;
 public:
     core::Lane neural, cores;           // the last members: their jobs use the others
 };

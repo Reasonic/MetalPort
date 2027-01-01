@@ -164,10 +164,10 @@ void Long::columns(Passes & p, const Weight & w, const Inputs & in, int most, in
     p.step(whose, w.rows32 ? "long_apart_32" : "long_apart", {w.data, in.list, w.scales, apart}, each(rows), lanes, Part{w.K, rows, n, most, one ? PART : 128, from, w.M});
 }
 // The GPU's own rows with its matrix unit: whole tiles of 256 tokens, then one of 64 to 256 for the rest.
-void Long::unit_product(Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves) {
+void Long::unit_product(Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, int rows, int n, Span out, int pitch, bool halves) {
     const bool lists = w.K > 8192;
     const auto tiles = [&](int some, int first, int count) {
-        p.step(name, ("long_open_" + std::to_string(some) + (lists ? "_lists" : "")).c_str(), {w.data, codes, apart, in.large, in.steps, w.scales, out}, grid(count, rows/32), MTLSizeMake(128, 1, 1),
+        p.step(name, ("long_open_" + std::to_string(some) + (lists ? "_lists" : "")).c_str(), {w.data, codes, in.list, in.large, in.steps, w.scales, out}, grid(count, rows/32), MTLSizeMake(128, 1, 1),
             Unit{w.K, rows, n, most, lists ? 128 : PART, 0, pitch, halves, first});
     };
     if (n >= 256) tiles(256, 0, n/256);
@@ -246,7 +246,6 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
         const int end = kind.M - kind.cores;
         if (size.neural) columns(p, w, s, kind.most, n, size.neural, end - size.neural, sums.apart_neural, &kind == &kinds[1] ? "large columns, down, Neural Engine" : "large columns, up and gate, Neural Engine");
         if (kind.cores) columns(p, w, s, kind.most, n, kind.cores, end, sums.apart_cores);
-        if (unit && size.graphics) columns(p, w, s, kind.most, n, size.graphics, 0, sums.apart_graphics, &kind == &kinds[1] ? "large columns, down, own rows" : "large columns, up and gate, own rows");
     }
 }
 void Long::take(Passes & p, const Slot & s) {
@@ -268,11 +267,7 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
         ready_inputs(p, WIDTH, 64, look, text, look_codes, n, false, text_sizes);
         p.wait();
         const std::tuple<const Weight *, Span, const char *> all[] = {{&l.q, q, "q and gate"}, {&l.gate, gate, "q and gate"}, {&l.k, k, "k and v"}, {&l.v, v, "k and v"}};
-        int i = 0;
-        for (const auto & [w, out, name] : all) columns(p, *w, look, 64, n, w->M, 0, apart[i++]);
-        p.wait();
-        i = 0;
-        for (const auto & [w, out, name] : all) unit_product(p, name, *w, look, 64, look_codes, apart[i++], w->M, n, out, w->M, true);
+        for (const auto & [w, out, name] : all) unit_product(p, name, *w, look, 64, look_codes, w->M, n, out, w->M, true);
     } else {
         product(p, "k and v", "mu_prompt_query_", l.k, text, factor, sums, n, k, 2); product(p, "k and v", "mu_prompt_query_", l.v, text, factor, sums, n, v, 2);
         product(p, "q and gate", "mu_prompt_query_", l.q, text, factor, sums, n, q, 2); product(p, "q and gate", "mu_prompt_query_", l.gate, text, factor, sums, n, gate, 2);
@@ -294,9 +289,7 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
     if (unit) {
         ready_inputs(p, QUERY, 64, answer, mid, answer_codes, n, false);
         p.wait();
-        columns(p, l.out, answer, 64, n, WIDTH, 0, apart[4]);
-        p.wait();
-        unit_product(p, "attention's output", l.out, answer, 64, answer_codes, apart[4], WIDTH, n, c.owed, WIDTH);
+        unit_product(p, "attention's output", l.out, answer, 64, answer_codes, WIDTH, n, c.owed, WIDTH);
     } else product(p, "attention's output", "mu_prompt_output_", l.out, mid, mid_factor, mid_sums, n, c.owed, 4);
     p.wait();
     show(p, "attention's output", number, c.owed, rows*WIDTH, false);
@@ -392,7 +385,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         Slot & to = closing[size_t(step%downs)];
         give(p, kinds[1], to, s.wide, c.n, step%count, {{&l.feed_down, &set[2]}});
         if (const int mine = to.size->graphics) {
-            if (unit) { p.wait(); unit_product(p, "down", l.feed_down, to, kinds[1].most, to.codes.at(to.size->N).span, to.sums[0].apart_graphics, mine, c.n, c.owed, WIDTH); }
+            if (unit) { unit_product(p, "down", l.feed_down, to, kinds[1].most, to.codes.at(to.size->N).span, mine, c.n, c.owed, WIDTH); }
             else {
                 if (own < INNER) { p.step("sums of SwiGLU", "long_shares", {s.wide, s.shares}, each(c.n), lanes, Args{INNER, 0, c.n, own, 0, 0, 0}); p.wait(); }
                 in_tiles(c.n, [&](int some, int first, int tiles) {
@@ -420,11 +413,10 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         give(p, kinds[0], s, text, c.n, step%count, {{&l.feed_up, &set[0]}, {&l.feed_gate, &set[1]}});
         const int own = s.size->graphics;
         if (own && unit) {
-            p.wait();
             for (int i = 0; i < 2; ++i) {
                 auto & to = s.sums[i].graphics;
                 if (!to.buffer) to = room_for(size_t(PART)*size_t(kinds[0].graphics)*4);
-                unit_product(p, "up and gate", i ? l.feed_gate : l.feed_up, s, kinds[0].most, s.codes.at(s.size->N).span, s.sums[i].apart_graphics, own, c.n, to, own, m5.halves);
+                unit_product(p, "up and gate", i ? l.feed_gate : l.feed_up, s, kinds[0].most, s.codes.at(s.size->N).span, own, c.n, to, own, m5.halves);
             }
         } else if (own) in_tiles(c.n, [&](int some, int first, int tiles) {         // these rows are through with SwiGLU here
             const size_t r = size_t(first);
