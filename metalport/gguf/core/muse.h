@@ -17,7 +17,7 @@
 
 namespace muse {
 
-using core::ROWS, core::CHATS, core::Span;
+using core::ROWS, core::CHATS, core::BLOCK, core::Span;
 constexpr int LAYERS = 52, WIDTH = 6656, INNER = 19968, HEADS = 32, SHARED = 2, HEAD = 128, TOKENS = 202048;      // HEADS of q, SHARED of k and v: 16 heads of q use one
 constexpr int WINDOW = 2048;                    // in three of four layers a token sees itself and the 2,047 before it
 constexpr float PRE = 1e-5f, POST = 1e-8f;      // epsilon of the norms before a part (also q and k) and after it
@@ -30,7 +30,6 @@ constexpr float SCALE = 0.1961161345243454f, CAP = 20;          // scores = CAP*
 // In the kernel:  struct Block { device half * at; };  device const Block * table [[buffer(3)]];
 // A layer's share begins `at` bytes into each block: keys of head 0, keys of head 1, values of head 0, values of head 1, each [BLOCK][HEAD] in FP16.
 // Rows that were taken back are overwritten by the chat's next check.
-constexpr int BLOCK = 256;
 constexpr size_t SHARE = size_t(BLOCK)*HEAD*SHARED*2*2;
 struct Keep { Span table; uint32_t at = 0; };
 
