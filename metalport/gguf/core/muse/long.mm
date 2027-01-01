@@ -8,11 +8,10 @@
 namespace muse {
 using core::need, core::Passes;
 
-constexpr int STRIPE = 64, PART = 1024, QUERY = HEADS*HEAD, SMALL = SHARED*HEAD, WIDE = 32;       // tokens of a tile, and of a piece. WIDE: SIMD groups that share a copy of the keys
+constexpr int STRIPE = 64, PART = 1024, QUERY = HEADS*HEAD, SMALL = SHARED*HEAD, WIDE = 32;       // STRIPE: cuts of a prompt move by so many tokens. PART: most tokens of a piece. WIDE: SIMD groups that share a copy of the keys
 struct Args { int K, M, N, row, pitch, first, window; float pre = PRE, post = POST; };       // as in long.metal
 struct Part { int K, M, N, most, group, row, pitch; };
 struct Unit { int K, M, N, most, group, row, pitch, halves, first; };     // as in long_unit.metal
-static int whole(int n) { return (n + STRIPE - 1)/STRIPE*STRIPE; }
 static const MTLSize lanes = MTLSizeMake(32, 1, 1);
 static MTLSize each(int n) { return MTLSizeMake(NSUInteger(n), 1, 1); }
 static MTLSize grid(int a, int b) { return MTLSizeMake(NSUInteger(a), NSUInteger(b), 1); }
@@ -118,9 +117,9 @@ void Long::load(const std::string & folder) {
     }
 }
 
-// Makes the kernels now, otherwise the first prompt waits for them.
+// Its kernels, in the background. Otherwise the first long prompt would make them one after the other.
 void Long::build() {
-    std::vector<std::string> all = {"long_embed", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
+    std::vector<std::string> all = {"long_embed", "long_taken", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
     const bool rows32 = output.rows32, panels = kinds[0].cores || kinds[1].cores;
     for (const char * name : {"long_table", "long_rows", "long_apart"}) all.push_back(std::string(name) + (rows32 ? "_32" : ""));
     if (panels) { all.push_back(rows32 ? "long_rows_panels_32" : "long_rows_panels"); all.push_back("long_codes_panels"); }
@@ -135,7 +134,9 @@ void Long::build() {
             for (const char * name : {"muse_feed_open_", "muse_feed_down_"}) all.push_back(name + std::to_string(some));
         }
     }
-    for (const auto & name : all) engine.pipeline(name, 1);
+    std::vector<core::Engine::Need> list;
+    for (const auto & name : all) list.push_back({name, 1});
+    engine.prepare(list);
 }
 
 // As for short prompts: whole tiles of 32 tokens, then one of 8 to 32 for the rest. f(tokens of a tile, first token, tiles)
@@ -210,7 +211,7 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
     const bool wide = under_way > (&kind == &kinds[1] && !(unit && m5.wide) ? 2 : 1);
     for (const auto & size : kind.sizes) if (size.N >= n && !s.size && (!wide || size.neural == kind.widest)) s.size = &size;
     const Size & size = *s.size;
-    const int K = kind.K, all = whole(n);
+    const int K = kind.K, all = (n + by - 1)/by*by;      // all: tokens as the processor takes them
     const size_t N = PART;
     const bool shared = size.neural || kind.cores || unit;
     const auto once = [&](Span & to, size_t bytes) { if (!to.buffer) to = room_for(bytes); };

@@ -19,6 +19,7 @@ struct Writer {
     virtual void text(Chat &, int /*at*/, const int32_t * /*tokens*/, int /*count*/) {}        // tokens of the chat from place `at` on, if the draft wants them
     virtual int rows() const { return 1; }                                                  // of a chat in a round, the most that pay off
     virtual bool drafts() const { return false; }
+    void walk();                                                // prepares the kernels of all rounds, and of what the draft does behind a prompt. The model prepares its own
 
     const float * read(Chat & chat, const int32_t * tokens, int count);                     // a prompt. Scores of its last token
     // A piece of a prompt without waiting, then target.finish(). more: tokens of the same prompt that come later. Chats that are writing go on afterwards

@@ -57,6 +57,7 @@ mp_engine * mp_open(const char * kernels, const char * model, const char * draft
             need(e->model->file.texts["general.architecture"] == "muse-glimmer", "only Muse Glimmer can write answers so far");
             if (draft) e->writer = std::make_unique<muse_draft::Writer>(*e->engine, *e->model, draft);
             else e->writer = std::make_unique<Writer>(*e->engine, *e->model);
+            e->writer->walk();
             e->shelves = e->writer->shelves();
             need(e->shelves.size() <= MP_KINDS, "too many kinds of blocks");
             for (auto & s : e->seats) s.chat = e->writer->chat(false);
@@ -245,8 +246,12 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
                 const int guesses = int(e->guesses.size());
                 const uint32_t place = uint32_t(chat.stored - guesses);
                 gain.rows = e->rows;
+                int tokens[ROWS], * to_tokens = tokens;         // all rows at once, as most guesses come true
+                const Wish * wish = &e->wish;
+                const size_t words = size_t(e->model->vocabulary());
+                dispatch_apply(size_t(guesses + 1), DISPATCH_APPLY_AUTO, ^(size_t row) { to_tokens[row] = choose(scores + row*words, *wish, place + uint32_t(row)); });
                 for (int row = 0; !gain.over; ++row) {
-                    const int token = choose(scores + size_t(row)*size_t(e->model->vocabulary()), e->wish, place + uint32_t(row));
+                    const int token = tokens[row];
                     if (token < 0) { gain.over = MP_FAULT; break; }
                     gain.tokens[gain.count++] = token;
                     if (std::find(e->wish.end, e->wish.end + e->wish.ends, uint32_t(token)) != e->wish.end + e->wish.ends) gain.over = MP_END;

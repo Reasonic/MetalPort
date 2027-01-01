@@ -51,6 +51,7 @@ static std::string name_in_layer(std::string name) {
 }
 void Model::fill(std::vector<Layer *> layers, Layer & end, const char * last) {
     for (size_t i = 0; i < layers.size(); ++i) layers[i]->number = int(i);
+    blocks = std::max(blocks, int(layers.size()));
     end.number = -1;
     for (const auto & [name, p] : file.tensors) {
         int n = -1, used = 0;
@@ -139,10 +140,27 @@ void Model::plan(std::vector<std::pair<Span *, size_t>> places) {
     resident += all;
 }
 
+Model::Pass::~Pass() { if (buffer && e.enc) [e.enc endEncoding]; }
 void Model::Pass::begin() {
     if (model.engine.trace) return;
     buffer = [model.engine.queue commandBufferWithUnretainedReferences];
     if (!model.engine.stamps) open(nullptr);
+}
+constexpr size_t LOOK_LINE = 128, LOOK_STEPS = 512;             // steps of two layers. If there are more, the rest of them runs in any case
+static size_t look_gates(int looks) { return (size_t(looks)*(LOOK_LINE + 4) + 255)/256*256; }
+void Model::Pass::look() {
+    const int at = looks++, all = (model.blocks + 1)/2, n = e.rows, r = e.round;
+    if (!model.signs.buffer) model.signs.buffer = model.engine.room(look_gates(all) + size_t(all)*2*LOOK_STEPS*12);
+    if (!at) memset(model.signs.buffer.contents, 0, size_t(all)*LOOK_LINE);
+    gate = {model.signs + look_gates(all) + size_t(at)*2*LOOK_STEPS*12, {}, int(LOOK_STEPS), 0};
+    gate.real = gate.wanted + LOOK_STEPS*12;
+    e.gate = nullptr;
+    e.rows = e.round = 1;                                       // one pipeline for all lengths
+    e.wait();                                                   // not before the steps so far are through, or it would look too early
+    e.step("prompt: stop sign", "piece_gate", {model.signs + size_t(at)*LOOK_LINE, model.signs + size_t(all)*LOOK_LINE, gate.wanted, gate.real}, {1, 1, 1}, {LOOK_STEPS, 1, 1}, uint32_t(at));
+    e.wait();
+    e.rows = n; e.round = r;
+    e.gate = &gate;
 }
 void Model::Pass::open(const char * name) {
     if (name) {
@@ -186,6 +204,8 @@ void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool
     const Way * w = c->at[n];
     if (!w) fail("no way for %s with %d rows", c->part, n);
     e.round = w->round;
+    static const bool gated = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE"));       // as in Rounds::encode
+    if (gated && rows > 2*ROWS && wanted < rows && l.number == 2*looks && !model.engine.stamps && !model.engine.trace && !model.watch) look();
     if (model.engine.stamps && buffer) open(w->name);
     if (last && wanted < rows) { e.check = e.checks + (CHATS + 1)*sizeof(Check); e.rows = n; e.bound = false; }
     else e.chat(-1);
@@ -211,6 +231,25 @@ void Chat::own(Engine & engine, const std::vector<Shelf> & shelves) {
 void Model::settle(std::initializer_list<const Choice *> last) {
     most = PIECE;
     for (const auto & c : choices) if (std::find(last.begin(), last.end(), c.get()) == last.end()) for (int rows = 1; rows <= PIECE; ++rows) if (!c->at[rows]) { most = ROWS; return; }
+}
+
+void Model::walk() {
+    engine.walk([&] {
+        const auto one = chat(false);
+        one->tables.resize(shelves.size());
+        const auto check = [&](int chats, int rows, int wanted, bool open) {
+            Pass pass{*this, {}, rows, wanted, 0, nil, {}};
+            Places guests;
+            std::vector<Part> parts;
+            const int each = rows/chats;
+            pass.e.engine = &engine; pass.e.counts[0] = rows; guests.chats = chats;
+            for (int i = 0; i < chats; ++i) { pass.e.counts[i + 1] = each; guests.guests[i] = {i*each, each, each, 0, open}; parts.push_back({one.get(), nullptr, each, open}); }
+            encode(pass, parts, guests);
+        };
+        for (int chats = 1; chats <= CHATS; ++chats) for (int each : {ROWS/chats, 1}) check(chats, chats*each, chats*each, true);        // rounds come first: every answer needs them
+        for (int rows = 1; rows <= ROWS; ++rows) check(1, rows, rows, true);
+        for (int rows = 1; rows <= most; ++rows) check(1, rows, 1, false);
+    });
 }
 
 // The buffer of the checks: the whole one, one for each guest, one for the wanted rows, then the lines.
@@ -303,6 +342,7 @@ const float * Model::finish(const Stop & stop) {
     const float * s = nullptr;
     if (going) {
         if (stop) while (going->buffer && going->buffer.status < MTLCommandBufferStatusCompleted && (wanted = !stop())) usleep(1000);
+        if (!wanted) for (int i = 0; i < going->looks; ++i) *(volatile uint32_t *) ((char *) signs.buffer.contents + size_t(i)*LOOK_LINE) = 1;
         s = wait();
     } else {
         const Follow follow = std::move(later);

@@ -92,6 +92,8 @@ struct Worker {
     Turn writers;                               // all that share rounds are one in the order of turns
     const Turn * last = nullptr;
     Clock::time_point slice = Clock::now(), chosen_at;
+    double span = TurnRule::slice();            // ms, of this slice
+    double read_ms = 0;                         // of the piece that was the last thing done, 0: that was a round
     std::vector<Ask *> chosen;
     uint64_t served = 0;
     PieceSize pieces;
@@ -107,6 +109,8 @@ struct Worker {
     Worker(const around::Files & f, int context):
         words(f.model.c_str()), context(context), machine(f,context+AHEAD), store(machine.store), info(machine.info), made_of(f) {
         check(info.vocab == words.size(),"the engine and the words come from different models");
+        markup = words.silent();
+        markup.resize(std::min(markup.size(),size_t(MP_ROWS-1)));
     }
 
     // ---- lines
@@ -382,19 +386,23 @@ struct Worker {
         for (const auto & p : players) turns.push_back(p.turn);
         int me = -1;
         for (size_t i = 0; i < turns.size(); ++i) if (turns[i] == last) me = int(i);
-        const bool over = ms(slice) >= TurnRule::slice();
-        int next = TurnRule::next(turns,me,over || me < 0);
+        const bool over = ms(slice) >= span;
+        int next = TurnRule::next(turns,me,over || me < 0,read_ms > 0);
         for (size_t tries = 0; tries < players.size(); ++tries, next = (next+1)%int(players.size())) {
             if (next != me || over) {
                 if (players.size() > 1) TurnRule::pass(turns,next);
                 if (next != me) for (Ask * a : asks_of(me < 0 ? nullptr : last)) a->rests += a->chat && !a->done;
                 slice = Clock::now();
+                span = read_ms > 0 ? std::min(read_ms,TurnRule::slice()) : TurnRule::slice();      // as long as the piece before it
                 last = turns[next];
                 me = next;
             }
             const Player & p = players[next];
-            p.turn->begun = true;
-            if (p.reader && !p.reader->writes() ? piece(*p.reader,players.size() > 1) : round(p.reader ? std::vector<Ask *>{p.reader} : writing)) return true;
+            const bool reads = p.reader && !p.reader->writes();
+            const auto t = Clock::now();
+            if (!(reads ? piece(*p.reader,players.size() > 1,!writing.empty()) : round(p.reader ? std::vector<Ask *>{p.reader} : writing))) continue;
+            read_ms = reads ? std::max(1e-3,ms(t)) : 0;
+            return true;
         }
         return false;
     }
@@ -409,14 +417,14 @@ struct Worker {
         return count > pieces.most(TurnRule::slice()) && std::any_of(asks.begin(),asks.end(),[&](const auto & b) {
             return b.get() != &a && !b->chat && !b->done && int(b->input.size()) <= TurnRule::SHORT && int(b->input.size()) < a.whole()-a.chat->length(); });
     }
-    bool piece(Ask & a, bool others) {
+    bool piece(Ask & a, bool others, bool written) {
         land();                 // the piece's time is measured, and stopping it must not wait for rounds behind it
         const bool waits = others || std::any_of(asks.begin(),asks.end(),[](const auto & b) { return !b->chat; });
         const int rest = a.whole()-a.given;
         int count = a.fork > a.given ? std::min(rest,a.fork-a.given) : rest, guesses = 0;
         if (count == rest && a.out.empty() && a.answer.active && GUESS) guesses = std::min(int(markup.size()),a.limit-1);
         int most = machine.cut(*a.chat,count+guesses,guesses);
-        if (waits) most = std::min(most,pieces.most(TurnRule::slice()));
+        if (waits) most = std::min(most,pieces.most(written ? TurnRule::pause() : TurnRule::slice()));
         if (count+guesses > most) { count = std::min(count-(guesses > 0),most); guesses = 0; }      // the last piece keeps a token for them
         for (Room room; (room = machine.room(*a.chat,count+guesses)) != Room::ready; count = std::max(1,count/2), guesses = 0) {       // fewer may still fit
             if (room == Room::later) return false;

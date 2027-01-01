@@ -98,6 +98,7 @@ struct Talk : Chat {
 struct Glimmer : Model {
     Layer start, layers[LAYERS], end;
     const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
+    int depth = LAYERS;                     // layers of a check. Fewer only while kernels are prepared
     Places first;                           // where a check starts
     std::unique_ptr<Long> whole;            // long prompts with all units of the chip
     Span streams;                           // what the draft reads of a long piece
@@ -114,21 +115,26 @@ struct Glimmer : Model {
         fill(all, end, "output");
         embed = choose("muse.embed", start);
         load(start);
+        join[LAYERS] = choose("muse.join", end);
+        table = choose("muse.table", end);
+        load(end);
         for (int i = 0; i < LAYERS; ++i) {
             auto & l = layers[i];
             l.window = i%4 != 3;
             join[i] = choose("muse.join", l);
             attention[i] = choose("muse.attention", l);
             feed[i] = choose("muse.feed", l);
+            if (i == 3) {               // two kinds of layers, and all of both are usually done in the same ways: so their kernels can be made while the weights load
+                settle({table});
+                const size_t n = size_t(most), row = WIDTH*F;
+                plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
+                    {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+                depth = 4; walk(); depth = LAYERS;
+            }
             load(l);
         }
-        join[LAYERS] = choose("muse.join", end);
-        table = choose("muse.table", end);
-        load(end);
         settle({table});
-        const size_t n = size_t(most), row = WIDTH*F;
-        plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
-            {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+        for (int i = 4; i < LAYERS; ++i) if (!join[i]->like(*join[i%4]) || !attention[i]->like(*attention[i%4]) || !feed[i]->like(*feed[i%4])) { walk(); break; }
         if (wished(0) != NEVER || wished(1) != NEVER) together();      // now, or the first long prompt would pay for it
     }
     std::unique_ptr<Chat> chat(bool own) override {
@@ -151,16 +157,18 @@ struct Glimmer : Model {
     }
     // Which way for which number of tokens, for each kind of chip: the one place where that is decided. Shorter pieces: the sizes of the parts' ways decide.
     // Measured with t_muse_read. M4 Max, GPU pieces against all units: 120 tokens 560 and 505 ms, 140 668 and 625, 190 888 and 655, 1,000 4,606 and 1,929. Behind 2,000 stored
-    // tokens 120 559 and 533, 140 667 and 659, 160 741 and 684, 200 923 and 731, 1,000 4,612 and 1,936: but after 2 s of rest, as before most questions, 140 tokens take 803 and 848,
-    // 190 1,024 and 893. Calculated from that: both are level at 153 tokens, and at about 165 behind stored ones. So 160 and 180. Close enough to stock on plain text: perplexity
-    // t_muse_nll, single places t_muse_behind. Answers inside chats: not measured yet. CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
+    // tokens 120 559 and 533, 140 667 and 659, 160 741 and 684, 200 923 and 731, 1,000 4,612 and 1,936: but what counts is the
+    // time after a rest, as before most questions. After 5 s, weights asked for again meanwhile (resident.h): 130 tokens 659 and 690, 160 766 and 683, 200 943 and 717. Behind 2,000 stored tokens 684 and 728,
+    // 789 and 732, 978 and 748. Calculated from that: both are level at 138 tokens, and at 143 behind stored ones. So 140 and 145. Close enough to stock on plain text: perplexity
+    // t_muse_nll, single places t_muse_behind. Answers inside chats, M4 Max: +0.07%
+    // perplexity against stock in one go and +0.04% turn by turn, but in one go further from it than llama.cpp's fast mode (mean KL 8.8e-4 and 7.8e-4). CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
     bool can_together() const override { return !exact && Long::fits(layers[0], end); }
     // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once and only to fewer tokens
     int together_from(int stored) const override { return whole && whole->works() ? wished(stored) : NEVER; }
     int wished(int stored) const {
         if (!can_together()) return NEVER;
         const bool on = !engine.chip.unit && !engine.models.empty() && core::cores_ready();
-        int first = on ? 160 : NEVER, behind = on ? 180 : NEVER;
+        int first = on ? 140 : NEVER, behind = on ? 145 : NEVER;
         if (const char * v = getenv("CORE_LONG")) if (sscanf(v, "%d,%d", &first, &behind) == 1) behind = first;
         return std::max(1, stored ? behind : first);
     }
@@ -210,7 +218,7 @@ struct Glimmer : Model {
             pass.part(joined, l, p, skipped);
             p.stream = p.added;
         };
-        for (int i = 0; i < LAYERS; ++i) {
+        for (int i = 0; i < depth; ++i) {
             const auto & l = layers[i];
             p.second = false;
             const auto wanted = taken.find(i);
@@ -220,7 +228,7 @@ struct Glimmer : Model {
             for (size_t c = 0; c < parts.size(); ++c) p.keep[c] = static_cast<Talk *>(parts[c].chat)->keep(i);
             pass.part(attention[i], l, p);
             pass.show("attn_o_proj", i, p.owed, WIDTH);
-            if (few && i == LAYERS - 1) skip(p);
+            if (few && i == depth - 1) skip(p);
             p.second = true;
             before(feed[i], join[i], l, l["post_attention_norm"], l["ffn_norm"]);
             pass.show("ffn_inp", i, p.stream, WIDTH);

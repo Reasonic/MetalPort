@@ -23,6 +23,7 @@ def install(backend, own, out):
     subprocess.run(["cp", "-Rc", backend, out], check=True)     # a clone: it takes no place on the disk
     fast = out / modes.FAST
     shutil.copy2(own / WORKER, fast / WORKER)
+    shutil.rmtree(fast / "kernels", ignore_errors=True)         # of an older worker of ours
     shutil.copytree(own / "kernels", fast / "kernels")
     (fast / (WORKER + ".json")).write_text(json.dumps({n: gguf.sha(fast / n) for n in (*LIBS, WORKER)}, sort_keys=True))
     label.update(architectures=["muse-glimmer"], sha256={n: gguf.sha(fast / n) for n in modes.BOUND})

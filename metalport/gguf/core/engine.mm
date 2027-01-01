@@ -55,7 +55,7 @@ Engine::Engine(const std::vector<std::string> & folders) {
     chip.threadgroup = int(device.maxThreadgroupMemoryLength);
     queue = [device newCommandQueue];
     fence = [device newFence];
-    ready = std::make_unique<Resident>(device, queue);
+    ready = std::make_unique<Resident>(device);
     trace = getenv("CORE_TRACE");
     if (const char * v = getenv("CORE_MODELS")) models = v;
     if (getenv("CORE_PARTS") && !trace) {
@@ -81,6 +81,7 @@ Engine::Engine(const std::vector<std::string> & folders) {
             if (![name isEqual:@"tests"] && [NSFileManager.defaultManager fileExistsAtPath:@(inner.c_str()) isDirectory:&is] && is) add(inner);
         }
     }
+    std::vector<std::pair<std::string, NSString *>> sources;
     for (const auto & folder : all) {
         NSArray<NSString *> * names = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:@(folder.c_str()) error:nil] sortedArrayUsingSelector:@selector(compare:)];
         if (!names) fail("no folder %s", folder.c_str());
@@ -89,34 +90,81 @@ Engine::Engine(const std::vector<std::string> & folders) {
             NSString * text = text_of(folder + "/" + name.UTF8String);
             for (NSTextCheckingResult * r; (r = [include firstMatchInString:text options:0 range:NSMakeRange(0, text.length)]);)
                 text = [text stringByReplacingCharactersInRange:r.range withString:text_of(folders[0] + "/" + [text substringWithRange:[r rangeAtIndex:1]].UTF8String)];
-            NSError * error = nil;
-            id<MTLLibrary> library = [device newLibraryWithSource:[NSString stringWithFormat:@"%@\n#line 1\n%@", common, text] options:[MTLCompileOptions new] error:&error];
-            if (!library) { fprintf(stderr, "%s is left out: %s\n", name.UTF8String, error.localizedDescription.UTF8String); continue; }
-            for (NSString * function in library.functionNames) if (!where.emplace(function.UTF8String, libraries.size()).second) fail("two kernels have the name %s", function.UTF8String);
-            libraries.push_back(library);
+            sources.push_back({name.UTF8String, [NSString stringWithFormat:@"%@\n#line 1\n%@", common, text]});
         }
     }
+    if (@available(macOS 13.3, *)) device.shouldMaximizeConcurrentCompilation = YES;
+    std::vector<id<MTLLibrary>> made(sources.size());
+    std::vector<NSString *> errors(sources.size());
+    auto * to = made.data(); auto * wrong = errors.data(); const auto * from = sources.data();
+    dispatch_apply(sources.size(), DISPATCH_APPLY_AUTO, ^(size_t i) {
+        NSError * error = nil;
+        to[i] = [device newLibraryWithSource:from[i].second options:[MTLCompileOptions new] error:&error];
+        if (!to[i]) wrong[i] = error.localizedDescription;
+    });
+    for (size_t i = 0; i < sources.size(); ++i) {
+        if (!made[i]) { fprintf(stderr, "%s is left out: %s\n", sources[i].first.c_str(), errors[i].UTF8String); continue; }
+        for (NSString * function in made[i].functionNames) if (!where.emplace(function.UTF8String, libraries.size()).second) fail("two kernels have the name %s", function.UTF8String);
+        libraries.push_back(made[i]);
+    }
 }
+Engine::~Engine() { over = true; wait(); }
 
 bool Engine::has(const Way & way) const {
     for (const auto & f : way.functions) if (!where.count(f)) return false;
     return true;
 }
 
+// On any thread: it only reads what the constructor left
+void Engine::make(Coming & c) {
+    std::call_once(c.once, [&] { @autoreleasepool {
+        const auto & [name, rows] = c.need;
+        const auto at = where.find(name);
+        if (at == where.end()) { c.error = "no kernel " + name; return; }
+        MTLFunctionConstantValues * values = [MTLFunctionConstantValues new];
+        [values setConstantValue:&rows type:MTLDataTypeInt atIndex:0];
+        NSError * error = nil;
+        id<MTLFunction> f = [libraries[at->second] newFunctionWithName:@(name.c_str()) constantValues:values error:&error];
+        c.state = f ? [chip.device newComputePipelineStateWithFunction:f error:&error] : nil;
+        if (!c.state) c.error = name + ": " + error.localizedDescription.UTF8String;
+    } });
+}
+void Engine::prepare(const std::vector<Need> & more) {
+    for (const auto & n : more) note(n.first.c_str(), n.second);
+    // 0: every kernel is made when it is first needed. 1: in the background on nearly all cores. 2: on half of them, behind everything else.
+    // Off so far: once the system has the kernels stored, they cost the first question 50 ms, and making all of them slowed the loading. A real first start is not compared yet
+    static const int way = getenv("CORE_PREPARE") ? atoi(getenv("CORE_PREPARE")) : 0;
+    if (!way) { wanted.clear(); return; }
+    const auto list = std::make_shared<std::vector<std::shared_ptr<Coming>>>();
+    for (const auto & n : wanted) {
+        if (const auto it = made.find(n.second); it != made.end() && it->second.count(n.first)) continue;
+        auto c = std::make_shared<Coming>();
+        c->need = n;
+        coming[n] = c;
+        list->push_back(c);
+    }
+    wanted.clear();
+    if (list->empty()) return;
+    prepared += int(list->size());
+    const auto next = std::make_shared<std::atomic<size_t>>(0);
+    const long cores = long(NSProcessInfo.processInfo.activeProcessorCount);
+    const size_t makers_at_once = std::min(list->size(), size_t(std::max(1L, way == 2 ? cores/2 : cores - 1)));
+    for (size_t i = 0; i < makers_at_once; ++i) dispatch_group_async(makers, dispatch_get_global_queue(way == 2 ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED, 0), ^{
+        for (size_t k; !over && (k = (*next)++) < list->size();) make(*(*list)[k]);
+    });
+}
+void Engine::wait() { dispatch_group_wait(makers, DISPATCH_TIME_FOREVER); }
+
 id<MTLComputePipelineState> Engine::pipeline(std::string_view function, int rows) {
     thread_local std::string name;
     name = function;
     auto & known = made[rows];
     if (auto it = known.find(name); it != known.end()) return it->second;
-    const auto at = where.find(name);
-    if (at == where.end()) fail("no kernel %s", name.c_str());
-    MTLFunctionConstantValues * values = [MTLFunctionConstantValues new];
-    [values setConstantValue:&rows type:MTLDataTypeInt atIndex:0];
-    NSError * error = nil;
-    id<MTLFunction> f = [libraries[at->second] newFunctionWithName:@(name.c_str()) constantValues:values error:&error];
-    id<MTLComputePipelineState> p = f ? [chip.device newComputePipelineStateWithFunction:f error:&error] : nil;
-    if (!p) fail("%s: %s", name.c_str(), error.localizedDescription.UTF8String);
-    return known[name] = p;
+    auto & c = coming[{name, rows}];
+    if (!c) { c = std::make_shared<Coming>(); c->need = {name, rows}; ++late; seen.insert(c->need); if (getenv("CORE_LATE")) fprintf(stderr, "not prepared: %s, %d rows\n", name.c_str(), rows); }
+    make(*c);
+    if (!c->state) fail("%s", c->error.c_str());
+    return known[name] = c->state;
 }
 
 id<MTLBuffer> Engine::room(size_t bytes) {
@@ -133,6 +181,7 @@ void Engine::report(int checks) {
 }
 
 void Encoder::step(const char * name, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const void * bytes, size_t size) {
+    if (engine->walking) return engine->note(function, (rows + round - 1)/round*round);
     id<MTLComputePipelineState> p = engine->pipeline(function, (rows + round - 1)/round*round);
     if (p.maxTotalThreadsPerThreadgroup < threads.width*threads.height*threads.depth) fail("%s: too many threads in a group", function);
     id<MTLCommandBuffer> alone = nil;
@@ -148,8 +197,7 @@ void Encoder::step(const char * name, const char * function, std::initializer_li
     int i = 1;
     for (const auto & s : spans) { if (s.buffer) [to setBuffer:s.buffer offset:s.at atIndex:i]; ++i; }
     if (size) [to setBytes:bytes length:size atIndex:30];
-    if (gate && !alone) {
-        need(gate->count < gate->most, "too many steps behind a gate");
+    if (gate && !alone && gate->count < gate->most) {
         const size_t at = size_t(gate->count++)*12;
         const uint32_t n[3] = {uint32_t(groups.width), uint32_t(groups.height), uint32_t(groups.depth)};
         memcpy((char *) gate->wanted.buffer.contents + gate->wanted.at + at, n, 12);

@@ -7,6 +7,7 @@
 #include "sampling.h"
 #include "unicode.h"
 #include "nlohmann/json.hpp"
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <list>
@@ -138,13 +139,28 @@ struct Words {
     std::string piece(int id) const { return common_token_to_piece(vocab,id,false); }
     bool ends(int id) const { return llama_vocab_is_eog(vocab,id); }
 
+    // What the template writes between the end of a prompt and an answer's reasoning: most likely the silent tokens that the model begins with.
+    Ids silent() {
+        Ids all[3];
+        for (int i = 0; i < 3; ++i) {
+            Json req = {{"reasoning","auto"},{"messages",{{{"role","user"},{"content","x"}}}}};
+            if (i) req["messages"].push_back({{"role","assistant"},{"reasoning_content",i == 1 ? "We" : "1. x"},{"content","x"}});
+            Answer answer;
+            int opening = 0;
+            try { all[i] = tokenize(req,answer,opening,!i); } catch (const std::exception &) { return {}; }     // no template, or one that wants other messages
+        }
+        const auto same = std::mismatch(all[1].begin(),all[1].end(),all[2].begin(),all[2].end()).first;
+        const auto end = std::mismatch(all[0].begin(),all[0].end(),all[1].begin(),same);
+        return end.first == all[0].end() ? Ids(end.second,same) : Ids();
+    }
     // opening: how many tokens come before the first message of the user, 0 if unknown.
-    Ids tokenize(const Json & req, Answer & answer, int & opening) {
+    Ids tokenize(const Json & req, Answer & answer, int & opening, bool asks = true) {
         opening = req.value("opening",0);
         if (req.contains("ids")) return req.at("ids").get<Ids>();
         if (!chat) chat = common_chat_templates_init(model.get(),"");
         check(bool(chat),"no chat template");
         common_chat_templates_inputs inputs;
+        inputs.add_generation_prompt = asks;
         for (const auto & entry : req.at("messages")) {
             common_chat_msg msg;
             msg.role = entry.at("role").get<std::string>();

@@ -238,6 +238,34 @@ def test_a_short_question_does_not_wait_for_the_end_of_a_slice(own, pairs, today
         assert [results[i]["tokens"] for i in (1, 2)] == [today(2048, PROMPTS[1], 1000), today(2048, PROMPTS[2], 5)]
 
 
+@pytest.mark.parametrize("together", [1, 4])
+def test_new_questions_make_no_answer_pause_for_two_pieces(own, pairs, today, together):       # noqa: F811
+    """Six questions at once, and a long prompt: whoever writes gets a round behind every piece that is read, and a long answer ends although short questions keep coming."""
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TURN_MS=20) as w:
+        texts = {n: PROMPTS[1 + n % 3][n:] for n in range(1, 7)}
+        for n, ids in texts.items():
+            w.start(n, ids, 60)
+        results, order = w.read(lambda r, _: len(r) == 6)
+        begins = [order.index(n) for n in sorted(texts, key=order.index)]
+        # the first token of one, then a round of somebody, then the next one's first token
+        assert all(b - a >= 2 for a, b in zip(begins, begins[1:])), (begins, order[:60])
+        for n, ids in texts.items():
+            assert results[n]["tokens"] == today(2048, ids, 60), n
+        w.reset()
+        w.start(20, PROMPTS[1], 300)
+        w.start(21, LONG, 5)
+        n, results = 0, {}
+        while not {20, 21} <= set(results):
+            w.start(n, PROMPTS[2][n % 7:], 3)
+            while n not in results:
+                event = w.line()
+                if "bytes" not in event:
+                    results[event["request"]] = event
+            n = (n + 1) % 19
+            results = {k: v for k, v in results.items() if k in (20, 21)}
+        assert results[20]["tokens"] == today(2048, PROMPTS[1], 300) and results[21]["tokens"] == today(2048, LONG, 5)
+
+
 @pytest.mark.parametrize("files", [False, True])
 @pytest.mark.parametrize("room, together", [(40, 4), (30, 4), (24, 4), (24, 1)])
 def test_little_room_costs_time_and_no_token(own, pairs, today, tmp_path, room, together, files):       # noqa: F811
@@ -425,7 +453,9 @@ def test_an_answers_silent_beginning_is_guessed(own, folder, name):        # noq
             told[guess] = [w.whole(dict(asked, **more)) for more in ({}, {}, dict(stream=True), dict(max_tokens=1), dict(max_tokens=2), dict(messages=[dict(role="user", content="hi there " * 150)]))]
     assert [[r[k] for k in ("tokens", "message", "finish_reason")] for r in told[0]] == [[r[k] for k in ("tokens", "message", "finish_reason")] for r in told[1]]
     counts = [r["stats"]["markup_n"] for r in told[1]]
-    assert counts[0] == 0 and counts[1] == counts[2] and counts[3] == 0 and counts[4] <= 1 and not any(r["stats"]["markup_n"] for r in told[0])
+    # The template says itself how an answer with reasoning begins, so that is guessed before there was any answer. These small models write other tokens than
+    # their templates for it, all but harmony's first one.
+    assert counts[0] == (name == "harmony") <= counts[1] == counts[2] and counts[3] == 0 and counts[4] <= 1 and not any(r["stats"]["markup_n"] for r in told[0])
     assert counts[1] > 0
     # Silent tokens and the first visible one come together, and its text is sent at once.
     with Side(own, None, model=folder / f"{name}.gguf") as w:

@@ -8,6 +8,7 @@
 // A cut ends the command buffer. Steps behind a signal inside one buffer did not run beside the processor (measured on an M2).
 #pragma once
 #include "core.h"
+#include <atomic>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
@@ -20,7 +21,7 @@ struct Lane {
     struct Time { double from, to; std::string name; double ready = 0, scheduled = 0; };      // seconds, the clock of MTLCommandBuffer's GPUStartTime
     // ready: when the lane looked for this job's start signal, or when a submission was committed. scheduled: when the system was through with that one
     explicit Lane(id<MTLDevice> device);
-    ~Lane();                                    // waits for its jobs
+    ~Lane();                                    // waits for its jobs. Those whose signal has not come are dropped: after an error it never would
     // `also`: a second count to wait for
     uint64_t add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work, id<MTLSharedEvent> also = nil, uint64_t also_after = 0);
     void finish();                              // returns when all jobs are done
@@ -33,7 +34,7 @@ private:
     std::mutex lock;
     std::condition_variable news;
     uint64_t last = 0, ended = 0;
-    bool stop = false;
+    std::atomic<bool> stop{false};
     std::thread thread;                         // the last member: it uses all others
 };
 
