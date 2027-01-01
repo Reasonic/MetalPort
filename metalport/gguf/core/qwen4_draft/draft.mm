@@ -68,7 +68,17 @@ void Draft::fresh(Encoder & e, int rows, const Places & given) {
     p.input16.buffer = keys[0]->at[rows] && keys[0]->at[rows]->input16 ? given.input16.buffer : nil;
     e.chat(-1);
     part(e, fuse, rows, end, p);
-    for (int i = 0; i < LAYERS; ++i) part(e, keys[i], rows, layers[i], p);
+    for (int half = 0; half < 2; ++half) {          // the products of all layers run beside each other, then what follows
+        p.second = half;
+        for (int i = 0; i < LAYERS; ++i) {
+            const Way * w = keys[i]->at[rows];
+            if (!w) fail("no way for qdraft.keys with %d rows", rows);
+            e.round = w->round;
+            w->encode(e, layers[i], p, rows);
+            e.round = 1;
+        }
+        e.wait();
+    }
 }
 
 void Draft::store(Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip, const Span * given) {

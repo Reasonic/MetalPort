@@ -32,14 +32,17 @@ Register fuse(plain("qdraft.fuse", "qdraft.fuse.plain", {"qdraft_norm", "qdraft_
     e.step("qdraft.fuse.half", "qdraft_half", {p.input, p.input16}, groups(rows*WIDTH/32), LANES);
 })));
 Register keys(plain("qdraft.keys", "qdraft.keys.plain", {"qdraft_fresh"}, steps([](Encoder & e, const Layer & l, const Places & p, int) {
-    product(e, "qdraft.keys.k", l["attn_k"], p.input, p.scratch, 2*SHARED*HEAD);
-    product(e, "qdraft.keys.v", l["attn_v"], p.input, p.scratch + SHARED*HEAD*F, 2*SHARED*HEAD);
-    e.wait();
+    const Span both = p.scratch + size_t(l.number)*ROWS*2*SHARED*HEAD*F;
+    if (!p.second) {
+        product(e, "qdraft.keys.k", l["attn_k"], p.input, both, 2*SHARED*HEAD);
+        product(e, "qdraft.keys.v", l["attn_v"], p.input, both + SHARED*HEAD*F, 2*SHARED*HEAD);
+        return;
+    }
     const auto layer = uint32_t(l.number);
     for (int i = 0; i < p.chats; ++i) {
         const size_t row = size_t(p.guests[i].row);
         e.chat(i);
-        e.step("qdraft.keys.fresh", "qdraft_fresh", {p.scratch + row*2*SHARED*HEAD*F, l["attn_k_norm"].data, p.lines + row*sizeof(core::Line), p.fresh + row*HEAD*2}, groups(2*SHARED, p.guests[i].rows), LANES, layer);
+        e.step("qdraft.keys.fresh", "qdraft_fresh", {both + row*2*SHARED*HEAD*F, l["attn_k_norm"].data, p.lines + row*sizeof(core::Line), p.fresh + row*HEAD*2}, groups(2*SHARED, p.guests[i].rows), LANES, layer);
     }
     e.chat(-1);
 })));

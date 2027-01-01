@@ -42,6 +42,7 @@ struct Places : qwen4::Places {         // input, input16, scores and scratch as
     enum { FIRST, MIDDLE, LAST } join = FIRST;
     const qwen4::Layer * before = nullptr;
     Span norm;              // for a join: weights of the coming norm
+                            // `second`, for keys: false for the products, true for what follows them. The engine waits between the two
     bool feed = false;      // for a join: the feed-forward product comes next, not attention
     Span learnt;            // for chain: the chat's Learnt (chain.metal)
 };
