@@ -6,7 +6,6 @@
 
 namespace qwen4 { namespace {
 using namespace core;
-constexpr int LONGEST = 512;                    // rows of a piece. Becomes core's WIDEST
 const MTLSize GROUP = MTLSizeMake(256, 1, 1);
 
 bool as_in_the_file(const core::Layer & l) {
@@ -49,11 +48,11 @@ void counted(Encoder & e, const char * name, const std::string & function, std::
 
 // Six waves: router and shared gate and up, choice and shared down, the order by experts, gate and up, down, the sum.
 const Register longer{{
-    "qwen4.experts", "qwen4.experts.long", /*exact*/ false, /*from*/ ROWS + 1, /*to*/ LONGEST, /*input16*/ true, {}, kernels(),
+    "qwen4.experts", "qwen4.experts.long", /*exact*/ false, /*from*/ ROWS + 1, /*to*/ WIDEST, /*input16*/ true, {}, kernels(),
     [](const Chip & c, const core::Layer & l) { return c.matrices && !c.unit && c.threadgroup >= 32768 && as_in_the_file(l); },
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         static const uint32_t sizes = [] { const char * s = getenv("CORE_LONG_TILES"); return uint32_t(s ? atoi(s) : 30) | 16; }();       // for trials: bit i for tiles of 8*i rows
-        constexpr size_t LIST = 24*4, SORTED = LIST + 4*256*12 + 2*LONGEST*CHOSEN*4;
+        constexpr size_t LIST = 24*4, SORTED = LIST + 4*256*12 + 2*WIDEST*CHOSEN*4;
         const int all = (rows + 7)/8*8, places = rows*CHOSEN;
         Pieces piece{p.scratch};
         const Span logits = piece(all*EXPERTS), gate = piece(all), share = piece(places), list = piece(int64_t(SORTED/4)), both = piece(all*INNER/2), shared = piece(all*WIDTH), middle = piece(places*INNER/2),
@@ -75,6 +74,6 @@ const Register longer{{
         e.wait();
         e.step("experts.sum", "experts_long_sum", {down, list, share, shared, gate, p.owed}, MTLSizeMake(WIDTH/1024, size_t(rows), 1), GROUP);
     }),
-    /*error*/ 3e-3, /*tokens*/ 1 << 30, /*round*/ LONGEST,
+    /*error*/ 3e-3, /*tokens*/ 1 << 30, /*round*/ WIDEST,
 }};
 } }
