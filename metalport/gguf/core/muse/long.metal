@@ -87,13 +87,13 @@ kernel void long_product(constant Long & a [[buffer(30)]], device const half * w
     UNROLL (short i = 0; i < 32; ++i) simdgroup_store(sum[i], out + 8*(i%4) + ulong(8)*a.pitch*(i/4), a.pitch, 0, false);
 }
 
-// Queries and keys: normed and turned by their position. Keys and values go to their place in the store: [keys of 2 heads, values of 2 heads][M tokens][128].
+// Queries and keys: normed, and turned by their position in the layers with a window only. Keys and values go to their place in the store: [keys of 2 heads, values of 2 heads][M tokens][128].
 static inline half4 turned(float4 x, float2 c, float2 s) { return half4(x.x*c.x - x.y*s.x, x.x*s.x + x.y*c.x, x.z*c.y - x.w*s.y, x.z*s.y + x.w*c.y); }
 kernel void long_heads(constant Long & a [[buffer(30)]], device const float4 * q [[buffer(1)]], device const float4 * k [[buffer(2)]], device const float4 * v [[buffer(3)]],
         device const float4 * q_norm [[buffer(4)]], device const float4 * k_norm [[buffer(5)]], device half4 * queries [[buffer(6)]], device half4 * store [[buffer(7)]],
         uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const uint position = a.first + n;
-    const float2 angle = float(position)*exp2(-log2(500000.f)/64*float2(2*lane, 2*lane + 1)), c = cos(angle), s = sin(angle);
+    const float2 angle = (a.window ? float(position) : 0.f)*exp2(-log2(500000.f)/64*float2(2*lane, 2*lane + 1)), c = cos(angle), s = sin(angle);
     for (ushort h = 0; h < 32; ++h) {
         const float4 x = q[(ulong(n)*32 + h)*32 + lane];
         queries[(ulong(n)*32 + h)*32 + lane] = turned(x/sqrt(simd_sum(length_squared(x))/128 + a.pre)*q_norm[lane], c, s);

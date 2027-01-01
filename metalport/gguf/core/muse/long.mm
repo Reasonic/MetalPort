@@ -209,7 +209,7 @@ void Long::attention(Passes & p, int number, Piece & c) {
     product(p, "q and gate", WIDTH, QUERY, half_q, tiles, n, q, QUERY); product(p, "q and gate", WIDTH, QUERY, half_gate, tiles, n, gate, QUERY);
     product(p, "k and v", WIDTH, SMALL, half_k, tiles, n, k, SMALL); product(p, "k and v", WIDTH, SMALL, half_v, tiles, n, v, SMALL);
     p.wait();
-    p.step("heads", "long_heads", {q, k, v, l.q_norm, l.k_norm, queries, l.store}, each(n), lanes, Args{QUERY, room, n, 0, 0, c.first, 0});
+    p.step("heads", "long_heads", {q, k, v, l.q_norm, l.k_norm, queries, l.store}, each(n), lanes, Args{QUERY, room, n, 0, 0, c.first, number % 4 == 3 ? 0 : WINDOW});
     p.wait();
     p.step("attention", "long_attention", {queries, l.store, seen}, grid((n + 31)/32, HEADS), MTLSizeMake(128, 1, 1), Args{QUERY, room, n, 0, 0, c.first, number % 4 == 3 ? 0 : WINDOW});
     p.wait();
