@@ -11,7 +11,7 @@ const Way & plain() {
     for (const auto & w : ways()) if (!strcmp(w.name, "qwen4.attention.plain")) return w;
     throw std::runtime_error("no plain attention");
 }
-struct Shape { int look = 8, quads = 1, choose = 16; };        // SIMD groups of a thread group, and groups of 4 tokens that one looks at at once
+struct Shape { int look = 4, quads = 2, choose = 16; };        // SIMD groups of a thread group, and groups of 4 tokens that one looks at at once
 
 Way attention(const char * name, Shape shape) {
     const std::string look = "attention_look_" + std::to_string(shape.look) + "_" + std::to_string(shape.quads);
@@ -59,7 +59,9 @@ Way attention(const char * name, Shape shape) {
             e.step("attention.output", "attention_output", {l["attn_output"].data, out, p.owed}, groups(WIDTH/8, sets), lanes(16));
         }), 1e-4};
 }
-const Register tiles(attention("qwen4.attention.tiles", {}));
+// On the M4 Max this shape is the fastest one for 8 rows behind 2,240 and 8,000 tokens (313 and 359 us a layer, others 317 to 347 and 374 to 415), and within 5 us of the best at 4 rows behind 300. One shape for all numbers of rows,
+// so that they add in the same order
+const Register tiles(attention("qwen4.attention.tiles", {4, 2}));
 #ifdef QWEN4_ATTENTION_ALL
 const Register a(attention("qwen4.attention.a", {8, 1})), b(attention("qwen4.attention.b", {8, 2})), c(attention("qwen4.attention.c", {4, 2})), d(attention("qwen4.attention.d", {16, 2})), f(attention("qwen4.attention.f", {4, 4, 8})),
     g(attention("qwen4.attention.g", {8, 4, 32}));
