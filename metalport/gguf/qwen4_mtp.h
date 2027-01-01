@@ -53,6 +53,24 @@ struct Qwen4Mtp final : ProposalSource {
         return true;
     }
 
+    void resume() override {
+        if (pending>=0) draft.trim(pending);
+        pending = -1;
+        llama_set_embeddings_nextn(target.ctx.get(),true,false);
+    }
+    bool save_mark(std::vector<uint8_t> & bytes) override {
+        bytes.resize(dim*sizeof(float));
+        std::memcpy(bytes.data(),previous.data(),bytes.size());
+        return true;
+    }
+    bool go_back(const std::vector<uint8_t> & bytes, int pos) override {
+        if (bytes.size() != dim*sizeof(float)) return false;
+        resume();
+        if (llama_memory_seq_pos_max(draft.memory(),0) >= pos) draft.trim(pos);
+        std::memcpy(previous.data(),bytes.data(),bytes.size());
+        return llama_memory_seq_pos_max(draft.memory(),0) == pos-1;
+    }
+
     // The unmasked hidden rows needed by the predictor change the final
     // FFN shape. Re-evaluate the last prompt batch with normal target
     // output selection to preserve the direct first-token score vector.

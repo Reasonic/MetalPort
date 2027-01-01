@@ -33,7 +33,7 @@ def test_worker_compiles(tmp_path):
     cpp, header = quick.worker_sources(PIN)
     (tmp_path / "engine.cpp").write_text(cpp)
     (tmp_path / "qwen4_mtp.h").write_text(header)
-    for name in ("proposal_route.h", "engine_plugins.h"):
+    for name in ("proposal_route.h", "engine_plugins.h", "chat_memory.h"):
         (tmp_path / name).write_bytes((ROOT / "metalport/gguf" / name).read_bytes())
     dirs = [f"-I{PIN / d}" for d in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")]
     r = subprocess.run(["clang++", "-fsyntax-only", "-std=c++17", "-Wno-deprecated-declarations", *dirs, str(tmp_path / "engine.cpp")], capture_output=True, text=True)

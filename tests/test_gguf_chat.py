@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 
 import pytest
@@ -98,7 +99,7 @@ class Native(Engine):
     """The Python engine on a test worker. The checks of a real backend folder do not apply to it."""
 
     def __init__(self, folder, model, **settings):
-        for key, value in dict(model=model, plugin="none", context=2048, predictor="direct", _depth=None, cache_mb=0, shared_mb=0, beginning="off", gpu_select=False, last_result=None).items():
+        for key, value in dict(model=model, plugin="none", context=2048, predictor="direct", _depth=None, cache_mb=0, shared_mb=0, beginning="off", chats_mb=0, gpu_select=False, last_result=None).items():
             setattr(self, key, settings.get(key, value))
         self._lock = threading.Lock()
         self._start("exact", (folder, dict(os.environ), True))
@@ -332,11 +333,198 @@ def test_a_beginning_of_yesterday_is_never_used(pairs, rounded):
 
 
 @needs_libs
+def test_a_chat_over_midnight_keeps_nothing_after_the_old_date(pairs):
+    with Chats(pairs) as w, Chats(pairs) as new:
+        w.send(time_zone="A12")
+        new.send(time_zone="B-14")
+        talk = ["one and more " * 9, "Yes. " * 5, "two and more " * 9]
+        request = dict(max_tokens=60, predictor="direct", stop_eos=False, rounded=True)
+        messages = [dict(role="assistant" if i % 2 else "user", content=x) for i, x in enumerate(talk)]
+        old = w.send(messages=messages[:1], chats_mb=64, **request)
+        time.sleep(0.5)
+        w.send(time_zone="B-14")
+        got, want = w.send(messages=messages, chats_mb=64, **request), new.send(messages=messages, **request)
+        same = next(i for i, (x, y) in enumerate(zip(old["input_ids"], got["input_ids"])) if x != y)
+        assert got["input_ids"] == want["input_ids"] and got["tokens"] == want["tokens"] and got["stats"]["held_n"] <= same
+
+
+@needs_libs
 def test_the_beginning_can_be_turned_off(pairs):
     with Chats(pairs) as w:
         w.read_ahead()
         assert w.send(beginning=None) == {"beginning": False}
         assert w("hello", rounded=True)[1]["standard_bytes"] == 0
+
+
+def ask(w, turns, mode="direct", count=60, **more):
+    """One request of a conversation: user, answer, user, ... An answer may come with its reasoning."""
+    messages = [dict(role="assistant" if i % 2 else "user", **(x if isinstance(x, dict) else dict(content=x))) for i, x in enumerate(turns)]
+    r = w.send(messages=messages, max_tokens=count, predictor=mode, stop_eos=False, rounded=True, **more)
+    return r["tokens"], r["stats"]
+
+
+@needs_libs
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("mode", ["direct", "mtp"])
+def test_the_next_question_reads_only_what_is_new(pairs, window, mode):
+    """The answers are those of an engine that reads everything."""
+    talk = ["Tell me about harbours. " * 9, "They are wet. " * 7, "And the boats? " * 5, "They swim. " * 20, "Why? " * 8]
+    with Chats(pairs, window) as fresh, Chats(pairs, window) as w:
+        before = 0
+        for n in (1, 3, 5):
+            want, first = ask(fresh, talk[:n], mode)
+            got, stats = ask(w, talk[:n], mode, chats_mb=64)
+            assert got == want and first["cache_n"] == 0
+            assert stats["held_n"] == stats["cache_n"] == before and not stats["switched"] and stats["cache_n"] + stats["fresh_n"] == stats["prompt_n"]
+            before = stats["prompt_n"]
+            assert mode == "direct" or stats["accepted_n"] > 0
+        # Another last question goes back to the end of the prompt before it, another chat takes only the template's text, and so does one after a request without the option.
+        got, stats = ask(w, talk[:4] + ["How? " * 8], mode, chats_mb=64)
+        assert got == ask(fresh, talk[:4] + ["How? " * 8], mode)[0] and 0 < stats["held_n"] < before
+        got, stats = ask(w, ["No harbours " * 9], mode, chats_mb=64)
+        assert got == ask(fresh, ["No harbours " * 9], mode)[0] and stats["held_n"] < ALIKE
+        ask(w, talk[:1], mode)
+        assert ask(w, talk[:3], mode, chats_mb=64)[1]["held_n"] == 0
+        # One token is never drafted. The draft can join the chat later.
+        ask(w, talk[:3], mode, 1, chats_mb=64)
+        got, stats = ask(w, talk[:5], mode, chats_mb=64)
+        assert got == ask(fresh, talk[:5], mode)[0] and stats["held_n"] > 0
+        w.reset()
+        assert ask(w, talk[:5], mode, chats_mb=64)[1]["held_n"] == 0
+
+
+@needs_libs
+@pytest.mark.parametrize("mode", ["direct", "mtp"])
+def test_going_back_behind_a_long_answer(pairs, mode):
+    """The answer pushes the prompt's last rows out of the window's cache. A copy of them was kept."""
+    with Chats(pairs, 32) as fresh, Chats(pairs, 32) as w:
+        question = "Tell me about harbours. " * 9
+        ask(w, [question], mode, 2600, chats_mb=64)
+        for talk in ([question, "Wet. " * 9, "And now? " * 5], [question, "Wet. " * 9, "And then? " * 5]):
+            got, stats = ask(w, talk, mode, chats_mb=64)
+            assert got == ask(fresh, talk, mode)[0] and stats["held_n"] > 100
+
+
+ALIKE = 200          # all chats begin with the template's own text, about 190 tokens here
+TALKS = [["Tell me about harbours. " * 9, "They are wet. " * 7, "And the boats? " * 5, "They swim. " * 20, "Why? " * 8],
+         ["What is snow? " * 12, "It is cold. " * 9, "And hail? " * 9, "It is hard. " * 8, "And rain? " * 9]]
+
+
+@needs_libs
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("mode", ["direct", "mtp"])
+def test_chats_take_turns(pairs, window, mode):
+    """A, B, A, B, A, B with a long last answer: each question reads only its own new part, as if the other chat did not exist."""
+    with Chats(pairs, window) as fresh, Chats(pairs, window) as w:
+        before = [0, 0]
+        for n in (1, 3, 5):
+            for i, talk in enumerate(TALKS):
+                got, stats = ask(w, talk[:n], mode, 300, chats_mb=64)
+                assert got == ask(fresh, talk[:n], mode, 300)[0]
+                if n > 1:
+                    assert stats["held_n"] == before[i] and stats["switched"]
+                else:
+                    assert stats["held_n"] < ALIKE
+                assert mode == "direct" or stats["accepted_n"] > 0
+                before[i] = stats["prompt_n"]
+                time.sleep(0.2 if n == 3 else 0)        # copied in a pause, or when the other chat comes
+        assert stats["chats_n"] == 2 and stats["chats_bytes"] > 0
+
+
+@needs_libs
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("mode", ["direct", "mtp"])
+def test_chats_with_the_same_system_prompt_read_it_once(pairs, window, mode):
+    """A long common text that no chat ended with: cut off behind it if its rows are there, else the second chat leaves a mark for the third."""
+    system = dict(role="system", content="Be a friendly helper for boats. " * 20)
+    with Chats(pairs, window) as fresh, Chats(pairs, window) as w:
+        kept = []
+        for text in ("Tell me about harbours. " * 9, "What is snow? " * 12, "And rain? " * 9, "And rain? " * 9):
+            request = dict(messages=[system, dict(role="user", content=text)], max_tokens=60, predictor=mode, stop_eos=False, rounded=True)
+            want, got = fresh.send(**request), w.send(**request, chats_mb=64)
+            assert got["tokens"] == want["tokens"]
+            kept.append((got["stats"]["held_n"], got["stats"]["fork_n"], got["stats"]["prompt_n"]))
+            time.sleep(0.1)
+        assert kept[0][:2] == (0, 0)
+        if window == 2048:
+            assert all(held > 500 and not fork for held, fork, _ in kept[1:])
+            assert kept[3][0] == kept[3][2] - 1     # the same question again
+        else:
+            assert kept[1][0] > 500 or kept[1][1] > 500
+            assert all(held > 500 for held, _, _ in kept[2:])
+
+
+@needs_libs
+def test_the_oldest_chat_leaves_first_and_salts_share_nothing(pairs):
+    with Chats(pairs) as w:
+        # 3 MiB hold one chat of 2,300 tokens, not two.
+        long = ["Third. " * 300, "Yes. " * 9, "And then? " * 9]
+        for between, kept in (("Short. " * 9, True), ("Fourth. " * 300, False)):
+            w.reset()
+            for text in (long[0], between):
+                ask(w, [text], chats_mb=3)
+                time.sleep(0.2)
+            stats = ask(w, long, chats_mb=3)[1]
+            assert (stats["held_n"] > 2000) == kept and stats["chats_bytes"] < 3 * 2**20
+        w.reset()
+        ask(w, TALKS[0][:1], chats_mb=64, cache_salt="a")
+        for salt in ("b", ""):
+            assert ask(w, TALKS[0][:3], chats_mb=64, cache_salt=salt)[1]["held_n"] == 0
+        assert ask(w, TALKS[0][:3], chats_mb=64, cache_salt="a")[1]["held_n"] > 0
+        w.reset()
+        # Nothing stays when the option is off.
+        ask(w, TALKS[0][:1], chats_mb=64)
+        ask(w, TALKS[1][:1])
+        assert ask(w, TALKS[0][:3], chats_mb=64)[1]["held_n"] == 0
+
+
+@needs_libs
+def test_saved_chats_go_when_memory_is_short(pairs):
+    with Chats(pairs) as w:
+        for short in (1, 2):
+            w.reset()
+            w.send(pressure=1)
+            for talk in TALKS:
+                ask(w, talk[:1], chats_mb=-1)
+                time.sleep(0.2)
+            w.send(pressure=short)
+            stats = ask(w, TALKS[0][:3], chats_mb=-1)[1]
+            assert stats["switched"] == (short == 1) and 0 < stats["chats_room"] <= 4 * 2**30
+            assert stats["chats_bytes"] == 0 or short == 1
+
+
+@needs_libs
+def test_a_new_day_does_not_cost_the_chat(folder):
+    """Reading the new beginning clears the memory. The chat was copied before."""
+    with Chats(folder) as w:
+        talk = ["one and more " * 9, "Yes. " * 5, "two and more " * 9]
+        ask(w, talk[:1], chats_mb=64)
+        w.read_ahead()
+        _, stats = ask(w, talk, chats_mb=64)
+        assert stats["held_n"] > 0 and stats["switched"]
+
+
+@needs_libs
+def test_the_server_keeps_chats_and_forgets_them_on_request(folder):
+    with Native(folder, folder / "muse.gguf", chats_mb=16) as engine, Local(engine) as ours:
+        engine.mode = "fast"
+        talk = [dict(role="user", content="one and more " * 9), dict(role="assistant", content="Aé"), dict(role="user", content="two and more")]
+        kept = []
+        for n in (1, 3, 1, 3):
+            if len(kept) == 2:
+                q = urllib.request.Request(f"http://127.0.0.1:{ours.server.server_port}/v1/chats", method="DELETE")
+                assert json.loads(urllib.request.urlopen(q, timeout=60).read())["deleted"]
+            ours.chat(14, talk[:n])
+            kept.append(ours.usage["prompt_tokens_details"]["cached_tokens"])
+        assert kept[0] == kept[2] == 0 and kept[1] == kept[3] > 100
+        # A page in a browser cannot do that: neither the question whether it may nor the request itself is accepted.
+        address = f"http://127.0.0.1:{ours.server.server_port}/v1/chats"
+        for method in ("OPTIONS", "DELETE"):
+            with pytest.raises(urllib.error.HTTPError) as refused:
+                urllib.request.urlopen(urllib.request.Request(address, method=method, headers={"Origin": "http://example.com"}), timeout=60)
+            assert refused.value.code in (403, 501) and not any(k.lower().startswith("access-control") for k in refused.value.headers)
+        ours.chat(14, talk)
+        assert ours.usage["prompt_tokens_details"]["cached_tokens"] > 100
 
 
 @needs_libs

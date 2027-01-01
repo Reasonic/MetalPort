@@ -44,7 +44,7 @@ def test_the_old_context_and_its_snapshots_go_first(source):
 @pytest.mark.skipif(not (PIN / "include/llama.h").exists(), reason="pinned source missing")
 def test_worker_compiles(tmp_path, source):
     (tmp_path / "engine.cpp").write_text(source)
-    for name in ("proposal_route.h", "engine_plugins.h", "qwen4_mtp.h"):
+    for name in ("proposal_route.h", "engine_plugins.h", "chat_memory.h", "qwen4_mtp.h"):
         (tmp_path / name).write_bytes((FOLDER / name).read_bytes())
     if source != (FOLDER / "engine.cpp").read_text():
         (tmp_path / "qwen4_mtp.h").write_text(release.worker_sources()[1])

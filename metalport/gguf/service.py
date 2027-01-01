@@ -23,6 +23,7 @@ def fields(body, context):
             "max_completion_tokens",
             "stream",
             "stream_options",
+            "cache_salt",
             "temperature",
             "n",
         }
@@ -51,6 +52,8 @@ def fields(body, context):
         or type(options["include_usage"]) is not bool
     ):
         raise ValueError("stream_options takes include_usage, for streams only")
+    if not isinstance(body.get("cache_salt", ""), str):
+        raise ValueError("cache_salt is a text")
     return _messages(body.get("messages")), count, body.get("stream", False)
 
 
@@ -107,6 +110,20 @@ class ChatHandler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+    def do_DELETE(self):
+        """DELETE /v1/chats: forget the chats and prompts kept in memory. Only for programs on this computer, never for a web page:
+        browsers name the page's origin in every DELETE, and no answer here allows another one."""
+        if self.path != "/v1/chats":
+            self.send_error(404)
+        elif "Origin" in self.headers or not ipaddress.ip_address(self.client_address[0]).is_loopback:
+            self.send_error(403)
+        else:
+            try:
+                self.server.engine.reset()
+                self.reply(200, dict(object="chats", deleted=True))
+            except (RuntimeError, OSError) as exc:
+                self.failed(exc, 503, "The engine stopped")
+
     def do_POST(self):
         if self.path != "/v1/chat/completions":
             self.send_error(404)
@@ -125,6 +142,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size))
             messages, count, stream = fields(body, engine.context)
             counted = (body.get("stream_options") or {}).get("include_usage", False)
+            salt = body.get("cache_salt")
         except (ValueError, TypeError) as exc:
             self.reply(
                 400, dict(error=dict(message=str(exc), type="invalid_request_error"))
@@ -142,7 +160,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         started = False
         try:
             if stream:
-                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning)
+                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt)
                 first = next(pieces, None)
 
                 def event(choices, **more):
@@ -174,7 +192,7 @@ class ChatHandler(BaseHTTPRequestHandler):
                     for _ in pieces:
                         pass
             else:
-                text = engine.generate(messages, max_tokens=count, reasoning=reasoning)
+                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt)
                 result = engine.last_result
                 message = result.get("message", dict(content=text))
                 self.reply(
@@ -241,6 +259,8 @@ def make_server(engine, port, reasoning="auto"):
     if engine.beginning == "auto" and not only_this_computer():
         engine.beginning = "off"
         engine._ask_beginning(None)
+    if engine.chats_mb is None and not only_this_computer():
+        engine.chats_mb = 0     # for the same reason
     server = ChatServer((HOST, port), ChatHandler)
     server.engine = engine
     server.reasoning = reasoning

@@ -224,6 +224,14 @@ class Engine:
     when its date changes, so that no question has to. "auto" does that in fast
     mode, and in exact mode where the scores were shown to stay the same. The server's
     default is "auto", this class reads every prompt in full unless told otherwise.
+
+    chats_mb is memory in MiB for chats. With it the next question of a chat reads only
+    what is new, also when other chats came between. The oldest chats leave first, and
+    no more is used than the graphics chip has left. They stay in the worker's memory,
+    never on disk, and reset() forgets them. Only fast mode does this, because the
+    batches differ from those of a new chat. 0, the default here, reads every prompt in
+    full. None takes half of what the graphics chip has left, at most 4 GiB. When macOS
+    runs short of memory, the saved chats go first. Requests with different cache_salt share no chat.
     """
 
     mode = "exact"
@@ -243,6 +251,7 @@ class Engine:
         cache_mb=0,
         shared_mb=0,
         beginning="off",
+        chats_mb=0,
         gpu_select=False,
         plugin="none",
         draft_rows=0,
@@ -277,6 +286,7 @@ class Engine:
             or type(shared_mb) is not int
             or not 0 <= shared_mb <= 1024
             or beginning not in BEGINNINGS
+            or not (chats_mb is None or (type(chats_mb) is int and 0 <= chats_mb <= 65536))
             or type(draft_rows) is not int
             or draft_rows not in (0, 16384, 32768, 65536, 131072)
             or type(gpu_select) is not bool
@@ -303,6 +313,7 @@ class Engine:
             cache_mb=cache_mb,
             shared_mb=shared_mb,
             beginning=beginning,
+            chats_mb=chats_mb,
             gpu_select=gpu_select,
             plugin=plugin,
             draft_rows=draft_rows,
@@ -320,6 +331,7 @@ class Engine:
         self.cache_mb = cache_mb
         self.shared_mb = shared_mb
         self.beginning = beginning
+        self.chats_mb = chats_mb
         self._depth = depth  # as the user set it
         self.gpu_select = gpu_select
         self.last_result = None
@@ -540,7 +552,7 @@ class Engine:
                 self._lock.release()
 
     def _request(
-        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None
+        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None
     ):
         mode = self.predictor if predictor is None else predictor
         if mode == "draft":
@@ -550,6 +562,7 @@ class Engine:
             or not _positive(max_tokens, self.context - 1)
             or (audit and self.gpu_select)
             or reasoning not in (None, *REASONING)
+            or not (cache_salt is None or isinstance(cache_salt, str))
         ):
             raise ValueError("Invalid generation settings or GPU score audit")
         if ids:
@@ -568,6 +581,7 @@ class Engine:
             predictor=mode,
             cache_mb=self.cache_mb,
             shared_mb=self.shared_mb,
+            chats_mb=0 if self.mode != "fast" else -1 if self.chats_mb is None else self.chats_mb,
             rounded=self.mode == "fast",
             exact=self.mode == "exact",
             audit=audit,
@@ -591,12 +605,14 @@ class Engine:
         req["ids" if ids else "messages"] = prompt if ids else _messages(prompt)
         if reasoning:
             req["reasoning"] = reasoning
+        if cache_salt:
+            req["cache_salt"] = cache_salt
         return req
 
-    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None):
+    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
         """Return the raw text. With reasoning set, last_result["message"] may hold
         the reasoning and the answer apart, see stream."""
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning)
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
         result = {}
         list(self._exchange(req, result))
         return result["text"]
@@ -681,7 +697,7 @@ class Engine:
         """Measured proposal limits per workload. Absent routes use direct generation."""
         return self._route_depths.copy()
 
-    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None):
+    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
         """Yield pieces of the raw text.
 
         With reasoning set, yield ("reasoning_content" or "content", text) instead.
@@ -690,7 +706,7 @@ class Engine:
         other models with their chat format. "raw" never does. A worker built before
         this option existed returns raw text as content.
         """
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning)
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
         req["stream"] = True
         return self._exchange(req)
 
@@ -731,6 +747,7 @@ class Engine:
             self._lock.release()
 
     def reset(self):
+        """Forget saved prompts, chats and measured routes."""
         list(self._exchange({"reset": True}))
         self._routes = {}
         self._route_depths = {}

@@ -64,6 +64,13 @@ def arguments(parser):
         help="Read the system prompt that the model's own chat template adds while nothing else runs, so that no "
         "question waits for it. auto: in fast mode, and in exact mode where the scores were shown to stay the same",
     )
+    serve.add_argument(
+        "--chats-mb",
+        type=int,
+        help="Memory in MiB for chats in fast mode, so that the next question of a chat reads only what is new. "
+        "Chats stay in memory until newer ones need the place, macOS runs short of memory, the server ends or DELETE /v1/chats. "
+        "0 reads every prompt in full. Without this option: half of what the graphics chip has left, at most 4 GiB",
+    )
     run = commands.add_parser("run", help="Generate a greedy response locally")
     test = commands.add_parser(
         "benchmark",
@@ -183,6 +190,7 @@ def native(args):
         batch=args.batch,
         shared_mb=getattr(args, "shared_mb", 0),
         beginning=getattr(args, "beginning", "off"),
+        chats_mb=getattr(args, "chats_mb", 0),
         mode=getattr(args, "mode", "exact"),
         allow_untested=getattr(args, "allow_untested", False),
     )

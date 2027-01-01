@@ -186,8 +186,8 @@ def command(setup, model, arm, home):
     fast = kind in ("metalport-fast", "metalport-fast-fresh", "metalport-dflash")
     cmd += ["--mode", "fast" if fast else "exact"]      # named, so that the default does not matter
     if fast:
-        cmd += ["--allow-untested"]*(model != "qwen4")
-        cmd += ["--beginning", "off"]*(kind == "metalport-fast-fresh")
+        cmd += ["--allow-untested"]*(model != "qwen4") + ["--beginning", "off"]*(kind == "metalport-fast-fresh")
+        cmd += ["--chats-mb", "0"]      # the same questions come in every round, and each has to be read. compare_chats tests the chats
     return cmd, {"PYTHONPATH": str(ROOT), **({"MP_M2_UNIT": "1"} if kind in ("metalport-m2", "metalport-draft") else {})}, None
 
 
