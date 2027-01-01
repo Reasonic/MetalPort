@@ -1,7 +1,19 @@
 // The plain way of every part of Muse: straight from the formula, one SIMD group for each result. It runs on every chip with SIMD groups of 32,
 // and the faster ways are compared with it. The products are in plain.metal.
+#include "unpack.metalh"
+
 constant int WIDTH = 6656, INNER = 19968, HEADS = 32, SHARED = 2, HEAD = 128, TOKENS = 202048, WINDOW = 2048, BLOCK = 256;
 constant float PRE = 1e-5f, POST = 1e-8f, ROPE = 500000, SCALE = 0.1961161345243454f, CAP = 20;
+
+// The embedding of the rows' tokens, normed: where the stream starts. Nothing is owed yet. Groups: rows
+kernel void muse_plain_embed(device const uchar * w [[buffer(1)]], device const Line * lines [[buffer(2)]], device float * stream [[buffer(3)]], device float * owed [[buffer(4)]],
+        uint row [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    w += ulong(lines[row].token)*Q4_K::bytes(WIDTH);
+    float v[7][32], sum = 0;
+    for (int n = lane, k = 0; n < WIDTH/32; n += 32, ++k) { Q4_K::get(w, n, v[k]); for (int i = 0; i < 32; ++i) sum += v[k][i]*v[k][i]; }
+    const float f = 1/sqrt(simd_sum(sum)/WIDTH + PRE);
+    for (int n = lane, k = 0; n < WIDTH/32; n += 32, ++k) for (int i = 0; i < 32; ++i) { stream[row*WIDTH + n*32 + i] = v[k][i]*f; owed[row*WIDTH + n*32 + i] = 0; }
+}
 
 // Norm of what is owed, sum, norm for the coming part. Groups: rows
 kernel void muse_plain_join(device const float * stream [[buffer(1)]], device const float * owed [[buffer(2)]], device const float * post [[buffer(3)]], device const float * norm [[buffer(4)]],

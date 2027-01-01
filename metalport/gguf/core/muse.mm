@@ -2,8 +2,6 @@
 #include "muse.h"
 #include "model.h"
 #include "plain.h"
-#include <cmath>
-#include <cstring>
 
 namespace muse {
 using namespace core;
@@ -11,6 +9,11 @@ using core::Chat;
 
 namespace {
 constexpr size_t F = 4;
+
+Register r_embed({"muse.embed", "muse.embed.plain", false, 1, ROWS, false, {}, {"muse_plain_embed"}, always,
+    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+        e.step("embed", "muse_plain_embed", {l["token_embd"].data, p.lines, p.stream, p.owed}, groups(rows), LANES);
+    }), 1e-4});
 
 Register r_join({"muse.join", "muse.join.plain", false, 1, ROWS, false, {}, {"muse_plain_join", "muse_plain_half"}, always,
     steps([](Encoder & e, const Layer &, const Places & p, int rows) {
@@ -88,8 +91,8 @@ struct Talk : Chat {
 };
 
 struct Glimmer : Model {
-    Layer layers[LAYERS], end;
-    const Choice * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
+    Layer start, layers[LAYERS], end;
+    const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
     Places first;                           // where a check starts. The swaps of a check are made on a copy
 
     Glimmer(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
@@ -98,7 +101,10 @@ struct Glimmer : Model {
             {"rope.dimension_count", HEAD}, {"logit_scale", SCALE}, {"final_logit_softcapping", CAP}});
         std::vector<core::Layer *> all;
         for (auto & l : layers) all.push_back(&l);
+        fill({}, start, "token_embd");
         fill(all, end, "output");
+        embed = choose("muse.embed", start);
+        load(start);
         for (int i = 0; i < LAYERS; ++i) {
             auto & l = layers[i];
             l.window = i%4 != 3;
@@ -124,15 +130,7 @@ struct Glimmer : Model {
         std::copy(guests.guests, guests.guests + CHATS, p.guests);
         p.chats = guests.chats; p.lines = guests.lines;
         const int rows = pass.rows;
-        float * to = values(p.stream);
-        for (const auto & part : parts) for (int r = 0; r < part.count; ++r, to += WIDTH) {
-            file.row(file.tensors.at("token_embd.weight"), part.tokens[r], to);
-            double sum = 0;
-            for (int i = 0; i < WIDTH; ++i) sum += double(to[i])*to[i];
-            const float f = float(1/std::sqrt(sum/WIDTH + PRE));
-            for (int i = 0; i < WIDTH; ++i) to[i] *= f;
-        }
-        memset(values(p.owed), 0, size_t(rows)*WIDTH*F);
+        pass.part(embed, start, p);
         auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm) {
             p.post = post.data; p.norm = norm.data;
             p.input16.buffer = next->at[rows] && next->at[rows]->input16 ? first.input16.buffer : nil;

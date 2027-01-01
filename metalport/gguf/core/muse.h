@@ -1,6 +1,7 @@
 // Muse Glimmer 1.5 30B: its sizes, places, and what a chat keeps. 52 equal layers, all large weights Q4_K.
 //
 // A check, part by part:
+//   muse.embed      the rows' tokens, from `lines`: the normed embedding in `stream`, 0 in `owed`
 //   muse.join       before attention
 //   muse.attention  of layer 0
 //   muse.join       before the feed-forward product
@@ -10,7 +11,7 @@
 //
 // Who adds: attention and feed never touch the stream. They write the plain result of their last product to `owed`. The next join norms it (RMS
 // over the row, epsilon POST, times `post`), adds it to the stream, and norms the sum for the coming part (epsilon PRE, times `norm`).
-// A check starts with the stream = the normed embedding and `owed` 0, so the first join is no special case.
+// As nothing is owed at the start, the first join is no special case.
 #pragma once
 #include "core.h"
 
