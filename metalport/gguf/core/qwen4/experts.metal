@@ -35,7 +35,7 @@ template<bool GLU> inline void q8_product(device const char * w, device const fl
             const float4 v0 = q8_input<GLU, float4>(x, at + b*32, up), v1 = q8_input<GLU, float4>(x, at + b*32 + 4, up);
             FOR_UNROLL (short t = 0; t < 2; ++t) {
                 device const char * block = w + (row + 8*t + fm)*pitch + (first + b)*34; half2 f[4]; q8_codes((device const ushort *) (block + 2 + 4*fn), f);
-                acc[t] += float(*(device const half *) block)*(dot(float4(f[0], f[1]), v0.xzyw) + dot(float4(f[2], f[3]), v1.xzyw));
+                acc[t] += float(*(device const half *) block)*(dot(float4(half4(f[0], f[1])), v0.xzyw) + dot(float4(half4(f[2], f[3])), v1.xzyw));
             }
         }
         FOR_UNROLL (short t = 0; t < 2; ++t) { const float v = lanes_of_row(acc[t]); if (!fn) part[(sg*2 + t)*8 + fm] = v; }
