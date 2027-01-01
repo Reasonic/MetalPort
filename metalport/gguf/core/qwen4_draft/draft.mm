@@ -48,9 +48,9 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     plan(list);
     for (int k = 0; k < TAKEN; ++k) p.taken[k] = taken[k];
     gates = engine.room(size_t(TURNS)*CHATS*2*STEPS*12);
-    // ms of a round with 1 to 8 rows, draft included. M4 Max: core's check measured on the chip at 1, 4 and 8 rows (1 January 2027: 10.3, 14.6, 19.9), what lies between from a second run, plus 2.5 for
-    // the draft, which is calculated. M5: all calculated (.cache/team/own-engine-qwen4.md)
-    static constexpr float M4[] = {0, 12.8f, 14.3f, 15.6f, 17.1f, 18.4f, 19.8f, 21.1f, 22.4f}, M5[] = {0, 28.0f, 30.2f, 32.2f, 34.1f, 35.9f, 37.6f, 39.3f, 41.0f};
+    // ms of a round with 1 to 8 rows that count, draft included. The check is always encoded for 8. M4 Max: on the chip 15.87 with 4 and 18.51 with 8 rows (core, build 25fd5ef, 1 January 2027), the
+    // others on a line through both, plus 2.5 for the draft, which is calculated. M5: all calculated (.cache/team/own-engine-qwen4.md)
+    static constexpr float M4[] = {0, 16.4f, 17.0f, 17.7f, 18.4f, 19.0f, 19.7f, 20.3f, 21.0f}, M5[] = {0, 28.0f, 30.2f, 32.2f, 34.1f, 35.9f, 37.6f, 39.3f, 41.0f};
     std::copy(std::begin(M4), std::end(M4), rule.ms);
     if (engine.chip.unit) std::copy(std::begin(M5), std::end(M5), rule.ms);
 }
