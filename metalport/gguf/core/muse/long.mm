@@ -372,12 +372,14 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         const auto & c = pieces[size_t(piece)];
         watch(layer, piece, (const float *) c.stream.buffer.contents, c.first, c.n);
     };
+    const auto mark = [&](int step) { if (trace_pieces) p.part = std::to_string(step%count) + (layers[size_t(std::min(step/count, depth - 1))].window ? " w|" : " a|"); };
     const auto ahead = [&](const Kind & kind) { return unit && m5.ahead && kind.whole && !kind.cores; };
     for (auto & set : rows) for (auto & one : set) one.last = one.ready = 0;
     if (ahead(kinds[0])) { prepare(kinds[0], layers[0].feed_up, rows[0][0], "weights of up"); prepare(kinds[0], layers[0].feed_gate, rows[0][1], "weights of gate"); }
     if (ahead(kinds[1])) prepare(kinds[1], layers[0].feed_down, rows[0][2], "weights of down");
     // The sums of one unit's rows of the last product, added into what is owed.
     const auto close = [&](int step) {
+        mark(step);
         const Kind & kind = kinds[1];
         const Slot & s = closing[size_t(step%downs)];
         const Weight & w = layers[size_t(step/count)].feed_down;
@@ -393,6 +395,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         show(p, "feed-forward", step/count, c.owed, size_t(c.n)*WIDTH, false);
     };
     const auto middle = [&](int step) {
+        mark(step);
         const int number = step/count;
         const Kind & kind = kinds[0];
         const Parts & l = layers[size_t(number)];
@@ -430,6 +433,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         p.wait();
     };
     const auto open = [&](int step) {
+        mark(step);
         const int number = step/count;
         const Parts & l = layers[size_t(number)];
         const auto & c = pieces[size_t(step%count)];
@@ -464,6 +468,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         const bool due = after && step >= after && step - after < depth*count;
         if (due && (!behind || number == depth)) middle(step - after);
         if (number) close(step - count);
+        mark(step);
         if (number == depth) {          // the prompt's last tokens, or for a test all of them
             if (!watch && asked.empty() && piece < count - 1) continue;
             join(pieces[size_t(piece)], layers.back().feed_post, output_norm, false);

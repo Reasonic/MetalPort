@@ -61,7 +61,7 @@ struct Long {
     std::vector<int> cuts;      // for trials: the pieces of a prompt with just so many tokens. Multiples of 64 but for the last, at most PART
     std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
     Span answers;
-    bool trace = false;
+    bool trace = false, trace_pieces = false;       // trace_pieces: with "PIECE w|" or "PIECE a|" before the name, for layers with a window and those that see all tokens
     std::map<std::string, std::pair<double, int>> steps;
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
     int neural_products = 0, repeated = 0, replaced = 0;    // repeated: failed at first, replaced: failed twice and were done by the processor

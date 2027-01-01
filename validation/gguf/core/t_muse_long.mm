@@ -1,6 +1,7 @@
 // Our engine's long Muse prompts against the values of stock llama.cpp, and their time.
-// t_muse_long MODEL KERNELS DUMP [both|time|times|trace|waits|find|fail]     DUMP comes from muse_dump.cpp: the tokens, and of 72 rows the stream after every layer and the scores
+// t_muse_long MODEL KERNELS DUMP [both|time|times|trace|pieces|waits|find|fail]     DUMP comes from muse_dump.cpp: the tokens, and of 72 rows the stream after every layer and the scores
 // t_muse_long MODEL KERNELS PROMPTS.txt:NAME ...           without stock: this line "NAME id id ..." against our own pieces of up to 99 tokens
+//   trace: each step alone. pieces: the same for every piece, and for layers with a window (w) and those that see all tokens (a)
 //   waits: what each unit does and what it waits for before, by name, and everything in order for two layers in the middle
 //   fail: a Neural Engine product fails on purpose, once and twice in a row: the scores have to stay the same bits
 //   times: 6 prompts (LONG_RUNS: another number), and how often the Neural Engine failed. No values, so a prompt from PROMPTS.txt isn't read by our pieces before
@@ -201,7 +202,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         model.watch = nullptr;
     }
     if (what != "values") {
-        model.trace = what == "trace";
+        model.trace_pieces = what == "pieces"; model.trace = what == "trace" || model.trace_pieces;
         for (int i = 0; i < (what == "times" ? getenv("LONG_RUNS") ? atoi(getenv("LONG_RUNS")) : 6 : 4); ++i) {
             read();
             printf("%s %d tokens: %.0f ms, %.0f tokens/s\n", i ? "  " : "first", n, model.total*1e3, n/model.total);
@@ -238,6 +239,29 @@ int main(int argc, char ** argv) { @autoreleasepool {
             for (const auto & w : all) if (w.t.from >= from && w.t.from < from + 2*span)
                 printf("  %8.2f %8.2f %6.2f  %-14s %s, %s %.2f%s\n", (w.t.from - start)*1e3, (w.t.to - start)*1e3, w.gap*1e3, w.unit, w.t.name.c_str(), w.t.scheduled ? "sent" : "looked at", (w.t.ready - start)*1e3,
                     w.t.scheduled ? (", scheduled " + std::to_string((w.t.scheduled - start)*1e3)).c_str() : "");
+        }
+        if (model.trace_pieces) {
+            std::map<std::string, std::map<std::string, double>> table;
+            std::map<std::string, double> sums;
+            for (const auto & [name, t] : model.steps) {
+                const auto at = name.find('|');
+                const std::string part = at == std::string::npos ? "-" : name.substr(0, at), step = at == std::string::npos ? name : name.substr(at + 1);
+                table[step][part] += t.first; sums[part] += t.first;
+            }
+            printf("GPU ms of each step alone\n%-44s", "piece, layers");
+            double whole = 0;
+            for (const auto & [part, t] : sums) { printf("%9s", part.c_str()); whole += t; }
+            printf("%9s\n", "all");
+            for (const auto & [step, parts] : table) {
+                double all = 0;
+                printf("%-44s", step.c_str());
+                for (const auto & [part, unused] : sums) { const auto t = parts.find(part); const double ms = t == parts.end() ? 0 : t->second*1e3; all += ms; printf("%9.1f", ms); }
+                printf("%9.1f\n", all);
+            }
+            printf("%-44s", "together");
+            for (const auto & [part, t] : sums) printf("%9.1f", t*1e3);
+            printf("%9.1f\n", whole*1e3);
+            return good ? 0 : 1;
         }
         std::vector<std::pair<double, std::string>> by;
         for (const auto & [name, t] : model.steps) by.push_back({t.first, name});

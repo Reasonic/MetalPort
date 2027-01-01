@@ -54,6 +54,7 @@ struct Passes {
     std::vector<Lane::Time> times;              // of each submission, after finish()
     std::map<std::string, std::pair<double, int>> steps;    // with `trace`: seconds and number by name. Every step then is a submission of its own
     bool trace = false;
+    std::string part;                           // with `trace`: stands before each name
     Span check;
     std::vector<id<MTLResource>> held;          // what kernels reach through addresses. To be set before the first step
 private:
