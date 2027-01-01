@@ -1,0 +1,24 @@
+// The order q4.tiles16 in kernels, for #include. q4_tiles16.mm makes it and describes it.
+//
+// For products: lane l of a SIMD group has the outputs fm_of(l) and 8 + fm_of(l) of a tile, and of every 32 inputs the eight from 4*fn_of(l) on. That is its
+// share of 8x8 matrices whose columns are the inputs j*4 + s: matrix s, column j = fn and fn + 1.
+constant int TILE = 2048;       // bytes of codes in a tile of 16 outputs x 256 inputs. For each 64 inputs, 32 lanes x uint4
+inline short fm_of(ushort l) { return ((l/4) & 4) + ((l/2) % 4); }
+inline short fn_of(ushort l) { return ((l/4) & 2)*2 + (l % 2)*2; }
+inline ushort lane_of(ushort m, ushort n) { return ((m & 3) << 1) | ((m & 4) << 2) | ((n >> 1) & 1) | ((n & 4) << 1); }
+
+struct Tiles16 {
+    device const uchar * codes;
+    device const half2 * pairs;     // scale and minimum of each output and 256 inputs: weight = scale*code - minimum
+    uint blocks;                    // inputs/256
+    Tiles16(device const uchar * w, uint inputs, uint outputs) : codes(w), pairs((device const half2 *) (w + ulong(inputs/256)*(outputs/16)*TILE)), blocks(inputs/256) {}
+    // what lane l loads for 64 inputs (c: 0 to 3) of tile (outputs m*16 to m*16 + 15, inputs b*256 to b*256 + 255).
+    // Words: outputs 0 to 7 with the first 32 of the inputs, the same with the second 32, then outputs 8 to 15. In a word 4 bits each: inputs 4*fn to 4*fn + 7
+    device const uint4 * tile(uint m, uint b) const { return (device const uint4 *) (codes + ulong(m*blocks + b)*TILE); }
+    half2 pair(uint row, uint b) const { return pairs[(row/16*blocks + b)*16 + row%16]; }
+    // one weight's code
+    uint code(uint row, uint column) const {
+        const uint k = column%256, word = tile(row/16, column/256)[k/64*32 + lane_of(row%8, k%32/4)][row%16/8*2 + k%64/32];
+        return (word >> (k%8*4)) & 15;
+    }
+};

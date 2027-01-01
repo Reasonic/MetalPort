@@ -16,11 +16,11 @@ void mix(Encoder & e, const Places & p, int rows, const Tensor & norm, const Ten
     const Span normed = piece(rows*all), raw = piece(rows*outputs), low = piece(rows*LOW), gate = piece(rows*all), unused = piece(1);
     e.step("mix.norm", "plain_mix_norm", {p.streams, p.owed, p.amount, norm.data, p.added, normed}, groups(STREAMS, rows), LANES);
     e.wait();
-    product(e, "mix.down", down, normed, all, raw, outputs, rows);
+    product(e, "mix.down", down, normed, all, raw, outputs);
     e.wait();
     e.step("mix.low", "plain_mix_low", {raw, low, amounts ? p.next : unused}, groups(rows), LANES, uint32_t(outputs));
     e.wait();
-    product(e, "mix.up", up, low, LOW, gate, all, rows);
+    product(e, "mix.up", up, low, LOW, gate, all);
     e.wait();
     e.step("mix.gate", "plain_mix_gate", {normed, gate, p.input, p.input16.buffer ? p.input16 : unused}, groups(rows), LANES, uint32_t(p.input16.buffer != nil));
 }
@@ -38,8 +38,8 @@ Register r_delta({"qwen4.delta", "qwen4.delta.plain", false, 1, ROWS, false, {},
         const int all = CHANNELS + VALUES*HEAD, now = p.guests[0].turn, old = 1 - now;
         const Span qkvz = piece(rows*all), ba = piece(rows*2*VALUES), q = piece(rows*KEYS*HEAD), out = piece(rows*VALUES*HEAD), gated = piece(rows*VALUES*HEAD);
         const Keep & k = l.keep;
-        product(e, "delta.input", l["attn_qkv_gate"], p.input, WIDTH, qkvz, all, rows);
-        product(e, "delta.ba", l["ssm_beta_alpha"], p.input, WIDTH, ba, 2*VALUES, rows);
+        product(e, "delta.input", l["attn_qkv_gate"], p.input, WIDTH, qkvz, all);
+        product(e, "delta.ba", l["ssm_beta_alpha"], p.input, WIDTH, ba, 2*VALUES);
         e.wait();
         e.step("delta.window", "plain_delta_window", {qkvz, k.window[old], k.window[now]}, groups(CHANNELS/256, WINDOW + rows), LANES);
         e.step("delta.gates", "plain_delta_gates", {ba, l["ssm_dt"].data, l["ssm_a"].data, k.gates[now]}, groups(rows), LANES, uint32_t(ROWS));
@@ -52,7 +52,7 @@ Register r_delta({"qwen4.delta", "qwen4.delta.plain", false, 1, ROWS, false, {},
         e.wait();
         e.step("delta.gate", "plain_delta_gate", {out, l["ssm_norm"].data, qkvz, gated}, groups(VALUES, rows), LANES);
         e.wait();
-        product(e, "delta.output", l["ssm_out"], gated, VALUES*HEAD, p.owed, WIDTH, rows);
+        product(e, "delta.output", l["ssm_out"], gated, VALUES*HEAD, p.owed, WIDTH);
     }), 1e-4});
 
 // Without choosing blocks, so up to 2,048 tokens. The index keys are stored, but not their means.
@@ -61,17 +61,17 @@ Register r_attention({"qwen4.attention", "qwen4.attention.plain", false, 1, ROWS
         Pieces piece{p.scratch};
         const int two = QUERIES*2*WIDE, one = SHARED*WIDE;
         const Span qg = piece(rows*two), k = piece(rows*one), v = piece(rows*one), index = piece(rows*HEAD), q = piece(rows*QUERIES*WIDE), out = piece(rows*QUERIES*WIDE);
-        product(e, "attention.q", l["attn_q"], p.input, WIDTH, qg, two, rows);
-        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, one, rows);
-        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, one, rows);
-        product(e, "attention.index", l["indexer.k_proj"], p.input, WIDTH, index, HEAD, rows);
+        product(e, "attention.q", l["attn_q"], p.input, WIDTH, qg, two);
+        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, one);
+        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, one);
+        product(e, "attention.index", l["indexer.k_proj"], p.input, WIDTH, index, HEAD);
         e.wait();
         e.step("attention.query", "plain_attention_query", {qg, l["attn_q_norm"].data, q}, groups(QUERIES, rows), LANES);
         e.step("attention.store", "plain_attention_store", {k, v, index, l["attn_k_norm"].data, l.keep.k, l.keep.v, l.keep.index}, groups(SHARED, rows), LANES);
         e.wait();
         e.step("attention.join", "plain_attention", {q, l.keep.k, l.keep.v, qg, out}, groups(QUERIES, rows), LANES);
         e.wait();
-        product(e, "attention.output", l["attn_output"], out, QUERIES*WIDE, p.owed, WIDTH, rows);
+        product(e, "attention.output", l["attn_output"], out, QUERIES*WIDE, p.owed, WIDTH);
     }), 1e-4, 2048});
 
 Register r_experts({"qwen4.experts", "qwen4.experts.plain", false, 1, ROWS, false, {}, {"plain_product_F32", "plain_product_Q8_0", "plain_expert_choice", "plain_expert_up", "plain_expert_shared", "plain_expert_down"},
@@ -79,10 +79,10 @@ Register r_experts({"qwen4.experts", "qwen4.experts.plain", false, 1, ROWS, fals
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         Pieces piece{p.scratch};
         const Span router = piece(rows*EXPERTS), chosen = piece(rows*CHOSEN), share = piece(rows*CHOSEN), up = piece(rows*CHOSEN*INNER), g = piece(rows*INNER), u = piece(rows*INNER), both = piece(rows*INNER), gate = piece(rows);
-        product(e, "experts.router", l["ffn_gate_inp"], p.input, WIDTH, router, EXPERTS, rows);
-        product(e, "experts.shared", l["ffn_gate_shexp"], p.input, WIDTH, g, INNER, rows);
-        product(e, "experts.shared", l["ffn_up_shexp"], p.input, WIDTH, u, INNER, rows);
-        product(e, "experts.shared_gate", l["ffn_gate_inp_shexp"], p.input, WIDTH, gate, 1, rows);
+        product(e, "experts.router", l["ffn_gate_inp"], p.input, WIDTH, router, EXPERTS);
+        product(e, "experts.shared", l["ffn_gate_shexp"], p.input, WIDTH, g, INNER);
+        product(e, "experts.shared", l["ffn_up_shexp"], p.input, WIDTH, u, INNER);
+        product(e, "experts.shared_gate", l["ffn_gate_inp_shexp"], p.input, WIDTH, gate, 1);
         e.wait();
         e.step("experts.choice", "plain_expert_choice", {router, chosen, share}, groups(rows), LANES);
         e.step("experts.shared_silu", "plain_expert_shared", {g, u, both}, groups(rows), LANES);
@@ -96,7 +96,7 @@ Register r_last({"qwen4.last", "qwen4.last.plain", false, 1, ROWS, false, {}, {"
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         mix(e, p, rows, l["output_hc_norm"], l["output_hc_down"], l["output_hc_up"], false);
         e.wait();
-        product(e, "last.output", l["output"], p.input, WIDTH, p.scores, TOKENS, rows);
+        product(e, "last.output", l["output"], p.input, WIDTH, p.scores, TOKENS);
     }), 1e-4});
 
 // One chat for now, so its states lie in the layers.

@@ -21,10 +21,11 @@ using core::ROWS, core::CHATS, core::Span;
 constexpr int LAYERS = 52, WIDTH = 6656, INNER = 19968, HEADS = 32, SHARED = 2, HEAD = 128, TOKENS = 202048;      // HEADS of q, SHARED of k and v: 16 heads of q use one
 constexpr int WINDOW = 2048;                    // in three of four layers a token sees itself and the 2,047 before it
 constexpr float PRE = 1e-5f, POST = 1e-8f;      // epsilon of the norms before a part (also q and k) and after it
-constexpr float ROPE = 500000;                  // all 128 values of a head are turned, in pairs of neighbours (0 1, 2 3, ...)
+constexpr float ROPE = 500000;                  // only in layers with a window: all 128 values of a head of q and k are turned, in pairs of neighbours
+                                                // (0 1, 2 3, ...). The layers that see everything know no positions
 constexpr float SCALE = 0.1961161345243454f, CAP = 20;          // scores = CAP*tanh(SCALE*product/CAP)
 
-// What a chat keeps of a layer: keys (normed and turned) and values, in blocks of BLOCK tokens that can lie anywhere. `table` has one address for
+// What a chat keeps of a layer: keys (normed, and turned in layers with a window) and values, in blocks of BLOCK tokens that can lie anywhere. `table` has one address for
 // each block: token t is in block t / BLOCK at place t % BLOCK. In a layer with a window, blocks that no row can see any more have address 0.
 // In the kernel:  struct Block { device half * at; };  device const Block * table [[buffer(3)]];
 // A layer's share begins `at` bytes into each block: keys of head 0, keys of head 1, values of head 0, values of head 1, each [BLOCK][HEAD] in FP16.
@@ -51,7 +52,7 @@ struct Places : core::Places {
 };
 
 struct Layer : core::Layer {
-    bool window = false;    // a token sees only the last WINDOW tokens
+    bool window = false;    // a token sees only the last WINDOW tokens, and q and k are turned by their position. In layers 3, 7, ... 51 neither
 };
 
 // The encode function of a way: steps([](Encoder & e, const Layer & l, const Places & p, int rows) { ... })
