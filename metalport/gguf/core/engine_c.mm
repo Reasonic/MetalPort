@@ -426,7 +426,7 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
         }
         if (id<MTLCommandBuffer> made = e->sent.front().copies) {         // in front of what has just ended, so it is over
             [made waitUntilCompleted];
-            if (made.status == MTLCommandBufferStatusError) fail("the chip stopped a copy: %s", made.error.localizedDescription.UTF8String);
+            if (spoiled(made, "copy")) fail("the chip stopped a copy: %s", reason(made));
         }
         const double at = now();
         to->ms = at - std::max(e->since, e->sent.front().at);

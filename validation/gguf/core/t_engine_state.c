@@ -3,7 +3,8 @@
    Strict, word for word: Qwen4's checks give the same bits for any number of rows, so an answer may not depend on what happened around it. Each answer has to be the one that the same chat writes alone:
    in turns with another chat, several at once, on a state that another chat has used, from a copy, after a second question, after going back inside the last round, and after going back and reading
    just as many other tokens.
-   And what can't be right has to be refused, without changing anything. */
+   And what can't be right has to be refused, without changing anything.
+   FAULTS=1: no other test, but what happens if the chip or the disk fails (CORE_FAULT, see engine.h). The call has to say so, every later one has to fail too, and nothing may wait forever. */
 #include "../../../metalport/gguf/core/engine_c.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -105,6 +106,43 @@ static void go(Chat * c, int tokens) { go_on(&c, 1, tokens, ALL, NULL, 0); }
 /* The first `tokens` tokens of both texts */
 static int alike(const Chat * a, const Chat * b, int tokens) { for (int i = 0; i < tokens; ++i) if (a->text[i] != b->text[i]) return 0; return a->stored + 1 >= tokens && b->stored + 1 >= tokens; }
 
+static void faults(char ** argv) {
+    static const char * names[] = {"rows", "copy", "first", "round", "first"};
+    char why[512];
+    for (int k = 0; k < 5; ++k) {
+        unsetenv("CORE_FAULT");
+        if (!(e = mp_open(argv[1], argv[2], argv[3], NULL, MOST, why, sizeof why))) { printf("%s\n", why); exit(1); }
+        mp_about(e, &info);
+        Chat * c = chat();
+        const mp_piece saved = take(info.saved);
+        const int n = mp_cut(e, 0, prompts[0].count, 0), closes = k == 4;
+        memcpy(c->text, prompts[0].ids, (size_t) n*4);
+        room(c, n + 64);
+        setenv("CORE_FAULT", names[k], 1);
+        mp_part p = part(c, 1);
+        mp_result r;
+        int result = mp_read(e, &p, c->text, n, 0, 1, 0, NULL, 0);
+        if (k) {
+            must(result, "a piece");
+            must(mp_wait(e, NULL, NULL, &r), "waiting for a piece");
+            c->stored = n; c->text[n] = r.part[0].tokens[0];
+            p = part(c, want);
+            const mp_copy keep = {c->state.place, saved.place};
+            must(mp_round(e, &p, 1, &keep, k == 1), "a round");
+            const double began = now();
+            if (!closes) result = mp_wait(e, NULL, NULL, &r);
+            if (now() - began > 1500) { printf("waited %.0f ms\n", now() - began); bad = 1; }
+        }
+        printf("%s: %s\n", names[k], closes ? "closed without waiting for the round" : result == MP_OK ? "NO ERROR" : mp_error(e));
+        if (!closes) check(result != MP_OK && mp_round(e, &p, 1, NULL, 0) != MP_OK && mp_read(e, &p, c->text, n, 0, 1, 0, NULL, 0) != MP_OK && !mp_back(e, c->state.place, n), "  every later call fails too");
+        const double began = now();
+        mp_close(e);
+        printf("  closed after %.0f ms\n", now() - began);
+        if (now() - began > 3000) bad = 1;
+        free(c);
+    }
+    printf("%s\n", bad ? "NOT GOOD" : "good");
+}
 int main(int argc, char ** argv) {
     setvbuf(stdout, NULL, _IOLBF, 0);
     if (argc < 5) { printf("usage: t_engine_state KERNELS TARGET DRAFT PROMPTS [TOKENS]\n"); return 1; }
@@ -120,6 +158,7 @@ int main(int argc, char ** argv) {
         while ((at = strtok(NULL, " \n")) && p->count < 512) p->ids[p->count++] = atoi(at);
     }
     if (known < 4) { printf("fewer than four prompts\n"); return 1; }
+    if (getenv("FAULTS")) { faults(argv); return bad; }
     char why[512];
     const double opened = now();
     if (!(e = mp_open(argv[1], argv[2], argv[3], NULL, MOST, why, sizeof why))) { printf("%s\n", why); return 1; }

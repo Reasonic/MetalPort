@@ -73,7 +73,7 @@ void Writer::first(const std::vector<Start> &) { @autoreleasepool {
     draft.aim(e, rounds.coming().checks, rounds.coming().lines, each, memories);
     [e.enc updateFence:engine.fence];
     [e.enc endEncoding];
-    [cb encodeSignalEvent:rounds.begun value:rounds.starts];
+    if (!fault("first")) [cb encodeSignalEvent:rounds.begun value:rounds.starts];
     [cb commit];
     rounds.opening = cb;
 } }

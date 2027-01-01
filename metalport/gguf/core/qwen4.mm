@@ -251,7 +251,7 @@ struct Exp : Model {
             auto * talk = static_cast<Talk *>(parts[0].chat);
             const size_t old = size_t(talk->stored), n = size_t(parts[0].count);
             this->text(*talk, int(old), parts[0].tokens, int(n));
-            pass.later = [this, talk, old, n] { grams->rows(talk->text.data(), old, n, values(first.grams)); };
+            pass.later = [this, talk, old, n] { need(!fault("rows"), "the n-gram rows can't be read: a test wants it"); grams->rows(talk->text.data(), old, n, values(first.grams)); };
         } else if (ngram) for (size_t c = 0; c < parts.size(); ++c) if (parts[c].tokens) {
             auto & text = static_cast<Talk *>(parts[c].chat)->text;
             const size_t old = size_t(parts[c].chat->stored), n = size_t(parts[c].count);

@@ -160,9 +160,9 @@ const Record * Rounds::next() {
     const int slot = int(read%SLOTS);
     id<MTLCommandBuffer> cb = buffers[size_t(slot)];
     const auto lost = [&](id<MTLCommandBuffer> b) {
-        if (b.status != MTLCommandBufferStatusError) return;            // nil has none
+        if (!spoiled(b, b == opening ? "first" : "round")) return;
         broken = true; answers.signaledValue = sent;
-        fail("the chip stopped a round: %s", b.error.localizedDescription.UTF8String);
+        fail("the chip stopped %s: %s", b == opening ? "the first guesses of an answer" : "a round", reason(b));
     };
     dispatch_semaphore_t told = dispatch_semaphore_create(0);
     if (event.signaledValue <= read) {
@@ -211,6 +211,8 @@ const Record * Rounds::next() {
 void Rounds::halt(int chat) { in<Wish>(wishes + size_t(chat)*WISH)->halt = 1; }
 
 void Rounds::finish() {
+    // without the first guesses the first round would wait for its answer forever
+    if (opening && read < sent) { [opening waitUntilCompleted]; if (spoiled(opening, "first")) { broken = true; answers.signaledValue = sent; } }
     for (; read < sent; ++read) [buffers[read%SLOTS] waitUntilCompleted];
 }
 
