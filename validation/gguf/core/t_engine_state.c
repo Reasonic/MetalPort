@@ -4,6 +4,8 @@
    in turns with another chat, several at once, on a state that another chat has used, on blocks, states and copies that are full of other values, from a copy, after a second question, after going back
    inside the last round, and after going back and reading just as many other tokens.
    And what can't be right has to be refused, without changing anything.
+   LEFTOVERS=1: no other test, but whether a chat's answers depend on what another chat left in its blocks, for a model without states (Muse) too. CORE_MODELS=FOLDER and WAIT=SECONDS: with all units of the
+   chip, as in t_engine_c.c.
    FAULTS=1: no other test, but what happens if the chip or the disk fails (CORE_FAULT, see engine.h). The call has to say so, every later one has to fail too, and nothing may wait forever. */
 #include "../../../metalport/gguf/core/engine_c.h"
 #include <stdio.h>
@@ -15,7 +17,7 @@ enum { MOST = 2048, ENTRIES = MOST/256 + 1, ALL = 1 << 30 };
 static mp_engine * e;
 static mp_info info;
 static int bad, want = 64, most = ALL, full;    /* most: tokens in a piece of a prompt, if the engine would take more. full: new blocks are filled with 85.3, as if another chat had left that there */
-typedef struct { uint64_t number; int stored, count; int32_t text[MOST + 1]; uint64_t table[MP_KINDS][ENTRIES]; mp_piece state; } Chat;     /* text[stored] is the newest token, count: tokens of the answer */
+typedef struct { uint64_t number; int stored, count; int32_t text[MOST + 1]; uint64_t table[MP_KINDS][ENTRIES]; void * at[MP_KINDS][ENTRIES]; mp_piece state; } Chat;     /* text[stored] is the newest token, count: tokens of the answer */
 typedef struct { int count; int32_t ids[MOST]; char name[32]; } Prompt;
 static Prompt prompts[8];
 
@@ -26,20 +28,25 @@ static void check(int good, const char * what) { if (!good) bad = 1; printf("%s:
 static mp_piece take(uint64_t bytes) { mp_piece p; must(mp_take(e, bytes, &p), "memory"); return p; }
 
 static Chat * chat_on(mp_piece state) { static uint64_t number; Chat * c = calloc(1, sizeof(Chat)); c->number = ++number; c->state = state; return c; }
-static Chat * chat(void) { return chat_on(take(info.state)); }
+static Chat * chat(void) { return chat_on(info.state ? take(info.state) : (mp_piece) {0, 0}); }
+static mp_piece pool[MP_KINDS][4*ENTRIES];      /* LEFTOVERS: blocks that a chat has left, for the next one. Nobody empties them */
+static int lends, pooled[MP_KINDS];
 static mp_piece leave(Chat * c, int keep_state) {               /* gives its memory back. The state can stay for another chat */
     const mp_piece state = c->state;
-    for (int k = 0; k < info.kinds; ++k) for (int i = 0; i < ENTRIES; ++i) if (c->table[k][i]) { const mp_piece p = {0, c->table[k][i]}; must(mp_give(e, &p), "giving a block back"); }
-    if (!keep_state) must(mp_give(e, &state), "giving a state back");
+    for (int k = 0; k < info.kinds; ++k) for (int i = 0; i < ENTRIES; ++i) if (c->table[k][i]) {
+        const mp_piece p = {c->at[k][i], c->table[k][i]};
+        if (lends && pooled[k] < 4*ENTRIES) pool[k][pooled[k]++] = p; else must(mp_give(e, &p), "giving a block back");
+    }
+    if (!keep_state && info.state) must(mp_give(e, &state), "giving a state back");
     free(c);
     return state;
 }
 static void room(Chat * c, int upto) {
     for (int k = 0; k < info.kinds; ++k) for (int i = 0; i*info.block < upto; ++i) if (!c->table[k][i]) {
         const uint64_t bytes = info.bytes[k]*(uint64_t) info.block;
-        const mp_piece p = take(bytes);
+        const mp_piece p = lends && pooled[k] ? pool[k][--pooled[k]] : take(bytes);
         if (full) memset(p.at, 0x55, bytes);
-        c->table[k][i] = p.place;
+        c->table[k][i] = p.place; c->at[k][i] = p.at;
     }
 }
 /* A state or a copy of one that was used before: all behind the engine's own notes in front of it */
@@ -147,6 +154,69 @@ static Chat * from_copy(int back, int piece, int filled) {
     return c;
 }
 
+/* Chat a: a short prompt, a question that ends at 1,100 tokens, one of 45 and one of 560, with an answer of 32 tokens each. c: it goes on writing beside a. broken: in front of the third question a's newest
+   blocks are filled, which must change the answer */
+typedef struct { Chat * a, * c; int rounds[4]; } Course;
+static Course course(Chat * a, Chat * c, const int32_t * ids, int broken) {
+    static const int lengths[4] = {40, 0, 45, 560};
+    Course r = {a, c, {0}};
+    for (int i = 0; i < 4; ++i) {
+        const int n = i == 1 ? 1100 - a->stored : lengths[i];
+        if (broken && i == 2) for (int k = 0; k < info.kinds; ++k) memset(a->at[k][a->stored/info.block], 0x55, info.bytes[k]*(uint64_t) info.block);
+        read_all(a, ids, n);
+        ids += n;
+        if (c) c->count = 1;
+        Chat * list[2] = {a, c};
+        r.rounds[i] = go_on(list, c ? 2 : 1, 32, ALL, NULL, 0);
+    }
+    return r;
+}
+static int same(const Course * x, const Course * y) {
+    const int two = x->c && y->c;
+    return x->a->stored == y->a->stored && alike(x->a, y->a, x->a->stored + 1) && !memcmp(x->rounds, y->rounds, sizeof x->rounds) && (!two || (x->c->stored == y->c->stored && alike(x->c, y->c, x->c->stored + 1)));
+}
+static void leftovers(char ** argv, int known) {
+    static const char * names[2][3] = {{"new blocks again", "another chat's blocks", "blocks full of 85.3"}, {"", "beside a second chat: another chat's blocks", "beside a second chat: blocks full of 85.3"}};
+    static int32_t ids[2048], others[2048];
+    for (int i = 0, k = 0, at = 0; i < 2048; ++i) { ids[i] = prompts[k].ids[at++]; if (at == prompts[k].count) { at = 0; k = (k + 1)%known; } }
+    for (int i = 0, k = known - 1, at = 0; i < 2048; ++i) { others[i] = prompts[k].ids[at++]; if (at == prompts[k].count) { at = 0; k = (k + known - 1)%known; } }
+    char why[512];
+    if (!(e = mp_open(argv[1], argv[2], argv[3], getenv("CORE_MODELS"), MOST, why, sizeof why))) { printf("%s\n", why); exit(1); }
+    mp_about(e, &info);
+    if (getenv("CORE_MODELS")) {
+        const int first = info.piece, longest = getenv("WAIT") ? atoi(getenv("WAIT")) : 0;
+        const double began = now();
+        while (info.piece == first && now() - began < longest*1e3) { nanosleep(&(struct timespec) {0, 50000000}, NULL); mp_about(e, &info); }
+        check(info.piece != first, "all units read long prompts");
+    }
+    printf("%s, %d kinds of blocks, a state of %.1f MB, pieces of %d\n", info.architecture, info.kinds, (double) info.state/1e6, info.piece);
+    Course right[2];
+    for (int beside = 0; beside < 2; ++beside) for (int how = 0; how < 3; ++how) {      /* how: on new blocks, on those of chat b, and on those of chat b after they were filled */
+        if (!beside && !how) right[0] = course(chat(), NULL, ids, 0);                   /* in an engine that had no chat before */
+        mp_piece state = {0, 0};
+        Chat * c = NULL, * b = NULL;
+        lends = how > 0;
+        if (how) { b = chat(); read_all(b, others, 1700); go(b, 100); }
+        if (beside) { c = chat(); read_all(c, prompts[1].ids, prompts[1].count); go(c, 16); }
+        if (how) state = leave(b, 1);
+        full = how == 2;
+        if (full && info.state) fill(state, info.state);
+        Course r = course(how ? chat_on(state) : chat(), c, ids, 0);
+        full = 0;
+        printf("  %4d tokens, rounds %d %d %d %d\n", r.a->stored, r.rounds[0], r.rounds[1], r.rounds[2], r.rounds[3]);
+        if (beside && !how) { right[1] = r; continue; }
+        check(same(&r, &right[beside]), names[beside][how]);
+        leave(r.a, 0); if (c) leave(c, 0);
+    }
+    lends = 0;
+    Course broken = course(chat(), NULL, ids, 1);
+    check(!same(&broken, &right[0]), "a control, where the newest blocks are filled in the middle of the chat, has another answer");
+    leave(broken.a, 0); leave(right[0].a, 0); leave(right[1].a, 0); leave(right[1].c, 0);
+    for (int k = 0; k < info.kinds; ++k) while (pooled[k]) must(mp_give(e, &pool[k][--pooled[k]]), "giving a block back");
+    mp_close(e);
+    printf("%s\n", bad ? "NOT GOOD" : "good");
+}
+
 static void faults(char ** argv) {
     static const char * names[] = {"rows", "copy", "first", "round", "first"};
     char why[512];
@@ -200,6 +270,7 @@ int main(int argc, char ** argv) {
     }
     if (known < 4) { printf("fewer than four prompts\n"); return 1; }
     if (getenv("FAULTS")) { faults(argv); return bad; }
+    if (getenv("LEFTOVERS")) { leftovers(argv, known); return bad; }
     char why[512];
     const double opened = now();
     if (!(e = mp_open(argv[1], argv[2], argv[3], NULL, MOST, why, sizeof why))) { printf("%s\n", why); return 1; }
