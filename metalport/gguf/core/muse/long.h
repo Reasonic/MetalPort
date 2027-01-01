@@ -10,6 +10,7 @@
 #pragma once
 #include "../engine.h"
 #include "../lanes.h"
+#include "../resident.h"
 #include "../muse.h"
 #include "../units.h"
 
@@ -37,8 +38,6 @@ struct Store {
 struct Long {
     // start: the embedding, end: the output's norm and table. They have to outlive this.
     Long(core::Engine & engine, const muse::Layer & start, const muse::Layer * layers, int count, const muse::Layer & end, const Split & split);
-    ~Long();
-    Long(const Long &) = delete;
     static bool fits(const muse::Layer & layer, const muse::Layer & end);       // the large weights have an order that the kernels can read
     // Reads n tokens. Returns the scores of the last `rows` of them, at most 16. Null: stopped, and nothing is under way any more.
     const float * read(const Store & store, const int32_t * ids, int n, int rows);
@@ -104,10 +103,11 @@ private:
     Rows rows[2][3];                    // for even and odd layers: up, gate, down
     std::vector<Slot> opened, closing;  // first two products under way, and last ones
     std::vector<Piece> pieces;
-    id ready = nil;             // the residency set of the weights, from macOS 15 on
+    void build();
     Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
     int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
+    core::Resident ready;       // the weights, while there is work
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes, apart[5];
 public:

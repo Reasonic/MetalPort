@@ -57,7 +57,7 @@ static std::vector<int> sizes_of(int n, int small) {        // pieces of a promp
 }
 
 Long::Long(core::Engine & engine, const muse::Layer & start, const muse::Layer * from, int count, const muse::Layer & end, const Split & split)
-    : engine(engine), late(split.late), unit(engine.chip.unit), neural(engine.chip.device), cores(engine.chip.device) {
+    : engine(engine), late(split.late), unit(engine.chip.unit), ready(engine.chip.device), neural(engine.chip.device), cores(engine.chip.device) {
     if (const char * t = getenv("CORE_LONG_M5")) { int a = 1, w = 0, h = 1; need(sscanf(t, "%d,%d,%d", &a, &w, &h) == 3, "CORE_LONG_M5"); m5 = {a != 0, w != 0, h != 0}; }
     need(count > 0 && count <= LAYERS && start["token_embd"].type == "Q4_K" && start["token_embd"].order == "file", "the layers of long prompts");
     table = start["token_embd"].data; output = weight(end["output"]); output_norm = end["output_norm"].data;
@@ -96,21 +96,35 @@ Long::Long(core::Engine & engine, const muse::Layer & start, const muse::Layer *
         if (kind.cores) set[i].panels = room_for(size_t(kind.cores)*size_t(kind.K));
     }
 
-    // The system takes 15 to 20 ms to get a layer's weights ready for the GPU when it uses them for the first time: a second for Muse's first prompt (M4 Max). Ask for it here.
-    if (getenv("CORE_RESIDENT") && !atoi(getenv("CORE_RESIDENT"))) return;
-    if (@available(macOS 15, *)) {
-        NSError * error = nil;
-        id<MTLResidencySet> set = [engine.chip.device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
-        if (!set) return;
-        for (const auto & l : layers) for (const auto * w : {&l.q, &l.k, &l.v, &l.gate, &l.out, &l.feed_gate, &l.feed_up, &l.feed_down}) { [set addAllocation:w->data.buffer]; if (w->scales.buffer) [set addAllocation:w->scales.buffer]; }
-        for (const Span & w : {table, output.data, output_norm}) [set addAllocation:w.buffer];
-        [set commit];
-        [set requestResidency];
-        [engine.queue addResidencySet:set];
-        ready = set;
+    for (const auto & l : layers) {
+        std::vector<id<MTLBuffer>> all;
+        for (const auto * w : {&l.q, &l.k, &l.v, &l.gate, &l.out, &l.feed_gate, &l.feed_up, &l.feed_down}) { all.push_back(w->data.buffer); all.push_back(w->scales.buffer); }
+        ready.add(all);
     }
+    ready.add({table.buffer, output.data.buffer, output_norm.buffer});
+    ready.use(); ready.rest();          // the first question comes soon after the model opens, or not for a long time
+    build();
 }
-Long::~Long() { if (@available(macOS 15, *)) if (ready) [engine.queue removeResidencySet:(id<MTLResidencySet>) ready]; }
+
+// Makes the kernels now, otherwise the first prompt waits for them.
+void Long::build() {
+    std::vector<std::string> all = {"long_embed", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
+    const bool rows32 = output.rows32, panels = kinds[0].cores || kinds[1].cores;
+    for (const char * name : {"long_table", "long_rows", "long_apart"}) all.push_back(std::string(name) + (rows32 ? "_32" : ""));
+    if (panels) { all.push_back(rows32 ? "long_rows_panels_32" : "long_rows_panels"); all.push_back("long_codes_panels"); }
+    if (unit || !kinds[0].cores || !kinds[1].cores) all.push_back("long_codes");
+    if (unit) {
+        all.push_back(m5.halves ? "long_glu_half" : "long_glu");
+        for (const int some : {64, 128, 192, 256}) for (const char * lists : {"", "_lists"}) all.push_back("long_open_" + std::to_string(some) + lists);
+    } else {
+        all.push_back("long_shares");
+        for (const int some : {8, 16, 24, 32}) {
+            for (const char * name : {"mu_prompt_query_", "mu_prompt_output_"}) all.push_back(name + std::to_string(some/8));
+            for (const char * name : {"muse_feed_open_", "muse_feed_down_"}) all.push_back(name + std::to_string(some));
+        }
+    }
+    for (const auto & name : all) engine.pipeline(name, 1);
+}
 
 // As for short prompts: whole tiles of 32 tokens, then one of 8 to 32 for the rest. f(tokens of a tile, first token, tiles)
 template<class F> static void in_tiles(int n, F f) {
@@ -309,6 +323,8 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     const int ups = std::max(1, after), downs = count - after + (after ? 1 : 0);
     if (int(opened.size()) < ups) opened.resize(size_t(ups));
     if (int(closing.size()) < downs) closing.resize(size_t(downs));
+    ready.use();
+    struct Rest { core::Resident & ready; ~Rest() { ready.rest(); } } const rest{ready};
     neural_products = repeated = replaced = 0;
     neural.times.clear(); cores.times.clear();
 
