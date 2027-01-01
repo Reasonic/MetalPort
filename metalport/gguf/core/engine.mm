@@ -131,7 +131,9 @@ void Engine::make(Coming & c) {
 }
 void Engine::prepare(const std::vector<Need> & more) {
     for (const auto & n : more) note(n.first.c_str(), n.second);
-    if (const char * v = getenv("CORE_PREPARE"); v && !atoi(v)) { wanted.clear(); return; }        // for comparisons: every kernel is made when it is first needed
+    // For comparisons. 0: every kernel is made when it is first needed. 1: in the background on nearly all cores. 2: on half of them, behind everything else
+    static const int way = getenv("CORE_PREPARE") ? atoi(getenv("CORE_PREPARE")) : 1;
+    if (!way) { wanted.clear(); return; }
     const auto list = std::make_shared<std::vector<std::shared_ptr<Coming>>>();
     for (const auto & n : wanted) {
         if (const auto it = made.find(n.second); it != made.end() && it->second.count(n.first)) continue;
@@ -144,8 +146,9 @@ void Engine::prepare(const std::vector<Need> & more) {
     if (list->empty()) return;
     prepared += int(list->size());
     const auto next = std::make_shared<std::atomic<size_t>>(0);
-    const size_t makers_at_once = std::min(list->size(), size_t(std::max(1L, long(NSProcessInfo.processInfo.activeProcessorCount) - 1)));
-    for (size_t i = 0; i < makers_at_once; ++i) dispatch_group_async(makers, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    const long cores = long(NSProcessInfo.processInfo.activeProcessorCount);
+    const size_t makers_at_once = std::min(list->size(), size_t(std::max(1L, way == 2 ? cores/2 : cores - 1)));
+    for (size_t i = 0; i < makers_at_once; ++i) dispatch_group_async(makers, dispatch_get_global_queue(way == 2 ? QOS_CLASS_UTILITY : QOS_CLASS_USER_INITIATED, 0), ^{
         for (size_t k; !over && (k = (*next)++) < list->size();) make(*(*list)[k]);
     });
 }

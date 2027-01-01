@@ -120,7 +120,7 @@ void Long::load(const std::string & folder) {
 
 // Its kernels, in the background. Otherwise the first long prompt would make them one after the other.
 void Long::build() {
-    std::vector<std::string> all = {"long_embed", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
+    std::vector<std::string> all = {"long_embed", "long_taken", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
     const bool rows32 = output.rows32, panels = kinds[0].cores || kinds[1].cores;
     for (const char * name : {"long_table", "long_rows", "long_apart"}) all.push_back(std::string(name) + (rows32 ? "_32" : ""));
     if (panels) { all.push_back(rows32 ? "long_rows_panels_32" : "long_rows_panels"); all.push_back("long_codes_panels"); }

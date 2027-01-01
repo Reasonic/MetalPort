@@ -1,6 +1,7 @@
 // t_start CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS: how long the engine takes from its start to the first words, and that nobody has to wait for a kernel that was not prepared.
 // PROMPTS: lines "name id id ..." (t_core_tokens). CORE_MODELS: folder of Core ML models. CORE_LATE=1: names of the kernels that were not prepared.
-// The system keeps compiled kernels for each program by its name, so a first start needs a copy of this program with a new name.
+// The system keeps compiled kernels by their content, for all programs. A first start needs kernels that it has not seen: a copy of CORE_FOLDER with "#define rows rows_NUMBER" in
+// core.metal, with a new number each time. The functions' constant then has another name, and nothing else changes.
 // In order: the engine, the model, the draft, then at once the first question, and the same again. ALL=1: then all lengths of a prompt's piece, two to eight chats, a temperature, a long
 // chat. Fails if any of them needed a kernel that was not prepared, unless CORE_PREPARE=0 turns that off.
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
