@@ -26,7 +26,7 @@
 using namespace core;
 static const int TURNS = getenv("CORE_TURNS") ? atoi(getenv("CORE_TURNS")) : 3, WIDE = getenv("WIDE") ? atoi(getenv("WIDE")) : 512;
 static const double REST = getenv("REST") ? atof(getenv("REST")) : 5;
-constexpr double LIMIT = 2e-2;
+constexpr double LIMIT = 0.2;           // only finds what is broken: a single place says little about rounding. t_prompt_loss measures that
 constexpr int BEFORE = 300;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static double distance(const std::vector<float> & is, const std::vector<float> & should) {      // KL
@@ -76,6 +76,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     if (neural) neural->settle();
     const bool works = neural && neural->works();
     printf("%s, pieces of %d, %s the draft, the Neural Engine %s\n", engine.chip.device.name.UTF8String, WIDE, writer ? "with" : "without", works ? "works" : "is not used");
+    if (works) { printf("models for"); for (const int rows : neural->all()) printf(" %d", rows); puts(" tokens"); }
     need(works || parts == "bits" || parts == "memory", "the Neural Engine's models are missing or don't work here");
 
     struct Read { double ms; std::vector<float> scores, next; std::vector<char> kept, draft; };
@@ -149,7 +150,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         }
         const double far = distance(scores[NEURAL], scores[TODAY]);
         printf("%s: %4d tokens: GPU alone %8.1f ms", rest ? "after a rest" : "time", n, middle(ms[TODAY]));
-        if (!rest) printf(" | two in turns on the GPU %8.1f", middle(ms[GPU]));
+        if (!rest) printf(" | two in turns on the GPU %8.1f, KL %.1e", middle(ms[GPU]), distance(scores[GPU], scores[TODAY]));
         printf(" | with the Neural Engine %8.1f ms (%.1f to %.1f), %+.1f%%, KL %.1e%s, %d products, %d repeated, %d replaced\n", middle(ms[NEURAL]), *std::min_element(ms[NEURAL].begin(), ms[NEURAL].end()),
             *std::max_element(ms[NEURAL].begin(), ms[NEURAL].end()), 100*(middle(ms[NEURAL])/middle(ms[TODAY]) - 1), far, best(scores[NEURAL]) == best(scores[TODAY]) ? "" : ", ANOTHER BEST WORD", products/TURNS, repeated, replaced);
         if (far > LIMIT || (n > WIDE && !products)) good = false;

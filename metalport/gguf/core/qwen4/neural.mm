@@ -33,10 +33,10 @@ void Neural::prepare() {
     // not a kernel that the loader makes: the engine's list of pipelines belongs to the thread that encodes
     id<MTLComputePipelineState> step = engine.pipeline("neural_scales", 1);
     loader = std::thread([this, step] { @autoreleasepool {
-        for (const int rows : {256, 320, 512, 1024}) {
+        for (const int rows : {256, 320, 384, 512, 640, 768, 1024}) {
             Model m;
             if (!m.model.load(engine.models + "/read" + std::to_string(2*rows) + "-" + std::to_string(INPUTS) + "x" + std::to_string(OUTPUTS) + ".mlmodelc")) continue;
-            if (m.model.K != INPUTS || m.model.M != OUTPUTS || m.model.whole != OUTPUTS || m.model.N != 2*rows) { fprintf(stderr, "a model of the Neural Engine has another size than its name says\n"); continue; }
+            if (m.model.K != INPUTS || m.model.M != OUTPUTS || m.model.whole != OUTPUTS || m.model.N != 2*rows) { fprintf(stderr, "a model of the Neural Engine has another size than its name says: read%d\n", 2*rows); continue; }
             m.rows = rows;
             models.push_back(m);
         }
@@ -61,27 +61,33 @@ void Neural::prepare() {
     } });
 }
 
-bool Neural::begin() {
+const Neural::Model & Neural::model_for(int rows) const {
+    for (const auto & m : models) if (m.rows >= rows) return m;
+    fail("a product of %d tokens for the Neural Engine", rows);
+}
+bool Neural::begin(const std::vector<int> & pieces) {
     std::lock_guard hold(lock);
     need(!busy, "the Neural Engine has another prompt");
-    if (!works() || tight) return false;
+    if (!works() || tight || pieces.empty() || *std::max_element(pieces.begin(), pieces.end()) > most()) return false;
+    std::set<int> used;             // only these sizes get memory
+    for (const int n : pieces) used.insert(model_for(n).rows);
     id<MTLDevice> device = engine.chip.device;
     bool all = true;
     for (auto & s : sets) {
         if (!s.weights) s.weights = Shared::make(device, OUTPUTS, INPUTS, true);
         if (!s.steps.buffer) s.steps.buffer = [device newBufferWithLength:size_t(most())*4 options:MTLResourceStorageModeShared];
         all = all && s.weights && s.steps.buffer;
-        for (const auto & m : models) {
-            auto & codes = s.codes[m.rows]; auto & sums = s.sums[m.rows];
-            if (!codes) codes = Shared::make(device, 2*m.rows, INPUTS, true);
-            if (!sums) sums = Shared::make(device, 2*m.rows, OUTPUTS, false);
+        for (auto * list : {&s.codes, &s.sums}) for (auto i = list->begin(); i != list->end();) i = used.count(i->first) ? std::next(i) : list->erase(i);
+        for (const int rows : used) {
+            auto & codes = s.codes[rows]; auto & sums = s.sums[rows];
+            if (!codes) codes = Shared::make(device, 2*rows, INPUTS, true);
+            if (!sums) sums = Shared::make(device, 2*rows, OUTPUTS, false);
             all = all && codes && sums;
         }
     }
     if (!all) { for (auto & s : sets) s = {}; return false; }
     busy = true; ++prompts;
     products = repeated = replaced = 0;
-    lane.forget();
     lane.forget();
     return true;
 }
@@ -110,8 +116,8 @@ size_t Neural::bytes() const {
 }
 
 void Neural::wake() {
-    const Model * m = &models.front();
     Set * s = &sets.back();
+    const Model * m = &model_for(s->codes.begin()->first);
     lane.add(lane.count, 0, "wake", [=] { m->model.run(s->codes.at(m->rows), s->weights, s->sums.at(m->rows)); });
 }
 void Neural::open(Encoder & e, int set, int layer, Span x, int rows) {
@@ -119,7 +125,7 @@ void Neural::open(Encoder & e, int set, int layer, Span x, int rows) {
     const Tensor * w = weights.at(size_t(layer));
     need(w && rows > 0 && rows <= most(), "a product for the Neural Engine");
     s.layer = layer; s.rows = rows;
-    for (const auto & m : models) if (m.rows >= rows) { s.model = &m; break; }
+    s.model = &model_for(rows);
     const int known = e.rows, round = e.round;
     e.rows = e.round = 1;           // one pipeline for all lengths
     e.step("neural.weights", "neural_open", {w->data, scales + size_t(layer)*OUTPUTS*4, s.weights.span}, groups(OUTPUTS/8), EIGHT, Hand{});

@@ -1,6 +1,7 @@
 // t_prompt_loss CORE_FOLDER MODEL.gguf OUT WHO TEXT ...: see prompt_loss.h. OUT/TEXT.ids has to be there, t_prompt_loss_stock writes it. CORE_PIECE: most rows of a piece. CORE_PIECE=16 reads the prompt in checks.
 #include "prompt_loss.h"
 #include "../../../metalport/gguf/core/model.h"
+#include "../../../metalport/gguf/core/qwen4/neural.h"
 #include <fstream>
 #include <iterator>
 using namespace core;
@@ -13,6 +14,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
     Engine engine({argv[1]});
     auto model = open_model(engine, argv[2], room + ROWS, false);
     model->list();
+    // CORE_LONG=17 with CORE_MODELS: two pieces under way, and the Neural Engine (Exp::read_together). They have to be there from the first prompt on
+    if (auto * neural = getenv("CORE_LONG") ? qwen4::neural_of(*model) : nullptr) { neural->settle(); need(neural->works(), "the Neural Engine's models don't work"); printf("with the Neural Engine, models up to %d tokens\n", neural->most()); }
     printf("pieces of up to %d rows\n", model->most);
     for (int a = 5; a < argc; ++a) {
         const std::string text = prompt_loss::name_of(argv[a]);

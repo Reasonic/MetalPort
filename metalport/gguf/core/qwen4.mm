@@ -420,7 +420,7 @@ struct Exp : Model {
         std::vector<int> sizes;
         if (!trial.off && !trial.gpu && neural && neural->works()) {
             sizes = divided(true, std::min(room, neural->most()));
-            unit = sizes.size() > 1 && *std::max_element(sizes.begin(), sizes.end()) <= neural->most() && whole_deltas(sizes) && neural->begin();
+            unit = sizes.size() > 1 && *std::max_element(sizes.begin(), sizes.end()) <= neural->most() && whole_deltas(sizes) && neural->begin(sizes);
         }
         struct End { Neural * n; ~End() { if (n) n->end(); } } end_of{unit ? neural.get() : nullptr};
         const bool two = unit || trial.gpu;
