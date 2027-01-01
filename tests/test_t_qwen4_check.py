@@ -93,6 +93,7 @@ typedef unsigned char uchar; typedef unsigned short ushort; typedef uint32_t uin
 struct uint3 { uint x, y, z; };
 template<class T, int N> struct vec { T v[N]; vec() {} explicit vec(T a) { for (T & x : v) x = a; } vec(T a, T b, T c, T d) : v{a, b, c, d} {}
     template<class S> explicit vec(vec<S, N> a) { for (int i = 0; i < N; ++i) v[i] = T(a.v[i]); } T operator[](int i) const { return v[i]; } T & operator[](int i) { return v[i]; }
+    friend vec operator*(float a, vec b) { for (T & x : b.v) x = a*x; return b; }
     void operator+=(vec a) { for (int i = 0; i < N; ++i) v[i] += a.v[i]; } };
 typedef vec<float, 4> float4; typedef vec<half, 4> half4; typedef vec<__fp16, 2> half2; typedef vec<uchar, 4> uchar4;
 template<class T, int N> T dot(vec<T, N> a, vec<T, N> b) { T s = 0; for (int i = 0; i < N; ++i) s += T(a.v[i]*b.v[i]); return s; }
@@ -102,12 +103,13 @@ struct block_q5_K { __fp16 d, dmin; uint8_t scales[12], qh[32], qs[128]; };
 static std::vector<float> sums; static size_t call; static bool adding;
 static float simd_sum(float x) { if (sums.size() <= call) sums.push_back(0); if (adding) sums[call] += x; return sums[call++]; }
 @SHADER@
-double far(int rows) {
+double far(int rows, float spike = 0) {
     std::mt19937 g(rows); std::normal_distribution<float> n;
     const int outputs = 8, pitch = 2064, leave = 11; double worst = 0;
     std::vector<block_q5_K> w(8*outputs); std::vector<float> x(rows*pitch), out(rows*leave, -7);
     for (auto & k : w) { for (auto & q : k.qs) q = g(); for (auto & q : k.qh) q = g(); for (auto & s : k.scales) s = g(); k.d = 1e-4f; k.dmin = 15e-4f; }
     for (auto & v : x) v = n(g);
+    if (spike) for (int m = 0; m < rows; ++m) for (int at = 0; at < 2048; ++at) x[m*pitch + at] = at/4 == 37 ? spike : 0;
     const uint3 dims = {uint(pitch/4), uint(leave), uint(rows)};
     for (uint i = 0; i < outputs/@OUTPUTS@; ++i) for (ushort pair = 0; pair < (rows + 1)/2; ++pair) {
         sums.clear();
@@ -126,7 +128,7 @@ double far(int rows) {
     }
     return worst;
 }
-int main() { std::printf("%g %g %g %g\n", far(2), far(3), far(4), far(8)); }
+int main() { std::printf("%g %g %g %g %g\n", far(2), far(3), far(4), far(8), far(2, 8192)/8192); }
 """
 
 
@@ -140,7 +142,7 @@ def test_rows_in_pairs_equal_a_plain_calculation(tmp_path, half, most):
     subprocess.run(["clang++", "-std=c++17", "-O1", "-w", str(tmp_path / "pair.cpp"), "-o", str(tmp_path / "pair")], check=True)
     far = [float(x) for x in subprocess.run([str(tmp_path / "pair")], capture_output=True, text=True, check=True).stdout.split()]
     print(far)
-    assert len(far) == 4 and max(far) < most, far
+    assert len(far) == 5 and max(far) < most, far       # the last one: four text values of 8,192, relative
 
 
 def test_rows_in_pairs_stay_inside_their_limits():

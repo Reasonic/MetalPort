@@ -142,6 +142,7 @@ PAIR_SHADER = """
 kernel void kernel_mp_check_pair(constant uint3 & dims [[buffer(0)]], device const uint * w [[buffer(1)]], device const float4 * x [[buffer(2)]], device float * out [[buffer(3)]],
         uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort pair [[simdgroup_index_in_threadgroup]]) {
     constexpr short R = @OUTPUTS@;
+    constexpr float small = 1.0f/16;      // four products with codes up to 31 stay inside FP16 for text values up to 8,400
     const ushort b = lane/4, p = lane%4;
     const uint first = 2*pair, second = min(first + 1, dims.z - 1);
     device const float4 * x0 = x + first*dims.x + lane*16, * x1 = x + second*dims.x + lane*16;
@@ -149,7 +150,7 @@ kernel void kernel_mp_check_pair(constant uint3 & dims [[buffer(0)]], device con
     float4 s[R], all = float4(0.0f);
     FOR_UNROLL (short r = 0; r < R; ++r) s[r] = float4(0.0f);
     for (short i = 0; i < 8; ++i) {
-        const half4 l0 = half4(x0[i]), l1 = half4(x1[i]), h0 = half4(x0[8 + i]), h1 = half4(x1[8 + i]);
+        const half4 l0 = half4(small*x0[i]), l1 = half4(small*x1[i]), h0 = half4(small*x0[8 + i]), h1 = half4(small*x1[8 + i]);
         all += float4(dot(l0, half4(1.0h)), dot(l1, half4(1.0h)), dot(h0, half4(1.0h)), dot(h1, half4(1.0h)));
         FOR_UNROLL (short r = 0; r < R; ++r) {
             const uint q = w[r*352 + 12 + p*8 + i], h = w[r*352 + 4 + i] >> (2*p);
@@ -162,7 +163,7 @@ kernel void kernel_mp_check_pair(constant uint3 & dims [[buffer(0)]], device con
         const ushort k = 16*(p%2);      // scales of 6 bits: the first four in a, their high bits hold those of the last four. c is the same for the minima.
         const uint sl = p < 2 ? (a >> k) & 63 : ((e >> k) & 15) | (((a >> (k + 6)) & 3) << 4), ml = p < 2 ? (c >> k) & 63 : ((e >> (k + 4)) & 15) | (((c >> (k + 6)) & 3) << 4);
         const uint sh = p < 2 ? (a >> (k + 8)) & 63 : ((e >> (k + 8)) & 15) | (((a >> (k + 14)) & 3) << 4), mh = p < 2 ? (c >> (k + 8)) & 63 : ((e >> (k + 12)) & 15) | (((c >> (k + 14)) & 3) << 4);
-        const float scale = as_type<half2>(d)[0], least = as_type<half2>(d)[1];
+        const float scale = as_type<half2>(d)[0]/small, least = as_type<half2>(d)[1]/small;
         const float fl = scale*sl, fh = scale*sh, zl = least*ml, zh = least*mh;
         const float v0 = simd_sum(fl*s[r][0] - zl*all[0] + fh*s[r][2] - zh*all[2]), v1 = simd_sum(fl*s[r][1] - zl*all[1] + fh*s[r][3] - zh*all[3]);
         if (lane == 0) { out[first*dims.y + g*R + r] = v0; if (second > first) out[second*dims.y + g*R + r] = v1; }
