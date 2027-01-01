@@ -33,7 +33,7 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
             auto order = [&](const Choice * c) { for (int rows : {8, 4, 2, 1}) if (c->at[rows]) { auto it = c->at[rows]->orders.find(w); return it == c->at[rows]->orders.end() ? std::string("file") : it->second; } return std::string(); };
             need(order(keys[i]) == order(attention[i]), "draft.keys and draft.attention want another order of the same weights");
         }
-        feed[i] = choose("muse.feed", l);
+        feed[i] = choose("draft.feed", l, "muse.feed");      // a draft may use fewer bits
         load(l);
     }
     fuse = choose("draft.fuse", end);
