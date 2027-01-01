@@ -14,7 +14,6 @@ Rounds::Rounds(Engine & e, int words, Span s, Part c, Part a) : chooser(e, words
         checks[i] = at; lines[i] = at + 1024; records[i] = at + 2048;
     }
     event = [e.chip.device newSharedEvent];
-    fence = [e.chip.device newFence];
     buffers.resize(SLOTS);
 }
 Rounds::~Rounds() { finish(); }
@@ -34,17 +33,18 @@ void Rounds::begin(const std::vector<Start> & list, int rows) {
         in<Line>(lines[slot])[i*rows] = Line{s.token, 0, 0, 1};
     }
     chooser.clean();
-    while (sent < read + AHEAD) send();
+    going = true;
 }
 
-void Rounds::send() {
+bool Rounds::send() {
+    if (!going || under_way() >= AHEAD) return false;
     @autoreleasepool {
         const int slot = int(sent%SLOTS), then = int((sent + 1)%SLOTS);
         id<MTLCommandBuffer> cb = [engine.queue commandBuffer];
         Encoder e;
         e.engine = &engine;
         e.enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
-        [e.enc waitForFence:fence];             // our buffers are not tracked, so without it two rounds could run at the same time
+        [e.enc waitForFence:engine.fence];             // our buffers are not tracked, so without it two rounds could run at the same time
         e.checks = checks[slot];
         e.counts[0] = chats*each;
         for (int i = 0; i < chats; ++i) e.counts[i + 1] = each;
@@ -60,12 +60,13 @@ void Rounds::send() {
         }
         e.chat(-1);
         after(e, pass);
-        [e.enc updateFence:fence];
+        [e.enc updateFence:engine.fence];
         [e.enc endEncoding];
         [cb encodeSignalEvent:event value:++sent];
         [cb commit];
         buffers[size_t(slot)] = cb;
     }
+    return true;
 }
 
 const Record * Rounds::next() {
@@ -81,13 +82,12 @@ const Record * Rounds::next() {
     }
     if (cb.status == MTLCommandBufferStatusError) fail("the chip stopped a round: %s", cb.error.localizedDescription.UTF8String);
     ++read;
-    bool any = false;
+    going = false;
     for (int i = 0; i < chats; ++i) {
         const Record & r = last[i] = *in<Record>(records[slot] + size_t(i)*RECORD);
         need(r.number == uint(read), "a round is missing");
-        any |= !r.done;
+        going |= !r.done;
     }
-    if (any) send();
     return last;
 }
 
