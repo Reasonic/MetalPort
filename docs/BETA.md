@@ -1,6 +1,6 @@
 # MetalPort Engine beta
 
-Run a GGUF model on your own Mac, with the same answers as llama.cpp b13044 and faster reading of long prompts on an M5. This is version 0.34.0b1, a beta for people who build from source.
+Run a GGUF model on your own Mac, with faster reading of long prompts on an M5. Exact mode, the default, is made to give the same answers as llama.cpp b13044. Fast mode rounds, so its answers can differ. This is version 0.34.0b1, a beta for people who build from source.
 
 ## Is it for you?
 
