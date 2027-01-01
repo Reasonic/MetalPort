@@ -43,9 +43,20 @@ kernel void mix_tiles_down(device const uchar * down [[buffer(1)]], device const
     }
 }
 
+// What the third step ends with: the mean of the gated streams for a lane's two rows. gate[stream][row]: before the sigmoid
+struct Up { uint half_too; };
+inline void gated(thread const float2 (& gate)[STREAMS], device const float * normed, device float * input, device half * input16, bool half_too, int first, short fn, int column) {
+    EVERY (short e = 0; e < 2; ++e) {
+        const int row = first + fn + e;
+        if (row >= rows) continue;
+        float v = 0;
+        EVERY (short h = 0; h < STREAMS; ++h) v += normed[(row*STREAMS + h)*WIDTH + column]/(1 + exp(-gate[h][e]));
+        input[row*WIDTH + column] = v/STREAMS;
+        if (half_too) input16[row*WIDTH + column] = half(v/STREAMS);
+    }
+}
 // 256 values to a gate for each value of each stream, and the mean of the gated streams. Groups: 256 times 8 columns x sets of 8 rows, one SIMD group each.
 // A line of Q6_K: 128 bytes of low bits, 64 of high bits, 16 scales, and a scale of all
-struct Up { uint half_too; };
 kernel void mix_tiles_up(device const uchar * up [[buffer(1)]], device const float * low [[buffer(2)]], device const float * normed [[buffer(3)]], device float * input [[buffer(4)]], device half * input16 [[buffer(5)]],
         constant Up & p [[buffer(30)]], uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const short fm = fm_of(lane), fn = fn_of(lane);
@@ -68,15 +79,16 @@ kernel void mix_tiles_up(device const uchar * up [[buffer(1)]], device const flo
             }
         }
     }
-    EVERY (short e = 0; e < 2; ++e) {
-        const int row = first + fn + e;
-        if (row >= rows) continue;
-        float v = 0;
-        EVERY (short h = 0; h < STREAMS; ++h) {
-            const float d = *(device const half *) (up + (h*WIDTH + column)*210 + 208);
-            v += normed[(row*STREAMS + h)*WIDTH + column]/(1 + exp(-d*sum[h].thread_elements()[e]));
-        }
-        input[row*WIDTH + column] = v/STREAMS;
-        if (p.half_too) input16[row*WIDTH + column] = half(v/STREAMS);
-    }
+    float2 gate[STREAMS];
+    EVERY (short h = 0; h < STREAMS; ++h) gate[h] = float(*(device const half *) (up + (h*WIDTH + column)*210 + 208))*float2(sum[h].thread_elements()[0], sum[h].thread_elements()[1]);
+    gated(gate, normed, input, input16, p.half_too, first, fn, column);
+}
+// The same with weights in Q8_0, which the last mix has
+kernel void mix_tiles_up_q8(device const uchar * up [[buffer(1)]], device const float * low [[buffer(2)]], device const float * normed [[buffer(3)]], device float * input [[buffer(4)]], device half * input16 [[buffer(5)]],
+        constant Up & p [[buffer(30)]], uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    const int column = at.x*8 + fm_of(lane), first = at.y*8;
+    const Inputs in(low, first, LOW, lane);
+    float2 gate[STREAMS];
+    EVERY (short h = 0; h < STREAMS; ++h) { simdgroup_float8x8 sum = q8_tile(up + (h*WIDTH + column)*(LOW/32*34), in, 0, 1, LOW/32, lane); gate[h] = float2(sum.thread_elements()[0], sum.thread_elements()[1]); }
+    gated(gate, normed, input, input16, p.half_too, first, fn_of(lane), column);
 }

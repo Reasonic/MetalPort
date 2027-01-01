@@ -2,77 +2,14 @@
 //   input    2,048 values to q, k, v before their convolution and the gate z (12,288), Q5_K
 //   middle   everything between the two products, for one chat whose rows are a chain
 //   output   4,096 values to 2,048, Q8_0
-// Products: dots for up to 4 rows, tiles (8x8 matrices) for sets of 8. SIMD groups of a thread group take the inputs in turns, as GROUPS says. On an M5 the matrix unit does them, see
-// delta_unit.metal.
+// Products: 8x8 matrices for sets of 8 rows, also for a single one. On an M4 Max that was as fast as dot products at 1 row, and faster from 2 rows on: a layer takes 102 us at 1 row, 114 at 4,
+// 119 at 8. SIMD groups of a thread group take the inputs in turns, as GROUPS says. On an M5 the matrix unit does the products, see delta_unit.metal.
 #define EVERY(x) _Pragma("clang loop unroll(full)") for (x)
 constant int WIDTH = 2048, HEAD = 128, KEYS = 16, VALUES = 32, CHANNELS = 8192, PRODUCTS = CHANNELS + VALUES*HEAD, WINDOW = 3, ROWS = 16;
 constant float EPS = 1e-6f;
 #include "qwen4/tiles.metalh"
 #include "qwen4/q5.metalh"
-constant int W = rows < 4 ? rows : 4;               // rows of a pass of dots. The last pass may calculate rows that nobody asked for, there is room for them
 constant int INPUT_LINE = WIDTH/256*Q5::BYTES, OUTPUT_LINE = VALUES*HEAD/32*34;
-
-// The sums of all SIMD groups, [outputs][rows of a pass]
-template<short OUTS, short GROUPS> inline void dots_end(threadgroup float4 (& parts)[GROUPS][OUTS], thread const float4 (& sum)[OUTS], device float * out, int line, int first, ushort lane, ushort sg) {
-    EVERY (short o = 0; o < OUTS; ++o) { const float4 v = simd_sum(sum[o]); if (lane == 0) parts[sg][o] = v; }
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (sg || lane >= OUTS*4 || lane%4 >= W) return;
-    float v = 0;
-    EVERY (short i = 0; i < GROUPS; ++i) v += parts[i][lane/4][lane%4];
-    out[(first + lane%4)*line + lane/4] = v;
-}
-// A lane has 8 of the 256 inputs of a block. Groups: PRODUCTS/OUTS x passes of 4 rows
-template<short OUTS, short GROUPS> kernel void delta_input_dots(device const uchar * w [[buffer(1)]], device const float * x [[buffer(2)]], device float * out [[buffer(3)]],
-        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float4 parts[GROUPS][OUTS];
-    const int first = at.y*4, output = at.x*OUTS;
-    const short k = lane/4, from = lane%4*8;
-    float4 sum[OUTS];
-    EVERY (short o = 0; o < OUTS; ++o) sum[o] = 0;
-    w += output*INPUT_LINE;
-    x += first*WIDTH + k*32 + from;
-    for (short b = sg; b < WIDTH/256; b += GROUPS) {
-        float4 a[OUTS][2];
-        EVERY (short o = 0; o < OUTS; ++o) {
-            device const uchar * z = w + o*INPUT_LINE + b*Q5::BYTES;
-            const float2 p = Q5(z).pair(k);
-            const uint2 c = Q5::codes(uint2(*(device const packed_uint2 *) (z + Q5::LOW + k/2*32 + from)), uint2(*(device const packed_uint2 *) (z + Q5::HIGH + from)), k);
-            a[o][0] = fma(float4(as_type<uchar4>(c.x)), p.x, -p.y); a[o][1] = fma(float4(as_type<uchar4>(c.y)), p.x, -p.y);
-        }
-        EVERY (short t = 0; t < W; ++t) {
-            device const float4 * y = (device const float4 *) (x + t*WIDTH + b*256);
-            const float4 y0 = y[0], y1 = y[1];
-            EVERY (short o = 0; o < OUTS; ++o) sum[o][t] += dot(a[o][0], y0) + dot(a[o][1], y1);
-        }
-    }
-    dots_end<OUTS, GROUPS>(parts, sum, out + output, PRODUCTS, first, lane, sg);
-}
-// A lane has 8 of the 32 inputs of a block. Groups: WIDTH/OUTS x passes of 4 rows
-template<short OUTS, short GROUPS> kernel void delta_output_dots(device const uchar * w [[buffer(1)]], device const float * x [[buffer(2)]], device float * out [[buffer(3)]],
-        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float4 parts[GROUPS][OUTS];
-    const int first = at.y*4, output = at.x*OUTS;
-    const short from = lane%4*8;
-    float4 sum[OUTS];
-    EVERY (short o = 0; o < OUTS; ++o) sum[o] = 0;
-    w += output*OUTPUT_LINE;
-    x += first*VALUES*HEAD + from;
-    for (short b = sg*8 + lane/4; b < VALUES*HEAD/32; b += GROUPS*8) {
-        float4 a[OUTS][2];
-        EVERY (short o = 0; o < OUTS; ++o) {
-            device const uchar * z = w + o*OUTPUT_LINE + b*34;
-            const float d = *(device const half *) z;
-            const ushort4 q = *(device const packed_ushort4 *) (z + 2 + from);
-            a[o][0] = d*float4(as_type<char4>(q.xy)); a[o][1] = d*float4(as_type<char4>(q.zw));
-        }
-        EVERY (short t = 0; t < W; ++t) {
-            device const float4 * y = (device const float4 *) (x + t*VALUES*HEAD + b*32);
-            const float4 y0 = y[0], y1 = y[1];
-            EVERY (short o = 0; o < OUTS; ++o) sum[o][t] += dot(a[o][0], y0) + dot(a[o][1], y1);
-        }
-    }
-    dots_end<OUTS, GROUPS>(parts, sum, out + output, WIDTH, first, lane, sg);
-}
 
 // The sums of all SIMD groups, [tiles][lane's two rows]
 template<short TILES, short GROUPS> inline void tiles_end(threadgroup float2 (& parts)[GROUPS][TILES][32], device float * out, int line, int first, ushort lane, ushort sg) {
@@ -82,7 +19,7 @@ template<short TILES, short GROUPS> inline void tiles_end(threadgroup float2 (& 
     EVERY (short i = 0; i < GROUPS; ++i) v += parts[i][sg][lane];
     EVERY (short e = 0; e < 2; ++e) { const int row = first + fn_of(lane) + e; if (row < rows) out[row*line + sg*8 + fm_of(lane)] = v[e]; }
 }
-// All codes of a block are loaded before the first product (that won 15% on an M4 Max). Groups: PRODUCTS/8/TILES x sets of 8 rows
+// All codes of a block are loaded before the first product (with dots that won 15% on an M4 Max). Groups: PRODUCTS/8/TILES x sets of 8 rows
 template<short TILES, short GROUPS> kernel void delta_input_tiles(device const uchar * w [[buffer(1)]], device const float * x [[buffer(2)]], device float * out [[buffer(3)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     threadgroup float2 parts[GROUPS][TILES][32];
@@ -189,7 +126,4 @@ template<short MOST> kernel void delta_middle(constant Check & c [[buffer(0)]], 
 }
 #define NAMED(NAME, KERNEL, ...) template [[host_name(NAME)]] kernel decltype(KERNEL<__VA_ARGS__>) KERNEL<__VA_ARGS__>;
 NAMED("delta_middle_4", delta_middle, 4) NAMED("delta_middle_8", delta_middle, 8) NAMED("delta_middle_16", delta_middle, 16)
-NAMED("delta_input_dots_2_4", delta_input_dots, 2, 4) NAMED("delta_input_dots_4_4", delta_input_dots, 4, 4) NAMED("delta_input_dots_4_8", delta_input_dots, 4, 8) NAMED("delta_input_dots_2_8", delta_input_dots, 2, 8)
-NAMED("delta_output_dots_2_4", delta_output_dots, 2, 4) NAMED("delta_output_dots_4_4", delta_output_dots, 4, 4) NAMED("delta_output_dots_4_8", delta_output_dots, 4, 8) NAMED("delta_output_dots_2_8", delta_output_dots, 2, 8)
-NAMED("delta_input_tiles_2_8", delta_input_tiles, 2, 8) NAMED("delta_input_tiles_2_4", delta_input_tiles, 2, 4) NAMED("delta_input_tiles_1_8", delta_input_tiles, 1, 8)
-NAMED("delta_output_tiles_1_16", delta_output_tiles, 1, 16) NAMED("delta_output_tiles_2_8", delta_output_tiles, 2, 8) NAMED("delta_output_tiles_1_8", delta_output_tiles, 1, 8)
+NAMED("delta_input_tiles", delta_input_tiles, 2, 8) NAMED("delta_output_tiles", delta_output_tiles, 1, 16)
