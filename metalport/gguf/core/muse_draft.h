@@ -9,7 +9,7 @@
 //   draft.join       before attention
 //   draft.attention
 //   draft.join       before the feed-forward product
-//   muse.feed        the target's own part, with the draft's weights. And so on for every layer
+//   draft.feed       or the target's own muse.feed, with the draft's weights. And so on for every layer
 //   draft.join       after layer 4: only the output's norm
 //   draft.words      the 16 best tokens of each place. The plain way uses muse.table, the raw product (Places::raw): the target's scale and soft limit make
 //                    the guesses much worse (3.99 -> 2.56 tokens a step)

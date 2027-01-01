@@ -80,7 +80,7 @@ bool Model::orders_fit(const Way & way, const Layer & layer) {
 }
 
 // The order of the weights follows from the best way at 8 rows, then 4, 2, 1 and the rest: every other way of the part has to use the same.
-const Choice * Model::choose(const char * part, Layer & layer) {
+const Choice * Model::choose(const char * part, Layer & layer, const char * other) {
     choices.push_back(std::make_unique<Choice>(Choice{part}));
     auto & c = *choices.back();
     std::vector<const Way *> list;
@@ -94,6 +94,7 @@ const Choice * Model::choose(const char * part, Layer & layer) {
         c.at[rows] = w;
         break;
     }
+    if (!leader && other) { choices.pop_back(); return choose(other, layer); }
     if (!leader) fail("no way for %s in layer %d", part, layer.number);
     for (const auto & [name, order] : leader->orders) if (auto it = layer.weights.find(name); it != layer.weights.end()) it->second.order = order;
     return &c;
