@@ -384,6 +384,12 @@ struct Exp : Model {
     };
     bool can_together() const override { return !exact && most > ROWS && !engine.trace && !engine.stamps && !watch; }
     int together_from(int) const override { static const int from = getenv("CORE_LONG") ? atoi(getenv("CORE_LONG")) : NEVER; return can_together() && neural && neural->works() ? std::max(ROWS + 1, from) : NEVER; }
+    // At most two pieces at once. A chat with states can't go back, so a prompt that is given up ends behind them. It costs next to nothing, as pairs don't overlap anyway. Equal shares, see pieces_of
+    int longest_of(int left) const override {
+        if (!trial.pieces.empty() || !neural || !neural->works()) return std::min(left, LONGEST);
+        const int both = std::min(LONGEST, 2*std::min(trial.widest ? std::min(trial.widest, most) : most, neural->most())), times = (left + both - 1)/both;
+        return (left + times - 1)/times;
+    }
     // One after the other: whole pieces and the rest, which gets some tokens of the one before it if it would be shorter than what one check can do.
     // Two in turns: an even number of equal pieces, as the Neural Engine only helps a piece that has another one beside it
     static std::vector<int> pieces_of(int n, int widest, bool two) {

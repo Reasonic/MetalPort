@@ -79,7 +79,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         need(chat->stored == before + n && chat->kept == 0, "the chat has another number of tokens");
         if (keep) {
             for (const auto & [at, bytes] : chat->memory()) r.kept.insert(r.kept.end(), at, at + bytes);
-            if (writer) { id<MTLBuffer> b = (id<MTLBuffer>) static_cast<qwen4_draft::Memory &>(*chat->extra).held[0]; r.draft.assign((const char *) b.contents, (const char *) b.contents + b.length); }
+            if (writer) for (id<MTLResource> held : static_cast<qwen4_draft::Memory &>(*chat->extra).held) { id<MTLBuffer> b = (id<MTLBuffer>) held; if (b.contents) r.draft.insert(r.draft.end(), (const char *) b.contents, (const char *) b.contents + b.length); }
             model->together = Model::NEVER;
             const float * t = model->check({{chat.get(), text.data() + before + n, 1, false}});
             r.next.assign(t, t + words);
@@ -87,13 +87,17 @@ int main(int argc, char ** argv) { @autoreleasepool {
         return r;
     } };
     const auto same = [](const auto & a, const auto & b) { return a.size() == b.size() && !a.empty() && !memcmp(a.data(), b.data(), a.size()*sizeof(a[0])); };
+    const auto plain = [](int n) {                      // the pieces as today's way takes them
+        std::vector<int> all;
+        for (; n > 0; n -= WIDE) all.push_back(std::min(n, WIDE));
+        need(all.back() > ROWS, "the last piece of this length is too short for this test");
+        return all;
+    };
     bool good = true;
     for (const How how : {TODAY, GPU, NEURAL}) if (how != NEURAL || works) read(how, 0, 1100, false);      // the kernels are ready, and the chip is awake
 
     if (wanted("bits")) for (const int before : {0, BEFORE}) for (const int n : lengths) {
-        std::vector<int> pieces;                        // as today's way divides it
-        for (int left = n; left > 0; left -= WIDE) pieces.push_back(std::min(left, WIDE));
-        need(pieces.back() > ROWS, "the last piece of this length is too short for this test");
+        const auto pieces = plain(n);
         const auto today = read(TODAY, before, n, true), two = read(GPU, before, n, true, pieces), again = read(GPU, before, n, true, pieces);
         const bool all = same(today.scores, two.scores) && same(today.kept, two.kept) && same(today.next, two.next) && (!writer || same(today.draft, two.draft)) && same(two.scores, again.scores) && same(two.kept, again.kept);
         size_t off = 0;
@@ -166,7 +170,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf("faults: shared memory %.0f MB behind a prompt, %.0f MB later\n", double(held)/1e6, double(neural->bytes())/1e6);
         good = good && held && !neural->bytes();
         neural->tight = true;
-        check("memory is short: the GPU alone", read(NEURAL, 0, n, true), today, 0, 0);
+        check("memory is short: the GPU alone", read(NEURAL, 0, n, true, plain(n)), today, 0, 0);
         good = good && !neural->bytes();
         neural->tight = false;
         check("and then it's there again", read(NEURAL, 0, n, true), right, 0, 0);
