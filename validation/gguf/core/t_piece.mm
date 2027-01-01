@@ -4,6 +4,9 @@
 //   2. With the ways that take the piece at once. Each part gets the right input: behind every part its values are compared and then replaced by the right ones. So every error belongs to one part, and
 //      the limit is that way's `error`. A row that took another expert is counted for itself, its output is another sum. Parts that still go in sets may only differ by what the mix before them has rounded. Then the 8 rows behind it, which see all that the piece left in the chat.
 //   3. The same freely, without replacing anything: the scores behind it, and the time, 5 times each, in turns with the sets.
+//   4. NOISE=N: is a large distance in 3 a fault, or does this place of the text turn any rounding into one? The piece N times with random noise behind every part, as large as 2 found that part's own error in
+//      that layer, against the piece without noise. At 9 places, the last token and the 8 behind it. If the pieces are right, they are farther from the checks than all N noises at 1 of N + 1 places. The rule,
+//      written before the first run: more than 3 times as many places (and more than 3) are a fault, and then the limit of 1e-2 stays. With NOISE that limit alone is no error.
 // CORE_ONLY=qwen4.mix.piece and the like: as in t_core, the way must really have run. CORE_PIECE: most rows of a piece, 256, or 512 for a longer one in the list.
 #include "../../../metalport/gguf/core/model.h"
 #include <chrono>
@@ -11,8 +14,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <dispatch/dispatch.h>
 #include <fstream>
 #include <iterator>
+#include <random>
 #include <set>
 
 using namespace core;
@@ -63,7 +68,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     need(argc >= 4, "usage: t_piece CORE_FOLDER MODEL.gguf TOKENS [STORED+LENGTH ...]");
     struct Case { int stored, rows; };
     std::vector<Case> list;
-    for (int a = 4; a < argc; ++a) { Case c; need(sscanf(argv[a], "%d+%d", &c.stored, &c.rows) == 2 && c.stored > 0 && c.rows > ROWS && c.rows <= WIDEST, "STORED+LENGTH, of 17 to 512 rows"); list.push_back(c); }
+    for (int a = 4; a < argc; ++a) { Case c; need(sscanf(argv[a], "%d+%d", &c.stored, &c.rows) == 2 && c.stored >= 0 && c.rows > ROWS && c.rows <= WIDEST, "STORED+LENGTH, of 17 to 512 rows"); list.push_back(c); }
     if (list.empty()) list = {{300, 17}, {300, 50}, {300, 190}, {300, 256}, {1950, 190}, {2100, 64}};
     int longest = 0, room = 0;
     for (const auto & c : list) { longest = std::max(longest, c.rows); room = std::max(room, c.stored + c.rows + 2*BEHIND); }
@@ -80,12 +85,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (const int32_t t : text) need(t >= 0 && size_t(t) < words, "no such token");
     const auto take = [&](const float * s, int rows) { return std::vector<float>(s, s + size_t(rows)*words); };
     bool good = true;
+    const int noises = getenv("NOISE") ? atoi(getenv("NOISE")) : 0;
+    int places = 0, beyond = 0;                 // of 4: all, and those where the pieces are farther away than every noise
     std::map<int, Kept> before;
     for (const auto & c : list) { @autoreleasepool {
         printf("\n%d tokens behind %d\n", c.rows, c.stored);
         const int32_t * piece = text.data() + c.stored, * next = piece + c.rows;
+        const bool known = before.count(c.stored);
         auto & kept = before[c.stored];
-        if (!kept.stored) { auto reader = model->chat(); model->most = ROWS; model->read(*reader, text.data(), c.stored); model->most = most; kept = keep(*reader); }
+        if (!known) { auto reader = model->chat(); model->most = ROWS; model->read(*reader, text.data(), c.stored); model->most = most; kept = keep(*reader); }
         const auto whole = [&](Chat & chat, bool sets) {
             model->sets_only = sets;
             model->start(chat, piece, c.rows);
@@ -123,6 +131,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         }
 
         // 2. each part alone
+        std::map<Key, double> own;              // a part's own error: the middle one of its rows, by their squares
         {
             struct Worst { double most = 0; int layer = 0, row = 0, taken = 0; };
             std::map<std::string, Worst> worst;
@@ -141,7 +150,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
                     return;
                 }
                 const bool sum = !strcmp(name, "ffn_out");
-                for (int r = 0; r < rows; ++r) if (!sum || !other.count(r)) { const double e = far(v + r*width, it->second.v.data() + r*width, size_t(width)); if (e > w.most) w = {e, layer, r, 0}; }
+                double squares = 0; int counted = 0;
+                for (int r = 0; r < rows; ++r) if (!sum || !other.count(r)) { const double e = far(v + r*width, it->second.v.data() + r*width, size_t(width)); squares += e*e; ++counted; if (e > w.most) w = {e, layer, r, 0}; }
+                if (!*front) own[{name, layer}] = std::sqrt(squares/std::max(1, counted));
                 if (sum) other.clear();
                 memcpy(const_cast<float *>(v), it->second.v.data(), it->second.v.size()*4);
             }; };
@@ -173,7 +184,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
         model->inside = false;
 
         // 3. freely, and the times
-        std::vector<double> ms[2], chip[2];
+        std::vector<double> ms[2], chip[2], away;
+        std::vector<float> clean;               // scores of the 9 places, read as a piece
         double kl = 0, kl_behind = 0;
         for (int turn = 0; turn < 2*TURNS; ++turn) {
             const bool sets = turn%4 == 1 || turn%4 == 2;
@@ -184,13 +196,57 @@ int main(int argc, char ** argv) { @autoreleasepool {
             if (sets || turn) continue;
             kl = distance(s.data(), last.data(), words);
             const auto b = take(model->check({{chat.get(), next, BEHIND, true}}), BEHIND);
-            for (size_t r = 0; r < BEHIND; ++r) kl_behind = std::max(kl_behind, distance(&b[r*words], &behind[r*words], words));
+            away = {kl};
+            for (size_t r = 0; r < BEHIND; ++r) { away.push_back(distance(&b[r*words], &behind[r*words], words)); kl_behind = std::max(kl_behind, away.back()); }
+            clean = s; clean.insert(clean.end(), b.begin(), b.end());
         }
         for (auto * v : {&ms[0], &ms[1], &chip[0], &chip[1]}) std::sort(v->begin(), v->end());
         printf("  freely: KL %.2e for its last token, at most %.2e for the %d behind it\n", kl, kl_behind, BEHIND);
         printf("  time: %.1f ms, %.1f on the chip, %.3f ms a token | in sets %.1f ms, %.1f on the chip\n", ms[0][TURNS/2], chip[0][TURNS/2], ms[0][TURNS/2]/c.rows, ms[1][TURNS/2], chip[1][TURNS/2]);
-        if (kl > 1e-2 || kl_behind > 1e-2) { printf("  TOO FAR\n"); good = false; }
+        if (kl > 1e-2 || kl_behind > 1e-2) { printf("  above the limit of 1e-2%s\n", noises ? "" : ": TOO FAR"); good &= noises > 0; }
+
+        // 4. noise
+        if (!noises) continue;
+        std::vector<std::vector<double>> with(1 + BEHIND);
+        model->inside = true;
+        for (int n = 0; n < noises; ++n) {
+            auto chat = again(*model, kept, text);
+            uint64_t step = uint64_t(n + 1) << 32;
+            model->watch = [&](const char * name, int layer, const float * v, int width) {
+                const auto it = own.find({name, layer});
+                ++step;
+                if (it == own.end() || it->second == 0) return;
+                const double size = it->second;
+                const uint64_t seed = step;
+                dispatch_apply(size_t(c.rows), DISPATCH_APPLY_AUTO, ^(size_t r) {
+                    float * to = const_cast<float *>(v) + r*size_t(width);
+                    double all = 0;
+                    for (int i = 0; i < width; ++i) all += double(to[i])*to[i];
+                    std::minstd_rand luck(uint32_t((seed*1000003 + r*7919)%2147483646 + 1));
+                    std::normal_distribution<float> bell(0, float(size*std::sqrt(all/width)));
+                    for (int i = 0; i < width; ++i) to[i] += bell(luck);
+                });
+            };
+            const auto s = whole(*chat, false);
+            model->watch = nullptr;
+            const auto b = take(model->check({{chat.get(), next, BEHIND, true}}), BEHIND);
+            for (size_t r = 0; r <= BEHIND; ++r) with[r].push_back(distance(r ? &b[(r - 1)*words] : s.data(), &clean[r*words], words));
+        }
+        model->inside = false;
+        printf("  noise of each part's own size, %d times, KL at the last token and the %d behind it. The pieces | the noises' middle and largest:\n  ", noises, BEHIND);
+        for (size_t r = 0; r <= BEHIND; ++r) {
+            std::sort(with[r].begin(), with[r].end());
+            const bool more = away[r] > with[r].back();
+            ++places; beyond += more;
+            printf(" %.1e | %.1e %.1e%s%s", away[r], with[r][size_t(noises)/2], with[r].back(), more ? " (beyond)" : "", r < BEHIND ? "," : "\n");
+        }
     } }
+    if (noises) {
+        const double chance = double(places)/(noises + 1);
+        const bool fault = beyond > 3 && beyond > 3*chance;
+        printf("\nthe pieces are farther away than all %d noises at %d of %d places, by chance it would be %.1f: %s\n", noises, beyond, places, chance, fault ? "A FAULT" : "the distance is rounding, and the text makes it large");
+        good &= !fault;
+    }
     printf("%s\n", good ? "good" : "NOT GOOD");
     return good ? 0 : 1;
 } }
