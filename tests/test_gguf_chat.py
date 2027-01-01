@@ -350,6 +350,22 @@ def test_a_chat_over_midnight_keeps_nothing_after_the_old_date(pairs, ahead):
 
 
 @needs_libs
+@pytest.mark.parametrize("chats", [0, 64])
+def test_the_markup_is_guessed_in_kept_chats_too(folder, chats):
+    """The answers are those without a guess. This small model cuts "assistant" into letters, so it cannot show how many tokens GREETING_KEY needs."""
+    with Native(folder, folder / "muse.gguf", chats_mb=chats) as engine:
+        engine.mode = "fast"
+        talk, seen = [dict(role="user", content="one and more")], []
+        for question in ("two and more?", "three and more.", "four and words"):
+            answer = engine.generate(talk, max_tokens=14, reasoning="auto")
+            seen.append((engine.last_result["tokens"], engine.last_result["stats"]))
+            talk += [dict(role="assistant", content=answer), dict(role="user", content=question)]
+        assert seen[0][0] == seen[1][0] == seen[2][0]
+        assert [s["greeted_n"] > 0 for _, s in seen] == [False, True, True]
+        assert [s["held_n"] > 0 for _, s in seen] == [False, bool(chats), bool(chats)]
+
+
+@needs_libs
 def test_the_beginning_can_be_turned_off(pairs):
     with Chats(pairs) as w:
         w.read_ahead()
