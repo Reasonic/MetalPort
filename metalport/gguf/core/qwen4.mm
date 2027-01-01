@@ -299,6 +299,15 @@ struct Exp : Model {
         text.resize(size_t(at));
         text.insert(text.end(), tokens, tokens + count);
     }
+    void soon(const core::Chat & chat, const int32_t * tokens, int count) override {
+        if (!ngram || count <= 0) return;
+        const auto & text = static_cast<const Talk &>(chat).text;
+        need(text.size() >= size_t(chat.stored), "the text of a chat is missing");
+        const size_t old = size_t(std::min(2, chat.stored));            // a row belongs to a token and the two before it
+        std::vector<int32_t> all(text.begin() + long(size_t(chat.stored) - old), text.begin() + chat.stored);
+        all.insert(all.end(), tokens, tokens + count);
+        grams->soon(all.data(), old, size_t(count));
+    }
     void answer(const std::vector<Question> & list) override {
         for (const auto & q : list) {
             auto & text = static_cast<Talk *>(q.chat)->text;            // in rounds: with the last token known, which is not stored yet
