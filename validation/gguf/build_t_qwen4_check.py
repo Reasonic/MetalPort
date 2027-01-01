@@ -1,4 +1,4 @@
-"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel. MP_M2_NO=GATEROWS turns it off."""
+"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel (MP_M2_NO=GATEROWS turns it off), and the matrix before the delta net with rows in pairs (PAIRROWS)."""
 from metalport.gguf.build_moe import replace_once
 from .build_prefill import CONTEXT, HOST
 
@@ -109,5 +109,101 @@ def gate(src):
     return {**src, HOST: s, MATVEC: src[MATVEC] + GATE_SHADER}
 
 
+# The large Q5_K matrix before the delta net (2048 -> 12288) with 2 to PAIR_ROWS rows of text. Stock's kernel always multiplies 8 rows and fills up the rest.
+# Here a SIMD group has 2 rows, and all SIMD groups of a group the same weights. Codes and text are multiplied in FP16, scales and sums are FP32.
+PAIR_ROWS, PAIR_OUTPUTS = 2, 2
+PAIR_HOST = """
+static int mp_check_pair(ggml_metal_op_t ctx, const ggml_tensor * op) {
+    static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "PAIRROWS"); }();
+    const auto * w = op->src[0], * x = op->src[1];
+    const int64_t T = op->ne[1];
+    if (!on || T < 2 || T > @MOST@ || T != ctx->mp_verify_width || w->type != GGML_TYPE_Q5_K || x->type != GGML_TYPE_F32 || op->type != GGML_TYPE_F32 ||
+        !ggml_is_matrix(op) || !ggml_is_matrix(w) || !ggml_is_contiguous(w) || !ggml_is_matrix(x) || w->ne[0] != 2048 || w->ne[1] % @OUTPUTS@ || w->ne[1] < 2048 ||
+        x->nb[0] != 4 || x->nb[1] % 16 || op->nb[0] != 4 || !w->data || !x->data || uintptr_t(w->data) % 4 || uintptr_t(x->data) % 16 || ggml_nbytes(w)/4 > UINT32_MAX ||
+        ggml_get_src_scale(op, 0) || ggml_get_src_scale(op, 1) || ggml_get_op_params_i32(op, 1) == GGML_HINT_SRC0_IS_HADAMARD) return 0;
+    auto p = mp_late_pipeline(ctx, "kernel_mp_check_pair");
+    const int pairs = (int(T) + 1)/2;
+    if (!p.pipeline || ggml_metal_pipeline_max_theads_per_threadgroup(p) < 32*pairs) return 0;
+    const uint32_t dims[3] = {uint32_t(x->nb[1]/16), uint32_t(op->nb[1]/4), uint32_t(T)};
+    auto enc = ctx->enc;
+    ggml_metal_encoder_set_pipeline(enc, p);
+    ggml_metal_encoder_set_bytes(enc, (void *) dims, sizeof(dims), 0);
+    ggml_metal_encoder_set_buffer(enc, ggml_metal_get_buffer_id(w), 1);
+    ggml_metal_encoder_set_buffer(enc, ggml_metal_get_buffer_id(x), 2);
+    ggml_metal_encoder_set_buffer(enc, ggml_metal_get_buffer_id(op), 3);
+    ggml_metal_encoder_dispatch_threadgroups(enc, w->ne[1]/@OUTPUTS@, 1, 1, 32, pairs, 1);
+    return 1;
+}
+""".replace("@MOST@", str(PAIR_ROWS)).replace("@OUTPUTS@", str(PAIR_OUTPUTS))
+PAIR_CALL = "    if (const int done = mp_check_pair(ctx, op)) return done;\n"
+PAIR_SHADER = """
+// Q5_K, 2048 weights an output: 8 blocks of 352/8 = 44 words: d and dmin, 3 words of scales, 8 words with the high bits, 32 words with the low 4 bits.
+// A lane has 64 weights with two scales. The loop over them is not unrolled and few values are alive: else the chip moves them out of its registers and is many times slower.
+kernel void kernel_mp_check_pair(constant uint3 & dims [[buffer(0)]], device const uint * w [[buffer(1)]], device const float4 * x [[buffer(2)]], device float * out [[buffer(3)]],
+        uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort pair [[simdgroup_index_in_threadgroup]]) {
+    constexpr short R = @OUTPUTS@;
+    constexpr float small = 1.0f/16;      // four products with codes up to 31 stay inside FP16 for text values up to 8,400
+    const ushort b = lane/4, p = lane%4;
+    const uint first = 2*pair, second = min(first + 1, dims.z - 1);
+    device const float4 * x0 = x + first*dims.x + lane*16, * x1 = x + second*dims.x + lane*16;
+    w += g*R*352 + b*44;
+    float4 s[R], all = float4(0.0f);
+    FOR_UNROLL (short r = 0; r < R; ++r) s[r] = float4(0.0f);
+    for (short i = 0; i < 8; ++i) {
+        const half4 l0 = half4(small*x0[i]), l1 = half4(small*x1[i]), h0 = half4(small*x0[8 + i]), h1 = half4(small*x1[8 + i]);
+        all += float4(dot(l0, half4(1.0h)), dot(l1, half4(1.0h)), dot(h0, half4(1.0h)), dot(h1, half4(1.0h)));
+        FOR_UNROLL (short r = 0; r < R; ++r) {
+            const uint q = w[r*352 + 12 + p*8 + i], h = w[r*352 + 4 + i] >> (2*p);
+            const half4 lo = half4(as_type<uchar4>((q & 0x0f0f0f0fu) | ((h & 0x01010101u) << 4))), hi = half4(as_type<uchar4>(((q >> 4) & 0x0f0f0f0fu) | ((h & 0x02020202u) << 3)));
+            s[r] += float4(dot(lo, l0), dot(lo, l1), dot(hi, h0), dot(hi, h1));
+        }
+    }
+    FOR_UNROLL (short r = 0; r < R; ++r) {
+        const uint d = w[r*352], a = w[r*352 + 1], c = w[r*352 + 2], e = w[r*352 + 3];
+        const ushort k = 16*(p%2);      // scales of 6 bits: the first four in a, their high bits hold those of the last four. c is the same for the minima.
+        const uint sl = p < 2 ? (a >> k) & 63 : ((e >> k) & 15) | (((a >> (k + 6)) & 3) << 4), ml = p < 2 ? (c >> k) & 63 : ((e >> (k + 4)) & 15) | (((c >> (k + 6)) & 3) << 4);
+        const uint sh = p < 2 ? (a >> (k + 8)) & 63 : ((e >> (k + 8)) & 15) | (((a >> (k + 14)) & 3) << 4), mh = p < 2 ? (c >> (k + 8)) & 63 : ((e >> (k + 12)) & 15) | (((c >> (k + 14)) & 3) << 4);
+        const float scale = as_type<half2>(d)[0]/small, least = as_type<half2>(d)[1]/small;
+        const float fl = scale*sl, fh = scale*sh, zl = least*ml, zh = least*mh;
+        const float v0 = simd_sum(fl*s[r][0] - zl*all[0] + fh*s[r][2] - zh*all[2]), v1 = simd_sum(fl*s[r][1] - zl*all[1] + fh*s[r][3] - zh*all[3]);
+        if (lane == 0) { out[first*dims.y + g*R + r] = v0; if (second > first) out[second*dims.y + g*R + r] = v1; }
+    }
+}
+""".replace("@OUTPUTS@", str(PAIR_OUTPUTS))
+
+
+def pair(src):
+    s = src[HOST]
+    at = "static int ggml_metal_op_mul_mat_impl(ggml_metal_op_t ctx, int idx) {\n"
+    s = replace_once(s, at, PAIR_HOST + at)
+    at = "    constexpr int mp_direct_mask = 31;\n"
+    s = replace_once(s, at, PAIR_CALL + at)
+    return {**src, HOST: s, MATVEC: src[MATVEC] + PAIR_SHADER}
+
+
+# The same matrix with up to 8 rows: stock's kernel with the text in FP16 and without reading the next block ahead, which kept twice as many values alive. MP_M2_NO=HALFROWS turns it off.
+FEW, DEVICE = "kernels/mul_mv_mma.metal", "ggml-metal-device.cpp"
+HALF_HEAD = "template<short NT, short RT>\nkernel void kernel_mul_mv_mma_q5_K_f32("
+HALF_FROM = "    snprintf(base, 256, \"kernel_mul_mv_mma_%s_%s_nt%d_rt%d\", ggml_type_name(tsrc0), ggml_type_name(tsrc1), nt, rt);\n"
+HALF_HOST = """    static const bool mp_half_rows = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "HALFROWS"); }();
+    if (mp_half_rows && tsrc0 == GGML_TYPE_Q5_K && tsrc1 == GGML_TYPE_F32 && rt == 1 && nt == 4) snprintf(base, 256, "kernel_mp_check_half_q5_K");
+"""
+
+
+def half_shader(text):
+    at = text.index(HALF_HEAD)
+    body = text[at:text.index("template [[host_name(", at)]
+    ahead = "        const int ipn = min(ip + NSG, np - 1);\n        load_q5_K_mma_a<NT>(x, ipn, tile.fn, an);\n        load_q5_K_mma_b<RT>(y, ipn, xn);\n"
+    first = "    const int ip0 = min((int) sgitg, np - 1);\n    load_q5_K_mma_a<NT>(x, ip0, tile.fn, an);\n    load_q5_K_mma_b<RT>(y, ip0, xn);\n"
+    for old, new in (("kernel_mul_mv_mma_q5_K_f32", "kernel_mp_check_half_q5_K"), (ahead, ""), (first, ""), ("simdgroup_float8x8 mb;", "simdgroup_half8x8 mb;"),
+                     ("        mul_mv_mma_q5_K_a ac[NT];\n", "        load_q5_K_mma_a<NT>(x, ip, tile.fn, an);\n        load_q5_K_mma_b<RT>(y, ip, xn);\n        mul_mv_mma_q5_K_a ac[NT];\n")):
+        body = replace_once(body, old, new)
+    return "\n" + body + 'template [[host_name("kernel_mp_check_half_q5_K")]] kernel mul_mv_mma_t kernel_mp_check_half_q5_K<4, 1>;\n'
+
+
+def half(src):
+    return {**src, DEVICE: replace_once(src[DEVICE], HALF_FROM, HALF_FROM + HALF_HOST), FEW: src[FEW] + half_shader(src[FEW])}
+
+
 def apply(src):
-    return gate(trace(src))
+    return half(pair(gate(trace(src))))
