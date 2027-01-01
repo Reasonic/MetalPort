@@ -41,13 +41,15 @@ Long::Weight Long::load(const std::string & name, const char * order) {
     // A row's largest weight is 127 in INT8.
     w.scales = {engine.room(size_t(w.M)*4), 0};
     auto * scales = (float *) w.scales.buffer.contents;
-    const int blocks = w.K/256;
-    const auto * pairs = (const __fp16 *) ((const char *) w.data.buffer.contents + size_t(blocks)*size_t(w.M)/16*2048);
-    for (int m = 0; m < w.M; ++m) {
+    const size_t blocks = size_t(w.K)/256;
+    for (size_t m = 0; m < size_t(w.M); ++m) {          // from the file's blocks: scale and minimum in FP16, then a factor of 6 bits for each. All eight groups have the same, as the order needs
         float top = 1e-30f;
-        for (int b = 0; b < blocks; ++b) {
-            const auto * p = pairs + (size_t(m/16*blocks + b)*16 + size_t(m%16))*2;
-            top = std::max({top, std::abs(float(p[1])), std::abs(15*float(p[0]) - float(p[1]))});
+        for (size_t b = 0; b < blocks; ++b) {
+            const uint8_t * at = bytes.data() + (m*blocks + b)*144;
+            __fp16 pair[2];
+            memcpy(pair, at, 4);
+            const float scale = float(pair[0])*float(at[4] & 63), least = float(pair[1])*float(at[8] & 63);
+            top = std::max({top, std::abs(least), std::abs(15*scale - least)});
         }
         scales[m] = top/127;
     }
