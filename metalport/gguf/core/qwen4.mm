@@ -383,7 +383,7 @@ struct Exp : Model {
         }
     }
     void lend_states(core::Chat & chat, Span states) override { static_cast<Talk &>(chat).lie(*this, states); }
-    Lent lend() override { return {&start, &end, table, &taken}; }
+    Lent lend() override { return {&start, &end, table, &taken, first.scratch}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);
         // Chat::turn is that of the check whose rows these are

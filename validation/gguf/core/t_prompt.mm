@@ -3,7 +3,8 @@
 //   cold    the first time that this text is read, so what the processor fetches from the SSD (n-gram rows) isn't in memory yet. Pieces of 512 rows with the first text, 1,024 with the second, and so on in turns
 //   then    the first text again, TURNS times with pieces of 256, 512 and 1,024 in turns: the median
 //   KL      the last token's scores beside those of a chat that was read in checks of 16 rows. More than LIMIT is an error
-// DRAFT=FILE: the draft reads along, as in a server. Without a server, a template and the choice of the token.
+// DRAFT=FILE: the draft reads along, as in a server. Then also: how long with the draft's rows all at once and in sets of 16, and are its keys and values the same but for rounding? Without a server, a template
+// and the choice of the token.
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
 #include <chrono>
 #include <cmath>
@@ -112,6 +113,32 @@ int main(int argc, char ** argv) { @autoreleasepool {
             printf(" | pieces of %d: %8.1f ms (%.1f to %.1f), %6.0f tokens/s, KL %.1e", SIZES[s], v[v.size()/2], v.front(), v.back(), 1e3*lengths[i]/v[v.size()/2], far[i][s]);
         }
         printf("\n");
+    }
+    if (writer) for (size_t i = 0; i < lengths.size(); ++i) {
+        std::vector<double> ms[2];
+        std::vector<__fp16> kept[2];
+        model->most = 512;
+        for (int turn = 0; turn < 6; ++turn) @autoreleasepool {
+            const int once = (turn + turn/2)%2;
+            writer->draft.whole = once;
+            auto chat = writer->chat();
+            const double from = now();
+            writer->read(*chat, texts[0].data() + place(i), lengths[i]);
+            ms[once].push_back(now() - from);
+            id<MTLBuffer> b = static_cast<qwen4_draft::Memory &>(*chat->extra).held[0];
+            if (kept[once].empty()) kept[once].assign((const __fp16 *) b.contents, (const __fp16 *) b.contents + b.length/2);
+        }
+        double off = 0; size_t rows = 0;
+        for (size_t at = 0; at + qwen4_draft::HEAD <= kept[0].size(); at += qwen4_draft::HEAD) {
+            double d = 0, n = 0;
+            for (size_t k = at; k < at + qwen4_draft::HEAD; ++k) { const double x = kept[0][k], y = kept[1][k]; d += (x - y)*(x - y); n += x*x; }
+            if (n > 0) ++rows;
+            if (d > 0 || !std::isfinite(d)) off = std::max(off, n > 0 && std::isfinite(d) ? std::sqrt(d/n) : 1e9);
+        }
+        for (auto & v : ms) std::sort(v.begin(), v.end());
+        const bool right = off < 1e-2 && rows == size_t(std::min(lengths[i], qwen4_draft::WINDOW - 1))*qwen4_draft::LAYERS*2*qwen4_draft::SHARED;
+        if (!right) good = false;
+        printf("draft: %4d tokens, in sets of 16 %8.1f ms (%.1f to %.1f), at once %8.1f ms (%.1f to %.1f), %zu keys and values, off by %.1e at most%s\n", lengths[i], ms[0][1], ms[0][0], ms[0][2], ms[1][1], ms[1][0], ms[1][2], rows, off, right ? "" : ", WRONG");
     }
     printf("the same bits for all sizes of pieces: %s\n", other ? "NO" : "yes");
     printf("%s\n", good ? "values good" : "VALUES TOO FAR");         // a distance from checks of ROWS rows. Whether it costs accuracy, only t_prompt_loss can say
