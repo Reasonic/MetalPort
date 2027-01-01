@@ -9,7 +9,7 @@
 - If the model weights change after first use, the rounded copy goes stale and wrong results follow.
 - Nothing checks free memory before the copy is made. It is about 1.3 GB here, but could reach 2 to 2.5 times the weight file on some dense models (calculated).
 
-**Recommend it per tested model only.** Qwen4-35B-A3B showed no measurable perplexity loss over 73,728 tokens (-0.018% ± 0.138% for INT8 with window attention). Qwen3.5-0.8B got measurably worse: +0.63% ± 0.08%.
+**Recommend it per tested model only.** On plain texts, with the build of 27 December 2026, Qwen4-35B-A3B showed no measurable perplexity loss over 73,728 tokens (-0.018% ± 0.138% for INT8 with window attention). On answers inside chats, today's whole fast mode shows a small but real loss on an M5: [the measurements](NATIVE_ENGINE.md#accuracy-in-chats). Qwen3.5-0.8B got measurably worse: +0.63% ± 0.08%.
 
 ## What it does
 
