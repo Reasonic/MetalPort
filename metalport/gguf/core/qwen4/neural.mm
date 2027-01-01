@@ -20,7 +20,7 @@ Neural::Neural(Engine & engine, std::vector<const Tensor *> weights) : lane(engi
         if (tight) drop();
     });
     dispatch_resume(pressure);
-    engine.prepare({{"neural_open", 1}, {"neural_inputs", 1}, {"neural_add", 1}});
+    engine.prepare({{"neural_scales", 1}, {"neural_open", 1}, {"neural_inputs", 1}, {"neural_add", 1}});
 }
 Neural::~Neural() {
     dispatch_source_cancel(pressure);
