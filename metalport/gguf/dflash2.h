@@ -205,8 +205,14 @@ struct DFlash2 final : ProposalSource {
         target.clear();
     }
 
+    // llama.cpp plans the memory of its graphs again after every such call, also when nothing changes: 42 to 45 ms for Qwen4
+    // on an M5, at the next prompt. So only a change asks for it. MP_PLAN_AGAIN=1 asks at every request, for comparisons.
+    bool extracting = false;
     void extract(bool on) {
+        static const bool always = std::getenv("MP_PLAN_AGAIN");
+        if (on == extracting && !always) return;
         for (int layer : layers) llama_set_embeddings_layer_inp(target.ctx.get(),layer,on);
+        extracting = on;
     }
     void clear_ahead() override { draft.clear_ahead(); }
     void reset(bool enabled) override {
