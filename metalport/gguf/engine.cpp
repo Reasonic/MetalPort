@@ -487,6 +487,7 @@ struct Runtime {
     ChatFiles files;                    // only if the user gave a folder
     size_t chats_most = 0;              // memory for the copies, CHATS_AUTO: a share of what is left
     double copy_ms = 0;                 // what the last copy took
+    Json copy_steps;                    // and where that went, see SavedChats::steps. faults: pages of memory it had to get, from the disk: disk_reads
     // Copies count as memory of the graphics chip, because both share it: more than macOS recommends would slow down everything.
     size_t chats_room() const {
         const Json gpu = gpu_memory();
@@ -508,9 +509,15 @@ struct Runtime {
     void keep() {
         if (!chats_most || now.ids.empty() || now.saved || tight()) return;
         const auto t = Clock::now();
+        rusage before{}, after{};
+        getrusage(RUSAGE_SELF,&before);
         const size_t room = chats_room();
+        others.steps.assign(1,{"free_memory",ms(t)});
         others.save(target,plugin.get(),now,room-std::min(room,now.bytes()));
         copy_ms = ms(t);
+        getrusage(RUSAGE_SELF,&after);
+        copy_steps = {{"faults",after.ru_minflt-before.ru_minflt},{"disk_reads",after.ru_majflt-before.ru_majflt}};
+        for (const auto & [step, took] : others.steps) copy_steps[step] = took;
     }
     Json standing;
     Ids tried;                          // the last text that was read or refused
@@ -1165,7 +1172,7 @@ Json Runtime::run(const Json & req) {
         {"finish_reason",stopped ? "stop" : "length"},
         {"stats",{
             {"workload",workload},{"depth",mode=="direct" ? 0 : depth},{"predictor",mode},{"fallback",fallback},{"prompt_n",n},{"cache_n",cached},
-            {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"standard_bytes",standard.bytes()},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"held_n",held},{"ahead_n",read_before},{"ahead_ms",read_ms},{"fork_n",fork},{"switched",switched},{"from_file",from_file},{"files_n",files.list.size()},{"chat_bytes",now.bytes()},{"chats_n",others.list.size()},{"chats_bytes",others.bytes()},{"chats_room",chats_most ? chats_room() : 0},{"keep_ms",keep_ms},{"copy_ms",copy_ms},{"restore_ms",restore_ms+resume_ms},{"save_ms",save_ms},
+            {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"standard_bytes",standard.bytes()},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"held_n",held},{"ahead_n",read_before},{"ahead_ms",read_ms},{"fork_n",fork},{"switched",switched},{"from_file",from_file},{"files_n",files.list.size()},{"chat_bytes",now.bytes()},{"chats_n",others.list.size()},{"chats_bytes",others.bytes()},{"chats_room",chats_most ? chats_room() : 0},{"keep_ms",keep_ms},{"copy_ms",copy_ms},{"copy_steps",copy_steps},{"restore_ms",restore_ms+resume_ms},{"save_ms",save_ms},
             {"draft_n",proposed},{"accepted_n",accepted},{"rejections",rejected},
             {"widths",counts},{"prompt_ends",ends},{"prompt_ms",prompt_ms},{"first_ms",first_ms},
             {"fresh_n",n-cached},{"greeted_n",greeted},{"predicted_n",history.size()-n},

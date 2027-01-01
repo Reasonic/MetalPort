@@ -156,6 +156,8 @@ struct SavedChats {
     };
     std::list<Copy> list;
     int last = 0;               // number of the newest copy
+    // Where the time of the last copy went, in ms. A new question may be waiting for it.
+    std::vector<std::pair<const char *,double>> steps;
 
     size_t bytes() const {
         size_t n = 0;
@@ -167,23 +169,33 @@ struct SavedChats {
     // Copies the chat in memory. The oldest others make room.
     void save(Context & target, ProposalSource * draft, ChatMemory & now, size_t budget) {
         if (now.ids.empty() || now.saved) return;
+        auto at = Clock::now();
+        const auto lap = [&](const char * step) { steps.emplace_back(step,ms(at)); at = Clock::now(); };
         Copy c;
         for (auto i = list.begin(); i != list.end();) {         // the same chat, before this answer. Its memory serves again
             if (!now.home || i->chat.home != now.home) { ++i; continue; }
             c.target = std::move(i->target);
             i = list.erase(i);
         }
+        lap("old_copy");
         auto * ctx = target.ctx.get();
         llama_synchronize(ctx);
+        lap("model");           // its last step on the graphics chip
         const bool drafted = draft && now.drafted;
         if (drafted) draft->resume();
+        lap("draft_rows");      // the draft still reads the last tokens
         const size_t n = llama_state_seq_get_size(ctx,0), extra = drafted ? draft->checkpoint_size() : 0, need = n+extra+now.bytes();
         now.saved = true;       // or too large: no need to try again
         if (!n || need > budget) return;
         trim(budget-need);
+        lap("room");
         c.target.resize(n);
         c.draft.resize(extra);
-        if (llama_state_seq_get_data(ctx,c.target.data(),n,0) != n || (extra && !draft->save_checkpoint(c.draft))) return;
+        lap("memory");
+        if (llama_state_seq_get_data(ctx,c.target.data(),n,0) != n) return;
+        lap("state");
+        if (extra && !draft->save_checkpoint(c.draft)) return;
+        lap("draft_state");
         now.home = ++last;
         now.written = false;
         c.chat = now;
@@ -191,6 +203,7 @@ struct SavedChats {
         const int window = llama_model_n_swa(llama_get_model(ctx));
         if (window && int(now.ids.size()) > window) c.chat.low = ChatMemory::NOWHERE;      // older rows are not copied
         list.push_front(std::move(c));
+        lap("list");
     }
 
     // The copy from which a prompt can take the most, if that is more than least.

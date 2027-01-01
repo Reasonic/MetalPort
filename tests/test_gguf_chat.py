@@ -446,6 +446,8 @@ def test_chats_take_turns(pairs, window, mode):
                 before[i] = stats["prompt_n"]
                 time.sleep(0.2 if n == 3 else 0)        # copied in a pause, or when the other chat comes
         assert stats["chats_n"] == 2 and stats["chats_bytes"] > 0
+        steps = {k: v for k, v in stats["copy_steps"].items() if k not in ("faults", "disk_reads")}
+        assert {"model", "draft_rows", "memory", "state"} <= set(steps) and abs(sum(steps.values()) - stats["copy_ms"]) < 1     # a slow copy can be explained
 
 
 @needs_libs
