@@ -6,9 +6,10 @@ using namespace core;
 
 constexpr int ALL = HEADS*HEAD, FEW = SHARED*HEAD;
 #ifdef GAP_TEST
-int KEYS = 8, LOOK = 0, CUT = 0;        // LOOK 1: by hand, 2: the unit, 3: the unit with weights in FP32. CUT: parts of the text
+int KEYS = 8, LOOK = 0, CUT = 0;        // LOOK 1: by hand, 2: the unit, 3: the unit with weights in FP32. CUT: parts of the text, WIDE: SIMD groups, COPY: they share a copy
+int WIDE = 0; bool COPY = true;
 #else
-constexpr int LOOK = 0, CUT = 0;
+constexpr int LOOK = 0, CUT = 0, WIDE = 0; constexpr bool COPY = true;
 constexpr int KEYS = 8;         // SIMD groups for a head of keys: 8, 16 or 24
 #endif
 Way attention() {
@@ -34,6 +35,34 @@ Way attention() {
             e.wait();
             e.step("attention.output", "mu_output", {l["attn_output"].data, mid, factor, sums, p.owed}, outputs(WIDTH), eight, To{WIDTH, WIDTH});
         }), 2e-3};
+}
+// Pieces of a prompt, always chains. Products in FP16 wait in places of their own, then keys and values are stored, then every row looks.
+Way pieces() {
+    const char * q4 = "q4.tiles16"; std::vector<std::string> kernels = {"mu_prompt_store", "mu_prompt_attend", "mu_prompt_attend_copy", "mu_prompt_gate_sums"}; for (const char * n : {"mu_prompt_query_", "mu_prompt_output_"}) for (int i = 1; i <= 4; ++i) kernels.push_back(n + std::to_string(i));
+    return {"muse.attention", "muse.attention.pieces", false, ROWS + 1, PIECE, true, {{"attn_q", q4}, {"attn_gate", q4}, {"attn_k", q4}, {"attn_v", q4}, {"attn_output", q4}}, kernels,
+        [](const Chip & c, const core::Layer &) { return c.matrices && !c.unit; },
+        steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+            const int parts = CUT ? CUT : 1, width = WIDE ? WIDE : 32; const bool copy = COPY;
+            const size_t room = size_t(rows + 31)/32*32; Span at = p.scratch; auto place = [&](size_t values, size_t bytes) { const Span s = at; at = at + (room*values*bytes + 255)/256*256; return s; };
+            const Span q = place(ALL, 2), gate = place(ALL, 2), k = place(FEW, 2), v = place(FEW, 2), mid = place(ALL, 2), factor = place(1, 4), sums = place(ALL/256, 4), ends = place(size_t(HEADS)*parts, 4), out = place(size_t(ALL)*parts, 2);        // 15 MB with 4 parts
+            auto product = [&](const char * name, const std::string & kernel, const char * weights, Span x, Span f, Span s, int inputs, Span to, int outputs, size_t bytes) {        // whole tiles of 32 rows, then one of 8 to 32 for the rest
+                struct { int outputs, to; } size = {outputs, outputs}; const int whole = rows/32*32;
+                auto some = [&](int r, int n) { if (!n) return; const int sets = std::min((n + 7)/8, 4);
+                    e.step(name, (kernel + std::to_string(sets)).c_str(), {l[weights].data, x + size_t(r)*inputs*2, f + size_t(r)*4, s + size_t(r)*(inputs/256)*4, to + size_t(r)*outputs*bytes}, MTLSizeMake(size_t(outputs)/16, size_t(n + sets*8 - 1)/(sets*8), 1), MTLSizeMake(256, 1, 1), size); };
+                some(0, whole); some(whole, rows - whole); };
+            auto each = [&](auto f) { for (int i = 0; i < p.chats; ++i) { e.chat(i); f(i, size_t(p.guests[i].row)); } e.chat(-1); }; struct Share { int at, window; };
+            product("attention.k", "mu_prompt_query_", "attn_k", p.input16, p.factor, p.sums, WIDTH, k, FEW, 2); product("attention.v", "mu_prompt_query_", "attn_v", p.input16, p.factor, p.sums, WIDTH, v, FEW, 2);
+            product("attention.q", "mu_prompt_query_", "attn_q", p.input16, p.factor, p.sums, WIDTH, q, ALL, 2); product("attention.gate", "mu_prompt_query_", "attn_gate", p.input16, p.factor, p.sums, WIDTH, gate, ALL, 2);
+            e.wait();
+            each([&](int i, size_t row) { e.step("attention.store", "mu_prompt_store", {k + row*FEW*2, v + row*FEW*2, l["attn_k_norm"].data, p.keep[i].table}, MTLSizeMake(p.guests[i].rows, SHARED, 1), MTLSizeMake(32, 1, 1), Share{int(p.keep[i].at/2), l.window ? WINDOW : 0}); });
+            e.wait();
+            each([&](int i, size_t row) { const int n = 2*p.guests[i].rows, groups = std::min(width, n);
+                e.step("attention.look", copy ? "mu_prompt_attend_copy" : "mu_prompt_attend", {q + row*ALL*2, l["attn_q_norm"].data, p.lines, p.keep[i].table, out + row*ALL*parts*2, ends + row*HEADS*parts*4}, MTLSizeMake(parts, SHARED, (n + groups - 1)/groups), MTLSizeMake(32*groups, 1, 1), Share{int(p.keep[i].at/2), l.window ? WINDOW : 0}); });
+            e.wait();
+            e.step("attention.gated", "mu_prompt_gate_sums", {out, ends, gate, mid, factor, sums}, MTLSizeMake(rows, HEADS/2, 1), MTLSizeMake(64, 1, 1), parts);
+            e.wait();
+            product("attention.output", "mu_prompt_output_", "attn_output", mid, factor, sums, ALL, p.owed, WIDTH, 4);
+        }), 3e-3, 1 << 30, PIECE};
 }
 Way attention_unit() {
     const char * q4 = "q4.rows32";          // q4_rows32.mm
@@ -64,6 +93,6 @@ Way join() { return {"muse.join", "muse.join.one", false, 1, ROWS, false, {}, {"
     steps([](Encoder & e, const Layer &, const Places & p, int rows) { const bool half = p.input16.buffer;
         e.step("join", half ? "mu_sum_half" : "mu_sum", {p.owed, p.post, p.stream, p.norm, p.added, p.input, half ? p.input16 : p.input, half ? p.factor : p.input, half ? p.sums : p.input}, rows, WIDTH/8); }), 1e-4}; }
 #ifndef GAP_TEST
-const Register r_attention(attention()), r_unit(attention_unit()), r_join(join());
+const Register r_attention(attention()), r_pieces(pieces()), r_unit(attention_unit()), r_join(join());
 #endif
 } }
