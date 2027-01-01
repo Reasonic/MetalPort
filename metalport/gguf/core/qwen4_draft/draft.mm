@@ -103,7 +103,7 @@ void Draft::store(Encoder & e, const core::Places & check, const std::vector<Mem
         p.from = from;
         e.checks = all + size_t(i)*sizeof(Check);
         e.counts[0] = e.counts[1] = n;
-        if (once) { p.wide = target.scratch; p.layers = layers; part(e, prompt, n, end, p); }
+        if (once) { e.chat(-1); p.wide = target.scratch; p.layers = layers; part(e, prompt, n, end, p); }       // chat: a new encoder knows no rows yet, and `walk` would prepare kernels for 0 of them
         else { fresh(e, n, p); part(e, take, n, end, p); }
         e.checks = all;
     }

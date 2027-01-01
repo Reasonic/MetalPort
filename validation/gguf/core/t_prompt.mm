@@ -49,7 +49,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     auto model = open_model(engine, argv[2], longest + ROWS, false);
     need(model->in_sets() && model->most == WIDEST, "this model takes no pieces of 1,024 rows");
     std::unique_ptr<qwen4_draft::Writer> writer;
-    if (getenv("DRAFT")) writer = std::make_unique<qwen4_draft::Writer>(engine, *model, getenv("DRAFT"));
+    if (getenv("DRAFT")) { writer = std::make_unique<qwen4_draft::Writer>(engine, *model, getenv("DRAFT")); writer->walk(); }       // as in engine_c.mm
     model->list();
     const size_t words = size_t(model->vocabulary());
     for (const auto & t : texts) for (const int32_t id : t) need(id >= 0 && size_t(id) < words, "no such token");

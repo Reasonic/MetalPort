@@ -44,7 +44,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     Engine engine({argv[1]});
     auto model = open_model(engine, argv[2], 13*BLOCK, false);
     std::unique_ptr<qwen4_draft::Writer> with_draft;
-    if (strcmp(argv[3], "-")) with_draft = std::make_unique<qwen4_draft::Writer>(engine, *model, argv[3]);
+    if (strcmp(argv[3], "-")) { with_draft = std::make_unique<qwen4_draft::Writer>(engine, *model, argv[3]); with_draft->walk(); }
     const size_t words = size_t(model->vocabulary()), block = model->shelves[0].bytes*BLOCK;
     need(model->most > ROWS && block%qwen4::SHARE == 0, "this is the test of Qwen4's blocks, with pieces of a prompt");
     model->list();
