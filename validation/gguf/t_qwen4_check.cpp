@@ -1,8 +1,8 @@
 // The target model alone: the time of checks of W rows on given text, and how far two builds agree. No draft model.
 //   t_qwen4_check MODEL TEXT PROMPT SCORES WIDTH...
 // Reads PROMPT tokens of TEXT, then checks the text's next tokens W rows at a time, 24 times for each width (MP_CHECKS), keeping all rows.
-// SCORES is a
-// file of raw logits (the first 6 checks of each width): it is written if it does not exist, otherwise compared. "-" does neither.
+// SCORES is a file of raw logits (the first 6 checks of each width, or MP_KEEP): it is written if it does not exist, otherwise compared.
+// "-" does neither. One width a run, and the same number of rows: then the file compares the same text checked in groups of another size.
 // MP_ROUTES=1 counts the different experts per layer instead (slow, no times).
 #include "llama.h"
 #include "ggml-cpu.h"
@@ -93,7 +93,7 @@ int main(int argc, char ** argv) {
     std::vector<double> nll(widths.size()); std::vector<int> seen(widths.size());
     const double before = footprint();
     const bool mixed = getenv("MP_MIXED");              // another width each time: every graph is built anew
-    const int checks = getenv("MP_CHECKS") ? atoi(getenv("MP_CHECKS")) : 24, nw = (int) widths.size();
+    const int kept = getenv("MP_KEEP") ? atoi(getenv("MP_KEEP")) : 6, checks = getenv("MP_CHECKS") ? atoi(getenv("MP_CHECKS")) : 24, nw = (int) widths.size();
     for (int step = 0; step < checks*nw; ++step) {
         const int w = mixed ? step%nw : step/checks, round = mixed ? step/nw : step%checks;
         const int rows = widths[w];
@@ -112,7 +112,7 @@ int main(int argc, char ** argv) {
             double top = *std::max_element(x, x + n_vocab), sum = 0;
             for (int i = 0; i < n_vocab; ++i) sum += std::exp(double(x[i]) - top);
             nll[w] -= double(x[ids[pos + r + 1]]) - top - std::log(sum); seen[w]++;
-            if (!keep || round >= 6) continue;
+            if (!keep || round >= kept) continue;
             if (!have) { io.write((const char *) x, n_vocab*4); continue; }
             std::vector<float> old(n_vocab);
             io.read((char *) old.data(), n_vocab*4);

@@ -108,6 +108,16 @@ with Engine(model, backend=backend, mode="fast") as engine:
 - The two modes are separate libraries. Exact mode refuses a library labelled fast, and fast mode never falls back to exact silently. The label holds the hashes of the files it belongs to.
 - `set_mode` checks the new library first, then reloads the model and drops saved prompts and measured routes. The mode cannot change per request.
 - `--verify` and `calibrate` compare exact answers, so they refuse fast mode.
+- **What exact means with drafting:** exact mode gives the same scores as stock llama.cpp checking one token at a time. Stock itself rounds slightly differently when it checks several tokens together. Measured with Qwen4 (IQ4_XS) on an M4 Max, one text, one run per row, positions whose scores equal those of stock at 1 token, bit for bit:
+
+  | Tokens checked together | llama.cpp b13044 | Exact mode |
+  |---|---|---|
+  | 1 | reference | 48 of 48 |
+  | 2, 4 or 8 | 0 of 48 each | 48 of 48 each |
+  | 3, 6 or 7 | 0 of 42 each | 42 of 42 each |
+  | 5 | 0 of 40 | 40 of 40 |
+
+  Stock's differences are tiny: at most 0.002 per score, KL at most 1.1e-11, and always the same most likely token. Exact mode was slower than stock here from 5 tokens on: 48 ms against 33 for 8 tokens.
 - On the M5 Max, fast mode read a 16K prompt at 5,899 tokens/s and exact mode at 4,221. See [the M5 Max results](M5_MAX_FINAL.md) for quality and complete request times. Those numbers come from separate builds. The [check before the beta](../evidence/beta/README.md) used exact mode only.
 
 ### Drafting with a second model
