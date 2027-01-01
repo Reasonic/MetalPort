@@ -110,20 +110,19 @@ def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
         assert rows[4095] == ([1024]*4 if size else [2048]*2)
 
 
-@pytest.mark.parametrize("rounded, cache", [(True, 0), (True, 1), (False, 0)])
-def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache):
-    """Compiles the loop of the shipped worker."""
-    from validation.gguf import build_t_expert_worker as worker
-    cpp, _ = worker.sources("safe4")
-    loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
-    (tmp_path / "loop.cpp").write_text(f"#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() {{ const bool hybrid = true, rounded = {str(rounded).lower()}; const int keep = 4, cap = {cache}, shared_cap = 0; for (int n=1; n<=13000; ++n) {{\n"
+def test_a_prompt_always_ends_with_a_batch_of_four_tokens(tmp_path):
+    """Qwen4's MTP calculates the last batch twice. Without this stop, which fast mode left out for a day, that was the whole prompt,
+    and the first word came twice as late. Requests for one token use no MTP and did not show it."""
+    from metalport.gguf import engine
+    cpp = Path(engine.__file__).with_name("engine.cpp").read_text()
+    loop = cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
+    (tmp_path / "loop.cpp").write_text("#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() { const bool hybrid = true; for (int n=1; n<=13000; ++n) {\n"
                                        + loop + 'for (int e: ends) std::printf("%d ", e); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", "-O1", tmp_path / "loop.cpp", "-o", tmp_path / "loop"], check=True)
     rows = [list(map(int, line.split())) for line in subprocess.run([tmp_path / "loop"], capture_output=True, text=True, check=True).stdout.splitlines()]
+    assert len(rows) == 13000 and "rounded" not in loop
     for n, ends in enumerate(rows, 1):
-        assert ends[-1] == n and all(0 < b - a <= 4096 for a, b in zip([0, *ends], ends))
-        if cache or not rounded: assert n <= 4 or n - 4 in ends
-        else: assert len(ends) == -(-n // 4096) and (n <= 4096 or min(b - a for a, b in zip([0, *ends], ends)) >= 512)
+        assert ends[-1] == n and all(0 < b - a <= 4096 for a, b in zip([0, *ends], ends)) and (n <= 4 or ends[-2] == n - 4)
 
 
 def test_two_parts_of_an_input_are_as_good_as_15_bits():

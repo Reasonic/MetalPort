@@ -17,7 +17,7 @@ from .build_moe import build_variants, replace_once
 from .build_t_prompt_guard import COMMON, guard
 
 # Staging names a build after this file only, so a change below it must change it.
-PARENTS_SHA = "2c23518002c9"
+PARENTS_SHA = "e542cc7e3116"
 USED = ("build_t_decode_fixed2.py", "build_t_prompt_guard.py", "build_t_expert_chain.py", "build_t_expert_worker.py",
         "build_t_cycle_worker.py", "t_cycle_plugin.h", "build_t_decode_worker.py", "t_decode_pick.h")
 
@@ -44,7 +44,7 @@ def worker_sources():
     cpp, header = worker.sources("chainsafe")
     cpp = replace_once(cpp, "        cp.n_ubatch = 4096;\n", '        cp.n_ubatch = arch == "qwen4exp" ? 4096 : 2048;\n')
     cpp = replace_once(cpp, "keep=rows ? rows+1 : 0;\n", 'keep=rows ? rows+1 : 0;\n    const bool large = arch == "qwen4exp";\n')
-    cpp = replace_once(cpp, "            p=std::min(end,p+(whole ? 4096 : 2048));\n", "            p=std::min(end,p+(large && !whole ? 2048 : 4096));\n")
+    cpp = replace_once(cpp, "            p=std::min(end,p+2048);\n", "            p=std::min(end,p+(large ? 2048 : 4096));\n")
     return replace_once(cpp, "        if (j+1<int(ends.size()) && ", "        if (large && j+1<int(ends.size()) && "), header
 
 
