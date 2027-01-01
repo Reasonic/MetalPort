@@ -7,6 +7,7 @@
 #include "llama.h"
 #include "ggml-cpu.h"
 #include "ggml-backend.h"
+#include <mach/mach.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -22,6 +23,10 @@
 static void need(bool ok, const char * what) { if (!ok) { fprintf(stderr, "%s\n", what); exit(1); } }
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
+static double footprint() {                                     // MB
+    task_vm_info_data_t v; mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
+    return task_info(mach_task_self(), TASK_VM_INFO, (task_info_t) &v, &n) == KERN_SUCCESS ? v.phys_footprint/1e6 : 0;
+}
 static std::map<int, std::pair<double, int>> routes;            // rows -> different experts, layers
 static bool watch(ggml_tensor * t, bool ask, void *) {
     if (t->op != GGML_OP_MUL_MAT_ID || t->src[0]->ne[0] != 512) return ask ? false : true;
@@ -86,6 +91,7 @@ int main(int argc, char ** argv) {
     struct Diff { double kl = 0, worst = 0; int same = 0, equal = 0, rows = 0; };
     std::vector<Diff> diff(widths.size());
     std::vector<double> nll(widths.size()); std::vector<int> seen(widths.size());
+    const double before = footprint();
     const bool mixed = getenv("MP_MIXED");              // another width each time: every graph is built anew
     const int checks = getenv("MP_CHECKS") ? atoi(getenv("MP_CHECKS")) : 24, nw = (int) widths.size();
     for (int step = 0; step < checks*nw; ++step) {
@@ -134,6 +140,7 @@ int main(int argc, char ** argv) {
         if (count) printf(" | %.1f different experts per layer", routes[widths[w]].first/std::max(1, routes[widths[w]].second));
         printf("\n");
     }
+    printf("memory %.0f MB before the checks, %.0f MB after\n", before, footprint());
     llama_free(ctx); llama_model_free(model); llama_backend_free();
     return 0;
 }

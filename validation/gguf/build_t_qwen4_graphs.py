@@ -2,12 +2,15 @@
 
 A check of drafted rows has 2 to 16 rows and often another number than the last one. llama.cpp b13044 keeps only the last graph and builds it
 anew for another number of rows. For Qwen4 (7,283 nodes) that takes 4 ms of the processor's time on an M4 Max, while the graphics chip waits.
-Here a context keeps one graph with its own small scheduler for each number of rows up to 16. MP_M2_NO=GRAPHS turns it off.
+Here a context keeps a graph with its own small scheduler for each number of rows up to 16, at most KEEP of them: the one that waited longest goes
+first. llama.cpp's own check decides at every use whether a kept graph still fits, and what makes llama.cpp forget its last graph makes it forget
+these. MP_M2_NO=GRAPHS turns it off.
 """
 from metalport.gguf.build_moe import replace_once
 
 CONTEXT = "src/llama-context.cpp"
 HEADER = "src/llama-context.h"
+KEEP = 8
 
 CODE = r"""
 static bool mp_graphs_on() {
@@ -29,6 +32,11 @@ void llama_context::mp_graphs_select(uint32_t rows) {
         mp_graph_key = 0;
     }
     if (!key) return;
+    if (!mp_graphs.count(key) && mp_graphs.size() >= KEEP_GRAPHS) {
+        auto oldest = mp_graphs.begin();
+        for (auto it = mp_graphs.begin(); it != mp_graphs.end(); ++it) if (it->second.used < oldest->second.used) oldest = it;
+        mp_graphs.erase(oldest);
+    }
     auto & next = mp_graphs[key];
     if (!next.sched) {
         next.sched.reset(ggml_backend_sched_new(backend_ptrs.data(), backend_buft.data(), backend_ptrs.size(),
@@ -40,6 +48,7 @@ void llama_context::mp_graphs_select(uint32_t rows) {
     std::swap(sched, next.sched);
     std::swap(gf_res_prev[key & 1], next.res);
     std::swap(gf_res_prev_active, next.active);
+    next.used = ++mp_graph_uses;
     mp_graph_key = key;
 }
 
@@ -51,7 +60,7 @@ void llama_context::mp_graphs_drop() {
     mp_graphs.clear();
 }
 
-"""
+""".replace("KEEP_GRAPHS", str(KEEP))
 
 
 def context(text):
@@ -76,9 +85,10 @@ def header(text):
     return replace_once(text, "    llm_graph_result * gf_res_prev_active = nullptr;\n", """    llm_graph_result * gf_res_prev_active = nullptr;
 
     // build_t_qwen4_graphs: a graph and a scheduler for each small number of rows. The key is 2*rows + (has outputs)
-    struct mp_graph { ggml_backend_sched_ptr sched; llm_graph_result_ptr res; llm_graph_result * active = nullptr; };
+    struct mp_graph { ggml_backend_sched_ptr sched; llm_graph_result_ptr res; llm_graph_result * active = nullptr; uint64_t used = 0; };
     std::map<uint32_t, mp_graph> mp_graphs;
     uint32_t mp_graph_key = 0;
+    uint64_t mp_graph_uses = 0;
 """)
 
 
