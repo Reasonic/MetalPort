@@ -211,8 +211,8 @@ struct Exp : Model {
         for (auto & l : layers) all.push_back(&l);
         fill({}, start, "token_embd");
         fill(all, end, "output");
+        // All is chosen before anything is loaded, so that the kernels can be made meanwhile: else the first prompt waits for them
         embed = choose("qwen4.embed", start);
-        load(start);
         for (auto & l : layers) {
             l.attention = l.weights.count("attn_q");
             l.grams = l.weights.count("ple_key");
@@ -221,16 +221,20 @@ struct Exp : Model {
             mixes.push_back(choose("qwen4.mix", l));
             blocks.push_back(choose(l.attention ? "qwen4.attention" : "qwen4.delta", l));
             experts.push_back(choose("qwen4.experts", l));
-            load(l);
+            raw.clear();                        // what an order has looked at would be taken for the next layer's
         }
         shelves = {{size_t(whole)*SHARE/BLOCK, 0}};
         last = choose("qwen4.last", end);
         table = choose("qwen4.table", end);
-        load(end);
+        raw.clear();
         settle({last, table});
         const size_t n = size_t(most);
         plan({{&first.streams, n*STREAMS*WIDTH*F}, {&first.added, n*STREAMS*WIDTH*F}, {&first.owed, n*WIDTH*F}, {&first.amount, n*STREAMS*F}, {&first.next, n*STREAMS*F},
             {&first.input, n*WIDTH*F}, {&first.input16, n*WIDTH*F/2}, {&first.grams, n*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, n*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+        walk();
+        load(start);
+        for (auto & l : layers) load(l);
+        load(end);
     }
     std::unique_ptr<Chat> chat(bool own) override { return std::make_unique<Talk>(*this, own); }
     int vocabulary() const override { return TOKENS; }

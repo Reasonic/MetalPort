@@ -12,9 +12,11 @@
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <unistd.h>
 
 using namespace core;
-constexpr int TURNS = 3, SIZES[] = {128, 256, 512}, WARM = 600;
+constexpr int SIZES[] = {128, 256, 512}, WARM = 600;
+static const int TURNS = getenv("CORE_TURNS") ? atoi(getenv("CORE_TURNS")) : 3;
 constexpr double LIMIT = 1e-2;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static double distance(const float * is, const float * should, size_t n) {          // KL
@@ -57,6 +59,13 @@ int main(int argc, char ** argv) { @autoreleasepool {
         scores.assign(s, s + words);
         return ms;
     } };
+    if (getenv("CORE_FIRST")) {                     // only the first prompt after the start, as somebody meets it who opens the app and asks at once. CORE_FIRST=S: after S seconds
+        const int made = engine.late;
+        usleep(useconds_t(1e6*atof(getenv("CORE_FIRST"))));
+        for (const int n : lengths) { const double once = read(texts[0].data(), n, WIDEST), again = read(texts[0].data(), n, WIDEST); printf("first: %4d tokens %8.1f ms, then again %8.1f ms\n", n, once, again); }
+        printf("kernels prepared %d, missing %d\n", engine.prepared, engine.late - made);
+        return 0;
+    }
     for (const int size : SIZES) read(texts[0].data() + all, WARM, size);           // the kernels are ready, and the chip is awake
     if (engine.stamps || engine.trace) {            // CORE_PARTS=1 or CORE_TRACE=1: only where the time goes, by length, for each part or each step
         for (const int n : lengths) {
