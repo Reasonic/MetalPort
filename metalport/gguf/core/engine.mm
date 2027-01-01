@@ -179,6 +179,11 @@ void Engine::wait() { dispatch_group_wait(makers, DISPATCH_TIME_FOREVER); }
 void Engine::sure() {
     wait();
     for (const auto & [need, c] : coming) if (!c->error.empty()) fail("The new engine's kernels don't work on this Mac: %s", c->error.c_str());
+    // older chips allow some kernels fewer threads in a group, and all kernels are written for groups of 32 lanes
+    for (const auto & [need, c] : coming) {
+        if (c->state.threadExecutionWidth != 32) fail("The new engine's kernels don't work on this Mac: %s runs %d lanes at a time, not 32", need.first.c_str(), int(c->state.threadExecutionWidth));
+        if (const auto n = in_group.find(need); n != in_group.end() && n->second > c->state.maxTotalThreadsPerThreadgroup) fail("The new engine's kernels don't work on this Mac: %s needs %zu threads in a group, and %zu are possible", need.first.c_str(), n->second, size_t(c->state.maxTotalThreadsPerThreadgroup));
+    }
 }
 
 // What programs can use in bytes, without the parts of the system that always stay: unused, files that can be read again, and about half of the other programs' memory, which the system packs together
@@ -234,7 +239,7 @@ void Engine::report(int checks) {
 void Encoder::step(const char * name, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const void * bytes, size_t size) { dispatch(name, function, spans, &groups, {}, threads, bytes, size); }
 void Encoder::step(const char * name, const char * function, std::initializer_list<Span> spans, Span groups, MTLSize threads, const void * bytes, size_t size) { dispatch(name, function, spans, nullptr, groups, threads, bytes, size); }
 void Encoder::dispatch(const char * name, const char * function, std::initializer_list<Span> spans, const MTLSize * groups, Span found, MTLSize threads, const void * bytes, size_t size) {
-    if (engine->walking) return engine->note(function, (rows + round - 1)/round*round);
+    if (engine->walking) return engine->note(function, (rows + round - 1)/round*round, threads.width*threads.height*threads.depth);
     id<MTLComputePipelineState> p = engine->pipeline(function, (rows + round - 1)/round*round);
     if (p.maxTotalThreadsPerThreadgroup < threads.width*threads.height*threads.depth) fail("%s: too many threads in a group", function);
     id<MTLCommandBuffer> alone = nil;
