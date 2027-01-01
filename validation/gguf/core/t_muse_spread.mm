@@ -2,7 +2,7 @@
 // PROMPTS and ANSWERS: what t_muse_write reads, and what it prints with SHOW=1. OTHER: the text of a second chat.
 // At every place of TEXT's answer, the lead of the best token over the second, both as the check of 1 row sees them. Then the same lead in checks of 8 rows, which
 // begin at each of 8 places, and in checks of 16 rows in which another chat has the first 8. A place where a check chooses another token is normal if the lead
-// there is as small as these leads usually differ. Otherwise it is a fault.
+// there is as small as these leads usually differ. Otherwise it is a fault. AT=n: place n is printed in any case.
 #include "../../../metalport/gguf/core/model.h"
 #include <algorithm>
 #include <cmath>
@@ -73,6 +73,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (size_t p = 0; p < count; ++p) {
         bool other = answer[p] != first[p];
         for (const auto & v : seen) other |= v[p].best != first[p];
+        if (getenv("AT") && atoi(getenv("AT")) == int(p)) other = true;
         if (!other) continue;
         printf("place %zu: answer %d, 1 row %d before %d by %.4f. 8 rows, by where they begin:", p, answer[p], first[p], second[p], seen[0][p].lead);
         for (size_t i = 1; i < 9; ++i) printf(" %+.4f", seen[i][p].lead);

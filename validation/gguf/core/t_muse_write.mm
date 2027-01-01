@@ -55,6 +55,12 @@ static std::vector<int> plain(Model & m, const std::vector<int32_t> & prompt, in
     while (int(out.size()) < want && std::find(ENDS.begin(), ENDS.end(), out.back()) == ENDS.end()) { const int32_t t = out.back(); out.push_back(choose(m.check({{chat.get(), &t, 1, false}}), wish, 0)); }
     return out;
 }
+static std::string parts(const Answer & a, const Answer & b) {      // "yes", or from which token on not
+    if (a.tokens == b.tokens) return "yes";
+    size_t n = 0;
+    while (n < a.tokens.size() && n < b.tokens.size() && a.tokens[n] == b.tokens[n]) ++n;
+    return "no from token " + std::to_string(n);
+}
 static double median(std::vector<double> v) { std::sort(v.begin(), v.end()); return v.empty() ? 0 : v[v.size()/2]; }
 
 int main(int argc, char ** argv) { @autoreleasepool {
@@ -95,7 +101,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const auto one = write(writer, {prompts[i]}, want, 8)[0], two = write(writer, {prompts[i + 1]}, want, 8)[0];
         const auto both = write(writer, {prompts[i], prompts[i + 1]}, want, 8);
         printf("%s and %s at once, 8 rows each: %.1f tokens/s together, alone %.1f and %.1f, same answers as alone: %s, %s\n", names[i].c_str(), names[i + 1].c_str(), double(both[0].tokens.size() + both[1].tokens.size() - 2)/std::max(both[0].ms, both[1].ms)*1e3,
-            double(one.tokens.size() - 1)/one.ms*1e3, double(two.tokens.size() - 1)/two.ms*1e3, one.tokens == both[0].tokens ? "yes" : "no", two.tokens == both[1].tokens ? "yes" : "no");
+            double(one.tokens.size() - 1)/one.ms*1e3, double(two.tokens.size() - 1)/two.ms*1e3, parts(one, both[0]).c_str(), parts(two, both[1]).c_str());
     }
     printf("finished\n");
 } }
