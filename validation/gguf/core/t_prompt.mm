@@ -70,6 +70,22 @@ int main(int argc, char ** argv) { @autoreleasepool {
         return 0;
     }
     for (const int size : SIZES) read(texts[0].data() + all, WARM, size);           // the kernels are ready, and the chip is awake
+    if (getenv("FRESH")) {                          // what a prompt costs that nobody has read before: each length along all texts, every stretch once and then again. The n-gram table should be out of macOS's memory at the start
+        for (const int n : lengths) {
+            std::vector<double> more;
+            for (size_t t = 0; t < texts.size(); ++t) for (size_t at = 0; at + size_t(n) <= texts[t].size(); at += size_t(n)) {
+                const int missed = engine.late;
+                const double first = read(texts[t].data() + at, n, WIDEST);
+                const int missing = engine.late - missed;
+                const double second = read(texts[t].data() + at, n, WIDEST);
+                more.push_back(first - second);
+                printf("fresh: text %zu from %5zu, %4d tokens: first %8.1f ms, again %8.1f, so %+6.1f. Kernels that nobody had prepared: %d\n", t + 1, at, n, first, second, first - second, missing);
+            }
+            std::sort(more.begin(), more.end());
+            if (!more.empty()) printf("fresh: %4d tokens, %zu stretches: a first reading takes %+.1f ms longer in the middle, %+.1f to %+.1f\n", n, more.size(), more[more.size()/2], more.front(), more.back());
+        }
+        return 0;
+    }
     if (engine.stamps || engine.trace) {            // CORE_PARTS=1 or CORE_TRACE=1: only where the time goes, by length, for each part or each step
         for (const int n : lengths) {
             read(texts[0].data(), n, WIDEST);
