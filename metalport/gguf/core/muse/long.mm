@@ -8,6 +8,7 @@ using core::need, core::Passes;
 
 constexpr int STRIPE = 64, PART = 1024, QUERY = HEADS*HEAD, SMALL = SHARED*HEAD;       // tokens of a tile, and of a piece
 struct Args { int K, M, N, row, pitch, first, window; float pre = PRE, post = POST; };       // as in long.metal
+struct Part { int K, M, N, most, group, row, pitch; };
 static int whole(int n) { return (n + STRIPE - 1)/STRIPE*STRIPE; }
 
 // The order "row" of Q4_K: a row's codes, then one (scale, minimum) for each 256 columns. Only for files in which all eight groups of a block have
@@ -34,14 +35,21 @@ Span Long::room_for(size_t bytes) {      // tracked by Metal, as the submissions
 Long::Weight Long::load(const std::string & name) {
     const auto it = file.tensors.find(name + ".weight");
     if (it == file.tensors.end() || it->second.type != "Q4_K") core::fail("need %s in Q4_K", name.c_str());
-    Weight w{{}, int(it->second.ne[0]), int(it->second.ne[1])};
+    Weight w{{}, {}, int(it->second.ne[0]), int(it->second.ne[1])};
     const size_t row = size_t(w.K)/256*132, old = size_t(w.K)/256*144;
     w.data = {engine.room(row*size_t(w.M)), 0};
     std::vector<uint8_t> bytes(it->second.bytes);
     file.read(it->second, bytes.data());
-    auto * to = (uint8_t *) w.data.buffer.contents; const auto * from = bytes.data(); const int K = w.K, M = w.M;
+    w.scales = {engine.room(size_t(w.M)*4), 0};
+    auto * to = (uint8_t *) w.data.buffer.contents; const auto * from = bytes.data(); auto * scales = (float *) w.scales.buffer.contents; const int K = w.K, M = w.M;
     dispatch_apply(size_t((M + 255)/256), dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t part) {
-        for (int m = int(part)*256; m < std::min(M, int(part)*256 + 256); ++m) to_rows(from + size_t(m)*old, to + size_t(m)*row, K);
+        for (int m = int(part)*256; m < std::min(M, int(part)*256 + 256); ++m) {
+            to_rows(from + size_t(m)*old, to + size_t(m)*row, K);
+            const auto * pairs = (const __fp16 *) (to + size_t(m)*row + size_t(K)/2);
+            float top = 1e-30f;         // the row's largest weight is 127 in INT8
+            for (int b = 0; b < K/256; ++b) top = std::max({top, std::abs(float(pairs[2*b + 1])), std::abs(15*float(pairs[2*b]) - float(pairs[2*b + 1]))});
+            scales[m] = top/127;
+        }
     });
     return w;
 }
@@ -53,7 +61,20 @@ Span Long::plain(const std::string & name) {
     return s;
 }
 
-Long::Long(core::Engine & engine, const std::string & path, int count, int room) : engine(engine), file(path), layers(size_t(count)), room(whole(room)) {
+static std::vector<int> sizes_of(int n, int small, int count) {        // pieces of a prompt. small: tokens of the next smaller model, which saves time at the end of a prompt
+    std::vector<int> all;
+    const int rest = n%PART;
+    if (small && n > small && (n <= 2*small || (rest >= 128 && rest <= 2*small - PART))) {
+        for (; n > 2*small; n -= PART) all.push_back(PART);
+        all.push_back((n/2 + 63)/64*64);
+        all.push_back(n - all.back());
+    } else for (; n > 0; n -= PART) all.push_back(std::min(n, PART));
+    need(int(all.size()) <= count, "too many pieces");
+    return all;
+}
+
+Long::Long(core::Engine & engine, const std::string & path, int count, int room, const Split & split)
+    : engine(engine), file(path), layers(size_t(count)), room(whole(room)), late(split.late), neural(engine.chip.device), cores(engine.chip.device) {
     for (const auto & [key, value] : std::map<std::string, double>{{"block_count", LAYERS}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS},
             {"attention.head_count_kv", SHARED}, {"attention.key_length", HEAD}, {"attention.sliding_window", WINDOW}}) {
         const auto it = file.numbers.find("muse-glimmer." + key);
@@ -67,102 +88,249 @@ Long::Long(core::Engine & engine, const std::string & path, int count, int room)
             plain(b + "attn_norm"), plain(b + "post_attention_norm"), plain(b + "attn_q_norm"), plain(b + "attn_k_norm"), plain(b + "ffn_norm"), plain(b + "post_ffw_norm"),
             room_for(size_t(this->room)*HEAD*SHARED*2*2)};
     }
-    for (int at = 0; at < this->room; at += PART) pieces.push_back({at, 0, room_for(size_t(PART)*WIDTH*4), room_for(size_t(PART)*WIDTH*4)});
     constexpr size_t N = PART;
+    for (int at = 0; at < this->room + PART; at += PART) pieces.push_back({0, 0, room_for(N*WIDTH*4), room_for(N*WIDTH*4)});       // one more, as the last two can be halves
     scores = room_for(size_t(ROWS)*TOKENS*4);
     tiles = room_for(N*WIDTH*2); q = room_for(N*QUERY*4); k = room_for(N*SMALL*4); v = room_for(N*SMALL*4); gate = room_for(N*QUERY*4); queries = room_for(N*QUERY*2); seen = room_for(N*QUERY*4);
-    up = room_for(N*INNER*4); feed_gate = room_for(N*INNER*4); wide = room_for(N*INNER*2);
+    wide = room_for(N*INNER*2);
     const auto half = [&](size_t K, size_t M) { return room_for(K*M*2); };
     half_q = half(WIDTH, QUERY); half_k = half(WIDTH, SMALL); half_v = half(WIDTH, SMALL); half_gate = half(WIDTH, QUERY); half_out = half(QUERY, WIDTH);
-    half_feed_gate = half(WIDTH, INNER); half_up = half(WIDTH, INNER); half_down = half(INNER, WIDTH);
+
+    // Who has which rows: the GPU the first ones, then the Neural Engine, then the processor.
+    kinds[0].K = WIDTH; kinds[0].M = INNER; kinds[0].most = 64;
+    kinds[1].K = INNER; kinds[1].M = WIDTH; kinds[1].most = 128;
+    for (int i = 0; i < 2; ++i) {
+        auto & kind = kinds[i];
+        kind.cores = core::cores_ready() ? (i ? split.down : split.up) : 0;
+        need(kind.cores >= 0 && kind.cores <= kind.M && kind.cores%32 == 0, "rows of the processor");
+        if (!split.models.empty()) for (const char * size : {"-128", "-256", "-384", "-512", "-small", ""}) {
+            Size s;
+            if (!s.model.load(split.models + "/" + std::to_string(kind.K) + "x" + std::to_string(kind.M) + size + ".mlmodelc")) continue;
+            s.N = s.model.N; s.neural = s.model.M; s.graphics = kind.M - kind.cores - s.neural;
+            need(s.model.K == kind.K && s.graphics >= 0 && s.graphics%32 == 0 && s.neural%32 == 0 && (!kind.whole || kind.whole == s.model.whole), "the Neural Engine's models");
+            kind.whole = s.model.whole; kind.widest = std::max(kind.widest, s.neural); kind.graphics = std::max(kind.graphics, s.graphics);
+            kind.sizes.push_back(s);
+        }
+        need(split.models.empty() || (!kind.sizes.empty() && kind.sizes.back().N == PART), "no models for the Neural Engine in this folder");
+        if (kind.sizes.empty()) { Size s; s.N = PART; s.graphics = kind.graphics = kind.M - kind.cores; kind.sizes.push_back(s); }
+    }
+    for (auto & set : rows) for (int i = 0; i < 3; ++i) {
+        const auto & kind = kinds[i/2];
+        if (kind.whole) { set[i].lines = core::Shared::make(engine.chip.device, kind.whole, kind.K, true); need(bool(set[i].lines), "shared memory"); }
+        if (kind.cores) set[i].panels = room_for(size_t(kind.cores)*size_t(kind.K));
+        if (kind.graphics) set[i].half = half(size_t(kind.K), size_t(kind.graphics));
+    }
 }
 
-void Long::unpack(Passes & p, const Weight & w, Span to, int from, int rows) {
-    p.step("unpack", "long_unpack", {w.data, to}, MTLSizeMake(NSUInteger(w.K/256), NSUInteger(rows/8), 1), MTLSizeMake(16, 1, 1), Args{w.K, rows, 0, from, 0, 0, 0});
-}
-void Long::product(Passes & p, const char * name, const Weight & w, Span half, Span x, int n, Span out) {
+void Long::product(Passes & p, const char * name, int K, int rows, Span half, Span x, int n, Span out, int pitch) {
     const int stripes = whole(n)/STRIPE;
     for (int s = 0; s < stripes; s += 4)        // 256 tokens with all weights, so that their inputs stay in the cache
-        p.step(name, "long_product", {half, x + size_t(s)*STRIPE*size_t(w.K)*2, out + size_t(s)*STRIPE*size_t(w.M)*4}, MTLSizeMake(NSUInteger(std::min(4, stripes - s)), NSUInteger(w.M/32), 1),
-            MTLSizeMake(32, 1, 1), Args{w.K, w.M, n, 0, w.M, 0, 0});
-}
-void Long::weights(Passes & p, const Layer & l) {
-    const std::pair<const Weight *, Span> all[] = {{&l.q, half_q}, {&l.k, half_k}, {&l.v, half_v}, {&l.gate, half_gate}, {&l.out, half_out}, {&l.feed_gate, half_feed_gate}, {&l.feed_up, half_up}, {&l.feed_down, half_down}};
-    for (const auto & [w, to] : all) unpack(p, *w, to, 0, w->M);
+        p.step(name, "long_product", {half, x + size_t(s)*STRIPE*size_t(K)*2, out + size_t(s)*STRIPE*size_t(pitch)*4}, MTLSizeMake(NSUInteger(std::min(4, stripes - s)), NSUInteger(rows/32), 1),
+            MTLSizeMake(32, 1, 1), Args{K, rows, n, 0, pitch, 0, 0});
 }
 static const MTLSize lanes = MTLSizeMake(32, 1, 1);
 static MTLSize each(int n) { return MTLSizeMake(NSUInteger(n), 1, 1); }
+static MTLSize grid(int a, int b) { return MTLSizeMake(NSUInteger(a), NSUInteger(b), 1); }
 
-void Long::layer(Passes & p, int number, Piece & c) {
-    const Layer & l = layers[size_t(number)];
-    const int n = c.n;
-    const auto join = [&](Span post, Span norm, bool first) {
-        p.step("join", first ? "long_join_first" : "long_join", {c.stream, c.owed, post, norm, c.stream, tiles}, each(n), lanes, Args{WIDTH, 0, n, 0, 0, 0, 0});
-        p.wait();
-    };
-    join(number ? layers[size_t(number) - 1].feed_post : Span{}, l.attn_norm, number == 0);
-    product(p, "q", l.q, half_q, tiles, n, q); product(p, "gate", l.gate, half_gate, tiles, n, gate); product(p, "k and v", l.k, half_k, tiles, n, k); product(p, "k and v", l.v, half_v, tiles, n, v);
-    p.wait();
-    p.step("heads", "long_heads", {q, k, v, l.q_norm, l.k_norm, queries, l.store}, each(n), lanes, Args{QUERY, room, n, 0, 0, c.first, 0});
-    p.wait();
-    p.step("attention", "long_attention", {queries, l.store, seen}, MTLSizeMake(NSUInteger(n + 31)/32, HEADS, 1), MTLSizeMake(128, 1, 1), Args{QUERY, room, n, 0, 0, c.first, number % 4 == 3 ? 0 : WINDOW});
-    p.wait();
-    p.step("gate's sigmoid", "long_gate", {seen, gate, wide}, each(n), lanes, Args{QUERY, 0, n, 0, 0, 0, 0});
-    p.wait();
-    product(p, "attention's output", l.out, half_out, wide, n, c.owed);
-    p.wait();
-    join(l.attn_post, l.feed_norm, false);
-    product(p, "up", l.feed_up, half_up, tiles, n, up); product(p, "feed gate", l.feed_gate, half_feed_gate, tiles, n, feed_gate);
-    p.wait();
-    p.step("swiglu", "long_glu", {up, feed_gate, wide}, each(n), lanes, Args{INNER, 0, n, 0, 0, 0, 0});
-    p.wait();
-    product(p, "down", l.feed_down, half_down, wide, n, c.owed);
-    p.wait();
+// A layer's weights of one product, for the units that share it.
+void Long::ready_rows(Passes & p, const Kind & kind, const Weight & w, Rows & to) {
+    const int end = kind.M - kind.cores;
+    if (kind.graphics) p.step("weights, FP16", "long_unpack", {w.data, to.half}, grid(kind.K/256, kind.graphics/8), MTLSizeMake(16, 1, 1), Args{kind.K, kind.graphics, 0, 0, 0, 0, 0});
+    if (kind.whole) p.step("weights, INT8", "long_rows", {w.data, w.scales, to.lines.span + size_t(kind.whole - kind.widest)*size_t(kind.K)}, each(kind.widest), lanes, Part{kind.K, kind.widest, 0, 0, 0, end - kind.widest, 0});
+    if (kind.cores) p.step("weights, INT8", "long_rows_panels", {w.data, w.scales, to.panels}, each(kind.cores), lanes, Part{kind.K, kind.cores, 0, 0, 0, end, 0});
 }
 
-const float * Long::read(const int32_t * ids, int n, int rows) {
-    need(n > 0 && n <= room && rows > 0 && rows <= ROWS && rows <= (n - 1)%PART + 1, "number of tokens");
-    const auto began = std::chrono::steady_clock::now();
-    Passes p(engine.queue, [this](std::string_view f) { return engine.pipeline(f); }, 8);
-    p.trace = trace;
-    int count = 0;
-    for (auto & c : pieces) {
-        c.n = std::max(0, std::min(PART, n - c.first));
-        if (!c.n) continue;
-        ++count;
-        p.step("embed", "long_embed", {{[engine.chip.device newBufferWithBytes:ids + c.first length:size_t(c.n)*4 options:MTLResourceStorageModeShared], 0}, table.data, c.stream}, each(c.n), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
-    }
-    p.wait();
-    for (int i = 0; i < int(layers.size()); ++i) {
-        weights(p, layers[size_t(i)]);
+// Gives products with the same inputs (in tiles) to all units. The GPU's own rows follow behind the cut.
+void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, std::initializer_list<std::pair<const Weight *, Rows *>> products) {
+    s.n = n; s.size = nullptr; s.neural = s.cores = 0;
+    for (const auto & size : kind.sizes) if (size.N >= n && !s.size) s.size = &size;
+    const Size & size = *s.size;
+    const int K = kind.K, lists = kind.one() ? 1 : (n + 127)/128, group = kind.one() ? PART : 128, all = whole(n);
+    const Part a{K, 0, n, kind.most, group, 0, 0};
+    const size_t k = size_t(K), N = PART;
+    const bool shared = size.neural || kind.cores;
+    const auto once = [&](Span & to, size_t bytes) { if (!to.buffer) to = room_for(bytes); };
+    if (shared) {
+        once(s.sizes, N*4); once(s.classes, 8*k*2); once(s.bits, 8*k/8); once(s.list, size_t(8*kind.most)*4); once(s.large, N*size_t(kind.most)*2); once(s.steps, N*8);
+        if (kind.cores) once(s.panels, N*k);
+        auto & codes = s.codes[size.N];
+        if (!codes) { codes = core::Shared::make(engine.chip.device, size.N, K, true); need(bool(codes), "shared memory"); }
+        p.step("inputs", "long_sizes", {x, s.sizes}, each(n), lanes, a);
         p.wait();
-        for (int j = 0; j < count; ++j) layer(p, i, pieces[size_t(j)]);
-        p.give();
-        if (watch) {        // the stream with what is owed, as llama.cpp has it after a layer
-            p.finish();
-            const auto * post = (const float *) layers[size_t(i)].feed_post.buffer.contents;
-            for (int j = 0; j < count; ++j) {
-                const auto & c = pieces[size_t(j)];
-                std::vector<float> out(size_t(c.n)*WIDTH);
-                const auto * s = (const float *) c.stream.buffer.contents, * o = (const float *) c.owed.buffer.contents;
-                for (size_t t = 0; t < size_t(c.n); ++t, s += WIDTH, o += WIDTH) {
-                    double sum = 0;
-                    for (int d = 0; d < WIDTH; ++d) sum += double(o[d])*o[d];
-                    const float scale = float(1/std::sqrt(sum/WIDTH + POST));
-                    for (size_t d = 0; d < size_t(WIDTH); ++d) out[t*WIDTH + d] = s[d] + o[d]*scale*post[d];
-                }
-                watch(i, j, out.data(), c.first, c.n);
+        p.step("inputs", "long_peaks", {x, s.sizes, s.classes}, grid(K/256, (n + 127)/128), lanes, a);
+        p.wait();
+        if (kind.one()) { p.step("inputs", "long_widest", {s.classes}, each(K/256), MTLSizeMake(64, 1, 1), a); p.wait(); }
+        p.step("inputs", "long_pick", {s.classes, s.bits, s.list}, each(lists), lanes, a);
+        p.wait();
+        p.step("inputs", kind.cores ? "long_codes_panels" : "long_codes", {x, s.bits, s.list, codes.span, s.large, s.steps, s.panels}, each(n), lanes, a);
+        const uint64_t ready = p.give();
+        int i = 0;
+        for (const auto & product : products) {
+            auto & sums = s.sums[i++];
+            const Rows * w = product.second;
+            if (size.neural) {
+                auto & y = sums.neural[size.N];
+                if (!y) { y = core::Shared::make(engine.chip.device, size.N, size.neural, false); need(bool(y), "shared memory"); }
+                s.neural = neural.add(p.count, ready, [this, &size, &codes, w, &y] { if (size.model.run(codes, w->lines, y)) ++neural_products; else ++failed; });
+            }
+            if (kind.cores) {
+                once(sums.cores, N*size_t(kind.cores)*2);
+                const auto * from = (const int8_t *) s.panels.buffer.contents, * rows = (const int8_t *) w->panels.buffer.contents;
+                auto * to = (__fp16 *) sums.cores.buffer.contents;
+                const int count = kind.cores;
+                s.cores = cores.add(p.count, ready, [=] { core::cores_product(K, count, all, from, rows, to); });
             }
         }
     }
-    auto & c = pieces[size_t(count) - 1];
-    p.step("join", "long_join", {c.stream, c.owed, layers.back().feed_post, output_norm, c.stream, tiles}, each(c.n), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
+    if (!shared) p.wait();
+    int i = 0;
+    for (const auto & product : products) {
+        auto & sums = s.sums[i++];
+        const Weight & w = *product.first;
+        const int end = kind.M - kind.cores;
+        if (size.neural) {
+            once(sums.apart_neural, size_t((kind.one() ? 1 : 8)*kind.widest*kind.most)*2);
+            p.step("large columns", "long_apart", {w.data, s.list, w.scales, sums.apart_neural}, each(size.neural), lanes, Part{K, size.neural, n, kind.most, group, end - size.neural, 0});
+        }
+        if (kind.cores) {
+            once(sums.apart_cores, size_t((kind.one() ? 1 : 8)*kind.cores*kind.most)*2);
+            p.step("large columns", "long_apart", {w.data, s.list, w.scales, sums.apart_cores}, each(kind.cores), lanes, Part{K, kind.cores, n, kind.most, group, end, 0});
+        }
+    }
+}
+void Long::take(Passes & p, const Slot & s) {
+    if (s.neural) p.take(neural, s.neural);
+    if (s.cores) p.take(cores, s.cores);
+}
+
+void Long::attention(Passes & p, int number, Piece & c) {
+    const Layer & l = layers[size_t(number)];
+    const int n = c.n;
+    product(p, "q and gate", WIDTH, QUERY, half_q, tiles, n, q, QUERY); product(p, "q and gate", WIDTH, QUERY, half_gate, tiles, n, gate, QUERY);
+    product(p, "k and v", WIDTH, SMALL, half_k, tiles, n, k, SMALL); product(p, "k and v", WIDTH, SMALL, half_v, tiles, n, v, SMALL);
     p.wait();
-    p.step("table", "long_table", {output.data, tiles, scores}, each(TOKENS), lanes, Args{WIDTH, TOKENS, rows, c.n - rows, 0, 0, 0});
+    p.step("heads", "long_heads", {q, k, v, l.q_norm, l.k_norm, queries, l.store}, each(n), lanes, Args{QUERY, room, n, 0, 0, c.first, 0});
+    p.wait();
+    p.step("attention", "long_attention", {queries, l.store, seen}, grid((n + 31)/32, HEADS), MTLSizeMake(128, 1, 1), Args{QUERY, room, n, 0, 0, c.first, number % 4 == 3 ? 0 : WINDOW});
+    p.wait();
+    p.step("gate's sigmoid", "long_gate", {seen, gate, wide}, each(n), lanes, Args{QUERY, 0, n, 0, 0, 0, 0});
+    p.wait();
+    product(p, "attention's output", QUERY, WIDTH, half_out, wide, n, c.owed, WIDTH);
+    p.wait();
+}
+
+const float * Long::read(const int32_t * ids, int n, int rows_wanted) {
+    const int small = kinds[0].sizes.size() > 1 ? kinds[0].sizes[kinds[0].sizes.size() - 2].N : 0;
+    need(n > 0 && n <= room, "number of tokens");
+    const auto parts = sizes_of(n, small, int(pieces.size()));
+    const int count = int(parts.size()), depth = int(layers.size());
+    need(rows_wanted > 0 && rows_wanted <= ROWS && rows_wanted <= parts.back(), "number of rows with scores");
+    const int after = count == 1 ? 0 : late >= 0 ? std::min(late, count - 1) : count > 2 ? 2 : 1;
+    for (int j = 0, at = 0; j < count; at += parts[size_t(j)], ++j) { pieces[size_t(j)].first = at; pieces[size_t(j)].n = parts[size_t(j)]; }
+    if (int(opened.size()) < std::max(1, after)) opened.resize(size_t(std::max(1, after)));
+    if (int(closing.size()) < count - after) closing.resize(size_t(count - after));
+    const int ups = std::max(1, after), downs = count - after;
+    neural_products = 0;
+    neural.times.clear(); cores.times.clear();
+
+    const auto began = std::chrono::steady_clock::now();
+    Passes p(engine.queue, [this](std::string_view f) { return engine.pipeline(f); }, 8);
+    p.trace = trace;
+    for (int j = 0; j < count; ++j) {
+        const auto & c = pieces[size_t(j)];
+        p.step("embed", "long_embed", {{[engine.chip.device newBufferWithBytes:ids + c.first length:size_t(c.n)*4 options:MTLResourceStorageModeShared], 0}, table.data, c.stream}, each(c.n), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
+    }
+    p.wait();
+    const auto join = [&](const Piece & c, Span post, Span norm, bool first) {
+        p.step("join", first ? "long_join_first" : "long_join", {c.stream, c.owed, post, norm, c.stream, tiles}, each(c.n), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
+        p.wait();
+    };
+    const auto look = [&](int layer, int piece) {
+        if (!watch) return;
+        p.finish();
+        const auto & c = pieces[size_t(piece)];
+        watch(layer, piece, (const float *) c.stream.buffer.contents, c.first, c.n);
+    };
+    // The sums of one unit's rows of the last product, added into what is owed.
+    const auto close = [&](int step) {
+        const Kind & kind = kinds[1];
+        const Slot & s = closing[size_t(step%downs)];
+        const Weight & w = layers[size_t(step/count)].feed_down;
+        const auto & c = pieces[size_t(step%count)];
+        const int end = kind.M - kind.cores;
+        take(p, s);
+        const auto add = [&](int rows, int from, const Span & apart, const Span & sums) {
+            p.step("sums of down", "long_add", {apart, s.large, s.steps, w.scales, sums, c.owed}, grid((c.n + 63)/64, rows/32), lanes, Part{kind.K, rows, c.n, kind.most, 128, from, WIDTH});
+        };
+        if (s.size->neural) add(s.size->neural, end - s.size->neural, s.sums[0].apart_neural, s.sums[0].neural.at(s.size->N).span);
+        if (kind.cores) add(kind.cores, end, s.sums[0].apart_cores, s.sums[0].cores);
+        p.wait();
+    };
+    const auto middle = [&](int step) {
+        const int number = step/count;
+        const Kind & kind = kinds[0];
+        const Layer & l = layers[size_t(number)];
+        const auto & c = pieces[size_t(step%count)];
+        Slot & s = opened[size_t(step%ups)];
+        const int end = kind.M - kind.cores, own = s.size->graphics;
+        auto & set = rows[number%2];
+        take(p, s);
+        if (step%count == 0) ready_rows(p, kinds[1], l.feed_down, set[2]);       // the last layer but one is through with this memory
+        const auto add = [&](int rows, int from, const Span & up, const Span & gate, const Span & sums_up, const Span & sums_gate) {
+            p.step("SwiGLU", "long_glu_add", {up, gate, s.large, s.steps, l.feed_up.scales, l.feed_gate.scales, sums_up, sums_gate, wide}, grid((c.n + 63)/64, rows/32), lanes,
+                Part{kind.K, rows, c.n, kind.most, PART, from, INNER});
+        };
+        if (s.size->neural) add(s.size->neural, end - s.size->neural, s.sums[0].apart_neural, s.sums[1].apart_neural, s.sums[0].neural.at(s.size->N).span, s.sums[1].neural.at(s.size->N).span);
+        if (kind.cores) add(kind.cores, end, s.sums[0].apart_cores, s.sums[1].apart_cores, s.sums[0].cores, s.sums[1].cores);
+        if (own) p.step("SwiGLU", "long_glu", {s.sums[0].graphics, s.sums[1].graphics, wide}, each(c.n), lanes, Args{INNER, own, c.n, 0, own, 0, 0});
+        p.wait();
+        Slot & to = closing[size_t(step%downs)];
+        give(p, kinds[1], to, wide, c.n, {{&l.feed_down, &set[2]}});
+        if (to.size->graphics) product(p, "down", INNER, to.size->graphics, set[2].half, wide, c.n, c.owed, WIDTH);
+        p.wait();
+    };
+    const auto open = [&](int step) {
+        const int number = step/count;
+        const Layer & l = layers[size_t(number)];
+        const auto & c = pieces[size_t(step%count)];
+        Slot & s = opened[size_t(step%ups)];
+        auto & set = rows[number%2];
+        if (step%count == 0) { ready_rows(p, kinds[0], l.feed_up, set[0]); ready_rows(p, kinds[0], l.feed_gate, set[1]); }
+        give(p, kinds[0], s, tiles, c.n, {{&l.feed_up, &set[0]}, {&l.feed_gate, &set[1]}});
+        if (const int own = s.size->graphics) for (int i = 0; i < 2; ++i) {
+            auto & to = s.sums[i].graphics;
+            if (!to.buffer) to = room_for(size_t(PART)*size_t(kinds[0].graphics)*4);
+            product(p, "up and gate", WIDTH, own, set[i].half, tiles, c.n, to, own);
+        }
+        p.wait();
+    };
+    for (int step = 0; step < (depth + 1)*count; ++step) {
+        const int number = step/count, piece = step%count;
+        if (after && step >= after && step - after < depth*count) middle(step - after);
+        if (number) close(step - count);
+        if (number == depth) {          // the prompt's last tokens, or for a test all of them
+            if (!watch && piece < count - 1) continue;
+            join(pieces[size_t(piece)], layers.back().feed_post, output_norm, false);
+            look(number - 1, piece);
+            continue;
+        }
+        const Layer & l = layers[size_t(number)];
+        if (!piece) for (const auto & [w, to] : {std::pair{&l.q, half_q}, {&l.k, half_k}, {&l.v, half_v}, {&l.gate, half_gate}, {&l.out, half_out}})
+            p.step("weights, FP16", "long_unpack", {w->data, to}, grid(w->K/256, w->M/8), MTLSizeMake(16, 1, 1), Args{w->K, w->M, 0, 0, 0, 0, 0});
+        join(pieces[size_t(piece)], number ? layers[size_t(number) - 1].feed_post : Span{}, l.attn_norm, number == 0);
+        if (number) look(number - 1, piece);
+        attention(p, number, pieces[size_t(piece)]);
+        join(pieces[size_t(piece)], l.attn_post, l.feed_norm, false);
+        open(step);
+        if (!after) middle(step);
+    }
+    p.step("table", "long_table", {output.data, tiles, scores}, each(TOKENS), lanes, Args{WIDTH, TOKENS, rows_wanted, pieces[size_t(count) - 1].n - rows_wanted, 0, 0, 0});
     p.finish();
+    neural.finish(); cores.finish();
     total = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
-    chip = 0;
-    for (const auto & t : p.times) chip += t.to - t.from;
+    if (failed) core::fail("the Neural Engine failed in %d products", int(failed));
+    const auto sum = [](const std::vector<core::Lane::Time> & all) { double s = 0; for (const auto & t : all) s += t.to - t.from; return s; };
+    chip = sum(p.times); neural_time = sum(neural.times); cores_time = sum(cores.times);
     steps = p.steps;
     return (const float *) scores.buffer.contents;
 }
