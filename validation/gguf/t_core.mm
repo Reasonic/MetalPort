@@ -129,6 +129,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             Far far;
             for (int check = 0; check < 3; ++check, at += rows) {
                 if (!check) model->watch = [&](const char * name, int layer, const float * v, int width) {
+                    if (!strcmp(name, "experts")) return;           // which experts a row took are whole numbers, and the reference doesn't have them
                     auto it = record.find({name, layer});
                     if (it == record.end() || it->second.width != width || it->second.rows != rows) fail("no such values in the reference: %s of layer %d", name, layer);
                     double most = 0;
@@ -229,7 +230,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const int rows = sizes[at];
         if (at >= once) sleep(unsigned(rest));
         if (rest && at == once) printf("each after %d s of rest\n", rest);
-        std::vector<double> total, sent, chip;
+        std::vector<double> total, sent, chip, fetched;
         double loss = 0;
         if (routes) model->watch = [&](const char * name, int, const float * v, int width) {
             if (strcmp(name, "experts")) return;
@@ -251,11 +252,12 @@ int main(int argc, char ** argv) { @autoreleasepool {
                     if (losses) fprintf(losses, "%.9g\n", lost);
                 }
             } else model->repeat({{chat.get(), text + chat->stored, rows, true}});
-            if (i >= 3) { total.push_back(model->times.total); sent.push_back(model->times.sent); chip.push_back(model->times.chip); }
+            if (i >= 3) { total.push_back(model->times.total); sent.push_back(model->times.sent); chip.push_back(model->times.chip); fetched.push_back(model->times.fetched); }
         }
         auto mid = [](std::vector<double> & v) { std::sort(v.begin(), v.end()); return v[v.size()/2]; };
         const double t = mid(total);
         printf("%4d %14.2f %10.2f %14.2f %7.2f %7d %6d\n", rows, t, mid(sent), mid(chip), total[0], model->times.steps, model->times.waits);
+        if (const double f = mid(fetched); f > 0) printf("     of the time to send, %.2f ms were for values that the processor brings\n", f);
         if (along) printf("     loss %.4f over %d\n", loss, rows*(repeats + 3));
         if (engine.trace || engine.stamps) engine.report(repeats);
     }

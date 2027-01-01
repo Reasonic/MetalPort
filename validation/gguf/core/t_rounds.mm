@@ -1,6 +1,9 @@
-// t_rounds CORE_FOLDER MODEL.gguf TOKENS [CHATS]: rounds without a draft against check after check, for a model that keeps states (Qwen4) or not.
+// t_rounds CORE_FOLDER MODEL.gguf TOKENS [CHATS [LONG [ROWS]]]: rounds without a draft against check after check, for a model that keeps states (Qwen4) or not.
 // Several chats with prompts and answers of different lengths write together. Then each gets more of a prompt, and they write again, in another order. Every token has to be the one
 // that a check alone gives for a chat that was never in a round. TOKENS: a file of t_core_values (.tokens)
+// LONG: every answer has about so many tokens instead of 1 to 18, at most 120. ROWS: most rows of a chat in a round, 4 if it isn't there. Where a chat's answer leaves the one it should give, the line says by how much
+// the best word led there, in scores: a small lead means a close choice that another order of adding up can turn, a large one means a fault.
+// At the end the same answers once more in checks of 1 to 16 rows with the right tokens given, so that every place counts and not only the first different one.
 // First with one row each. Then with guesses, of which the test knows which are right: two rounds ahead, one round at a time, and two rounds before all begin again.
 #include "../../../metalport/gguf/core/writer.h"
 #include <cstdio>
@@ -39,9 +42,15 @@ struct Guessing : Writer {
     }
 };
 
+static float lead(const float * s, int words) {        // of the best score before the second
+    float best = -INFINITY, next = -INFINITY;
+    for (int i = 0; i < words; ++i) if (s[i] > best) { next = best; best = s[i]; } else if (s[i] > next) next = s[i];
+    return best - next;
+}
+
 int main(int argc, char ** argv) { @autoreleasepool {
     setvbuf(stdout, nullptr, _IOLBF, 0);
-    need(argc >= 4, "usage: t_rounds CORE_FOLDER MODEL.gguf TOKENS [CHATS]");
+    need(argc >= 4, "usage: t_rounds CORE_FOLDER MODEL.gguf TOKENS [CHATS [LONG [ROWS]]]");
     const std::string own = std::string(NSTemporaryDirectory().UTF8String) + "t_rounds." + std::to_string(getpid());
     [NSFileManager.defaultManager createDirectoryAtPath:@(own.c_str()) withIntermediateDirectories:YES attributes:nil error:nil];
     std::ofstream(own + "/t_rounds.metal") << KERNEL;
@@ -53,13 +62,17 @@ int main(int argc, char ** argv) { @autoreleasepool {
     model->list();
     Guessing writer(engine, *model);
     const int words = model->vocabulary();
-    const std::vector<Plan> all = {{20, 5, 3, 9}, {37, 18, 7, 4}, {3, 11, 1, 12}, {50, 6, 16, 7}, {18, 1, 2, 3}, {7, 16, 5, 1}, {33, 2, 18, 8}, {16, 13, 4, 5}};
+    std::vector<Plan> all = {{20, 5, 3, 9}, {37, 18, 7, 4}, {3, 11, 1, 12}, {50, 6, 16, 7}, {18, 1, 2, 3}, {7, 16, 5, 1}, {33, 2, 18, 8}, {16, 13, 4, 5}};
     const size_t n = argc > 4 ? size_t(atoi(argv[4])) : 3;
     need(n && n <= all.size() && n <= size_t(CHATS), "number of chats");
+    const int length = argc > 5 ? atoi(argv[5]) : 0, most_rows = argc > 6 ? atoi(argv[6]) : 4;
+    need((!length || length >= 10) && length <= 120 && most_rows > 0, "length of an answer, and rows");
+    if (length) for (size_t i = 0; i < all.size(); ++i) { all[i].answer = length - int(i); all[i].answer2 = length - int(3*i%8); }        // not all over at once
     const Wish best = wish(words, 0, 0, 1, 0, 1, {});
 
     // Alone: every token is chosen on the processor
     std::vector<std::vector<int>> should(n);
+    std::vector<std::vector<float>> leads(n);
     for (size_t i = 0; i < n; ++i) {
         auto chat = model->chat();
         const int32_t * at = text + i*97;
@@ -67,7 +80,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             for (int k = 0;; ++k) {
                 const int32_t token = choose(s, best, 0);
                 need(token >= 0, "scores are no numbers");
-                should[i].push_back(token);
+                should[i].push_back(token); leads[i].push_back(lead(s, words));
                 if (k == count) return;             // the last one isn't stored yet
                 s = model->check({{chat.get(), &token, 1, true}});
             }
@@ -81,7 +94,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     int wrong = 0;
     for (int mode = 0; mode < 4; ++mode) {
         static const char * const MODES[] = {"one row", "guesses, two rounds ahead", "guesses, one round at a time", "guesses, two rounds and a new beginning"};
-        const int each = mode ? std::min(4, ROWS/int(n)) : 1;
+        const int each = mode ? std::min(most_rows, ROWS/int(n)) : 1;
         std::vector<std::vector<int>> is(n);
         std::vector<std::unique_ptr<Chat>> chats;
         int rounds = 0, most = 0;
@@ -133,11 +146,38 @@ int main(int argc, char ** argv) { @autoreleasepool {
             while (same < is[i].size() && same < should[i].size() && is[i][same] == should[i][same]) ++same;
             const bool good = same == should[i].size() && is[i].size() == same;
             off += !good;
-            if (!good) printf("  chat %zu: %zu tokens, should be %zu, DIFFERENT from number %zu\n", i, is[i].size(), should[i].size(), same);
+            if (!good) printf("  chat %zu: %zu tokens, should be %zu, DIFFERENT from number %zu, where the best word leads by %.4f\n", i, is[i].size(), should[i].size(), same, same < leads[i].size() ? leads[i][same] : -1.0f);
         }
         if (mode && n <= 4 && most < 2) { printf("  no guess came true, so this shows nothing\n"); ++off; }
         printf("%s: %zu chats together, %d rounds, at most %d rows kept: %s\n", MODES[mode], n, rounds, most, off ? "WRONG" : "good");
         wrong += off;
     }
-    return wrong ? 1 : 0;
+    // The first answers once more, several rows at a time with the right tokens: every place counts
+    int places = 0, turned = 0;
+    for (const int rows : {1, 2, 3, 4, 8, 12, 16}) {
+        int here = 0, other = 0;
+        std::string line;
+        for (size_t i = 0; i < n; ++i) {
+            auto chat = model->chat();
+            const std::vector<int32_t> given(should[i].begin(), should[i].begin() + all[i].answer);
+            const auto look = [&](const float * s, size_t at) {
+                const int token = choose(s, best, 0);
+                ++here;
+                if (token == should[i][at]) return;
+                ++other;
+                char text[80]; snprintf(text, sizeof(text), "  chat %zu number %zu, lead %.4f;", i, at, leads[i][at]); line += text;
+            };
+            look(model->read(*chat, text + i*97, all[i].prompt), 0);
+            for (size_t at = 0; at < given.size();) {
+                const int count = std::min(rows, int(given.size() - at));
+                const float * s = model->check({{chat.get(), given.data() + at, count, true}});
+                for (int k = 0; k < count; ++k) look(s + size_t(k)*size_t(words), at + size_t(k) + 1);
+                at += size_t(count);
+            }
+        }
+        printf("%2d rows at a time with the right tokens: %d of %d words turned%s\n", rows, other, here, line.c_str());
+        places += here; turned += other;
+    }
+    printf("words that turned: %d of %d\n", turned, places);
+    return wrong || turned ? 1 : 0;
 } }

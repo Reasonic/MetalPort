@@ -10,10 +10,11 @@ mac=-mmacosx-version-min=14.0; warn=(-Wall -Wextra -Wno-unused-parameter -Wno-mi
 cpp=(clang++ -std=c++20 -O2 -fobjc-arc $mac $warn -I.); jobs=(); bad=0
 for f in **/*.mm~tests/*; do $cpp -c $f -o $out/o/engine_${f//\//_}.o & jobs+=($!); done
 for f in t_core.mm core/t_muse_write.mm core/t_muse_draft.mm core/t_muse_long.mm core/t_muse_guesses.mm core/t_muse_short.mm core/t_muse_nll_cut.mm core/t_muse_small_exact.mm core/t_muse_read.mm core/t_start.mm core/t_rounds.mm core/t_q4_draft.mm core/t_q4_write.mm; do $cpp -c $here/$f -o $out/o/${f:t:r}.o & jobs+=($!); done
+$cpp -c $here/core/strict.mm -o $out/o/strict.o & jobs+=($!)
 clang -std=c11 -O2 -pedantic $mac $warn -c $here/core/t_engine_c.c -o $out/o/t_engine_c.o & jobs+=($!)
 for j in $jobs; do wait $j || bad=1; done
 for t in t_core t_muse_write t_muse_draft t_muse_long t_muse_guesses t_muse_short t_muse_nll_cut t_muse_small_exact t_muse_read t_start t_rounds t_q4_draft t_q4_write t_engine_c; do
-    (( bad )) || clang++ $mac $out/o/engine_*.o $out/o/$t.o -framework Metal -framework Foundation -framework IOKit -framework CoreML -framework CoreVideo -framework IOSurface -o $out/$t || bad=1
+    (( bad )) || clang++ $mac $out/o/engine_*.o $out/o/strict.o $out/o/$t.o -framework Metal -framework Foundation -framework IOKit -framework CoreML -framework CoreVideo -framework IOSurface -o $out/$t || bad=1
 done
 (( bad )) && exit 1
 rm -rf $out/o
