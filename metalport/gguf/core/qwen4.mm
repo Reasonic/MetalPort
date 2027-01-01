@@ -246,7 +246,12 @@ struct Exp : Model {
         if (!exact && !engine.models.empty() && can_together() && cores_ready()) {
             std::vector<const Tensor *> weights;
             bool all = true;
-            for (const auto & l : layers) { const Tensor * w = l.attention ? nullptr : &l["attn_qkv_gate"]; all = all && (!w || Neural::fits(engine.chip, *w)); weights.push_back(w); }
+            for (const auto & l : layers) {
+                const Tensor * w = &l[l.attention ? "attn_q" : "attn_qkv_gate"];
+                const bool fits = Neural::fits(engine.chip, *w);
+                all = all && (fits || l.attention);             // the delta nets are what it's for, q is a little more
+                weights.push_back(fits ? w : nullptr);
+            }
             if (all) { neural = std::make_unique<Neural>(engine, std::move(weights)); neural->prepare(); }
         }
     }
@@ -407,9 +412,11 @@ struct Exp : Model {
         if (all.size() > 1 && all.back() <= ROWS) { all[all.size() - 2] -= 2*ROWS; all.back() += 2*ROWS; }
         return all;
     }
-    // The product only helps where the delta nets take the whole piece at once, and not in sets
+    // Does a piece stop in front of this layer, because the Neural Engine calculates a product of it?
+    bool handed(size_t i) const { return !layers[i].attention || (neural && neural->has(int(i)) && !trial.no_q); }
+    // The product only helps where these layers take the whole piece at once, and not in sets
     bool whole_deltas(const std::vector<int> & sizes) {
-        for (size_t i = 0; i < layers.size(); ++i) if (!layers[i].attention) for (const int n : sizes) if (n > ROWS && !blocks[i]->at[n]) return false;
+        for (size_t i = 0; i < layers.size(); ++i) if (handed(i)) for (const int n : sizes) if (n > ROWS && !blocks[i]->at[n]) return false;
         return true;
     }
     const float * read_together(Chat & chat, const int32_t * tokens, int n, int scores, const Follow & follow, const Stop &) override {
@@ -457,7 +464,7 @@ struct Exp : Model {
                 free[place] = 0;
                 count(t.parts);
             } else {
-                if (t.product) { neural->add(pass.e, int(place), products); pass.e.wait(); t.walk->p.products = products; }
+                if (t.product) { const Span & to = layers[t.walk->layer].attention ? first.scratch : products; neural->add(pass.e, int(place), to); pass.e.wait(); t.walk->p.products = to; }
                 block(*t.walk);
                 t.walk->p.products = {};
                 t.product = 0;
@@ -466,7 +473,7 @@ struct Exp : Model {
             bool over = false;
             while (!(over = w.layer == layers.size())) {
                 if (!mix(w)) { over = true; break; }
-                if (beside && !w.half && !layers[w.layer].attention) break;
+                if (beside && !w.half && handed(w.layer)) break;
                 block(w);
             }
             if (!over) {
@@ -543,7 +550,6 @@ struct Exp : Model {
             const uint64_t last = neural->lane.count.signaledValue;         // of the last job
             for (const auto & [number, product] : wanted) { const auto & t = times.at(times.size() - 1 - size_t(last - product)); all[number].job_from = t.from; all[number].job_to = t.to; }
         }
-        trial.segments->clear();
         for (const auto & [number, s] : all) trial.segments->push_back(s);
     }
     int second_rows = 0;                    // what the second places have room for

@@ -3,10 +3,11 @@
 
 namespace qwen4 {
 using namespace core;
-struct Hand { int32_t inputs = Neural::INPUTS, outputs = Neural::OUTPUTS; };
+struct Hand { int32_t inputs = Neural::INPUTS, outputs = Neural::OUTPUTS, wide = Neural::OUTPUTS; };
+static Hand hand_of(const Tensor & w) { return {Neural::INPUTS, Neural::OUTPUTS, int32_t(w.ne[1])}; }
 static const MTLSize EIGHT = {256, 1, 1};
 
-bool Neural::fits(const Chip & chip, const Tensor & w) { return chip.matrices && !chip.unit && w.type == "Q5_K" && w.order == "file" && w.ne[0] == INPUTS && w.ne[1] == OUTPUTS; }
+bool Neural::fits(const Chip & chip, const Tensor & w) { return chip.matrices && !chip.unit && (w.type == "Q5_K" || w.type == "Q8_0") && w.order == "file" && w.ne[0] == INPUTS && w.ne[1] <= OUTPUTS && w.ne[1]%256 == 0; }
 
 Neural::Neural(Engine & engine, std::vector<const Tensor *> weights) : lane(engine.chip.device), engine(engine), weights(std::move(weights)) {
     if (const char * v = getenv("CORE_NEURAL_KEEP")) keep = atof(v);
@@ -20,7 +21,7 @@ Neural::Neural(Engine & engine, std::vector<const Tensor *> weights) : lane(engi
         if (tight) drop();
     });
     dispatch_resume(pressure);
-    engine.prepare({{"neural_open", 1}, {"neural_inputs", 1}, {"neural_add", 1}});
+    engine.prepare({{"neural_open", 1}, {"neural_open_q8", 1}, {"neural_inputs", 1}, {"neural_add", 1}});
 }
 Neural::~Neural() {
     dispatch_source_cancel(pressure);
@@ -31,8 +32,8 @@ Neural::~Neural() {
 void Neural::settle() { if (loader.joinable()) loader.join(); }
 void Neural::prepare() {
     // not a kernel that the loader makes: the engine's list of pipelines belongs to the thread that encodes
-    id<MTLComputePipelineState> step = engine.pipeline("neural_scales", 1);
-    loader = std::thread([this, step] { @autoreleasepool {
+    id<MTLComputePipelineState> step = engine.pipeline("neural_scales", 1), step8 = engine.pipeline("neural_scales_q8", 1);
+    loader = std::thread([this, step, step8] { @autoreleasepool {
         for (const int rows : {256, 320, 384, 512, 640, 768, 1024}) {
             Model m;
             if (!m.model.load(engine.models + "/read" + std::to_string(2*rows) + "-" + std::to_string(INPUTS) + "x" + std::to_string(OUTPUTS) + ".mlmodelc")) continue;
@@ -46,13 +47,13 @@ void Neural::prepare() {
             id<MTLCommandQueue> queue = [engine.chip.device newCommandQueue];
             id<MTLCommandBuffer> b = [queue commandBuffer];
             id<MTLComputeCommandEncoder> c = [b computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
-            const Hand hand;
-            [c setComputePipelineState:step];
             for (size_t i = 0; scales.buffer && i < this->weights.size(); ++i) if (const Tensor * w = this->weights[i]) {
+                const Hand hand = hand_of(*w);
+                [c setComputePipelineState:w->type == "Q8_0" ? step8 : step];
                 [c setBuffer:w->data.buffer offset:w->data.at atIndex:1];
                 [c setBuffer:scales.buffer offset:i*OUTPUTS*4 atIndex:2];
                 [c setBytes:&hand length:sizeof(hand) atIndex:30];
-                [c dispatchThreadgroups:MTLSizeMake(OUTPUTS/8, 1, 1) threadsPerThreadgroup:EIGHT];
+                [c dispatchThreadgroups:MTLSizeMake(size_t(w->ne[1])/8, 1, 1) threadsPerThreadgroup:EIGHT];
             }
             [c endEncoding]; [b commit]; [b waitUntilCompleted];
             good = scales.buffer && !b.error;
@@ -128,7 +129,7 @@ void Neural::open(Encoder & e, int set, int layer, Span x, int rows) {
     s.model = &model_for(rows);
     const int known = e.rows, round = e.round;
     e.rows = e.round = 1;           // one pipeline for all lengths
-    e.step("neural.weights", "neural_open", {w->data, scales + size_t(layer)*OUTPUTS*4, s.weights.span}, groups(OUTPUTS/8), EIGHT, Hand{});
+    e.step("neural.weights", w->type == "Q8_0" ? "neural_open_q8" : "neural_open", {w->data, scales + size_t(layer)*OUTPUTS*4, s.weights.span}, groups(int(w->ne[1])/8), EIGHT, hand_of(*w));
     e.step("neural.inputs", "neural_inputs", {x, s.codes.at(s.model->rows).span, s.steps}, groups(rows), LANES, Hand{});
     e.rows = known; e.round = round;
 }
@@ -150,9 +151,10 @@ uint64_t Neural::start(int set, id<MTLSharedEvent> gate, uint64_t after) {
 }
 void Neural::add(Encoder & e, int set, Span out) {
     auto & s = sets.at(size_t(set));
+    const Hand hand = hand_of(*weights.at(size_t(s.layer)));
     const int known = e.rows, round = e.round;
     e.rows = e.round = 1;
-    e.step("neural.sums", "neural_add", {s.steps, scales + size_t(s.layer)*OUTPUTS*4, s.sums.at(s.model->rows).span, out}, groups(OUTPUTS/256, s.rows), LANES, Hand{});
+    e.step("neural.sums", "neural_add", {s.steps, scales + size_t(s.layer)*OUTPUTS*4, s.sums.at(s.model->rows).span, out}, groups(hand.wide/256, s.rows), LANES, hand);
     e.rows = known; e.round = round;
 }
 

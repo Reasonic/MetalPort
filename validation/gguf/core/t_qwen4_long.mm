@@ -50,7 +50,7 @@ static void memory(const char * when) {
     printf("memory: %-28s this process %7.0f MB, its peak %7.0f MB, the whole Mac %7.0f MB\n", when, double(r.ri_phys_footprint)/1e6, double(r.ri_lifetime_max_phys_footprint)/1e6,
         double(v.internal_page_count - v.purgeable_count + v.wire_count + v.compressor_page_count)*page);
 }
-enum How { TODAY, GPU, NEURAL };        // TODAY: a piece at a time, each waited for. GPU and NEURAL: two in turns
+enum How { TODAY, GPU, NEURAL, PART };  // TODAY: a piece at a time, each waited for. The others: two in turns. PART: with the Neural Engine, but the attention's q stays on the GPU
 int main(int argc, char ** argv) { @autoreleasepool {
     setvbuf(stdout, nullptr, _IOLBF, 0);
     need(argc >= 4, "usage: t_qwen4_long CORE_FOLDER MODEL.gguf TOKENS [LENGTH ...]");
@@ -89,7 +89,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         model->together = Model::NEVER;
         if (before) some(text.data(), before);
         model->together = how == TODAY ? Model::NEVER : 1;
-        qwen4::trial = {false, how == GPU, WIDE, pieces, segments};
+        qwen4::trial = {false, how == GPU, how == PART, WIDE, pieces, segments};
         const double from = now();
         const float * s = some(text.data() + before, n);
         r.ms = now() - from;
@@ -135,12 +135,12 @@ int main(int argc, char ** argv) { @autoreleasepool {
     }
     for (const bool rest : {false, true}) if (wanted(rest ? "rest" : "time")) for (const int n : lengths) {
         if (rest && n != lengths.front() && n != lengths.back()) continue;
-        std::vector<double> ms[3];
-        std::vector<float> scores[3];
+        std::vector<double> ms[4];
+        std::vector<float> scores[4];
         int products = 0, repeated = 0, replaced = 0;
-        for (int turn = 0; turn < TURNS; ++turn) for (int k = 0; k < 3; ++k) {
-            const How how = How(turn%2 ? 2 - k : k);
-            if (rest && how == GPU) continue;
+        for (int turn = 0; turn < TURNS; ++turn) for (int k = 0; k < 4; ++k) {
+            const How how = How(turn%2 ? 3 - k : k);
+            if (rest && (how == GPU || how == PART)) continue;
             if (rest) usleep(useconds_t(1e6*REST));
             auto r = read(how, 0, n, false);
             ms[how].push_back(r.ms);
@@ -151,6 +151,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const double far = distance(scores[NEURAL], scores[TODAY]);
         printf("%s: %4d tokens: GPU alone %8.1f ms", rest ? "after a rest" : "time", n, middle(ms[TODAY]));
         if (!rest) printf(" | two in turns on the GPU %8.1f, KL %.1e", middle(ms[GPU]), distance(scores[GPU], scores[TODAY]));
+        if (!rest) printf(" | Neural Engine without the attention's q %8.1f, KL %.1e", middle(ms[PART]), distance(scores[PART], scores[TODAY]));
         printf(" | with the Neural Engine %8.1f ms (%.1f to %.1f), %+.1f%%, KL %.1e%s, %d products, %d repeated, %d replaced\n", middle(ms[NEURAL]), *std::min_element(ms[NEURAL].begin(), ms[NEURAL].end()),
             *std::max_element(ms[NEURAL].begin(), ms[NEURAL].end()), 100*(middle(ms[NEURAL])/middle(ms[TODAY]) - 1), far, best(scores[NEURAL]) == best(scores[TODAY]) ? "" : ", ANOTHER BEST WORD", products/TURNS, repeated, replaced);
         if (const size_t a = best(scores[TODAY]), b = best(scores[NEURAL]); a != b) {
@@ -189,6 +190,24 @@ int main(int argc, char ** argv) { @autoreleasepool {
         printf("waits: %4d tokens in %d pieces, %d products: %.1f ms. The GPU works %.1f ms (%.1f with an idle Neural Engine), waits %.1f ms for products, and loses %.1f ms between submissions, %.3f ms each product, at most %.3f."
             " A product starts %.3f ms after the GPU gave it and takes %.3f ms\n", n, count, handovers, middle(sums[0].total), middle(sums[0].busy), middle(sums[1].busy), middle(sums[0].held), middle(sums[0].lost),
             middle(sums[0].lost)/handovers, middle(sums[0].worst), middle(sums[0].start), middle(sums[0].job));
+        // The same in calls of two pieces, as a program reads it: what is lost between the calls
+        std::vector<double> total, busy, between;
+        int calls = 0;
+        for (int turn = 0; turn < TURNS; ++turn) {
+            std::vector<qwen4::Segment> all;
+            segments = &all;
+            total.push_back(read(NEURAL, 0, n, false).ms);
+            segments = nullptr;
+            double works = 0, lost = 0;
+            calls = 1;
+            for (size_t i = 0; i < all.size(); ++i) {
+                works += all[i].to - (all[i].waits ? std::max(all[i].from, all[i].job_to) : all[i].from);
+                // a call's first piece begins without a product, and so does its second one
+                if (i > 1 && !all[i].waits && !all[i + 1].waits) { lost += all[i].from - all[i - 1].to; ++calls; }
+            }
+            busy.push_back(works*1e3); between.push_back(lost*1e3);
+        }
+        printf("  in %d calls: %.1f ms, the GPU works %.1f ms and has nothing for %.1f ms between the calls\n", calls, middle(total), middle(busy), middle(between));
     }
     if (wanted("divide")) {
         std::map<int, std::vector<std::vector<int>>> all;

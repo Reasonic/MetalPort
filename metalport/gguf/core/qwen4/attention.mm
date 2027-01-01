@@ -108,7 +108,8 @@ Way piece(const char * name, int together) {
                 e.step(name, ("attention_piece_" + std::string(kernel) + "_" + std::to_string(n)).c_str(), {l[weight].data, x + size_t(first)*size_t(in)*size, to + size_t(first)*size_t(outputs)*F}, groups(outputs/each, tiles), lanes(8));
             });
         };
-        const auto query = [&] { product("attention.q", "q", "attn_q", p.input16, WIDTH, 2, q, TWO, 16); };
+        if (p.products.buffer && (p.products.buffer != q.buffer || p.products.at != q.at)) throw std::runtime_error("the q of somebody else is not where this way wants it");
+        const auto query = [&] { if (!p.products.buffer) product("attention.q", "q", "attn_q", p.input16, WIDTH, 2, q, TWO, 16); };
         if (!chooses) query();
         product("attention.k", "shared", "attn_k", p.input16, WIDTH, 2, k, ONE, 16);
         product("attention.v", "shared", "attn_v", p.input16, WIDTH, 2, v, ONE, 16);
