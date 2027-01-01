@@ -1,9 +1,9 @@
 // t_qwen4_leftovers CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS TOKENS: does an answer of Qwen4 depend on what lay in the chat's memory before? A server gives a chat the blocks and the state of another one.
 // DRAFT: - for a file with some of the layers only, where the draft finds nothing to read. Then part 3 is left out.
-// PROMPTS: a line "name id id ..." for each, at least four. TOKENS: a text's tokens as numbers, at least 5,500.
+// PROMPTS: a line "name id id ..." for each, at least four. TOKENS: a text's tokens as numbers, at least 5,900.
 // Before every single step all of a chat's memory that the step may not need (qwen4.h, Keep) is filled: with zeros, zeros again behind other work, what chat B left there, and 85.3 everywhere. That is the whole
 // place that the step writes, of the other place the rows that were taken back, and the blocks behind the stored tokens. Every bit has to be the same. Not NaN: 0 x NaN would be a false alarm.
-// 1. Two steps and one more row behind 0, 6, 203, 1,101 and 2,101 stored tokens: checks of 1 to 16 rows with 0 to all rows taken back, then checks, short prompts and pieces of 17 to 512 tokens. Half of the
+// 1. Two steps and one more row behind 0, 6, 203, 1,101 and 2,101 stored tokens: checks of 1 to 16 rows with 0 to all rows taken back, then checks, short prompts and pieces of 17 to 1,024 tokens, as long as the model takes. Half of the
 //    checks share their submission with another chat. EVERY=n: each n-th pair of steps (4), another one behind each length. If a bit differs, each kind of memory is filled alone to find it.
 // 2. Controls: the same with each kind of memory that a step does need. Every one has to change the scores, or this test would see nothing.
 // 3. Whole answers with the draft in rounds, 1, 2 and 4 chats: also the draft's memory is filled, and the tokens and the number kept from every round have to be the same.
@@ -39,10 +39,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
     { std::ifstream f(argv[4]); for (std::string line; std::getline(f, line);) { std::istringstream s(line); std::string name; s >> name; prompts.emplace_back(); for (int t; s >> t;) prompts.back().push_back(t); } }
     std::ifstream f(argv[5]);
     const Ids all((std::istream_iterator<int32_t>(f)), std::istream_iterator<int32_t>());
-    need(prompts.size() >= 4 && all.size() >= 5500 && every > 0, "four prompts and a text of 5,500 tokens");
-    const Ids a(all.begin(), all.begin() + 2750), b(all.begin() + 2750, all.end());
+    need(prompts.size() >= 4 && all.size() >= 5900 && every > 0, "four prompts and a text of 5,900 tokens");
+    const Ids a(all.begin(), all.begin() + 3200), b(all.begin() + 3200, all.end());
     Engine engine({argv[1]});
-    auto model = open_model(engine, argv[2], 2750, false);
+    auto model = open_model(engine, argv[2], 13*BLOCK, false);
     std::unique_ptr<qwen4_draft::Writer> with_draft;
     if (strcmp(argv[3], "-")) with_draft = std::make_unique<qwen4_draft::Writer>(engine, *model, argv[3]);
     const size_t words = size_t(model->vocabulary()), block = model->shelves[0].bytes*BLOCK;
@@ -163,7 +163,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
 
     printf("1. steps: the rest of the memory was filled with zeros, against the same with other values there\n");
     const std::vector<Step> firsts = {{0, true, 0}, {1, true, 0}, {16, true, 0}, {16, true, 1}, {16, true, 3}, {8, true, 8}, {3, true, 1}, {16, true, 13}},
-        seconds = {{1, true, 0}, {3, true, 0}, {8, true, 2}, {16, true, 0}, {3, false, 0}, {16, false, 0}, {17, false, 0}, {45, false, 0}, {100, false, 0}, {256, false, 0}, {512, false, 0}};
+        seconds = {{1, true, 0}, {3, true, 0}, {8, true, 2}, {16, true, 0}, {3, false, 0}, {16, false, 0}, {17, false, 0}, {45, false, 0}, {100, false, 0}, {256, false, 0}, {512, false, 0}, {1024, false, 0}};
     int cases = 0, wrong = 0;
     const int lengths[] = {0, 6, 203, 1101, 2101};
     for (size_t n = 0; n < std::size(lengths); ++n) { @autoreleasepool {
