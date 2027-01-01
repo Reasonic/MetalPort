@@ -1,7 +1,7 @@
 // Muse's prompts in pieces of up to 256 rows on texts, against stock's log probabilities from muse_nll.cpp: the change of perplexity and its error. t_muse_nll.mm does the same for long pieces.
 // t_muse_nll_cut MODEL KERNELS SEED FILE ...     Each prompt is cut into pieces of LEAST=33 to MOST=256 rows, all sizes equally likely, from SEED alone. What is left at the end is shorter.
 // A piece gives the scores of its last 16 rows. Counted are stock's places among those. CHECKS=1 reads everything in checks of 16 rows instead and counts the same places, to see what the pieces add.
-// The error is the standard error over the means of the prompts.
+// The error is the standard error over the means of the prompts. SUMS=FILE gets a line "text prompt mean places same" for each prompt, for several runs together.
 #include "model.h"
 #include <algorithm>
 #include <cmath>
@@ -31,6 +31,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     need(whole >= most && least > 0 && most >= least, "sizes of the pieces");
     printf("%d rows:%s\n%d rows:%s\nseed %s, pieces of %d to %d rows%s\n", least, model->used(least).c_str(), most, model->used(most).c_str(), argv[3], least, most, checks ? ", read in checks of 16" : "");
     std::mt19937 chance{unsigned(atoi(argv[3]))};
+    FILE * sums = getenv("SUMS") ? fopen(getenv("SUMS"), "a") : nullptr;
     const auto chat = model->chat(); Sum all; std::map<int, int> sizes; double chip = 0; long rows = 0;
     for (int a = 4; a < argc; ++a) {
         FILE * f = fopen(argv[a], "rb"); int head[3];
@@ -42,7 +43,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             struct Place { float value; int best; };
             std::vector<int32_t> ids(static_cast<size_t>(n)); std::vector<Place> stock(static_cast<size_t>(places));
             want(ids.data(), ids.size()); want(stock.data(), stock.size()*2);
-            chat->forget(); double sum = 0; int count = 0;
+            chat->forget(); double sum = 0; int count = 0; const int before = text.same;
             for (int at = 0, k; at < n; at += k) {
                 k = std::min(n - at, least + int(chance()%unsigned(most - least + 1))); const int seen = std::min(k, ROWS); ++sizes[(k + 31)/32*32]; rows += k;
                 const float * scores = nullptr;
@@ -61,6 +62,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             }
             need(count && std::isfinite(sum), "a prompt without a number");
             text.means.push_back(sum/count); text.places += count;
+            if (sums) { fprintf(sums, "%s %d %.9f %d %d\n", argv[a], p, sum/count, count, text.same - before); fflush(sums); }
         }
         fclose(f);
         const std::string name = argv[a]; say(name.substr(name.rfind('/') + 1).c_str(), text);
@@ -68,5 +70,6 @@ int main(int argc, char ** argv) { @autoreleasepool {
     }
     say("ALL", all);
     printf("pieces by size:"); for (const auto & [s, k] : sizes) printf(" up to %d: %d", s, k); printf("\n%ld tokens, %.2f ms each on the chip\n", rows, chip/double(rows));
+    if (sums) fclose(sums);
     return 0;
 } }
