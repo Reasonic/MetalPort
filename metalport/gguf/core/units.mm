@@ -155,10 +155,11 @@ template<bool BOTH> __arm_new("za") __arm_locally_streaming SME static void squa
 }
 void cores_pack(int K, int lines, const int8_t * from, int8_t * to) { each(lines/16, ^(int i) { const size_t at = size_t(i)*16*size_t(K); pack(from + at, K, to + at); }); }
 void cores_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y) {
-    // Quarters of the rows: a chip has one or two matrix units for these threads, and with whole strips of 32 tokens one unit would wait for the last strip of the other
+    // A chip has one or two matrix units for these threads. With whole strips of 32 tokens one of them would wait for the last strip of the other, so the rows are divided too. All tokens with the
+    // first quarter of the rows, then with the next: about 7 MB of weights stay in the processor's memory for all strips. The other way round, 190 tokens of Muse took 29 ms longer (M4 Max)
     const int band = (M/4 + 31)/32*32, bands = (M + band - 1)/band, strips = (N + 31)/32;
     each(strips*bands, ^(int i) {
-        const int n = i/bands*32, first = i%bands*band, last = std::min(M, first + band);
+        const int n = i%strips*32, first = i/strips*band, last = std::min(M, first + band);
         const int8_t * tokens = x + size_t(n)*size_t(K);
         for (int m = first; m < last; m += 32) {
             const int8_t * rows = w + size_t(m)*size_t(K);
