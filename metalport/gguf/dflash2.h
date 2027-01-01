@@ -303,7 +303,11 @@ struct DFlash2 final : ProposalSource {
         asked = 0;
         tree.clear(); above.clear();
         // The draft gets the rows of copied tokens before its next pass, many at a time.
-        if (branching) if (Ids copy = repeated.propose(history,std::min(depth,int(rule.check.size())-2)); !copy.empty()) return copy;
+        if (branching) {
+            const int limit = std::min(depth,int(rule.check.size())-2);
+            const auto ends = [&](int id) { return llama_vocab_is_control(vocab,id) || llama_vocab_is_eog(vocab,id); };
+            if (Ids copy = repeated.propose(history,limit,rule.level() ? limit : BRIEF-1,ends); !copy.empty()) return copy;
+        }
         if (!fixed && !rule.wanted()) return {};
         auto t = Clock::now();
         const auto spend = [&](int part) { spent[part] += ms(t); t = Clock::now(); };
@@ -366,9 +370,10 @@ struct DFlash2 final : ProposalSource {
     void commit(const llama_token *,int pos,int count) override {
         if (timed) rule.observe(asked+1,ms(sent));
         timed = false;
-        const bool copied = repeated.offered>0;     // then the draft did not run
+        const int copied = repeated.offered;        // more than 0: the draft did not run
         repeated.learn(count);
-        if (!fixed && !copied) rule.learn(count);
+        if (copied) { if (repeated.easy) rule.copied(count,copied); }
+        else if (!fixed) rule.learn(count);
         for (int i=0; i<asked && i<count; ++i) { ++reached[i]; right[i] += i+1<count; }
         asked = 0;
         collect(pos,0,count);

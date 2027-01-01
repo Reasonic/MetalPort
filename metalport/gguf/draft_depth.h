@@ -241,6 +241,15 @@ struct DraftDepth {
         }
         account(kept,k);
     }
+    // After a check of size guesses that did not come from the draft and were right: the text is easy, so the next pass and check
+    // may be as large as if the draft had made these guesses.
+    void copied(int kept, int size) {
+        drafted = false;
+        seen = (seen+std::min(kept,size))*KEEP;
+        hits = (hits+kept-1)*KEEP;
+        tokens = tokens*KEEP+kept;
+        time = time*KEEP+draft+feed+check[size+1];
+    }
     void account(int kept, int k) {
         hits *= KEEP; seen *= KEEP;
         const double spent = cost()+feed+check[k+1];

@@ -46,6 +46,11 @@ int main(int, char ** v) {
         auto a = m2(), b = m2(), c = m2(), e = m2(430);
         for (int i=0; i<20; ++i) { cycle(b,.5,false); cycle(c,.999,true); cycle(e,.999,true); }
         std::printf("%d %d %d %d",a.size(15,15),b.size(15,15),c.size(15,15),e.size(15,15));
+    } else if (what == "copied") {      // the same after hits that did not come from the draft
+        auto a = m2(430), b = m2(430);
+        for (int i=0; i<20; ++i) { cycle(a,.5,false); cycle(b,.5,false); }
+        for (int i=0; i<20; ++i) b.copied(16,15);
+        std::printf("%d %d %d",a.size(15,15),b.size(15,15),a.cycles==b.cycles);
     } else if (what == "one") {         // no short pass, a limit below it, and a request that checks at most 7
         auto a = m2(), b = m2(), e = m2(430); a.brief = 0; for (int i=0; i<20; ++i) cycle(e,.999,true);
         std::printf("%d %d %d",a.size(15,15),b.size(5,5),e.size(15,7));
@@ -139,6 +144,10 @@ def test_checking_all_still_pauses(rule):
 def test_the_pass_fits_the_text_and_the_chip(rule):
     start, misses, hits, cheap = map(int, rule("sizes").split())
     assert (start, misses, hits, cheap) == (7, 7, 7, 15)
+
+
+def test_right_guesses_from_elsewhere_also_make_the_next_pass_full(rule):
+    assert rule("copied") == "7 15 1"
 
 
 def test_without_a_short_pass_the_limit_is_kept(rule):

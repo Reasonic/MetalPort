@@ -16,14 +16,16 @@ MAIN = r"""
 int main(int c, char ** v) {
     RepeatedText r;
     if (std::getenv("OFF")) r.on = false;
+    if (const char * tokens = std::getenv("PROMPT")) r.prompt = std::atoi(tokens);
     std::vector<int> history;
     for (int i=3; i<c; ++i) history.push_back(std::atoi(v[i]));
     if (std::atoi(v[2])) r.learn(std::atoi(v[2]));
-    for (int x : r.propose(history,std::atoi(v[1]))) std::printf("%d ",x);
+    const int limit = std::atoi(v[1]), first = std::getenv("FIRST") ? std::atoi(std::getenv("FIRST")) : limit;
+    for (int x : r.propose(history,limit,first,[](int x) { return x<0; })) std::printf("%d ",x);
     if (const char * kept = std::getenv("KEPT")) {
         r.learn(std::atoi(kept));
         std::printf("| %d %d %d |",r.copies,r.guesses,r.kept);
-        for (int x : r.propose(history,std::atoi(v[1]))) std::printf(" %d",x);
+        for (int x : r.propose(history,limit,first,[](int x) { return x<0; })) std::printf(" %d",x);
     }
 }
 """
@@ -81,6 +83,15 @@ def test_a_wrong_copy_ends_it(tool):
     assert count.split() == ["1", "15", "2"] and second.strip() == ""
 
 
+def test_the_first_copy_is_short_where_few_rows_are_cheaper(tool):
+    history = [*PAGE, 3, *PAGE[:40]]
+    first, _, second = tool(history, FIRST="7", KEPT="8").split("|")
+    assert numbers(first) == PAGE[40:47] and numbers(second) == PAGE[40:55]
+    # Half right: go on, but short again.
+    first, _, second = tool(history, FIRST="7", KEPT="6").split("|")
+    assert numbers(second) == PAGE[40:47]
+
+
 def test_the_end_of_the_text_and_repeats_of_itself(tool):
     # A single repeated token matches itself one place earlier: only one guess would be left, so none is made.
     assert tool([5]*60) == ""
@@ -88,6 +99,20 @@ def test_the_end_of_the_text_and_repeats_of_itself(tool):
     loop = list(range(20))*5
     assert numbers(tool(loop)) == list(range(15))
     assert tool([1]) == "" and tool([], before=16) == ""
+
+
+def test_a_copy_ends_before_a_control_token(tool):
+    # Negative numbers are control tokens here. With fewer than 7 tokens before one the draft does it.
+    assert numbers(tool([*PAGE[:50], -1, *PAGE[50:], 3, *PAGE[:40]])) == PAGE[40:50]
+    assert numbers(tool([*PAGE[:47], -1, *PAGE[50:], 3, *PAGE[:40]])) == PAGE[40:47]
+    assert tool([*PAGE[:46], -1, *PAGE[50:], 3, *PAGE[:40]]) == ""
+
+
+def test_only_the_prompt_is_copied(tool):
+    history = [*PAGE, 3, *PAGE[:40]]
+    assert numbers(tool(history, PROMPT="101")) == PAGE[40:55]
+    assert numbers(tool(history, PROMPT="50")) == PAGE[40:50]
+    assert tool(history, PROMPT="46") == "" and tool(history, PROMPT="2") == ""
 
 
 def test_off(tool):
