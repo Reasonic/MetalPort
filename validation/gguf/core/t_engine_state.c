@@ -13,7 +13,7 @@
 #include <string.h>
 #include <time.h>
 
-enum { MOST = 2048, ENTRIES = MOST/256 + 1, ALL = 1 << 30 };
+enum { MOST = 2048, ENTRIES = MOST/256 + 1, ALL = 1 << 30, LONG = 704 };       /* LONG: also half of it is a multiple of 32, so the same rows are neighbours in every division, and the bits are equal */
 static mp_engine * e;
 static mp_info info;
 static int bad, want = 64, most = ALL, full;    /* most: tokens in a piece of a prompt, if the engine would take more. full: new blocks are filled with 85.3, as if another chat had left that there */
@@ -340,19 +340,19 @@ int main(int argc, char ** argv) {
 
     /* A long prompt in the pieces that the engine likes best, and in shorter ones. The draft has to know all of it too, so also as many rounds */
     {
-        static int32_t ids[700];
-        for (int i = 0, k = 0, at = 0; i < 700; ++i) { ids[i] = prompts[k].ids[at++]; if (at == prompts[k].count) { at = 0; k = (k + 1)%known; } }
+        static int32_t ids[LONG];
+        for (int i = 0, k = 0, at = 0; i < LONG; ++i) { ids[i] = prompts[k].ids[at++]; if (at == prompts[k].count) { at = 0; k = (k + 1)%known; } }
         Chat * two[2];
         double ms[2]; int rounds[2];
         for (int i = 0; i < 2; ++i) {
             most = i ? 256 : ALL;
             two[i] = chat();
-            ms[i] = read_all(two[i], ids, 700);
+            ms[i] = read_all(two[i], ids, LONG);
             rounds[i] = go_on(&two[i], 1, want, ALL, NULL, 0);
         }
         most = ALL;
-        printf("700 tokens in %.1f ms, pieces of at most 256: %.1f ms. %d and %d rounds\n", ms[0], ms[1], rounds[0], rounds[1]);
-        check(alike(two[0], two[1], 700 + want) && rounds[0] == rounds[1], "a long prompt: the same answer and as many rounds for both sizes of pieces");
+        printf("%d tokens in %.1f ms, pieces of at most 256: %.1f ms. %d and %d rounds\n", LONG, ms[0], ms[1], rounds[0], rounds[1]);
+        check(alike(two[0], two[1], LONG + want) && rounds[0] == rounds[1], "a long prompt: the same answer and as many rounds for both sizes of pieces");
         leave(two[0], 0); leave(two[1], 0);
     }
 

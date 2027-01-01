@@ -4,7 +4,8 @@
 // draft; of a block that only some rows still see, nothing), the tokens, and the number of rounds. Both divide the prompt as the engine likes it best, with new memory, so every bit has to be the same.
 // Then through the border alone, with the longest prompt:
 //   beside   another chat writes two rounds between the pieces, and a third one reads the second length in turns with the first. Every one as alone
-//   stop     somebody gives up in the second piece. How long that takes, and the chat goes on rightly: with the rest, or with other tokens if the piece didn't count. Then a new chat on its memory
+//   stop     somebody gives up in the middle of the second piece, or of the first one if there is no other. How long that takes, and the chat goes on rightly: with the rest, or with other tokens if the piece didn't count.
+//            Then a new chat on its memory
 //   wait     the longest call, as nobody else gets the chip before it ends
 //   fault    with two pieces in turns: one of them fails (CORE_FAULT=turn). An error within LIMIT_MS, and every later call fails
 // Controls: a prompt with one other token has to have other values. CONTROL=place: the engine notes the wrong place of the state on purpose, which has to be seen.
@@ -22,7 +23,7 @@
 
 using namespace core;
 constexpr int ROOM = 4096, WANT = 17;                   // tokens of an answer: the prompt's first one and 16 behind it
-constexpr double LIMIT_MS = 5000;
+constexpr double LIMIT_MS = 5000, MIDDLE = 100;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static bool bad = false;
 static void check(bool good, const char * what) { if (!good) bad = true; printf("  %-88s %s\n", what, good ? "yes" : "NO"); }
@@ -230,16 +231,18 @@ int main(int argc, char ** argv) { @autoreleasepool {
         check(writes.stored == alone.stored && std::equal(alone.text.begin(), alone.text.begin() + alone.stored + 1, writes.text.begin()), "the chat that writes as alone");
     }
 
-    printf("giving up in the second piece\n");
     {
         Talker t(prompts[last]);
-        t.piece();
+        const bool first = mp_cut(e, 0, int(t.prompt.size()), 0) == int(t.prompt.size());
+        printf("giving up in the %s piece\n", first ? "first" : "second");
+        if (!first) t.piece();
         const int before = t.stored;
-        static double asked;
-        asked = 0;
-        const double from = now();
-        t.piece([](void *) -> int32_t { if (!asked) asked = now(); return 1; });
-        printf("  the call ended %.1f ms after it began, %s\n", now() - from, t.stopped ? "and doesn't count" : asked ? "and counts" : "nobody was asked whether to stop, and it counts");
+        static double began, gave_up;           // after MIDDLE ms, when the chip is at work
+        began = now(); gave_up = 0;
+        t.piece([](void *) -> int32_t { if (!gave_up && now() - began > MIDDLE) gave_up = now(); return gave_up > 0; });
+        const double ended = now();
+        if (gave_up) printf("  given up %.0f ms after the call began, and it ended %.1f ms later, %s\n", gave_up - began, ended - gave_up, t.stopped ? "and doesn't count" : "and counts");
+        else printf("  the call ended %.0f ms after it began. Nobody was asked whether to stop, and it counts\n", ended - began);
         Left is;
         if (t.stopped) {
             check(mp_back(e, t.state.place, before), "the chat is where it was");
@@ -248,14 +251,14 @@ int main(int argc, char ** argv) { @autoreleasepool {
             while (t.piece()) {}
             t.look(is); t.finish(is);
             Talker fresh(rest);                                         // reads the same first piece as if more came, and then the other tokens
-            fresh.piece();
+            if (before) fresh.piece();
             fresh.prompt = t.prompt;
             while (fresh.piece()) {}
             Left should;
             fresh.look(should); fresh.finish(should);
             check(fresh.calls == t.calls - 1 && same(is, should) && same_words(is, should), "it goes on with other tokens as if nobody had begun that piece");
         } else {
-            check(t.stored > before && (!info.state || !mp_back(e, t.state.place, before)), "the chat is behind that piece and can't go back");
+            check(t.stored > before && (!before || !info.state || !mp_back(e, t.state.place, before)), "the chat is behind that piece and can't go back");
             while (t.piece()) {}
             t.look(is); t.finish(is);
             check(same(is, right[last]) && same_words(is, right[last]), "it goes on with the rest as if nobody had asked");
