@@ -4,6 +4,8 @@
 // TEMPERATURE=70: in hundredths, with seed SEED=1; TOP_K=64, TOP_P=95 (hundredths). PLAIN then compares with the processor's own choice, with the same noise. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text. SKIP=0: the draft runs even if its guesses are not used.
 // PAUSE=12 PAUSE_AT=6: waits 12 s before the seventh text. GAPS=1: the rounds' times in each quarter of a text
 // CORE_PARTS=1: how long check, choice and the rest take in a round, and the parts of the prompts. TEXTS=n: only the first n. SHOW=1: the tokens of each answer
+// LATER=file: the draft gets that file's small table in the middle of an answer, between two rounds. Each text is written without the table, with the change in the middle, and with
+// the table from the start: always the same answer. TEXTS says how many.
 // OTHER="NAME=VALUE ..." and OTHER_DRAFT=file: a second draft beside the first, made with these settings. Each text is then written with both, one right after the other, the order changes from
 // text to text, and both must write the same answer. So both meet the same warm chip. Needs 2 GB more.
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
@@ -13,6 +15,7 @@
 #include <cstdio>
 #include <ctime>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <sstream>
 #include <unistd.h>
@@ -24,7 +27,8 @@ static const std::vector<int> ENDS = {200001, 200008};
 static Wish wanted(int words) { return wish(words, setting("TEMPERATURE", 0)/100.0, setting("TOP_K", 0), setting("TOP_P", 100)/100.0, 0, uint64_t(setting("SEED", 1)), ENDS); }
 
 struct Answer { std::vector<int> tokens; int rounds = 0; double first = 0, ms = 0; std::vector<double> gaps; int copies = 0, guesses = 0, kept = 0; };      // copies: rounds whose guesses came from the text
-static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::vector<int32_t>> & prompts, int want, int rows) {
+// change: called once, after ten rounds, while none is under way
+static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::vector<int32_t>> & prompts, int want, int rows, const std::function<void()> & change = {}) {
     std::vector<Answer> out(prompts.size());
     std::vector<std::unique_ptr<Chat>> chats;
     std::vector<muse_draft::Writer::Start> starts;
@@ -44,8 +48,16 @@ static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::
     w.begin(starts, rows);
     while (w.send()) {}
     std::vector<bool> over(prompts.size(), false);
-    while (const Record * r = w.next()) {
-        while (w.send()) {}
+    int seen = 0;
+    while (true) {
+        const Record * r = w.next();
+        if (!r) {
+            if (!change || seen < 10) break;
+            change(); seen = -1000000;
+            while (w.send()) {}
+            continue;
+        }
+        if (!change || ++seen < 10) while (w.send()) {}
         const double at = now();
         for (size_t i = 0; i < prompts.size(); ++i) {
             if (over[i]) continue;
@@ -148,6 +160,26 @@ int main(int argc, char ** argv) { @autoreleasepool {
     writer.draft.copies = setting("COPIES", 1); writer.draft.skip = setting("SKIP", 1); writer.same_luck = setting("LUCK", 1);
     printf("%s, %d rows, loaded in %.1f s\n", engine.chip.device.name.UTF8String, rows, (now() - began)/1e3);
     target->list(); writer.draft.list();
+    if (const char * from = getenv("LATER")) {
+        File f(from);
+        const auto & asks = f.tensors.at("small_asks"), & table = f.tensors.at("small_table");
+        std::vector<uint8_t> a(asks.bytes), b(table.bytes);
+        f.read(asks, a.data()); f.read(table, b.data());
+        std::vector<std::vector<Answer>> all;
+        for (const auto & p : prompts) all.push_back(write(writer, {p}, want, rows));
+        bool good = true;
+        for (size_t i = 0; i < prompts.size(); ++i) @autoreleasepool {
+            muse_draft::Writer fresh(engine, *target, argv[3]);         // without the table again
+            const auto middle = write(fresh, {prompts[i]}, want, rows, [&] { need(fresh.draft.small(a, int(asks.ne[1]), b, int(table.ne[0])), "no way for the small table"); });
+            const auto after = write(fresh, {prompts[i]}, want, rows);
+            good &= all[i][0].tokens == middle[0].tokens && middle[0].tokens == after[0].tokens;
+            printf("%-8s %zu tokens, rounds without the table %d, with the change after ten %d, with the table %d. Same answer: %s, %s\n", names[i].c_str(), middle[0].tokens.size(), all[i][0].rounds, middle[0].rounds, after[0].rounds,
+                parts(all[i][0], middle[0]).c_str(), parts(middle[0], after[0]).c_str());
+            fflush(stdout);
+        }
+        printf(good ? "finished\n" : "FAILED\n");
+        return !good;
+    }
     if (const char * other = getenv("OTHER")) {
         std::istringstream s(other);
         std::map<std::string, std::string> before;
