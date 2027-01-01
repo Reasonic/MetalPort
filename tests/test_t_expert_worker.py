@@ -21,9 +21,9 @@ def test_safe_pieces_in_cpp_match_and_keep_small_ones(tmp_path):
     """Compile the patched loop itself and compare it with pieces() at every length."""
     import subprocess
     cpp, _ = build.sources("safe4")
-    loop = cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
+    loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
     source = tmp_path / "loop.cpp"
-    source.write_text("#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() { const bool hybrid = true; const int keep = 4; for (int n=1; n<=13000; ++n) {\n"
+    source.write_text("#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() { const bool hybrid = true, rounded = false; const int keep = 4, cap = 0, shared_cap = 0; for (int n=1; n<=13000; ++n) {\n"
                       + loop + 'for (int e: ends) std::printf("%d ", e); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", "-O1", source, "-o", tmp_path / "loop"], check=True)
     rows = subprocess.run([tmp_path / "loop"], capture_output=True, text=True, check=True).stdout.splitlines()
@@ -46,7 +46,7 @@ def test_chain_keeps_everything_but_the_pieces(mode):
     from validation.gguf import build_t_expert_chain as chain
     cpp, header = chain.sources(mode)
     old, same = chain.cycle.sources(chain.MODES[mode])
-    assert header == same and "ends.swap(merged);" in cpp and "cp.n_ubatch = 4096;" in cpp
+    assert header == same and "ends.swap(merged);" in cpp and "if (!rounded || !stops.empty()) ends.swap(merged);" in cpp and "cp.n_ubatch = 4096;" in cpp
     start, stop = "    std::vector<int> ends;\n", "    ProposalSource * stateful"
     assert cpp[cpp.index(stop):] == old[old.index(stop):]
     assert cpp[:cpp.index("    const int rows=int(llama_n_rs_seq")].replace("n_ubatch = 4096", "n_ubatch = 2048", 1) == old[:old.index(start)]

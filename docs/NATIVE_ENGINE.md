@@ -149,6 +149,8 @@ Two more parts came with it on the evening of 30 December, first on the M4 Max:
 - **The processor's matrix unit** calculates some rows of Muse's prompts [beside the GPU and the Neural Engine](SPLASH_MUSE.md#the-processor-as-a-third-worker). It belongs to the Neural Engine part and is off with it, so before macOS 26 too. The performance cores are busy while a prompt is read. `--pieces` needs four Core ML models now instead of two.
 - **[A tree of guesses](SPLASH_MUSE.md#a-tree-of-guesses)** gives a drafting step second choices. It does not need the Neural Engine. `MP_DRAFT_TREE=0` turns it off.
 
+- **[Qwen4 prompts on the Neural Engine](QWEN4_NEURAL_ENGINE.md)**, 31 December, M4 Max with macOS 26 only. Off unless `MP_READ_NE=1`: it rounds, and changes the most likely next word in 4.7% of the positions on documents and 1.5% on code. 1,080 questions showed no loss of right answers.
+
 **On the M5** the same build works since 31 December: the GPU's matrix unit and the Neural Engine read long prompts, checks and the tree help with writing. The processor cores are left out, and Muse reads up to 2,048 tokens at once, because a Mac with 32 GB began to swap with 4,096. [Results for both chips](SPLASH_MUSE.md#where-we-are-faster-than-splash-and-where-not). Only the M5 with 10 GPU cores is tested.
 
 On the M4 Max Muse reads up to 4,096 tokens at once. The engine takes about 20.7 GB after a long request, about 2 GB more than before these parts. `batch=2048` in `Engine` takes less memory and reads about 10% slower.

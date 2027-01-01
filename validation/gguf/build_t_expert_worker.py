@@ -44,7 +44,8 @@ def patch(cpp, header, mode):
         cpp = replace_once(cpp, "        cp.n_batch = 4096;\n", f"        cp.n_batch = {size};\n")
         cpp = replace_once(cpp, "std::min(n,i+4096)", f"std::min(n,i+{size})")
     if mode.startswith("join"):
-        cpp = replace_once(cpp, "for (int off: {2052,4})", "for (int off: {4})")
+        old = "stops = {2052,4};" if "stops = {2052,4};" in cpp else "for (int off: {2052,4})"
+        cpp = replace_once(cpp, old, old.replace("2052,", ""))
     if mode.startswith("safe"):
         cpp = replace_once(cpp, "    std::vector<int> ends;\n    for (int i=0; i<n;) {\n", """    const int rows=int(llama_n_rs_seq(target.ctx.get())), keep=rows ? rows+1 : 0;
     std::vector<int> ends;
@@ -54,8 +55,9 @@ def patch(cpp, header, mode):
         i=end;
     }
 """, """        // The pieces of a 2,048-token chunk size. llama.cpp never splits the last rollback tokens of a batch.
+        const bool whole=rounded && stops.empty();      // fast mode without a cache: as few passes as possible
         for (int p=i; p<end; ends.push_back(p)) {
-            p=std::min(end,p+2048);
+            p=std::min(end,p+(whole ? 4096 : 2048));
             if (end-p < keep) p = end > p ? end-keep : end;
         }
         i=end;
@@ -66,7 +68,7 @@ def patch(cpp, header, mode):
         if (j+1<int(ends.size()) && ends[j]-from >= 512 && ends[j+1]-ends[j] >= 512) ++j;
         merged.push_back(from=ends[j]);
     }
-    ends.swap(merged);
+    if (!rounded || !stops.empty()) ends.swap(merged);
 """)
     if "feed" in mode:
         mark = "        target.submit(input.data()+pos,pos,end-pos,0);\n"
