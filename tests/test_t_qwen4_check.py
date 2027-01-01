@@ -90,8 +90,10 @@ def test_only_the_fast_library_has_the_kernels():
         assert (b"kernel_mp_check_gate" in (Path(BACKEND) / mode / "libggml-metal.1.2.0.dylib").read_bytes()) == there
 
 
-@pytest.mark.parametrize("chip, env, want", [("M4 Max", {}, {}), ("M5", {}, {}), ("M5 Max", {}, {"MP_M2_NO": "GATEROWS"}), ("M2", {}, {"MP_M2_NO": "GATEROWS"}), ("M2", {"MP_M2_NO": ""}, {})])
-def test_the_gate_kernel_runs_only_on_the_chips_where_it_was_measured(monkeypatch, chip, env, want):
+@pytest.mark.parametrize("chip, env, want", [
+    ("M4 Max", {}, {}), ("M5", {}, {"MP_DRAFT_REPEAT": "0"}), ("M5", {"MP_DRAFT_REPEAT": "1"}, {}), ("M5 Max", {}, {"MP_M2_NO": "GATEROWS", "MP_DRAFT_REPEAT": "0"}),
+    ("M2", {}, {"MP_M2_NO": "GATEROWS", "MP_DRAFT_REPEAT": "0"}), ("M2", {"MP_M2_NO": ""}, {"MP_DRAFT_REPEAT": "0"})])
+def test_parts_of_fast_mode_run_only_on_the_chips_where_they_were_measured(monkeypatch, chip, env, want):
     from metalport.gguf import engine
     monkeypatch.setattr(engine, "_chip", lambda: ["Apple", *chip.split()])
     assert engine._limits(b"..GATEROWS..", env) == want and engine._limits(b"an exact library", env) == {}
