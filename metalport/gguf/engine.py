@@ -245,7 +245,7 @@ class Engine:
     batches differ from those of a new chat. 0, the default here, reads every prompt in
     full. None keeps chats only for models where that was tested, see modes.keeps_chats, or
     with chats_dir or read_ahead. It then takes half of what the graphics chip has left, at
-    most 1 GiB. When macOS runs short of memory, the saved chats go first.
+    most 768 MiB. When macOS runs short of memory, the saved chats go first.
 
     chats_dir is a folder for the same chats, so that they outlive the worker and that
     more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the

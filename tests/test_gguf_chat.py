@@ -513,7 +513,7 @@ def test_saved_chats_go_when_memory_is_short(pairs):
                 time.sleep(0.2)
             w.send(pressure=short)
             stats = ask(w, TALKS[0][:3], chats_mb=-1)[1]
-            assert stats["switched"] == (short == 1) and 0 < stats["chats_room"] <= 2**30
+            assert stats["switched"] == (short == 1) and 0 < stats["chats_room"] <= 768 * 2**20
             assert stats["chats_bytes"] == 0 or short == 1
 
 

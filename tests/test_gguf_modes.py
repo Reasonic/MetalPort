@@ -135,6 +135,15 @@ class ModeTests(unittest.TestCase):
                         setattr(engine, name, value)
                     self.assertEqual(engine._chats_limit(), want, (arch, mode, settings))
 
+    def test_everyone_names_the_same_limit_for_kept_chats(self):
+        """The worker sets it, the option, the class and the page for users describe it."""
+        root = Path(backend.__file__).resolve().parents[2]
+        for name, want in (
+            ("metalport/gguf/engine.cpp", "CHATS_BOUND = size_t(768) << 20;"), ("metalport/gguf/engine.py", "most 768 MiB. When macOS runs short"),
+            ("metalport/gguf/cli.py", "has left, at most 768 MiB, and 0 for other models"), ("docs/NATIVE_ENGINE.md", "has left after the model, at most 768 MiB."),
+        ):
+            self.assertIn(want, (root / name).read_text(encoding="utf-8"), name)
+
     def test_no_worker_keeps_graphs_unless_asked(self):
         """Both modes, every chip. A user's own MP_M2_NO stays and GRAPHS joins it."""
         for chip in ("M1", "M2", "M4 Max", "M5"):
