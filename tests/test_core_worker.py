@@ -1,0 +1,408 @@
+"""The worker around our own engine, with llama.cpp on the processor as the engine behind it. Today's worker is the reference for every token."""
+import json
+import os
+import random
+import subprocess
+import time
+
+import pytest
+
+from test_gguf_chat import HELLO, Chats, Local, Native, folder, pairs     # noqa: F401, two are fixtures
+from test_gguf_dflash2 import LIBS, PIN, ROOT, needs_libs
+
+pytestmark = needs_libs
+REST = dict(chats_mb=64, rounded=True, predictor="mtp", stop_eos=False)
+LONG = [(i*i + 7*i) % 100 + 3 for i in range(3000)]
+PROMPTS = {1: LONG[:700], 2: LONG[37:127], 3: LONG[53:2053], 4: LONG[:700][::-1]}      # LONG repeats after 100 tokens: none may begin like another
+
+
+@pytest.fixture(scope="module")
+def own(tmp_path_factory, pairs):       # noqa: F811
+    """A folder like today's worker's, with the new worker in it. MP_TEST_WORKER: a finished program to test instead, in whatever language. It has the
+    stand-in engine (engine_c.h) in it, and these tests know it only by its lines."""
+    out = tmp_path_factory.mktemp("own")
+    if "MP_TEST_WORKER" in os.environ:
+        os.symlink(os.environ["MP_TEST_WORKER"], out / "metalport-engine")
+        return out
+    core = ROOT / "metalport/gguf/core"
+    include = [f"-I{PIN / d}" for d in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")]
+    subprocess.run(["clang++", "-O1", "-std=c++17", "-Wall", "-Wno-deprecated-declarations", *include, f"-I{core}", core / "worker.cpp", ROOT / "validation/gguf/core/machine_llama.cpp", f"-L{LIBS}",
+                    "-lllama-common", "-lllama", "-lggml", "-lggml-base", "-lggml-cpu", f"-Wl,-rpath,{LIBS}", "-o", out / "metalport-engine"], check=True)
+    return out
+
+
+class Fast(Native):
+    """The Python engine in fast mode, the only one of our own engine."""
+
+    def _start(self, mode, prepared):
+        super()._start("fast", prepared)
+
+
+class Side:
+    """Requests side by side. Each has a number, and every line of the worker names its request."""
+
+    def __init__(self, own, pairs, window=2048, model=None, **env):     # noqa: F811
+        self.p = subprocess.Popen([own / "metalport-engine", model or pairs / f"{window}/target.gguf", "4096", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  env={**os.environ, **{k: str(v) for k, v in env.items()}})
+        self.info = json.loads(self.p.stdout.readline())
+        assert self.info.get("protocol") == 2 and self.info["engine"] == "own", self.info
+
+    def put(self, **line):
+        self.p.stdin.write(json.dumps(line).encode() + b"\n")
+        self.p.stdin.flush()
+
+    def start(self, number, ids, count, **more):
+        self.put(id=number, ids=ids, max_tokens=count, stream=True, **{**REST, **more})
+
+    def line(self):
+        event = json.loads(self.p.stdout.readline())
+        assert "error" not in event, event
+        return event
+
+    def reset(self):
+        self.put(reset=True)
+        assert self.line() == {"reset": True}
+
+    def read(self, until):
+        results, order = {}, []
+        while not until(results, order):
+            event = self.line()
+            if "bytes" in event:
+                order.append(event["request"])
+            else:
+                results[event["request"]] = event
+        return results, order
+
+    def whole(self, request):
+        self.put(id=98, **request)
+        return self.read(lambda r, _: 98 in r)[0][98]
+
+    def ask(self, ids, count, number=99, **more):
+        self.start(number, ids, count, **more)
+        return self.read(lambda r, _: number in r)[0][number]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, *_):
+        self.p.stdin.close()
+        code = self.p.wait(20)
+        assert kind or code == 0
+
+
+@pytest.fixture(scope="module")
+def today(pairs):       # noqa: F811
+    """Answers of today's worker, each to an empty memory."""
+    known, workers = {}, {}
+
+    def answer(window, ids, count):
+        key = window, tuple(ids), count
+        if key not in known:
+            if window not in workers:
+                workers[window] = Chats(pairs, window)
+            workers[window].reset()
+            known[key] = workers[window].send(ids=ids, max_tokens=count, **REST)["tokens"]
+        return known[key]
+    yield answer
+    for w in workers.values():
+        w.__exit__()
+
+
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("together, ahead", [(1, 1), (1, 2), (4, 1), (4, 2)])
+def test_several_answers_at_once_are_those_of_today(own, pairs, today, window, together, ahead):     # noqa: F811
+    with Side(own, pairs, window, MP_TEST_TOGETHER=together, MP_TEST_AHEAD=ahead, MP_TURN_MS=5) as w:
+        for number, ids in PROMPTS.items():
+            got = w.ask(ids, 200, number)
+            assert got["tokens"] == today(window, ids, 200) and got["finish_reason"] == "length", number
+            assert got["stats"]["held_n"] == 0 and got["stats"]["shared_rounds"] == 0 and 0 < got["stats"]["accepted_n"] < got["stats"]["draft_n"]
+        w.reset()
+        for number, ids in PROMPTS.items():
+            w.start(number, ids, 200)
+        results, order = w.read(lambda r, _: len(r) == 4)
+        for number, ids in PROMPTS.items():
+            assert results[number]["tokens"] == today(window, ids, 200), number
+        assert order.index(2) < order.index(3) and (sum(r["stats"]["shared_rounds"] for r in results.values()) > 20) == (together > 1)
+        # Each goes on from its own text, also where that is the middle of a round.
+        for number, ids in PROMPTS.items():
+            more = ids + results[number]["tokens"] + [9, 4]
+            got = w.ask(more, 30, number)
+            assert got["tokens"] == today(window, more, 30) and got["stats"]["held_n"] == len(more) - 3
+
+
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("together, ahead", [(1, 1), (4, 2)])
+def test_a_stop_at_any_moment_changes_nothing_that_follows(own, pairs, today, window, together, ahead):      # noqa: F811
+    other = LONG[:400][::-1]
+    once = today(window, other, 50)
+    goes_on = other + once + [5, 9, 7]
+    chance, inside = random.Random(5), 0
+    with Side(own, pairs, window, MP_TEST_TOGETHER=together, MP_TEST_AHEAD=ahead) as w:
+        read_ms = w.ask(LONG, 1)["stats"]["prompt_ms"]
+        for i in range(24):
+            reading = i % 3 == 0
+            ids = LONG if reading else LONG[:230]
+            whole = today(window, ids, 800)
+            w.reset()
+            assert w.ask(other, 50)["tokens"] == once
+            w.start(i, ids, 800)
+            seen = [] if reading else [w.line()["id"] for _ in range(chance.randrange(1, 120))]
+            time.sleep(chance.random() * (read_ms / 1000 if reading else 0.002))
+            w.put(cancel=i)
+            while "bytes" in (event := w.line()):
+                seen.append(event["id"])
+            inside += event["finish_reason"] == "cancelled"
+            assert event["tokens"] == seen == whole[:len(seen)]
+            same = ids + seen + [5, 9, 7]
+            for turn in [("same", "back", "again"), ("back", "same", "again"), ("again", "back", "same")][i//3 % 3]:
+                if turn == "same":
+                    assert w.ask(same, 30)["tokens"] == today(window, same, 30), (i, len(seen))
+                elif turn == "back":
+                    got = w.ask(goes_on, 30)
+                    assert got["tokens"] == today(window, goes_on, 30) and got["stats"]["held_n"] >= 399, i
+                else:
+                    assert w.ask(ids, 800)["tokens"] == whole, (i, len(seen))
+    assert inside >= 12
+
+
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("ahead", [1, 2])
+def test_a_stop_behind_every_token_and_every_piece(own, pairs, today, window, ahead):      # noqa: F811
+    """After each stop the same question again gives what a fresh worker gives, and so does the chat that goes on from where it stopped."""
+    ids, reached = LONG[:230], set()
+    whole = today(window, ids, 60)
+    with Side(own, pairs, window, MP_TEST_AHEAD=ahead, MP_TEST_PIECE=64) as w:
+        for count in range(1, 60):                  # stops behind every token, so at the end of every round and in the middle of them
+            w.reset()
+            w.start(count, ids, 60)
+            seen = [w.line()["id"] for _ in range(count)]
+            w.put(cancel=count)
+            while "bytes" in (event := w.line()):
+                seen.append(event["id"])
+            assert event["tokens"] == seen == whole[:len(seen)], count
+            on = ids + seen + [5, 9, 7]
+            for what, expected in ((on, today(window, on, 20)), (ids, whole)) if count % 2 else ((ids, whole), (on, today(window, on, 20))):
+                assert w.ask(what, len(expected))["tokens"] == expected, count
+        w.reset()
+        read_ms = w.ask(LONG, 1)["stats"]["prompt_ms"]
+        for i in range(40):                         # and while it reads, at 40 moments from the first piece to the last
+            w.reset()
+            w.start(100+i, LONG, 30)
+            time.sleep(read_ms/1000 * i/40)
+            w.put(cancel=100+i)
+            while "bytes" in (event := w.line()):
+                pass
+            got = w.ask(LONG, 30)
+            assert got["tokens"] == today(window, LONG, 30), i
+            if not event["tokens"]:
+                reached.add(got["stats"]["held_n"])
+    assert len(reached) >= 6, reached
+
+
+@pytest.mark.parametrize("together", [1, 4])
+def test_a_short_question_goes_first(own, pairs, today, together):       # noqa: F811
+    """It ends a long piece of another prompt, which is then read in smaller ones, and it does not wait for a long answer."""
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TEST_PIECE=2048, MP_TURN_MS=5) as w:
+        alone = w.ask(LONG, 300)
+        w.reset()
+        w.start(1, LONG, 300)
+        time.sleep(alone["stats"]["prompt_ms"] / 4000)
+        w.start(2, PROMPTS[2], 5)
+        results, order = w.read(lambda r, _: len(r) == 2)
+        assert order[:5].count(2) == 5 and results[1]["stats"]["breaks"] == 1
+        assert [results[i]["tokens"] for i in (1, 2)] == [today(2048, LONG, 300), today(2048, PROMPTS[2], 5)]
+        w.reset()
+        w.start(1, LONG, 300)
+        w.read(lambda _, o: len(o) == 10)
+        w.start(2, PROMPTS[2], 5)
+        results, order = w.read(lambda r, _: len(r) == 2)
+        assert order.index(2) < 150 and order[-1] == 1
+        assert [results[i]["tokens"] for i in (1, 2)] == [today(2048, LONG, 300), today(2048, PROMPTS[2], 5)]
+
+
+@pytest.mark.parametrize("room, together", [(40, 4), (30, 4), (24, 4), (24, 1)])
+def test_little_room_costs_time_and_no_token(own, pairs, today, room, together):       # noqa: F811
+    """A limit below what all need. A token counts 10 KB here."""
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TURN_MS=5) as w:
+        for _ in range(2):
+            for number, ids in PROMPTS.items():
+                w.start(number, ids, 200, chats_mb=room)
+            results, _ = w.read(lambda r, _: len(r) == 4)
+            for number, ids in PROMPTS.items():
+                assert results[number]["tokens"] == today(2048, ids, 200), number
+            assert all(r["stats"]["chats_bytes"] <= room << 20 for r in results.values())
+        w.start(5, LONG, 10, chats_mb=8)
+        assert "memory" in w.read(lambda r, _: 5 in r)[0][5]["invalid"]
+        assert w.ask(PROMPTS[2], 5)["tokens"] == today(2048, PROMPTS[2], 5)
+
+
+def test_settings_and_requests_without_a_number_wait(own, pairs, today):     # noqa: F811
+    with Side(own, pairs) as w:
+        for number in (1, 2, 3):                        # the same question three times at once, and one is not wanted any more
+            w.start(number, PROMPTS[4], 200)
+        w.put(cancel=2)
+        results, _ = w.read(lambda r, _: len(r) == 3)
+        assert results[1]["tokens"] == results[3]["tokens"] == today(2048, PROMPTS[4], 200) and results[2]["finish_reason"] == "cancelled"
+        w.start(1, PROMPTS[1], 200)
+        w.put(reset=True, id=7)
+        w.start(4, PROMPTS[4], 200)
+        w.start(5, PROMPTS[2], 200)
+        w.put(cancel=5)                                 # while it waits behind the reset
+        results, _ = w.read(lambda r, _: len(r) == 4)
+        assert results[5]["finish_reason"] == "cancelled" and list(results).index(1) < list(results).index(7) < list(results).index(4)
+        assert results[4]["stats"]["held_n"] == 0 and results[4]["tokens"] == today(2048, PROMPTS[4], 200)
+        w.start(1, PROMPTS[1], 200)
+        w.put(ids=PROMPTS[2], max_tokens=5, **REST)
+        while "bytes" in (event := w.line()) or event.get("request") == 1:
+            pass
+        assert event["tokens"] == today(2048, PROMPTS[2], 5)
+        for bad in (dict(ids=[], max_tokens=5), dict(ids=[1], max_tokens=5000), dict(ids=[10**6], max_tokens=5), dict(ids=[1], max_tokens=5, audit=True)):
+            w.put(**bad)
+            assert "invalid" in w.line()
+
+
+@pytest.mark.parametrize("window", [2048, 32])
+def test_chats_with_the_same_beginning_take_it_from_each_other(own, pairs, today, window):       # noqa: F811
+    with Side(own, pairs, window) as w:
+        begin = LONG[:600]
+        for i in range(4):
+            ids = begin + [(i*j + 3*j + i) % 90 + 3 for j in range(80)]
+            got = w.ask(ids, 30)
+            assert got["tokens"] == today(window, ids, 30)
+            held = got["stats"]["held_n"]         # with a small window the older rows may be gone
+            assert held >= 600 if i and window == 2048 else held in (0, *range(600*(i > 0), 680))
+        ids = begin + [(3*j) % 90 + 3 for j in range(80)]       # the first one is still whole
+        got = w.ask(ids + today(window, ids, 30) + [9], 10)
+        assert got["stats"]["held_n"] >= 680 and got["stats"]["chats_n"] >= 3
+
+
+@pytest.mark.parametrize("ahead", [1, 2])
+def test_an_answer_with_a_seed_stays_the_same(own, pairs, today, ahead):       # noqa: F811
+    """Alone, beside others, and after a stop in the middle. The others keep their best tokens."""
+    with Side(own, pairs, MP_TEST_AHEAD=ahead, MP_TURN_MS=5) as w:
+        ids, warm = PROMPTS[1], dict(temperature=0.8, seed=2**63 + 5)
+        alone = w.ask(ids, 200, **warm)["tokens"]
+        other = w.ask(ids, 200, **dict(warm, seed=6))["tokens"]
+        assert alone != other and today(2048, ids, 200) not in (alone, other)
+        w.reset()
+        w.start(1, ids, 200, **warm)
+        w.start(2, PROMPTS[2], 200)
+        w.start(3, ids, 200, **dict(warm, seed=6))
+        w.start(4, PROMPTS[4], 200, temperature=0)
+        results, _ = w.read(lambda r, _: len(r) == 4)
+        assert [results[n]["tokens"] for n in (1, 2, 3, 4)] == [alone, today(2048, PROMPTS[2], 200), other, today(2048, PROMPTS[4], 200)]
+        for cut in (1, 30, 77):
+            assert w.ask(ids, cut, **warm)["tokens"] == alone[:cut]
+            assert w.ask(ids + alone[:cut], 200 - cut, **warm)["tokens"] == alone[cut:]
+        for bad in (dict(temperature=-1), dict(top_p=0), dict(min_p=2), dict(top_k=-1)):
+            w.put(ids=ids, max_tokens=5, **bad)
+            assert "temperature" in w.line()["invalid"]
+
+
+def test_an_answer_fills_the_context(own, pairs, today):       # noqa: F811
+    """Guesses under way need places behind the last token that is allowed."""
+    with Side(own, pairs) as w:
+        ids = LONG[:3000]
+        w.start(1, ids, 4096 - 3000)
+        w.start(2, PROMPTS[4][:600], 4096 - 600)
+        results, _ = w.read(lambda r, _: len(r) == 2)
+        for number, asked in ((1, ids), (2, PROMPTS[4][:600])):
+            got = results[number]
+            assert got["finish_reason"] == "length" and len(asked + got["tokens"]) == 4096
+            assert got["tokens"] == today(2048, asked, 4096 - len(asked))
+        assert "invalid" in w.ask(ids, 4096 - 3000 + 1, 3)
+
+
+def test_more_chats_than_a_round_has_room_for(own, pairs, today):        # noqa: F811
+    """Three write in rounds of two. Nobody waits until the others have ended."""
+    with Side(own, pairs, MP_TEST_TOGETHER=2, MP_TURN_MS=5) as w:
+        asked = {1: PROMPTS[1], 2: PROMPTS[2], 4: PROMPTS[4]}
+        for number, ids in asked.items():
+            w.start(number, ids, 800)
+        results, order = w.read(lambda r, _: len(r) == 3)
+        for number, ids in asked.items():
+            assert results[number]["tokens"] == today(2048, ids, 800), number
+        first_end = min(len(order) - order[::-1].index(n) for n in asked)
+        assert all(order[:first_end].count(n) > 200 for n in asked)
+
+
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("ahead", [1, 2])
+def test_a_question_that_begins_like_a_running_chat(own, pairs, today, window, ahead):       # noqa: F811
+    """It takes what is there while the other one goes on writing behind it, and both stay right."""
+    with Side(own, pairs, window, MP_TEST_AHEAD=ahead, MP_TURN_MS=5) as w:
+        for after in (1, 20, 90):
+            w.reset()
+            first = PROMPTS[1]
+            whole = today(window, first, 300)
+            w.start(1, first, 300)
+            w.read(lambda _, o: len(o) == after)
+            asked = {2: first, 3: first + whole[:after] + [9, 4], 4: first[:650] + [7, 7, 8]}
+            for number, ids in asked.items():
+                w.start(number, ids, 60)
+            results, _ = w.read(lambda r, _: len(r) == 4)
+            assert results[1]["tokens"] == whole
+            for number, ids in asked.items():
+                assert results[number]["tokens"] == today(window, ids, 60), (after, number)
+                assert window == 32 or results[number]["stats"]["held_n"] >= 640, (after, number, results[number]["stats"]["held_n"])
+
+
+@pytest.mark.parametrize("name", ["muse", "muse-direct", "muse-odd", "harmony", "qwen"])
+def test_words_templates_and_reasoning_through_the_server(own, folder, name):        # noqa: F811
+    """The Python engine and the server, unchanged, get the same from both workers."""
+    told = []
+    for where in (folder, own):
+        with Fast(where, folder / f"{name}.gguf", chats_mb=16) as engine, Local(engine) as ours:
+            said = [ours.chat(n) for n in (60, 9, 3)] + [ours.chat(60, stream=True)]
+            talk = HELLO + [dict(role="assistant", content="Yes"), dict(role="user", content="and now?")]
+            told.append((said + [ours.chat(40, talk)], ours.usage["prompt_tokens"], ours.usage["completion_tokens"]))
+            assert engine.generate("hi", max_tokens=5)
+    assert told[0] == told[1]
+
+
+@pytest.mark.parametrize("name", ["muse", "muse-direct", "harmony"])
+def test_an_answers_silent_beginning_is_guessed(own, folder, name):        # noqa: F811
+    """What came before the last answer's first visible text is checked with the next prompt. It changes no answer, right or wrong."""
+    asked = dict(messages=HELLO, max_tokens=40, reasoning="auto", predictor="direct", rounded=True, chats_mb=0)
+    told = {}
+    for guess in (0, 1):
+        with Side(own, None, model=folder / f"{name}.gguf", MP_MARKUP=guess) as w:
+            told[guess] = [w.whole(dict(asked, **more)) for more in ({}, {}, dict(stream=True), dict(max_tokens=1), dict(max_tokens=2), dict(messages=[dict(role="user", content="hi there " * 150)]))]
+    assert [[r[k] for k in ("tokens", "message", "finish_reason")] for r in told[0]] == [[r[k] for k in ("tokens", "message", "finish_reason")] for r in told[1]]
+    counts = [r["stats"]["markup_n"] for r in told[1]]
+    assert counts[0] == 0 and counts[1] == counts[2] and counts[3] == 0 and counts[4] <= 1 and not any(r["stats"]["markup_n"] for r in told[0])
+    assert counts[1] > 0
+    # Silent tokens and the first visible one come together, and its text is sent at once.
+    with Side(own, None, model=folder / f"{name}.gguf") as w:
+        w.whole(asked)
+        w.put(id=98, **dict(asked, stream=True))
+        events = [w.line()]
+        while "bytes" in events[-1]:
+            events.append(w.line())
+        first = next(i for i, e in enumerate(events) if e.get("parts"))
+        assert first <= events[-1]["stats"]["markup_n"] + 1
+
+
+def test_a_closed_stream_keeps_the_worker(own, folder):        # noqa: F811
+    with Fast(own, folder / "muse-long.gguf", chats_mb=16) as engine:
+        process = engine._proc
+        pieces = engine.stream(HELLO, max_tokens=1700)
+        assert next(pieces)
+        pieces.close()
+        assert engine.generate(HELLO, max_tokens=14) and engine._proc is process
+
+
+def test_the_beginning_is_read_before_the_first_question(own, pairs, today):     # noqa: F811
+    with Side(own, pairs) as w:
+        plain = dict(messages=[dict(role="user", content="Hello you")], max_tokens=20, **REST)
+        w.put(id=1, **plain)
+        fresh = w.read(lambda r, _: 1 in r)[0][1]
+        assert fresh["stats"]["held_n"] == 0 and fresh["tokens"] == today(2048, fresh["input_ids"], 20)
+        w.reset()
+        w.put(beginning=dict(rounded=True, predictor="mtp", rest_ms=0, every_ms=20))
+        assert w.line() == {"beginning": True}
+        time.sleep(0.3)
+        for number in (2, 3):
+            w.put(id=number, **dict(plain, messages=[dict(role="user", content="Hello you" + " too"*number)]))
+            got = w.read(lambda r, _: number in r)[0][number]
+            assert got["tokens"] == today(2048, got["input_ids"], 20) and got["stats"]["held_n"] >= 32

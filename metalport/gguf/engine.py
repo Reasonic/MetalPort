@@ -203,6 +203,31 @@ def _without_graphs(env, useful=False):
     return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
 
 
+class Stop:
+    """Ends one answer early, also while its prompt is still read: pass it as stop= and call set() from any thread.
+
+    The answer then ends as usual, with finish_reason "cancelled" in Engine.last_result. Later calls do nothing.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._send = None
+        self.asked = False
+
+    def set(self):
+        with self._lock:
+            if not self.asked and self._send:
+                self._send()
+            self.asked = True
+
+    def _use(self, send):
+        """The engine's way to reach the worker while the request runs there, None afterwards."""
+        with self._lock:
+            self._send = send
+            if self.asked and send:
+                send()
+
+
 class Engine:
     """Local single-sequence inference. Each instance owns one isolated session.
 
@@ -556,10 +581,21 @@ class Engine:
         test = "Test switches are set: " + ", ".join(self._switches) if self._switches else None
         return [n for n in (self._choice, self.capabilities.get("notice"), self.drafting_off, test) if n]
 
-    def _exchange(self, req, result=None):
+    def _exchange(self, req, result=None, stop=None):
         if not self._lock.acquire(blocking=False):
             raise RuntimeError("Engine is busy")
-        completed = False
+        completed = running = False
+        stop = stop or Stop()
+        if self.capabilities.get("cancel"):     # an older worker cannot
+            req["id"] = 1       # one request at a time, and the worker ignores what comes too late
+
+        def cancel():
+            try:
+                self._proc.stdin.write(json.dumps(dict(cancel=req["id"])).encode() + b"\n")
+                self._proc.stdin.flush()
+            except (OSError, ValueError):
+                pass        # the worker stopped, and reading says why
+
         try:
             self.last_result = None
             if self._proc is None:
@@ -571,11 +607,15 @@ class Engine:
                 # The worker stopped since the last request. Its log says why.
                 self._read()
                 raise RuntimeError("Worker exited early") from None
+            running = True
+            if "id" in req:
+                stop._use(cancel)
             decoder = codecs.getincrementaldecoder("utf-8")("replace")
             while True:
                 event = self._read()
                 if "bytes" not in event:
                     completed = True
+                    stop._use(None)
                     if "invalid" in event:
                         raise ValueError(event["invalid"])
                     if not req.get("reset"):
@@ -593,8 +633,17 @@ class Engine:
                 piece = decoder.decode(bytes(event["bytes"]))
                 if piece:
                     yield ("content", piece) if req.get("reasoning") else piece
+        except GeneratorExit:
+            # Nobody reads on. The worker ends this answer and is ready for the next one.
+            if running and "id" in req:
+                stop.set()
+                while "bytes" in self._read():
+                    pass
+                completed = True
+            raise
         finally:
             try:
+                stop._use(None)
                 if not completed:
                     self.close()
             finally:
@@ -659,12 +708,12 @@ class Engine:
             req["cache_salt"] = cache_salt
         return req
 
-    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
+    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, stop=None):
         """Return the raw text. With reasoning set, last_result["message"] may hold
-        the reasoning and the answer apart, see stream."""
+        the reasoning and the answer apart, see stream. A Stop given as stop can end it early."""
         req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
         result = {}
-        list(self._exchange(req, result))
+        list(self._exchange(req, result, stop))
         return result["text"]
 
     def generate_ids(
@@ -747,7 +796,7 @@ class Engine:
         """Measured proposal limits per workload. Absent routes use direct generation."""
         return self._route_depths.copy()
 
-    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
+    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, stop=None):
         """Yield pieces of the raw text.
 
         With reasoning set, yield ("reasoning_content" or "content", text) instead.
@@ -755,10 +804,11 @@ class Engine:
         such as Muse Glimmer and Qwen3.5. "split" also reads the answers of all
         other models with their chat format. "raw" never does. A worker built before
         this option existed returns raw text as content.
+        A Stop given as stop can end the answer early. So does closing this generator, if the worker can do that.
         """
         req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
         req["stream"] = True
-        return self._exchange(req)
+        return self._exchange(req, stop=stop)
 
     def set_mode(self, mode, *, allow_untested=False):
         """Reload the model in the other mode. Drops saved prompts and routes.

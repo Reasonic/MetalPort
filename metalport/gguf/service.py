@@ -2,13 +2,16 @@
 
 import ipaddress
 import json
+import selectors
+import socket
 import socketserver
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
 
-from .engine import REASONING, _messages, _positive
+from .engine import REASONING, Stop, _messages, _positive
 
 
 def fields(body, context):
@@ -65,6 +68,35 @@ def usage(result):
         total_tokens=n + m,
         prompt_tokens_details=dict(cached_tokens=result["stats"]["cache_n"]),
     )
+
+
+class UntilGone(Stop):
+    """Stops an answer when its client hangs up, also while the prompt is read and nothing is sent yet. close() ends the watch."""
+
+    def __init__(self, client):
+        super().__init__()
+        self._client = client
+        self._end, self._ended = socket.socketpair()
+        self._thread = threading.Thread(target=self._watch, daemon=True)
+        self._thread.start()
+
+    def _watch(self):
+        with selectors.DefaultSelector() as events:
+            for s in (self._client, self._ended):
+                events.register(s, selectors.EVENT_READ)
+            if any(key.fileobj is self._ended for key, _ in events.select()):
+                return
+        try:
+            gone = not self._client.recv(1, socket.MSG_PEEK)
+        except OSError:
+            gone = True
+        if gone:        # otherwise it sent something behind its request, and hanging up cannot be seen behind that
+            self.set()
+
+    def close(self):
+        self._end.close()
+        self._thread.join()
+        self._ended.close()
 
 
 class ChatHandler(BaseHTTPRequestHandler):
@@ -158,9 +190,10 @@ class ChatHandler(BaseHTTPRequestHandler):
             id="chatcmpl-" + uuid4().hex, created=int(time.time()), model="metalport"
         )
         started = False
+        stop = UntilGone(self.connection)
         try:
             if stream:
-                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt)
+                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, stop=stop)
                 first = next(pieces, None)
 
                 def event(choices, **more):
@@ -188,11 +221,12 @@ class ChatHandler(BaseHTTPRequestHandler):
                         event([], usage=usage(engine.last_result))
                     self.wfile.write(b"data: [DONE]\n\n")
                 finally:
-                    # Keep framing aligned if a client disconnects mid-response.
+                    # The next answer begins behind the end of this one. If the client has gone, it ends now.
+                    stop.set()
                     for _ in pieces:
                         pass
             else:
-                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt)
+                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, stop=stop)
                 result = engine.last_result
                 message = result.get("message", dict(content=text))
                 self.reply(
@@ -225,6 +259,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         except RuntimeError as exc:
             self.failed(exc, 500, "Local generation failed", started)
         finally:
+            stop.close()
             engine.last_result = None
 
 
