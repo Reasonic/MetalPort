@@ -8,8 +8,8 @@
 //  1. Waits: when a part starts, everything before it is finished. Inside a part the part waits by itself. After its last step it does not
 //     wait, the engine does.
 //  2. Rows: rows lie behind each other at a fixed distance, whatever their number is. There is always room for ROWS rows, so a kernel may
-//     calculate rows that nobody asked for, and may write them. The number is in buffer 0, and a kernel that wants it fixed when it is
-//     compiled declares `constant int rows [[function_constant(0)]]`: the engine then makes one pipeline for each number.
+//     calculate rows that nobody asked for, and may write them. The number is in buffer 0, and fixed when a kernel is compiled as
+//     `rows`: the engine makes one pipeline for each number. core.metal declares both `rows` and Check in front of every kernel file.
 //  3. Numbers of a check that the chip may have to choose itself (`kept`) are read from buffer 0 in the kernel, never by the processor.
 //     A check can be repeated: it never changes what the check before left (place 1 - turn). Only when it is done does the engine swap.
 //  4. Every weight has one order in memory for all ways that are used on one chip. A way names the order it needs; the loader makes it once.
@@ -73,6 +73,7 @@ struct Way {
     std::function<bool(const Chip &, const Layer &)> fits;
     std::function<void(Encoder &, const Layer &, const Places &, int rows)> encode;
     double error;                               // largest allowed error against llama.cpp's values in the part's test, relative to the length of a row. 0 if exact
+    int tokens = 1 << 30;                       // largest number of stored tokens and rows together it can do
 };
 std::vector<Way> & ways();                      // in the order in which they are tried
 struct Register { Register(Way w) { ways().push_back(std::move(w)); } };

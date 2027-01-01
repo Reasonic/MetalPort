@@ -14,7 +14,7 @@ namespace core {
 constexpr int ROWS = 16, WIDTH = 2048, STREAMS = 4, LOW = 256;          // rows of a check there is room for; LOW: outputs of a mix's first product
 constexpr int KEYS = 16, VALUES = 32, HEAD = 128, CHANNELS = HEAD*(2*KEYS + VALUES), WINDOW = 3;       // delta net: heads, and the rows its convolution looks back
 constexpr int QUERIES = 16, SHARED = 2, WIDE = 256, BLOCK = 4;          // attention: heads of q, heads of k and v, their size, tokens of a block
-constexpr int EXPERTS = 256, CHOSEN = 8, INNER = 512, GRAMS = 9;
+constexpr int EXPERTS = 256, CHOSEN = 8, INNER = 512, GRAMS = 9, TOKENS = 248320;
 
 // Values that go from part to part. FP32 unless it says so.
 struct Places {
@@ -24,9 +24,12 @@ struct Places {
     Span amount;            // [ROWS][STREAMS]         its weight for each stream, before 2*sigmoid
     Span next;              // [ROWS][STREAMS]         the same for the coming block: a mix reads `amount` and writes `next`, then the engine swaps them
     Span input;             // [ROWS][WIDTH]           the mixed input of the coming block. In the layers that the draft reads, this is the draft's own place
-    Span input16;           // [ROWS][WIDTH]           the same in FP16, only written if the block's way asks for it
+    Span input16;           // [ROWS][WIDTH]           the same in FP16. Its buffer is nil if the coming block does not ask for it, then a mix does not write it
+    Span scores;            // [ROWS][TOKENS]          only for last
     Span scratch;           // SCRATCH bytes for the part alone. Its content is lost when the part ends
     static constexpr size_t SCRATCH = 16 << 20;
+    int tokens = 0;         // stored tokens and this check's rows together, at most. The exact number is in Check, as the chip may choose it
+    int turn = 0;           // the same as in Check: this check writes to place `turn` of Keep and reads place 1 - turn
     bool second = false;    // for a mix: false before delta or attention (hc_attn_*), true before the experts (hc_ffn_*)
 };
 
