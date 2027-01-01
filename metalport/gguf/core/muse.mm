@@ -98,6 +98,7 @@ struct Talk : Chat {
 struct Glimmer : Model {
     Layer start, layers[LAYERS], end;
     const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
+    int depth = LAYERS;                     // layers of a check. Fewer only while kernels are prepared
     Places first;                           // where a check starts
     std::unique_ptr<Long> whole;            // long prompts with all units of the chip
     Span streams;                           // what the draft reads of a long piece
@@ -114,22 +115,27 @@ struct Glimmer : Model {
         fill(all, end, "output");
         embed = choose("muse.embed", start);
         load(start);
+        join[LAYERS] = choose("muse.join", end);
+        table = choose("muse.table", end);
+        load(end);
         for (int i = 0; i < LAYERS; ++i) {
             auto & l = layers[i];
             l.window = i%4 != 3;
             join[i] = choose("muse.join", l);
             attention[i] = choose("muse.attention", l);
             feed[i] = choose("muse.feed", l);
+            if (i == 3) {               // two kinds of layers, and all of both are usually done in the same ways: so their kernels can be made while the weights load
+                settle({table});
+                const size_t n = size_t(most), row = WIDTH*F;
+                plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
+                    {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+                depth = 4; walk(); depth = LAYERS;
+            }
             load(l);
         }
-        join[LAYERS] = choose("muse.join", end);
-        table = choose("muse.table", end);
-        load(end);
         settle({table});
-        const size_t n = size_t(most), row = WIDTH*F;
-        plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
-            {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
-        if (wished() != NEVER) together();      // now, or the first long prompt would pay for it
+        for (int i = 4; i < LAYERS; ++i) if (!join[i]->like(*join[i%4]) || !attention[i]->like(*attention[i%4]) || !feed[i]->like(*feed[i%4])) { walk(); break; }
+        if (wished(0) != NEVER || wished(1) != NEVER) together();      // now, or the first long prompt would pay for it
     }
     std::unique_ptr<Chat> chat(bool own) override {
         auto c = std::make_unique<Talk>(room);
@@ -151,17 +157,20 @@ struct Glimmer : Model {
     }
     // Which way for which number of tokens, for each kind of chip: the one place where that is decided. Shorter pieces: the sizes of the parts' ways decide.
     // Measured with t_muse_read. M4 Max, GPU pieces against all units: 120 tokens 560 and 505 ms, 140 668 and 625, 190 888 and 655, 1,000 4,606 and 1,929. Behind 2,000 stored
-    // tokens 100 506 and 533, 140 689 and 687, 190 918 and 696. So 140 there. But never by itself yet: behind stored tokens the last token's scores were too far from INT4's at 2 of 5
-    // lengths (KL 0.16 and 0.03, the limit is 0.02). CORE_LONG=140 turns it on. Chips with a matrix unit: not measured yet
+    // tokens 120 559 and 533, 140 667 and 659, 160 741 and 684, 200 923 and 731, 1,000 4,612 and 1,936: but after 2 s of rest, as before most questions, 140 tokens take 803 and 848,
+    // 190 1,024 and 893. Calculated from that: both are level at 153 tokens, and at about 165 behind stored ones. So 160 and 180. Close enough to stock on plain text: perplexity
+    // t_muse_nll, single places t_muse_behind. Answers inside chats: not measured yet. CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
     bool can_together() const override { return !exact && Long::fits(layers[0], end); }
     // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once and only to fewer tokens
-    int together_from() const override { return whole && whole->works() ? wished() : NEVER; }
-    int wished() const {
+    int together_from(int stored) const override { return whole && whole->works() ? wished(stored) : NEVER; }
+    int wished(int stored) const {
         if (!can_together()) return NEVER;
-        const char * v = getenv("CORE_LONG");
-        return v ? std::max(1, atoi(v)) : NEVER;
+        const bool on = !engine.chip.unit && !engine.models.empty() && core::cores_ready();
+        int first = on ? 160 : NEVER, behind = on ? 180 : NEVER;
+        if (const char * v = getenv("CORE_LONG")) if (sscanf(v, "%d,%d", &first, &behind) == 1) behind = first;
+        return std::max(1, stored ? behind : first);
     }
-    const float * read_together(Chat & chat, const int32_t * tokens, int n, const Follow & follow, const Stop & stop) override {
+    const float * read_together(Chat & chat, const int32_t * tokens, int n, int scores, const Follow & follow, const Stop & stop) override {
         need(together(), "this model has no long prompts");
         const auto & talk = static_cast<const Talk &>(chat);
         Store store{[&](int layer) { return talk.keep(layer); }, talk.held, chat.stored, {}, std::min(n, follow.from), stop};
@@ -171,10 +180,11 @@ struct Glimmer : Model {
             size_t i = 0;
             for (const auto & t : taken) store.taken[t.first] = streams + each*i++;
         }
-        const float * s = whole->read(store, tokens, n, 1);
+        const float * s = whole->read(store, tokens, n, scores);
         if (s && rows) behind(chat, store.from, int(rows), store.taken, follow);
         return s;
     }
+    bool can_guess() const override { return true; }        // keys and values of wrong guesses are overwritten
     Lent lend() override { return {&start, &end, table, &taken}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);
@@ -188,17 +198,25 @@ struct Glimmer : Model {
         Places p = first;
         std::copy(guests.guests, guests.guests + CHATS, p.guests);
         p.chats = guests.chats; p.lines = guests.lines;
-        const int rows = pass.rows, skipped = rows - pass.wanted;
+        const int rows = pass.rows;
+        // Of a piece of a prompt only the last rows give scores, and behind the last attention no row sees another. So the last feed-forward is for those alone
+        const bool few = !exact && !watch && rows > ROWS && pass.wanted < rows;
+        int skipped = 0;                        // rows that are left out from here on
+        auto skip = [&](Places & p) {
+            skipped = rows - pass.wanted; const size_t n = size_t(skipped);
+            p.stream = p.stream + n*WIDTH*F; p.owed = p.owed + n*WIDTH*F; p.input = p.input + n*WIDTH*F; p.input16 = p.input16 + n*WIDTH*F/2; p.factor = p.factor + n*F; p.sums = p.sums + n*(WIDTH/256)*F;
+        };
         pass.part(embed, start, p);
         auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm, Span to = {}) {
-            p.added = to.buffer ? to : p.stream.buffer == first.stream.buffer && p.stream.at == first.stream.at ? first.added : first.stream;
+            const size_t gone = size_t(skipped)*WIDTH*F;
+            p.added = to.buffer ? to : (p.stream.buffer == first.stream.buffer && p.stream.at == first.stream.at + gone ? first.added : first.stream) + gone;
             p.post = post.data; p.norm = norm.data;
-            const Way * w = next->at[next == table ? pass.wanted : rows];
+            const Way * w = next->at[next == table || skipped ? pass.wanted : rows];
             p.input16.buffer = w && w->input16 ? first.input16.buffer : nil;
-            pass.part(joined, l, p);
+            pass.part(joined, l, p, skipped);
             p.stream = p.added;
         };
-        for (int i = 0; i < LAYERS; ++i) {
+        for (int i = 0; i < depth; ++i) {
             const auto & l = layers[i];
             p.second = false;
             const auto wanted = taken.find(i);
@@ -208,19 +226,19 @@ struct Glimmer : Model {
             for (size_t c = 0; c < parts.size(); ++c) p.keep[c] = static_cast<Talk *>(parts[c].chat)->keep(i);
             pass.part(attention[i], l, p);
             pass.show("attn_o_proj", i, p.owed, WIDTH);
+            if (few && i == depth - 1) skip(p);
             p.second = true;
             before(feed[i], join[i], l, l["post_attention_norm"], l["ffn_norm"]);
             pass.show("ffn_inp", i, p.stream, WIDTH);
             pass.show("ffn_norm", i, p.input, WIDTH);
-            pass.part(feed[i], l, p);
+            pass.part(feed[i], l, p, skipped);
             pass.show("ffn_out", i, p.owed, WIDTH);
         }
         p.second = false;
         before(table, join[LAYERS], end, layers[LAYERS - 1]["post_ffw_norm"], end["output_norm"]);
         pass.show("l_out", LAYERS - 1, p.stream, WIDTH);
         pass.show("result_norm", -1, p.input, WIDTH);
-        const size_t n = size_t(skipped);
-        p.input = p.input + n*WIDTH*F; p.input16 = p.input16 + n*WIDTH*F/2; p.factor = p.factor + n*F; p.sums = p.sums + n*(WIDTH/256)*F;
+        if (!skipped) skip(p);
         pass.part(table, end, p, true);
     }
 };

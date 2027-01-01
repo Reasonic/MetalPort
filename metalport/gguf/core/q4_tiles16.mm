@@ -9,6 +9,8 @@
 //             the one above. 3: it stands in the list
 //   list      at the very end, room for 1,024 blocks with their minimum (qwen-m5's idea). In Muse about one block in a million needs it: its minimum is so
 //             much smaller than 7.5 scales that the rounded rest doesn't say enough about it
+// q4.tiles16.oneway ends behind the pairs, so the file's bytes don't come back. It is for tables that we made ourselves, like the draft's small one, where far more blocks would
+// need the list. Kernels read both in the same way.
 // Why tiles: one SIMD group reads a tile in one stretch. M4 Max with 32 cores, 8 rows, 1 January 2027: a product of 6656 x 19968 takes 196 us, in the file's order with
 // the same arithmetic 211, and only reading 181. All products of a check of Muse: 39.6 ms instead of 42.5 (calculated from single products). With 1 row and with 16 no
 // order matters. 8, 32 or 64 outputs together and the pairs inside the tiles were not better.
@@ -83,7 +85,7 @@ template<class F> void each(const Tensor & t, F f) {
     });
 }
 
-bool fits(const Tensor & t, const uint8_t * file) {
+template<bool BACK> bool fits(const Tensor & t, const uint8_t * file) {
     if (t.type != "Q4_K" || t.ne[0] % 256 || t.ne[1]*t.ne[2] % 16) return false;
     std::atomic<bool> good{true};
     std::atomic<size_t> rare{0};
@@ -95,19 +97,20 @@ bool fits(const Tensor & t, const uint8_t * file) {
         if (!pair_of(h, pair, least)) good = false;
         if (least >> 6 == 3) ++rare;            // only then: all cores counting at every block makes this 100 times slower
     });
-    return good && rare <= LIST;
+    return good && (!BACK || rare <= LIST);
 }
-void make(const Chip &, const Tensor & t, const uint8_t * file, uint8_t * to) {
+template<bool BACK> void make(const Chip &, const Tensor & t, const uint8_t * file, uint8_t * to) {
     const Places16 p(t);
     Rare * list = (Rare *) (to + p.list);
-    memset(list, 0, LIST*sizeof(Rare));
+    if (BACK) memset(list, 0, LIST*sizeof(Rare));
     std::atomic<size_t> rare{0};
     each(t, [&](size_t from, size_t tile, int r) {
         Head h;
         memcpy(&h, file + from, sizeof h);
-        uint8_t & least = to[p.least + tile*LEAST + size_t(r)];
+        uint8_t least;
         pair_of(h, (__fp16 *) (to + p.pairs + tile*PAIRS) + 2*r, least);
-        if (least >> 6 == 3) { const size_t n = rare++; if (n < LIST) list[n] = {uint32_t(from/BLOCK), uint16_t(bits(h.minimum)), 1}; }
+        if (BACK) to[p.least + tile*LEAST + size_t(r)] = least;
+        if (BACK && least >> 6 == 3) { const size_t n = rare++; if (n < LIST) list[n] = {uint32_t(from/BLOCK), uint16_t(bits(h.minimum)), 1}; }
         for (int c = 0; c < 4; ++c) {
             uint32_t words[8];
             spread(file + from + 16 + 32*c, words);
@@ -133,7 +136,8 @@ void back(const Chip &, const Tensor & t, const uint8_t * from, uint8_t * file) 
     });
 }
 
-const bool added = (orders().push_back({"q4.tiles16", [](const Tensor & t) { return Places16(t).all; }, make, back, fits}), true);
+const bool added = (orders().push_back({"q4.tiles16", [](const Tensor & t) { return Places16(t).all; }, make<true>, back, fits<true>}),
+    orders().push_back({"q4.tiles16.oneway", [](const Tensor & t) { return Places16(t).least; }, make<false>, nullptr, fits<false>}), true);
 
 }  // namespace
 }  // namespace core

@@ -8,7 +8,7 @@
 using namespace core;
 
 static constexpr uint WORDS = 3000;
-static constexpr size_t LAYERS = 2, PARTS = 2, BLOCK = 256, BYTES = 32, BLOCKS = 8;
+static constexpr size_t LAYERS = 2, PARTS = 2, BYTES = 32, BLOCKS = 8;
 static uint hash(uint a, uint b) { a ^= b*0x9E3779B1u; a ^= a >> 15; a *= 0x85EBCA77u; a ^= a >> 13; a *= 0xC2B2AE3Du; return a ^ a >> 16; }
 static uint likely(uint h) { return hash(h, 12345)%WORDS; }
 static std::mt19937 g(3);

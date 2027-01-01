@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds the engine with its test programs t_core, t_muse_write, t_muse_draft, t_muse_long, t_muse_guesses, t_muse_small_exact, t_muse_read and t_engine_c, and the reference program t_core_values if a build of stock
+# Builds the engine with its test programs t_core, t_muse_write, t_muse_draft, t_muse_long, t_muse_guesses, t_muse_short, t_muse_nll_cut, t_muse_small_exact, t_muse_read, t_start and t_engine_c, and the reference program t_core_values if a build of stock
 # llama.cpp and its sources are given. Kernels are compiled when a program starts, from OUT/core, a copy of ours with the same folders.
 #   build_core.sh OUT
 #   LLAMA=sources STOCK=build build_core.sh OUT
@@ -9,10 +9,10 @@ rm -rf $out/core $out/o; mkdir -p $out/o; cd $core || exit 1
 mac=-mmacosx-version-min=14.0; warn=(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
 cpp=(clang++ -std=c++20 -O2 -fobjc-arc $mac $warn -I.); jobs=(); bad=0
 for f in **/*.mm~tests/*; do $cpp -c $f -o $out/o/engine_${f//\//_}.o & jobs+=($!); done
-for f in t_core.mm core/t_muse_write.mm core/t_muse_draft.mm core/t_muse_long.mm core/t_muse_guesses.mm core/t_muse_small_exact.mm core/t_muse_read.mm; do $cpp -c $here/$f -o $out/o/${f:t:r}.o & jobs+=($!); done
+for f in t_core.mm core/t_muse_write.mm core/t_muse_draft.mm core/t_muse_long.mm core/t_muse_guesses.mm core/t_muse_short.mm core/t_muse_nll_cut.mm core/t_muse_small_exact.mm core/t_muse_read.mm core/t_start.mm; do $cpp -c $here/$f -o $out/o/${f:t:r}.o & jobs+=($!); done
 clang -std=c11 -O2 -pedantic $mac $warn -c $here/core/t_engine_c.c -o $out/o/t_engine_c.o & jobs+=($!)
 for j in $jobs; do wait $j || bad=1; done
-for t in t_core t_muse_write t_muse_draft t_muse_long t_muse_guesses t_muse_small_exact t_muse_read t_engine_c; do
+for t in t_core t_muse_write t_muse_draft t_muse_long t_muse_guesses t_muse_short t_muse_nll_cut t_muse_small_exact t_muse_read t_start t_engine_c; do
     (( bad )) || clang++ $mac $out/o/engine_*.o $out/o/$t.o -framework Metal -framework Foundation -framework IOKit -framework CoreML -framework CoreVideo -framework IOSurface -o $out/$t || bad=1
 done
 (( bad )) && exit 1

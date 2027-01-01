@@ -1,0 +1,80 @@
+// Products of the matrix unit (M5) in INT8 with Q4_K weights in the order q4.rows32, for #include: pieces of a prompt from about 33 rows on. Fast mode only.
+//
+// A thread group makes 32 outputs of T rows. The 4-bit codes are opened to INT8 in the thread group's memory, 256 inputs at a time, so the chip's memory is read only
+// once and as small as it is stored. Each output has one scale, in which its largest weight is 127. Each row has one too, but for the `most` columns with the largest
+// inputs: those are 0 in the INT8 inputs and are added in FP16. inputs8 below makes all this from rows in FP16.
+#include <metal_tensor>
+#include <MetalPerformancePrimitives/MetalPerformancePrimitives.h>
+#define EACH8(x) _Pragma("clang loop unroll(full)") for (x)
+constant int PLACE8 = 4224;             // bytes of 32 outputs x 256 inputs
+constant uint NONE8 = 0xffffffff;       // no more columns in this list
+struct Inputs8 { int K, most, group, scaled, to; };     // inputs, columns apart, rows that share a list of them, whether rows have a factor, and a product's values from one row to the next
+
+// The outputs' INT8 steps, from the largest |weight| that their scales allow: 7.5*scale + |rest|. tops: room for it
+template<short GROUPS> inline void scales8(device const uchar * w, int K, threadgroup float (* tops)[32], threadgroup float * scales, ushort group, ushort lane) {
+    float top = 0;
+    for (int b = group; b < K/256; b += GROUPS) { const float2 p = float2(((device const half2 *) (w + b*PLACE8 + 4096))[lane]); top = max(top, 7.5f*p.x + abs(p.y)); }
+    tops[group][lane] = top;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (group == 0) { EACH8 (short g = 1; g < GROUPS; ++g) top = max(top, tops[g][lane]); scales[lane] = max(top, 1e-30f)/127; }
+}
+// w: the first place of these 32 outputs. x, large, list: of this thread group's first row. rows: at most T. codes: [32][256], apart: [32][most].
+// put(row, output, INT8 sum, sum of the columns apart) gets every result once, without the steps of the row and the scale of the output.
+template<short T, short GROUPS, class Put>
+inline void product8(device const uchar * w, device char * x, device half * large, device const uint * list, int K, int most, int rows, threadgroup const float * scales,
+        threadgroup char4 * codes, threadgroup char * apart, ushort id, Put put) {
+    using namespace mpp::tensor_ops;
+    constexpr short THREADS = GROUPS*32, MANY = (128 + THREADS - 1)/THREADS;         // a slot opens 64 weights of one output in every block
+    matmul2d<matmul2d_descriptor(T, 32, 256, false, true, true, matmul2d_descriptor::mode::multiply_accumulate), execution_simdgroups<GROUPS>> unit;
+    const auto shape = dextents<int, 2>(256, rows); const array<int, 2> far = {1, K};
+    auto weights = tensor((threadgroup int8_t *) codes, dextents<int, 2>(256, 32));
+    auto first = tensor((device int8_t *) x, shape, far);
+    auto sum = unit.template get_destination_cooperative_tensor<decltype(first), decltype(weights), int>();
+    for (ushort i = 0; i < sum.get_capacity(); ++i) if (sum.is_valid_element(i)) sum[i] = 0;
+    short next[MANY];
+    EACH8 (short e = 0; e < MANY; ++e) next[e] = (id + e*THREADS)%4;
+    for (int b = 0; b < K/256; ++b) {
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        EACH8 (short e = 0; e < MANY; ++e) {
+            const short slot = id + e*THREADS, row = slot/4, part = slot%4;
+            if (slot >= 128) break;
+            device const uchar * place = w + b*PLACE8;
+            // The upper byte of code*step + zero, less 128, is the weight. Two such sums of 16 bits are in one number.
+            const float2 p = float2(((device const half2 *) (place + 4096))[row])*(256/scales[row]);
+            const uint step = uint(rint(p.x)), zero = uint(rint(128*256 + 128 + p.y - 7.5f*p.x))*0x10001u;
+            device const uint4 * packed = (device const uint4 *) (place + part*1024 + row*32);
+            threadgroup char4 * to = codes + row*64 + part*16;
+            EACH8 (short h = 0; h < 2; ++h) {
+                const uint4 v = packed[h];
+                const uint4 a = (v & 0x000f000fu)*step + zero, c = (v >> 8 & 0x000f000fu)*step + zero, d = (v >> 4 & 0x000f000fu)*step + zero, f = (v >> 12 & 0x000f000fu)*step + zero;
+                const uint4 low = ((a >> 8 & 0x00ff00ffu) | (c & 0xff00ff00u)) ^ 0x80808080u, high = ((d >> 8 & 0x00ff00ffu) | (f & 0xff00ff00u)) ^ 0x80808080u;
+                EACH8 (short i = 0; i < 4; ++i) { to[4*h + i] = as_type<char4>(low[i]); to[8 + 4*h + i] = as_type<char4>(high[i]); }
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        auto inputs = tensor((device int8_t *) x + b*256, shape, far);
+        unit.run(inputs, weights, sum);
+        EACH8 (short e = 0; e < MANY; ++e) {
+            const short slot = id + e*THREADS, row = slot/4;
+            if (slot >= 128) break;
+            threadgroup const char * line = (threadgroup const char *) codes + row*256;
+            for (; next[e] < most && list[next[e]] < uint(b + 1)*256; next[e] += 4) apart[row*most + next[e]] = line[list[next[e]]%256];
+        }
+    }
+    EACH8 (short e = 0; e < MANY; ++e) { const short slot = id + e*THREADS; if (slot >= 128) break; for (; next[e] < most; next[e] += 4) apart[slot/4*most + next[e]] = 0; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    matmul2d<matmul2d_descriptor(T, 32, 64, false, true, true, matmul2d_descriptor::mode::multiply_accumulate), execution_simdgroups<GROUPS>> few;
+    const auto narrow = dextents<int, 2>(64, rows); const array<int, 2> near = {1, most};
+    auto xs = tensor(large, narrow, near); auto ws = tensor((threadgroup int8_t *) apart, dextents<int, 2>(64, 32), near);
+    auto more = few.template get_destination_cooperative_tensor<decltype(xs), decltype(ws), float>();
+    for (ushort i = 0; i < more.get_capacity(); ++i) if (more.is_valid_element(i)) more[i] = 0;
+    for (int k = 0; k < most; k += 64) {
+        auto inputs = tensor(large + k, narrow, near); auto columns = tensor((threadgroup int8_t *) apart + k, dextents<int, 2>(64, 32), near);
+        few.run(inputs, columns, more);
+    }
+    for (ushort i = 0; i < sum.get_capacity(); ++i) {           // both have the same places in a thread. If a system ever changes that, the tests find no number here
+        if (!sum.is_valid_element(i)) continue;
+        const auto at = sum.get_multidimensional_index(i), same = more.get_multidimensional_index(i);
+        if (int(at[1]) < rows) put(int(at[1]), int(at[0]), float(sum[i]), at[0] == same[0] && at[1] == same[1] ? more[i] : float(NAN));
+    }
+}

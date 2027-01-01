@@ -8,7 +8,7 @@
 namespace muse {
 using core::need, core::Passes;
 
-constexpr int PART = 1024, QUERY = HEADS*HEAD, SMALL = SHARED*HEAD, WIDE = 32;       // PART: tokens of a piece. WIDE: SIMD groups that share a copy of the keys
+constexpr int STRIPE = 64, PART = 1024, QUERY = HEADS*HEAD, SMALL = SHARED*HEAD, WIDE = 32;       // STRIPE: cuts of a prompt move by so many tokens. PART: most tokens of a piece. WIDE: SIMD groups that share a copy of the keys
 struct Args { int K, M, N, row, pitch, first, window; float pre = PRE, post = POST; };       // as in long.metal
 struct Part { int K, M, N, most, group, row, pitch; };
 struct Unit { int K, M, N, most, group, row, pitch, halves, first; };     // as in long_unit.metal
@@ -46,7 +46,7 @@ Long::Weight Long::weight(const core::Tensor & t) {
     return w;
 }
 
-static std::vector<int> sizes_of(int n, int small) {        // pieces of a prompt. small: tokens of the next smaller model, which saves time at the end of a prompt
+static std::vector<int> sizes_of(int n, int small, int least) {        // pieces of a prompt. small: tokens of the next smaller model, which saves time at the end of a prompt. least: fewest of the last piece
     std::vector<int> all;
     const int rest = n%PART;
     if (small && n > small && (n <= 2*small || (rest >= 128 && rest <= 2*small - PART))) {
@@ -54,6 +54,7 @@ static std::vector<int> sizes_of(int n, int small) {        // pieces of a promp
         all.push_back((n/2 + 63)/64*64);
         all.push_back(n - all.back());
     } else for (; n > 0; n -= PART) all.push_back(std::min(n, PART));
+    if (all.size() > 1 && all.back() < least) { all[all.size() - 2] -= STRIPE; all.back() += STRIPE; }
     return all;
 }
 
@@ -133,9 +134,9 @@ void Long::wake() {
     });
 }
 
-// Makes the kernels now, otherwise the first prompt waits for them.
+// Its kernels, in the background. Otherwise the first long prompt would make them one after the other.
 void Long::build() {
-    std::vector<std::string> all = {"long_embed", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
+    std::vector<std::string> all = {"long_embed", "long_taken", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
     const bool rows32 = output.rows32, panels = kinds[0].cores || kinds[1].cores;
     for (const char * name : {"long_table", "long_rows", "long_apart"}) all.push_back(std::string(name) + (rows32 ? "_32" : ""));
     if (panels) { all.push_back(rows32 ? "long_rows_panels_32" : "long_rows_panels"); all.push_back("long_codes_panels"); }
@@ -150,7 +151,9 @@ void Long::build() {
             for (const char * name : {"muse_feed_open_", "muse_feed_down_"}) all.push_back(name + std::to_string(some));
         }
     }
-    for (const auto & name : all) engine.pipeline(name, 1);
+    std::vector<core::Engine::Need> list;
+    for (const auto & name : all) list.push_back({name, 1});
+    engine.prepare(list);
 }
 
 // As for short prompts: whole tiles of 32 tokens, then one of 8 to 32 for the rest. f(tokens of a tile, first token, tiles)
@@ -330,7 +333,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     const int small = kinds[0].sizes.size() > 1 ? kinds[0].sizes[kinds[0].sizes.size() - 2].N : 0;
     need(n > 0, "number of tokens");
     const bool cut = std::accumulate(cuts.begin(), cuts.end(), 0) == n;
-    const auto parts = cut ? cuts : sizes_of(n, small);
+    const auto parts = cut ? cuts : sizes_of(n, small, rows_wanted);
     while (pieces.size() < parts.size()) pieces.push_back({0, 0, room_for(size_t(PART)*WIDTH*4), room_for(size_t(PART)*WIDTH*4)});
     if (!checks.buffer || checks.buffer.length < parts.size()*sizeof(core::Check)) checks = room_for(parts.size()*sizeof(core::Check));
     const int count = int(parts.size()), depth = int(layers.size());

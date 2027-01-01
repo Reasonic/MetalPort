@@ -39,7 +39,7 @@ struct Follow {
 };
 using Stop = std::function<bool()>;                 // asked about every millisecond: true if nobody wants the piece any more
 
-struct Choice { const char * part; const Way * at[PIECE + 1] = {}; };
+struct Choice { const char * part; const Way * at[PIECE + 1] = {}; bool like(const Choice & o) const { return std::equal(at, at + PIECE + 1, o.at); } };
 
 struct Model {
     Engine & engine;
@@ -62,12 +62,17 @@ struct Model {
     // A piece of a prompt, at most piece(count) tokens, without waiting for it. Nothing else may be sent before `finish`, which waits, gives the scores of the
     // last token and counts the piece. If it was stopped there are no scores (null), and the chat has no more tokens than before. A long piece that all
     // units of the chip read together only begins in `finish`
-    void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {});
+    // guesses: so many of these tokens, the last ones, are guessed beginnings of the answer. `finish` then gives the scores of the last 1 + guesses tokens, and the
+    // caller takes back what was wrong (Chat::take_back). So a likely beginning costs no check of its own
+    void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {}, int guesses = 0);
+    virtual bool can_guess() const { return false; }            // a state that can't be taken back would keep wrong guesses
     const float * finish(const Stop & stop = nullptr);
-    int piece(int left) const { return std::min(left, left >= long_from() ? LONGEST : most); }          // tokens of the next piece, if so many are left
-    // Tokens from which on a piece is read by all units of the chip together. -1: what is measured as best for this chip, or CORE_LONG=N
+    int piece(int left, int stored) const { return std::min(left, left >= long_from(stored) ? LONGEST : most); }        // tokens of the next piece behind so many stored ones, if so many are left
+    // The same for the whole rest of a prompt whose last tokens are guesses: they stay in one piece with the token in front of them
+    int cut(int stored, int left, int guesses) const { const int n = piece(left, stored), rest = left - n; return rest > 0 && rest <= guesses ? std::max(1, left - 1 - guesses) : n; }
+    // Tokens from which on a piece is read by all units of the chip together. -1: what is measured as best for this chip, or CORE_LONG
     int together = -1;
-    int long_from() const { return together < 0 ? together_from() : std::max(together, can_together() ? 1 : NEVER); }
+    int long_from(int stored) const { return together < 0 ? together_from(stored) : std::max(together, can_together() ? 1 : NEVER); }
     static constexpr int NEVER = 1 << 30;
     static constexpr int LONGEST = 4096;            // a longer piece would only need more memory
     // A check as a part of somebody else's submission, for Rounds: `each` rows for every chat, whose numbers and lines are written later. tokens: the most that
@@ -78,24 +83,31 @@ struct Model {
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants
     int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many
+    void walk();                                    // prepares the kernels of all checks and pieces of prompts that the chosen ways can do
     void list() const;                              // prints the chosen ways
     std::string used(int rows) const;               // their names for a check of so many rows
 
 protected:
     struct Pass {                                   // one submission
         Model & model; Encoder e; int rows = 0, wanted = 0; double began = 0; id<MTLCommandBuffer> buffer = nil;       // wanted: the last rows whose scores are wanted
+        ~Pass();                                    // after an error: an encoder has to be ended before it goes
         void part(const Choice * c, const Layer & l, const Places & p, bool last = false);      // last: only the wanted rows. The places have to begin at them
         void show(const char * name, int layer, Span values, int width);        // only after a part
         void begin(); void commit(); void finish();
         std::vector<const char *> stamped;          // with CORE_PARTS: the parts in order
         void open(const char * name);
+        // Before every second layer of a longer piece of a prompt the GPU looks for a stop sign, and leaves out all that follows if it finds one. So a piece stays one submission (a cut costs 3 ms on
+        // the M5) and is still over after two layers
+        void look();
+        int looks = 0;
+        Encoder::Gate gate;
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     const float * scores() const { return values(score_place()); }
-    // A long piece with all units of the chip, if the model has such a way, and from how many tokens on it is the better one. It doesn't count them. Null: stopped
+    // A long piece with all units of the chip, if the model has such a way, and from how many tokens on it is the better one behind so many stored ones. It doesn't count them. Null: stopped
     virtual bool can_together() const { return false; }
-    virtual int together_from() const { return NEVER; }
-    virtual const float * read_together(Chat &, const int32_t *, int, const Follow &, const Stop &) { return nullptr; }
+    virtual int together_from(int /*stored*/) const { return NEVER; }
+    virtual const float * read_together(Chat &, const int32_t *, int, int /*scores*/, const Follow &, const Stop &) { return nullptr; }
     void behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow);      // sends the draft's steps for these rows of such a piece
     virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses
 
@@ -105,13 +117,16 @@ protected:
     void load(Layer & layer);
     void settle(std::initializer_list<const Choice *> last);    // after the last choose: sets `most`. `last`: parts that only see the wanted rows
     void plan(std::vector<std::pair<Span *, size_t>> places);   // one buffer for values that go from part to part
+    std::map<std::string, std::vector<uint8_t>> raw;            // bytes of the layer that is being loaded. Weights that aren't in the file: put here before choose
     static float * values(const Span & s) { return (float *) ((char *) s.buffer.contents + s.at); }
 private:
     std::vector<std::unique_ptr<Choice>> choices;
-    std::map<std::string, std::vector<uint8_t>> raw;            // bytes of the layer that is being loaded
     id<MTLBuffer> checks = nil;
+    int blocks = 0;                                             // layers
+    Span signs;                                                 // for Pass::look: [look] a stop sign, each in a line of its own, [look] was it open, [look][wanted, real][LOOK_STEPS][3] of Encoder::Gate
     std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it
     std::vector<Part> reading;                                  // the piece under way
+    int guessed = 0;                                            // its last tokens that are guesses
     Follow later;                                               // of a long piece that has not begun
     std::vector<int32_t> tokens;
     void send(const std::vector<Part> & parts, int wanted, const Follow & follow = {});

@@ -20,14 +20,40 @@ void Writer::lend(Chat & chat, size_t shelf, Span table, const std::vector<id<MT
 }
 void Writer::guess(Encoder &, const Trip &) {}
 
-void Writer::start(Chat & chat, const int32_t * tokens, int count, int more) {
+void Writer::walk() {
+    target.engine.walk([&] {
+        std::vector<std::unique_ptr<Chat>> some;
+        for (int i = 0; i < CHATS; ++i) { some.push_back(chat(false)); some.back()->tables.resize(target.shelves.size()); }
+        const int words = target.vocabulary();
+        for (const Wish & w : {wish(words, 0, 0, 1, 0, 1, {}), wish(words, 0.7, 40, 0.9, 0, 1, {})}) for (int n = 1; n <= CHATS; ++n) {
+            each = std::min(rows(), ROWS/n);
+            chats.clear();
+            std::vector<Start> list;
+            std::vector<Rounds::Start> starts;
+            for (int i = 0; i < n; ++i) { chats.push_back(some[size_t(i)].get()); list.push_back({chats.back(), w, 1, 0}); starts.push_back({w, 1, 0, 0}); }
+            ready(list);
+            rounds.walk(starts, each);
+        }
+        for (int count = 1; count <= ROWS; ++count) if (const Follow f = follow(*some[0], count, 0); f.steps) {
+            Encoder e;
+            e.engine = &target.engine; e.counts[0] = e.counts[1] = count;
+            Places guests;
+            guests.guests[0] = {0, count, count, 0, false};
+            f.steps(e, guests, *target.lend().taken, 0);
+        }
+        chats.clear(); each = 0;
+        ready({});
+    });
+}
+
+void Writer::start(Chat & chat, const int32_t * tokens, int count, int more, int guesses) {
     need(!rounds.under_way(), "a prompt can't be read while rounds are under way");
-    target.start(chat, tokens, count, follow(chat, count, more));
+    target.start(chat, tokens, count, follow(chat, count, more - guesses), guesses);      // the draft's window has to be full without the guesses too
 }
 const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
     text(chat, chat.stored, tokens, count);
     const float * scores = nullptr;
-    for (int at = 0, n; at < count; at += n) { n = target.piece(count - at); start(chat, tokens + at, n, count - at - n); scores = target.finish(); }
+    for (int at = 0, n; at < count; at += n) { n = target.piece(count - at, chat.stored); start(chat, tokens + at, n, count - at - n); scores = target.finish(); }
     return scores;
 }
 

@@ -12,6 +12,16 @@ kernel void mu_unit_product(device const uchar * weights [[buffer(1)]], device c
     threadgroup_barrier(mem_flags::mem_threadgroup);
     for (int i = id; i < rows*32; i += 32*GROUPS) { float v = 0; EVERY (ushort g = 0; g < GROUPS; ++g) v += part[g*MOST + i]; out[i/32*o.to + tg*32 + i%32] = v*factor[i/32]; }
 }
+// The same for pieces of a prompt, 32 rows a thread group, or 16 for what is left, to rows of OUT. Groups: outputs/32 x pieces of that many rows, 256 each
+template<ushort HALVES, typename OUT> kernel void mu_unit_rows(device const uchar * weights [[buffer(1)]], device const half * x [[buffer(2)]], device const float * factor [[buffer(3)]], device OUT * out [[buffer(4)]], constant mu_size & o [[buffer(30)]],
+        uint2 at [[threadgroup_position_in_grid]], ushort id [[thread_index_in_threadgroup]], ushort group [[simdgroup_index_in_threadgroup]]) {
+    threadgroup float part[GROUPS*HALVES*MOST]; const int first = at.y*HALVES*16;
+    product_rows<HALVES, GROUPS>(weights + ulong(at.x)*(o.inputs/256*PLACE), x + first*o.inputs, o.inputs, part, group);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (int i = id; i < HALVES*MOST; i += 32*GROUPS) { float v = 0; EVERY (ushort g = 0; g < GROUPS; ++g) v += part[g*HALVES*MOST + i]; out[(first + i/32)*o.to + at.x*32 + i%32] = OUT(v*factor[first + i/32]); }
+}
+#define MU_ROWS(NAME, HALVES, OUT) template [[host_name(NAME)]] kernel decltype(mu_unit_rows<HALVES, OUT>) mu_unit_rows<HALVES, OUT>;
+MU_ROWS("mu_unit_rows_half_16", 1, half) MU_ROWS("mu_unit_rows_half_32", 2, half) MU_ROWS("mu_unit_rows_float_16", 1, float) MU_ROWS("mu_unit_rows_float_32", 2, float)
 // Values, straight to the store of the chat in Check. Groups: 8 of 256
 kernel void mu_unit_value(constant Check & a [[buffer(0)]], device const uchar * weights [[buffer(1)]], device const half * x [[buffer(2)]], device const float * factor [[buffer(3)]], device const mu_block * table [[buffer(4)]], constant mu_attend_args & o [[buffer(30)]], PLACES) {
     threadgroup float part[GROUPS*MOST]; device const uchar * w[1] = {weights + ulong(tg)*(26*PLACE)}; x += a.row*6656; factor += a.row;
@@ -35,19 +45,19 @@ kernel void mu_unit_key(constant Check & a [[buffer(0)]], device const uchar * w
 // and then what was added up so far shrinks with it. The sums themselves are FP32.
 // Groups: parts of the text, heads of keys, rows.
 constant float MU_ROOT = 0.08838834764831845f;       // 1/sqrt(128)
-template<typename W, bool RELAX> kernel void mu_unit_attend(constant Check & t [[buffer(0)]], device const float * q [[buffer(1)]], device const float * norm [[buffer(2)]], device const Line * lines [[buffer(3)]], device const mu_block * table [[buffer(4)]],
+template<typename W, bool RELAX, typename Q> kernel void mu_unit_attend(constant Check & t [[buffer(0)]], device const Q * q [[buffer(1)]], device const float * norm [[buffer(2)]], device const Line * lines [[buffer(3)]], device const mu_block * table [[buffer(4)]],
         device half * out [[buffer(5)]], device float * ends [[buffer(6)]], constant mu_attend_args & a [[buffer(30)]], ushort3 at [[threadgroup_position_in_grid]], ushort3 of [[threadgroups_per_grid]], ushort lane [[thread_index_in_simdgroup]]) {
-    constexpr bool HALF = is_same_v<W, half>;
+    constexpr bool HALF = is_same_v<W, half>, PROMPT = is_same_v<Q, half>;          // a piece of a prompt: questions in FP16, always a chain, and any number of rows
     threadgroup W part[16*32]; threadgroup float last[16*32], scale[16]; threadgroup float2 turn[64];
-    const int row = at.z, stored = t.stored, position = t.first + lines[row].depth; q += (row*32 + at.y*16)*128;
-    EVERY (short i = 0; i < 16; ++i) { const float4 x = ((device const float4 *) (q + i*128))[lane]; const float f = 1/sqrt(simd_sum(dot(x, x))/128 + MU_EPS); if (lane == 0) scale[i] = f; }
+    const int row = at.z, stored = t.stored, position = t.first + (PROMPT ? row : int(lines[row].depth)), last_one = stored + (PROMPT ? row + 1 : rows); q += (row*32 + at.y*16)*128;
+    EVERY (short i = 0; i < 16; ++i) { const float4 x = float4(((device const vec<Q, 4> *) (q + i*128))[lane]); const float f = 1/sqrt(simd_sum(dot(x, x))/128 + MU_EPS); if (lane == 0) scale[i] = f; }
     EVERY (short i = 0; i < 2; ++i) turn[i*32 + lane] = a.window ? mu_turn(position, i*32 + lane) : float2(1, 0);
     simdgroup_barrier(mem_flags::mem_threadgroup);
     matmul2d<matmul2d_descriptor(16, 32, 128, false, true, RELAX, matmul2d_descriptor::mode::multiply), execution_simdgroup> look;
     matmul2d<matmul2d_descriptor(16, 128, 32, false, false, RELAX, matmul2d_descriptor::mode::multiply_accumulate), execution_simdgroup> take;
     auto ask = look.template get_left_input_cooperative_tensor<half, half, float>();
     EVERY (ushort i = 0; i < ask.get_capacity(); ++i) if (ask.is_valid_element(i)) {
-        const auto e = ask.get_multidimensional_index(i); const int c = e[0], h = e[1], p = c & ~1; device const float * from = q + h*128;
+        const auto e = ask.get_multidimensional_index(i); const int c = e[0], h = e[1], p = c & ~1; device const Q * from = q + h*128;
         const float2 x = float2(from[p], from[p + 1])*float2(norm[p], norm[p + 1])*scale[h], r = turn[p/2]; ask[i] = half(c & 1 ? x.x*r.y + x.y*r.x : x.x*r.x - x.y*r.y);
     }
     auto any = tensor(out, dextents<int, 2>(128, 32)); auto weights = tensor((threadgroup W *) part, dextents<int, 2>(32, 16));
@@ -56,8 +66,8 @@ template<typename W, bool RELAX> kernel void mu_unit_attend(constant Check & t [
     EVERY (ushort i = 0; i < total.get_capacity(); ++i) if (total.is_valid_element(i)) total[i] = 0;
     EVERY (ushort i = 0; i < res.get_capacity(); ++i) if (res.is_valid_element(i)) res[i] = 0;
     float base[16]; EVERY (short h = 0; h < 16; ++h) base[h] = HALF ? -INFINITY : 0;
-    const mu_seen seen = {a.window ? max(0, position + 1 - a.window) : 0, stored, row, rows, lines[row].sees, false};
-    for (int c = seen.from/32 + at.x; c*32 < stored + rows; c += of.x) {
+    const mu_seen seen = {a.window ? max(0, position + 1 - a.window) : 0, stored, row, rows, PROMPT ? 0 : lines[row].sees, PROMPT};
+    for (int c = seen.from/32 + at.x; c*32 < last_one; c += of.x) {
         device half * k = table[c/(MU_BLOCK/32)].at + a.at + (at.y*MU_BLOCK + c%(MU_BLOCK/32)*32)*128;
         auto keys = tensor(k, dextents<int, 2>(128, 32)), values = tensor(k + 2*MU_BLOCK*128, dextents<int, 2>(128, 32));
         look.run(ask, keys, y);
@@ -81,5 +91,6 @@ template<typename W, bool RELAX> kernel void mu_unit_attend(constant Check & t [
     simdgroup_barrier(mem_flags::mem_threadgroup);
     EVERY (ushort i = 0; i < res.get_capacity(); ++i) if (res.is_valid_element(i)) { const auto e = res.get_multidimensional_index(i); const int h = e[1]; out[(place + h*of.x)*128 + int(e[0])] = half(res[i]*scale[h]); }
 }
-template [[host_name("mu_unit_attend")]] kernel decltype(mu_unit_attend<half, true>) mu_unit_attend<half, true>;
-template [[host_name("mu_unit_attend_32")]] kernel decltype(mu_unit_attend<float, true>) mu_unit_attend<float, true>;
+template [[host_name("mu_unit_attend")]] kernel decltype(mu_unit_attend<half, true, float>) mu_unit_attend<half, true, float>;
+template [[host_name("mu_unit_attend_32")]] kernel decltype(mu_unit_attend<float, true, float>) mu_unit_attend<float, true, float>;
+template [[host_name("mu_unit_prompt_attend")]] kernel decltype(mu_unit_attend<half, true, half>) mu_unit_attend<half, true, half>;

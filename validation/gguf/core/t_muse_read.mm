@@ -38,7 +38,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     muse_draft::Writer writer(engine, *target, argv[3]);
     printf("%s, loaded in %.1f s, pieces of up to %d by the GPU, models %s\n", engine.chip.device.name.UTF8String, (now() - began)/1e3, target->most, engine.models.empty() ? "none" : "there");
     target->together = 1;
-    need(target->piece(room) == room, "this model can't read long pieces here");
+    need(target->piece(room, 0) == room, "this model can't read long pieces here");
     const auto chat = writer.chat();
     const int words = target->vocabulary();
     std::vector<float> of[2];           // the last scores of each way

@@ -2,6 +2,9 @@
 #pragma once
 #include "core.h"
 #include "resident.h"
+#include <atomic>
+#include <mutex>
+#include <set>
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
@@ -24,13 +27,34 @@ struct Engine {
 
     explicit Engine(const std::vector<std::string> & folders);
     bool has(const Way & way) const;
+    ~Engine();
+    Engine(const Engine &) = delete;
     id<MTLComputePipelineState> pipeline(std::string_view function, int rows);
+
+    // Kernels are made before somebody waits for them: on all cores in the background, in the order in which they are wanted. Whoever needs one that isn't there yet makes it himself,
+    // or waits for that one alone (CORE_PREPARE=0: always himself). `walk` finds them: while f encodes, every step is only written down, and nothing reaches the GPU.
+    using Need = std::pair<std::string, int>;       // function and rows
+    template<class F> void walk(F f) { walking = true; try { f(); } catch (...) { walking = false; throw; } walking = false; prepare({}); }
+    void prepare(const std::vector<Need> & more);   // these too
+    void wait();                                    // until all of them are there. For tests
+    bool walking = false;
+    void note(const char * function, int rows) { if (seen.insert({function, rows}).second) wanted.push_back({function, rows}); }
+    int prepared = 0, late = 0;                     // how many it prepared, and how many were needed that nobody had prepared
+
     id<MTLBuffer> room(size_t bytes);               // shared memory, filled with 0
     void report(int checks);                        // times by name, for each check
 
     std::string models;                             // CORE_MODELS: folder of the Core ML models for long prompts. Empty: without the Neural Engine
 
     std::unique_ptr<Resident> ready;                // all weights, kept ready for the GPU while there is work
+
+    struct Coming { Need need; std::once_flag once; id<MTLComputePipelineState> state = nil; std::string error; };
+    std::set<Need> seen;
+    std::vector<Need> wanted;
+    std::map<Need, std::shared_ptr<Coming>> coming;
+    dispatch_group_t makers = dispatch_group_create();
+    std::atomic<bool> over{false};
+    void make(Coming & c);
 
     std::vector<id<MTLLibrary>> libraries;
     std::unordered_map<std::string, size_t> where;  // function -> library

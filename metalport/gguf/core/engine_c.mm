@@ -28,6 +28,8 @@ struct mp_engine {
     size_t call = 0;
 
     bool reading = false, last = false;         // a piece is under way, and its first token is wanted
+    std::vector<int32_t> guesses;               // behind it
+    int rows = 0, left = 0;                     // what its result says about them, and most tokens it may give
     Wish wish;
     double since = 0;                           // the last result
     std::vector<double> sent;                   // rounds under way
@@ -55,6 +57,7 @@ mp_engine * mp_open(const char * kernels, const char * model, const char * draft
             need(e->model->file.texts["general.architecture"] == "muse-glimmer", "only Muse Glimmer can write answers so far");
             if (draft) e->writer = std::make_unique<muse_draft::Writer>(*e->engine, *e->model, draft);
             else e->writer = std::make_unique<Writer>(*e->engine, *e->model);
+            e->writer->walk();
             e->shelves = e->writer->shelves();
             need(e->shelves.size() <= MP_KINDS, "too many kinds of blocks");
             for (auto & s : e->seats) s.chat = e->writer->chat(false);
@@ -77,7 +80,7 @@ void mp_about(const mp_engine * e, mp_info * to) {
     snprintf(to->architecture, sizeof(to->architecture), "%s", e->model->file.texts.at("general.architecture").c_str());
     to->vocab = e->model->vocabulary();
     to->context = e->model->room;
-    to->piece = e->model->piece(e->model->room);
+    to->piece = e->model->piece(e->model->room, 0);
     to->rows = e->writer->rows();
     to->together = CHATS;
     to->ahead = Rounds::AHEAD;
@@ -151,21 +154,28 @@ static Wish wish_of(const mp_engine * e, const mp_choice & c) {
 }
 static void known(const mp_engine * e, int32_t token) { if (token < 0 || token >= e->model->vocabulary()) fail("there is no token %d", token); }
 
-int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t count, int32_t more, int32_t last, const mp_copy * copies, int32_t copied) {
+int32_t mp_cut(const mp_engine * e, int32_t stored, int32_t left, int32_t guesses) { return stored < 0 || guesses < 0 || left <= guesses ? 0 : e->model->cut(stored, left, guesses); }
+int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t count, int32_t more, int32_t last, int32_t guesses, const mp_copy * copies, int32_t copied) {
     return guarded(e, [&] {
         need(!e->reading && !e->writer->rounds.under_way(), "a prompt can only be read when nothing is under way");
-        need(count > 0 && count <= e->model->piece(count) && more >= 0, "number of tokens in a piece");
+        need(count > 0 && count <= e->model->piece(count, p->stored) && more >= 0, "number of tokens in a piece");
+        need(guesses >= 0 && guesses < MP_ROWS && guesses < count && (last || !guesses), "number of guesses behind a prompt");
+        need(!guesses || p->left > 0, "an answer needs room for a token");
         look(e, *p, p->stored, count);
         look(e, copies, copied);
         std::for_each(tokens, tokens + count, [&](int32_t t) { known(e, t); });
         const Wish w = last ? wish_of(e, p->choice) : Wish{};
+        e->rows = guesses ? 1 : 0; e->left = p->left;
+        if (!e->model->can_guess()) { count -= guesses; guesses = 0; }
+        if (guesses) e->rows += guesses;
+        e->guesses.assign(tokens + count - guesses, tokens + count);
         e->stopped = true;
         copy(e, copies, copied);
         e->call = (e->call + 1)%mp_engine::CALLS;
         lend(e, CHATS, *p);
         auto & chat = *e->seats[CHATS].chat;
         chat.stored = p->stored; chat.kept = chat.turn = 0;
-        e->writer->start(chat, tokens, count, more);
+        e->writer->start(chat, tokens, count, more, guesses);
         e->reading = true; e->last = last; e->wish = w;
         e->sent = {now()};
         e->stopped = false;
@@ -227,16 +237,28 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
             if (stop) asked = [&] { return stop(self) != 0; };
             const float * scores = e->model->finish(asked);
             const bool wanted = scores;
-            const auto & chat = *e->seats[CHATS].chat;
+            auto & chat = *e->seats[CHATS].chat;
             to->stopped = !wanted;
             to->parts = 1;
             if (wanted && e->last) {
-                const int token = choose(scores, e->wish, uint32_t(chat.stored));
-                if (token < 0) to->part[0].over = MP_FAULT;
-                else {
-                    to->part[0].count = 1; to->part[0].tokens[0] = token;
-                    if (std::find(e->wish.end, e->wish.end + e->wish.ends, uint32_t(token)) != e->wish.end + e->wish.ends) to->part[0].over = MP_END;
+                // row by row, as round_accept does it on the chip
+                auto & gain = to->part[0];
+                const int guesses = int(e->guesses.size());
+                const uint32_t place = uint32_t(chat.stored - guesses);
+                gain.rows = e->rows;
+                int tokens[ROWS], * to_tokens = tokens;         // all rows at once, as most guesses come true
+                const Wish * wish = &e->wish;
+                const size_t words = size_t(e->model->vocabulary());
+                dispatch_apply(size_t(guesses + 1), DISPATCH_APPLY_AUTO, ^(size_t row) { to_tokens[row] = choose(scores + row*words, *wish, place + uint32_t(row)); });
+                for (int row = 0; !gain.over; ++row) {
+                    const int token = tokens[row];
+                    if (token < 0) { gain.over = MP_FAULT; break; }
+                    gain.tokens[gain.count++] = token;
+                    if (std::find(e->wish.end, e->wish.end + e->wish.ends, uint32_t(token)) != e->wish.end + e->wish.ends) gain.over = MP_END;
+                    else if (e->rows && gain.count == e->left) gain.over = MP_LIMIT;
+                    if (row == guesses || token != e->guesses[size_t(row)]) break;
                 }
+                chat.take_back(guesses - std::max(0, gain.count - 1));
             }
             e->reading = false;
         } else {

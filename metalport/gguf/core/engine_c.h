@@ -24,7 +24,7 @@ typedef struct {
     char architecture[64];
     int32_t vocab;
     int32_t context;        /* most tokens of a chat */
-    int32_t piece;          /* most tokens of a prompt in one mp_read. Grows once, some time after mp_open, when the Neural Engine is ready for long prompts: ask before each piece */
+    int32_t piece;          /* most tokens of a prompt in one mp_read at the moment. How to divide a prompt: mp_cut */
     int32_t rows;           /* most rows of a chat in a round, at most MP_ROWS */
     int32_t together;       /* most chats in a round, at most MP_CHATS */
     int32_t ahead;          /* most rounds under way */
@@ -72,20 +72,28 @@ typedef struct {
        where it is now. Then the engine begins anew with them, which costs one more pass of the draft. Otherwise it goes on by what it knows. */
     const int32_t * text;   /* the stored tokens */
     int32_t token;          /* the newest one, behind them, not in memory yet */
-    int32_t left;           /* how many more the answer may get, at least 1 */
+    int32_t left;           /* how many more the answer may get, at least 1. A piece needs it only with guesses */
 } mp_part;
 
+/* How many of the `left` tokens of a prompt that are still to be read the next mp_read should take, behind so many stored ones. Ask before each piece: the best size depends on
+   what is in front, and it grows some time after mp_open, when the Neural Engine is ready for long prompts. guesses: how many of the `left` tokens, the last ones, are a likely beginning of
+   the answer. They and the prompt's last token then come in the same piece. 0: there is nothing to divide. */
+int32_t mp_cut(const mp_engine *, int32_t stored, int32_t left, int32_t guesses);
 /* Reads tokens behind a chat. more: tokens of the same prompt that other pieces will bring later. Nobody sees all of a long prompt at its end, so this saves
-   work. last: also chooses the first token of the answer. Only when nothing is under way. */
-int mp_read(mp_engine *, const mp_part *, const int32_t * tokens, int32_t count, int32_t more, int32_t last, const mp_copy *, int32_t copies);
+   work. last: also chooses the first token of the answer. Only when nothing is under way.
+   guesses: 0 to MP_ROWS - 1, only with `last`. So many of these tokens, the last ones, are no part of the prompt but a likely beginning of the answer, for
+   example silent markup. They are checked in the same piece, like guesses in a round: the result has those that came true and the token behind them.
+   The prompt's last token has to be in the same piece: mp_cut sees to that. */
+int mp_read(mp_engine *, const mp_part *, const int32_t * tokens, int32_t count, int32_t more, int32_t last, int32_t guesses, const mp_copy *, int32_t copies);
 /* One round for these chats, each goes on by one token or more. Together at most MP_ROWS rows, so each chat gets info.rows or its share of them. There
    has to be room for info.rows rows behind everything under way. If a round is under way already, it has the same chats in the same order. */
 int mp_round(mp_engine *, const mp_part *, int32_t parts, const mp_copy *, int32_t copies);
 
-enum { MP_GOES_ON = 0, MP_END, MP_LIMIT, MP_HALT, MP_FAULT };      /* FAULT: a score was no number */
+enum { MP_GOES_ON = 0, MP_END, MP_LIMIT, MP_HALT, MP_FAULT };      /* FAULT: a score was no number. The tokens before it still count */
 typedef struct {
-    int32_t count;          /* new tokens. All but the last are in memory now, and so is the one that was the newest before */
-    int32_t rows;           /* that were checked: the newest token and the guesses behind it. 0 for a piece, and for an answer that was over already */
+    int32_t count;          /* new tokens. All but the last are in memory now, and so is the one that was the newest before (or the prompt) */
+    int32_t rows;           /* that were checked: the newest token and the guesses behind it. A piece: the prompt's last token and its guesses, but 1 if this
+                               model can't check guesses there, and 0 if it was given none. 0 also for an answer that was over already */
     int32_t over;           /* why the answer is over, MP_GOES_ON if it isn't. A round that was sent before this was known brings 0 tokens for it */
     int32_t tokens[MP_ROWS];
 } mp_gain;
@@ -93,7 +101,7 @@ typedef struct {
     double ms;              /* since it was sent, or since the result before this one if that was later */
     int32_t stopped;        /* 1: nobody wanted the piece any more, and the chat is as before */
     int32_t parts;
-    mp_gain part[MP_CHATS]; /* of a piece: the first token, if it was the last piece */
+    mp_gain part[MP_CHATS]; /* of a piece: the first token, if it was the last piece, and more if guesses came true */
 } mp_result;
 /* The oldest piece or round that is under way. stop (or NULL) is asked about every millisecond while a piece is read. Anything but 0 ends it as soon as
    the chip can, and its tokens don't count. It may not call the engine. */

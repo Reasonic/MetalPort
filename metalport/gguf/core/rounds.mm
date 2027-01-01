@@ -13,6 +13,7 @@ Rounds::Rounds(Engine & e, int words, Span s, Part c, Part a) : chooser(e, words
         const Span at = Span{b, CHATS*(WISH + CHAIN) + i*(2048 + CHATS*RECORD)};
         checks[i] = at; lines[i] = at + 1024; records[i] = at + 2048;
     }
+    gates = {e.room(size_t(SLOTS)*2*STEPS*12), 0};
     event = [e.chip.device newSharedEvent];
     buffers.resize(SLOTS);
 }
@@ -34,6 +35,42 @@ void Rounds::begin(const std::vector<Start> & list, int rows) {
     }
     chooser.clean();
     going = true;
+}
+
+void Rounds::walk(const std::vector<Start> & list, int rows) {
+    begin(list, rows);
+    Encoder e;
+    e.engine = &engine;
+    encode(e, {checks[0], lines[0], records[0], checks[1], lines[1]}, [] {});
+    going = false;
+}
+void Rounds::encode(Encoder & e, const Trip & pass, const std::function<void()> & open) {
+    open();
+    e.checks = pass.checks;
+    e.counts[0] = chats*each;
+    for (int i = 0; i < chats; ++i) e.counts[i + 1] = each;
+    e.chat(-1);
+    static const bool gated = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE"));       // CORE_GATE=0: to compare
+    Encoder::Gate gate;
+    if (gated && !engine.trace) {
+        gate.wanted = gates + size_t(sent%SLOTS)*2*STEPS*12; gate.real = gate.wanted + STEPS*12; gate.most = STEPS;
+        e.step("round: gate", "round_gate", {gate.wanted, gate.real}, {STEPS/32, 1, 1}, {32, 1, 1}, uint32_t(chats));
+        e.wait();
+        e.gate = &gate;
+    }
+    check(e, pass);
+    e.gate = nullptr;
+    e.wait();
+    open();
+    for (int i = 0; i < chats; ++i) {
+        const size_t n = size_t(i);
+        e.chat(i);
+        chooser.encode(e, *in<Wish>(wishes + n*WISH), each, scores, pass.lines, wishes + n*WISH, chains + n*CHAIN, pass.records + n*RECORD, pass.next_checks + (n + 1)*sizeof(Check), pass.next_lines);
+        e.wait();
+    }
+    open();
+    e.chat(-1);
+    after(e, pass);
 }
 
 bool Rounds::send() {
@@ -61,24 +98,7 @@ bool Rounds::send() {
             e.open = e.bound = false;
             ++opened;
         };
-        open();
-        e.checks = checks[slot];
-        e.counts[0] = chats*each;
-        for (int i = 0; i < chats; ++i) e.counts[i + 1] = each;
-        const Trip pass{checks[slot], lines[slot], records[slot], checks[then], lines[then]};
-        e.chat(-1);
-        check(e, pass);
-        e.wait();
-        open();
-        for (int i = 0; i < chats; ++i) {
-            const size_t n = size_t(i);
-            e.chat(i);
-            chooser.encode(e, *in<Wish>(wishes + n*WISH), each, scores, pass.lines, wishes + n*WISH, chains + n*CHAIN, pass.records + n*RECORD, pass.next_checks + (n + 1)*sizeof(Check), pass.next_lines);
-            e.wait();
-        }
-        open();
-        e.chat(-1);
-        after(e, pass);
+        encode(e, {checks[slot], lines[slot], records[slot], checks[then], lines[then]}, open);
         [e.enc updateFence:engine.fence];
         [e.enc endEncoding];
         [cb encodeSignalEvent:event value:++sent];

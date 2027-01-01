@@ -1,5 +1,6 @@
 // Are long Muse prompts as close to stock llama.cpp behind stored tokens as in one go? The same places of the same text, read with other cuts.
 // t_muse_behind MODEL KERNELS DUMP CUT...     DUMP comes from muse_dump.cpp. CUT: 0 for the prompt in one go, 2000,120 for 2,000 tokens and then 120 each, every one behind what is stored
+// CUT starts: for a dump made with STARTS. Each run of places behind one another is the end of a prompt of its own that begins at token 0
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone, in INT4 on chips without a matrix unit. For each cut: KL at all of the dump's places, and apart for those behind stored tokens
 // BEHIND_OUT=NAME: the scores of each cut in NAME-FRONT-STEP.dump, in the dump's form for muse_far.cpp. The streams in it are all 0
 // Fails only if a value is no number: this looks for a cause, the rule for accuracy is t_muse_nll's
@@ -9,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 static double apart(const float * a, const float * b) {         // KL of a from b
     const size_t n = size_t(muse::TOKENS);
@@ -40,16 +42,22 @@ int main(int argc, char ** argv) { @autoreleasepool {
     bool good = true;
     for (int a = 4; a < argc; ++a) @autoreleasepool {
         int front = 0, step = 0;
-        sscanf(argv[a], "%d,%d", &front, &step);
+        const bool starts = !strcmp(argv[a], "starts");
+        std::vector<int> ends;                  // of prompts that all begin at token 0
+        if (starts) { for (size_t r = 0; r < rows; ++r) if (r + 1 == rows || at[r + 1] != at[r] + 1) ends.push_back(at[r] + 1); }
+        else sscanf(argv[a], "%d,%d", &front, &step);
         struct Place { double kl; int token, inside, piece; bool same; };
         std::vector<Place> all;
         long products = 0;
         chat->forget();
-        for (int from = 0, count; from < n; from += count) @autoreleasepool {
-            count = std::min(n - from, !from && front ? front : step ? step : n);
+        size_t turn = 0;
+        for (int from = 0, count; starts ? turn < ends.size() : from < n; starts ? int(++turn) : from += count) @autoreleasepool {
+            count = starts ? ends[turn] : std::min(n - from, !from && front ? front : step ? step : n);
+            if (starts) chat->forget();
+            const int least = starts && turn ? ends[turn - 1] : from;
             std::vector<size_t> mine;
             model->asked.clear();
-            for (size_t r = 0; r < rows; ++r) if (at[r] >= from && at[r] < from + count) { mine.push_back(r); model->asked.push_back(at[r] - from); }
+            for (size_t r = 0; r < rows; ++r) if (at[r] >= least && at[r] < from + count) { mine.push_back(r); model->asked.push_back(at[r] - from); }
             whole->read(*chat, ids.data() + from, count);
             products += model->neural_products;
             const float * ours = mine.empty() ? nullptr : (const float *) ((const char *) model->answers.buffer.contents + model->answers.at);
