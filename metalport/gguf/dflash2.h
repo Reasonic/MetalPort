@@ -144,7 +144,7 @@ struct DFlash2 final : ProposalSource {
         check(rule.sure>=0 && rule.sure<=1,"invalid draft probability");
         if (const char * s = std::getenv("MP_DRAFT_COSTS")) read_costs(s,most);
         else measure(most,both);
-        reset(false);
+        reset(true);        // ready for drafts: switching the features off and on again would throw the graphs away that the measurement has built
     }
 
     void read_costs(const char * text, int most) {
@@ -161,7 +161,8 @@ struct DFlash2 final : ProposalSource {
     }
 
     // Time every width once per round, on an empty context, and keep the faster round. The first round also
-    // compiles kernels. Kernels change with the width, so widths up to nine are all measured.
+    // compiles kernels. Kernels change with the width, so widths up to nine are all measured. The widest goes first: a context
+    // keeps its last eight graphs (build_t_qwen4_graphs), so those for 1 to 8 rows are there before the first question.
     void measure(int most, bool both) {
         extract(true);
         const int size = llama_vocab_n_tokens(vocab);
@@ -172,7 +173,8 @@ struct DFlash2 final : ProposalSource {
         std::vector<int> widths;
         for (int r=1; r<=most; ++r) if (r<=9 || r==most || r%4==0) widths.push_back(r);
         for (int round=0; round<2; ++round) {
-            for (int r : widths) {
+            for (auto w=widths.rbegin(); w!=widths.rend(); ++w) {
+                const int r = *w;
                 target.clear();
                 auto t = Clock::now();
                 target.submit(ids.data(),0,r,r);
