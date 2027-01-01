@@ -34,6 +34,7 @@ namespace core {
 
 constexpr int ROWS = 16, CHATS = 8;     // most rows of a check, and chats among them
 constexpr int PIECE = 256;              // most rows of a piece of a prompt. It goes through the same parts, with other ways
+constexpr int WIDEST = 512;             // the same for a model whose ways can do more (Qwen4). How long a piece really gets, Model::most says
 constexpr int BLOCK = 256;              // tokens of a block of a chat's memory
 
 // Buffer 0 of every kernel (core.metal has the same struct). Of the whole check, which only has `rows` and `open`, or after Encoder::chat(i) of
@@ -86,6 +87,12 @@ struct Encoder {
         static_assert(!std::is_pointer_v<A>);
         step(name, function, spans, groups, threads, &a, sizeof(a));
     }
+    // groups: three uint that an earlier step has written and that were waited for. Where a gate could leave out the earlier step it's an error
+    void step(const char * name, const char * function, std::initializer_list<Span> spans, Span groups, MTLSize threads, const void * bytes = nullptr, size_t size = 0);
+    template<class A> void step(const char * name, const char * function, std::initializer_list<Span> spans, Span groups, MTLSize threads, const A & a) {
+        static_assert(!std::is_pointer_v<A>);
+        step(name, function, spans, groups, threads, &a, sizeof(a));
+    }
     void wait();            // every later step sees everything written before
     void chat(int i);       // buffer 0 and `rows` of the next steps: those of guest i, or of the whole check with -1. A part starts with the whole check
 
@@ -103,6 +110,7 @@ struct Encoder {
     int counts[CHATS + 1] = {}, rows = 0, round = 1, steps = 0, waits = 0, guest = -1;
     bool open = false, bound = false;
     std::vector<id<MTLResource>> held;          // what kernels reach through addresses
+    void dispatch(const char * name, const char * function, std::initializer_list<Span> spans, const MTLSize * groups, Span found, MTLSize threads, const void * bytes, size_t size);      // behind both forms of step
 };
 
 struct Way {
@@ -112,7 +120,7 @@ struct Way {
                                                 // CORE_ONLY=muse.feed.plain keeps only these of a part
     bool exact;
     int from, to;                               // numbers of rows it can do
-    bool input16;                               // wants the part's input in FP16
+    bool input16;                               // wants the part's input in FP16. Qwen4: a way for more than ROWS rows then reads nothing else
     std::map<std::string, std::string> orders;  // weight -> order it needs, "file" if it is not named
     std::vector<std::string> functions;         // its kernels. If one does not compile on this macOS, the way is left out
     std::function<bool(const Chip &, const Layer &)> fits;

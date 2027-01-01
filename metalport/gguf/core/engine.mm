@@ -190,7 +190,9 @@ void Engine::report(int checks) {
     times.clear();
 }
 
-void Encoder::step(const char * name, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const void * bytes, size_t size) {
+void Encoder::step(const char * name, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const void * bytes, size_t size) { dispatch(name, function, spans, &groups, {}, threads, bytes, size); }
+void Encoder::step(const char * name, const char * function, std::initializer_list<Span> spans, Span groups, MTLSize threads, const void * bytes, size_t size) { dispatch(name, function, spans, nullptr, groups, threads, bytes, size); }
+void Encoder::dispatch(const char * name, const char * function, std::initializer_list<Span> spans, const MTLSize * groups, Span found, MTLSize threads, const void * bytes, size_t size) {
     if (engine->walking) return engine->note(function, (rows + round - 1)/round*round);
     id<MTLComputePipelineState> p = engine->pipeline(function, (rows + round - 1)/round*round);
     if (p.maxTotalThreadsPerThreadgroup < threads.width*threads.height*threads.depth) fail("%s: too many threads in a group", function);
@@ -208,13 +210,16 @@ void Encoder::step(const char * name, const char * function, std::initializer_li
     for (const auto & s : spans) { if (s.buffer) [to setBuffer:s.buffer offset:s.at atIndex:i]; ++i; }
     if (size) [to setBytes:bytes length:size atIndex:30];
     if (gate && !alone && gate->count >= gate->most && gate->whose.buffer) fail("a round's check has more than %d steps", gate->most);
-    if (gate && !alone && gate->count < gate->most) {
+    if (!groups) {
+        if (gate) fail("%s: its number of groups comes from a step that may be left out", name);
+        [to dispatchThreadgroupsWithIndirectBuffer:found.buffer indirectBufferOffset:found.at threadsPerThreadgroup:threads];
+    } else if (gate && !alone && gate->count < gate->most) {
         if (gate->whose.buffer) ((uint32_t *) ((char *) gate->whose.buffer.contents + gate->whose.at))[gate->count] = uint32_t(guest + 1);
         const size_t at = size_t(gate->count++)*12;
-        const uint32_t n[3] = {uint32_t(groups.width), uint32_t(groups.height), uint32_t(groups.depth)};
+        const uint32_t n[3] = {uint32_t(groups->width), uint32_t(groups->height), uint32_t(groups->depth)};
         memcpy((char *) gate->wanted.buffer.contents + gate->wanted.at + at, n, 12);
         [to dispatchThreadgroupsWithIndirectBuffer:gate->real.buffer indirectBufferOffset:gate->real.at + at threadsPerThreadgroup:threads];
-    } else [to dispatchThreadgroups:groups threadsPerThreadgroup:threads];
+    } else [to dispatchThreadgroups:*groups threadsPerThreadgroup:threads];
     ++steps;
     open = true;
     if (!alone) return;

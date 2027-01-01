@@ -35,11 +35,11 @@ Register r_mix({"qwen4.mix", "qwen4.mix.plain", false, 1, ROWS, false, {}, {"pla
 
 constexpr size_t F = 4;
 
-Register r_embed({"qwen4.embed", "qwen4.embed.plain", false, 1, ROWS, false, {}, {"plain_embed_Q5_K", "plain_embed_Q4_K"}, always,
+Register r_embed({"qwen4.embed", "qwen4.embed.plain", false, 1, WIDEST, false, {}, {"plain_embed_Q5_K", "plain_embed_Q4_K"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         const auto & w = l["token_embd"];
         e.step("embed", ("plain_embed_" + w.type).c_str(), {w.data, p.lines, p.owed, p.streams, p.amount}, groups(rows), LANES);
-    }), 1e-4});
+    }), 1e-4, 1 << 30, WIDEST});
 
 }   // it is asked for by delta.mm too
 void plain_delta(Encoder & e, const Layer & l, const Places & p, int rows) {
@@ -225,9 +225,9 @@ struct Exp : Model {
         table = choose("qwen4.table", end);
         load(end);
         settle({last, table});
-        need(most == ROWS, "longer pieces of a prompt are not built yet");
-        plan({{&first.streams, ROWS*STREAMS*WIDTH*F}, {&first.added, ROWS*STREAMS*WIDTH*F}, {&first.owed, ROWS*WIDTH*F}, {&first.amount, ROWS*STREAMS*F}, {&first.next, ROWS*STREAMS*F},
-            {&first.input, ROWS*WIDTH*F}, {&first.input16, ROWS*WIDTH*F/2}, {&first.grams, ROWS*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, ROWS*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH}});
+        const size_t n = size_t(most);
+        plan({{&first.streams, n*STREAMS*WIDTH*F}, {&first.added, n*STREAMS*WIDTH*F}, {&first.owed, n*WIDTH*F}, {&first.amount, n*STREAMS*F}, {&first.next, n*STREAMS*F},
+            {&first.input, n*WIDTH*F}, {&first.input16, n*WIDTH*F/2}, {&first.grams, n*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, n*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
     }
     std::unique_ptr<Chat> chat(bool own) override { return std::make_unique<Talk>(*this, own); }
     int vocabulary() const override { return TOKENS; }
@@ -242,7 +242,14 @@ struct Exp : Model {
         p.chats = guests.chats; p.lines = guests.lines;
         const int rows = pass.rows;
         const auto began = std::chrono::steady_clock::now();
-        if (ngram) for (size_t c = 0; c < parts.size(); ++c) if (parts[c].tokens) {
+        // For a long piece the processor fetches them while the chip has layer 0
+        const bool later = ngram && rows > ROWS && parts[0].tokens && pass.buffer && !watch;
+        if (later) {
+            auto * talk = static_cast<Talk *>(parts[0].chat);
+            const size_t old = size_t(talk->stored), n = size_t(parts[0].count);
+            this->text(*talk, int(old), parts[0].tokens, int(n));
+            pass.later = [this, talk, old, n] { grams->rows(talk->text.data(), old, n, values(first.grams)); };
+        } else if (ngram) for (size_t c = 0; c < parts.size(); ++c) if (parts[c].tokens) {
             auto & text = static_cast<Talk *>(parts[c].chat)->text;
             const size_t old = size_t(parts[c].chat->stored), n = size_t(parts[c].count);
             this->text(*parts[c].chat, int(old), parts[c].tokens, int(n));
@@ -257,32 +264,68 @@ struct Exp : Model {
         Keep keep[CHATS];
         p.keep = keep;
         pass.part(embed, start, p);
+        // Of a piece of a prompt only the last rows give scores. So behind the keys, values and states of the last layer only these go on. A test that looks at every part sees all rows
+        const size_t skipped = size_t(rows - pass.wanted)*F;
+        bool few = false;                       // the places begin at the wanted rows by now
+        const auto skip = [&] {
+            few = true;
+            p.streams = p.streams + skipped*STREAMS*WIDTH; p.added = p.added + skipped*STREAMS*WIDTH; p.owed = p.owed + skipped*WIDTH; p.amount = p.amount + skipped*STREAMS; p.next = p.next + skipped*STREAMS;
+            p.chosen = p.chosen + skipped*CHOSEN; p.lines = p.lines + skipped/F*sizeof(Line);
+            p.guests[0].rows = pass.wanted;
+        };
         for (size_t i = 0; i < layers.size(); ++i) {
             const auto & l = layers[i];
             for (size_t c = 0; c < parts.size(); ++c) { const auto & t = *static_cast<Talk *>(parts[c].chat); keep[c] = t.keep[i]; if (l.attention) keep[c].table = t.tables[0]; }
-            if (l.grams) { if (pass.e.pause) pass.e.pause(pass.e); pass.part(ngram, l, p); std::swap(p.streams, p.added); }
+            if (l.grams) {
+                if (pass.e.pause) pass.e.pause(pass.e);
+                if (later) pass.halt();
+                pass.part(ngram, l, p);
+                std::swap(p.streams, p.added);
+                if (inside) pass.show("grams", int(i), p.streams, STREAMS*WIDTH);
+            }
             for (int half = 0; half < 2; ++half) {
                 const Choice * block = half ? experts[i] : blocks[i];
                 const auto wanted = half ? taken.end() : taken.find(int(i));
-                p.input = wanted == taken.end() ? first.input : wanted->second;
+                if (half && i + 1 == layers.size() && skipped && !watch) skip();
+                const int now = few ? pass.wanted : rows;
+                const size_t ahead = few ? skipped*WIDTH : 0;
+                p.input = (wanted == taken.end() ? first.input : wanted->second) + ahead;
+                need(wanted == taken.end() || p.input.buffer.length >= p.input.at + size_t(rows)*WIDTH*F, "the draft's place for a layer's input is too small for this piece");
                 p.second = half;
-                p.input16.buffer = block->at[rows] && block->at[rows]->input16 ? first.input16.buffer : nil;
-                pass.part(mixes[i], l, p);
+                // Which formats of its input the block reads. A way for long pieces only reads the one it asks for, the others may read both
+                bool halves = false, full = wanted != taken.end() || watch || now <= ROWS || sets(block, now);
+                for (const int n : sets(block, now) ? sets_of(now) : std::vector<int>{now}) if (const Way * w = block->at[n]) (w->input16 ? halves : full) = true;
+                p.input16 = first.input16 + ahead/2;
+                if (!halves) p.input16.buffer = nil;
+                p.input32 = full;
+                pass.part(mixes[i], l, p, few);
                 std::swap(p.streams, p.added);
                 std::swap(p.amount, p.next);
                 if (!half && i && !l.grams) pass.show("l_last", int(i) - 1, p.streams, STREAMS*WIDTH);
-                pass.part(block, l, p);
+                if (inside) { pass.show(half ? "streams_2" : "streams", int(i), p.streams, STREAMS*WIDTH); pass.show(half ? "input_2" : "input", int(i), p.input, WIDTH); }
+                pass.part(block, l, p, few);
                 pass.show(half ? "ffn_out" : l.attention ? "attn_output" : "linear_attn_out", int(i), p.owed, WIDTH);
                 if (half) pass.show("experts", int(i), p.chosen, CHOSEN);           // these are int
             }
         }
-        p.input16.buffer = nil;
-        const size_t skipped = size_t(rows - pass.wanted)*F;         // of a piece of a prompt only the last rows give scores
-        p.streams = p.streams + skipped*STREAMS*WIDTH; p.added = p.added + skipped*STREAMS*WIDTH; p.owed = p.owed + skipped*WIDTH; p.amount = p.amount + skipped*STREAMS; p.input = p.input + skipped*WIDTH;
-        if (const Way * w = table->at[pass.wanted]; w && w->input16) p.input16 = first.input16 + skipped*WIDTH/2;
+        if (!few && skipped) skip();
+        p.input = first.input + skipped*WIDTH;
+        p.input16 = first.input16 + skipped*WIDTH/2;
+        if (const Way * w = table->at[pass.wanted]; !w || !w->input16) p.input16.buffer = nil;
+        p.input32 = true;
         pass.part(last, end, p, true);
         if (pass.wanted == rows) pass.show("result_norm", -1, p.input, WIDTH);
         pass.part(table, end, p, true);
+    }
+    bool in_sets() const override { return true; }
+    bool stops() const override { return false; }
+    void set(Pass & pass, const Way & way, const core::Layer & l, const core::Places & all, int from, int rows, int turn, int tokens, Span lines) override {
+        Places p = static_cast<const Places &>(all);
+        const size_t at = size_t(from)*F;
+        p.streams = p.streams + at*STREAMS*WIDTH; p.added = p.added + at*STREAMS*WIDTH; p.owed = p.owed + at*WIDTH; p.amount = p.amount + at*STREAMS; p.next = p.next + at*STREAMS;
+        p.input = p.input + at*WIDTH; p.input16 = p.input16 + at*WIDTH/2; p.grams = p.grams + at*WIDTH; p.chosen = p.chosen + at*CHOSEN;
+        p.guests[0] = {0, rows, tokens, turn, false}; p.lines = lines;
+        way.encode(pass.e, l, p, rows);
     }
     bool asks() const override { return ngram; }
     bool states() const override { return true; }
