@@ -83,13 +83,29 @@ kernel void mu_key(constant Check & a [[buffer(0)]], device const uchar * weight
 // A SIMD group has 8 questions: 8 heads of one row, and takes the stored tokens in chunks of 32. Every thread loads its own elements of the matrices, as half4, so matrix i has every fourth value of a head.
 // No maximum for the softmax: keys and questions are normed (1 and 3.87), so no score is above 43.8 and exp stays far inside FP32.
 // Groups: parts of the text, heads of keys, groups of questions. A row sees all stored tokens and those rows of its check whose bit is in `sees`.
+// PROMPT: a piece of a prompt instead of a check. Up to 1,024 rows in a chain, products in FP16, and `rows` is Check's, so that one pipeline does all numbers of rows.
+// COPY: the SIMD groups of a thread group share a copy of each chunk. That only pays with many rows, when reading the same keys again and again would take longer than multiplying.
 inline short mu_value(short i, short j) { return i/4*32 + j*4 + i%4; }
-kernel void mu_attend(constant Check & t [[buffer(0)]], device const float * q [[buffer(1)]], device const float * norm [[buffer(2)]], device const Line * lines [[buffer(3)]], device const mu_block * table [[buffer(4)]],
+struct mu_seen { int from, stored, row, rows; uint sees; bool chain; bool operator()(int token) const { return token < stored ? token >= from : chain ? token <= stored + row && token >= from : token < stored + rows && (sees >> (token - stored) & 1); } };
+// One chunk: 32 tokens from `first` on, for the 8 questions in `in`. P: where keys and values are, 32 x half4 a token.
+template<typename P> inline void mu_chunk(P k, P v, int first, thread const mu_seen & seen, short2 place, thread const simdgroup_half8x8 (& in)[16], thread simdgroup_float8x8 (& res)[16], thread float & sum) {
+    simdgroup_float8x8 x[4];
+    MU_UNROLL (short b = 0; b < 4; ++b) {
+        x[b] = make_filled_simdgroup_matrix<float, 8>(0.0f);
+        MU_UNROLL (short g = 0; g < 4; ++g) { const P z = k + (b*8 + place.y)*32 + g*8 + place.x; const half4 one = z[0], two = z[32];
+            MU_UNROLL (short j = 0; j < 4; ++j) { simdgroup_half8x8 key; key.thread_elements()[0] = one[j]; key.thread_elements()[1] = two[j]; simdgroup_multiply_accumulate(x[b], in[g*4 + j], key, x[b]); } }
+        MU_UNROLL (short e = 0; e < 2; ++e) { const float y = seen(first + 8*b + place.y + e) ? exp(x[b].thread_elements()[e]*0.08838834764831845f) : 0; x[b].thread_elements()[e] = y; sum += y; }
+    }
+    MU_UNROLL (short b = 0; b < 4; ++b) MU_UNROLL (short g = 0; g < 4; ++g) { const P z = v + (b*8 + place.x)*32 + g*8 + place.y; const half4 one = z[0], two = z[1];
+        MU_UNROLL (short j = 0; j < 4; ++j) { simdgroup_half8x8 value; value.thread_elements()[0] = one[j]; value.thread_elements()[1] = two[j]; simdgroup_multiply_accumulate(res[g*4 + j], x[b], value, res[g*4 + j]); } }
+}
+template<bool PROMPT, bool COPY, typename Q> kernel void mu_attend(constant Check & t [[buffer(0)]], device const Q * q [[buffer(1)]], device const float * norm [[buffer(2)]], device const Line * lines [[buffer(3)]], device const mu_block * table [[buffer(4)]],
         device half * out [[buffer(5)]], device float * ends [[buffer(6)]], constant mu_attend_args & a [[buffer(30)]],
-        ushort3 at [[threadgroup_position_in_grid]], ushort3 of [[threadgroups_per_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort sgs [[simdgroups_per_threadgroup]]) {
-    const short mine = at.z*sgs + sg, row = mine/2; if (row >= rows) return;
-    const short2 place = mu_place(lane); const int head = at.y*16 + mine%2*8 + place.x, position = t.first + lines[row].depth, stored = t.stored; const uint sees = lines[row].sees; q += (row*32 + head)*128;
-    float s = 0; MU_UNROLL (short i = 0; i < 8; ++i) { const float4 x = ((device const float4 *) q)[place.y/2*8 + i]; s += dot(x, x); } s += simd_shuffle_xor(s, 1); s += simd_shuffle_xor(s, 8);
+        ushort3 at [[threadgroup_position_in_grid]], ushort3 of [[threadgroups_per_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort sgs [[simdgroups_per_threadgroup]], ushort id [[thread_index_in_threadgroup]]) {
+    threadgroup half4 copy[COPY ? 2048 : 1];
+    const int mine = at.z*sgs + sg, all = PROMPT ? int(t.rows) : rows, row = min(mine/2, all - 1), stored = t.stored; const bool real = mine/2 < all; if (!COPY && !real) return;
+    const short2 place = mu_place(lane); const int head = at.y*16 + mine%2*8 + place.x, position = t.first + (PROMPT ? row : int(lines[row].depth)); q += (row*32 + head)*128;
+    float s = 0; MU_UNROLL (short i = 0; i < 8; ++i) { const float4 x = float4(((device const vec<Q, 4> *) q)[place.y/2*8 + i]); s += dot(x, x); } s += simd_shuffle_xor(s, 1); s += simd_shuffle_xor(s, 8);
     const float f = 1/sqrt(s/128 + MU_EPS);
     simdgroup_half8x8 in[16]; simdgroup_float8x8 res[16];
     MU_UNROLL (short i = 0; i < 16; ++i) {
@@ -99,24 +115,41 @@ kernel void mu_attend(constant Check & t [[buffer(0)]], device const float * q [
         }
         res[i] = make_filled_simdgroup_matrix<float, 8>(0.0f);
     }
-    const int from = a.window ? max(0, position + 1 - a.window) : 0; float sum = 0;
-    for (int c = from/32 + at.x; c*32 < stored + rows; c += of.x) {
+    const mu_seen seen = {a.window ? max(0, position + 1 - a.window) : 0, stored, row, all, PROMPT ? 0 : lines[row].sees, PROMPT}; float sum = 0;
+    const int begin = COPY ? (a.window ? max(0, int(t.first) + int(at.z*sgs/2) + 1 - a.window) : 0) : seen.from;       // with a copy all of a group walk together
+    for (int c = begin/32 + at.x; c*32 < stored + all; c += of.x) {
         device const half4 * k = (device const half4 *) (table[c/(MU_BLOCK/32)].at + a.at + (at.y*MU_BLOCK + c%(MU_BLOCK/32)*32)*128), * v = k + 2*MU_BLOCK*32;
-        simdgroup_float8x8 x[4];
-        MU_UNROLL (short b = 0; b < 4; ++b) {
-            x[b] = make_filled_simdgroup_matrix<float, 8>(0.0f);
-            MU_UNROLL (short g = 0; g < 4; ++g) { device const half4 * z = k + (b*8 + place.y)*32 + g*8 + place.x; const half4 one = z[0], two = z[32];
-                MU_UNROLL (short j = 0; j < 4; ++j) { simdgroup_half8x8 key; key.thread_elements()[0] = one[j]; key.thread_elements()[1] = two[j]; simdgroup_multiply_accumulate(x[b], in[g*4 + j], key, x[b]); } }
-            MU_UNROLL (short e = 0; e < 2; ++e) { const int token = c*32 + 8*b + place.y + e; const bool seen = token < stored ? token >= from : token < stored + rows && (sees >> (token - stored) & 1);
-                const float y = seen ? exp(x[b].thread_elements()[e]*0.08838834764831845f) : 0; x[b].thread_elements()[e] = y; sum += y; }
-        }
-        MU_UNROLL (short b = 0; b < 4; ++b) MU_UNROLL (short g = 0; g < 4; ++g) { device const half4 * z = v + (b*8 + place.x)*32 + g*8 + place.y; const half4 one = z[0], two = z[1];
-            MU_UNROLL (short j = 0; j < 4; ++j) { simdgroup_half8x8 value; value.thread_elements()[0] = one[j]; value.thread_elements()[1] = two[j]; simdgroup_multiply_accumulate(res[g*4 + j], x[b], value, res[g*4 + j]); } }
+        const bool none = !real || c*32 + 31 < seen.from || (PROMPT && c*32 > stored + row);
+        if (COPY) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            for (short i = id; i < 1024; i += sgs*32) { copy[i] = k[i]; copy[1024 + i] = v[i]; }
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+            if (!none) mu_chunk((threadgroup const half4 *) copy, (threadgroup const half4 *) copy + 1024, c*32, seen, place, in, res, sum);
+        } else if (!none) mu_chunk(k, v, c*32, seen, place, in, res, sum);
     }
+    if (!real) return;
     sum += simd_shuffle_xor(sum, 1); sum += simd_shuffle_xor(sum, 8);
     const int o = (row*32 + head)*of.x + at.x; const float w = sum > 0 ? 1/sum : 0;            // [row][head][part]
     MU_UNROLL (short i = 0; i < 16; ++i) MU_UNROLL (short e = 0; e < 2; ++e) out[o*128 + mu_value(i, place.y + e)] = half(res[i].thread_elements()[e]*w);
     if (place.y == 0) ends[o] = sum;
+}
+template [[host_name("mu_attend")]] kernel decltype(mu_attend<false, false, float>) mu_attend<false, false, float>;
+template [[host_name("mu_prompt_attend")]] kernel decltype(mu_attend<true, false, half>) mu_attend<true, false, half>;
+template [[host_name("mu_prompt_attend_copy")]] kernel decltype(mu_attend<true, true, half>) mu_attend<true, true, half>;
+// Keys and values of a piece of a prompt, as the products give them: keys are normed and turned, both are stored. Groups: rows x heads
+kernel void mu_prompt_store(constant Check & a [[buffer(0)]], device const half2 * keys [[buffer(1)]], device const half4 * values [[buffer(2)]], device const float2 * norm [[buffer(3)]], device const mu_block * table [[buffer(4)]], constant mu_attend_args & o [[buffer(30)]],
+        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    const int token = a.stored + at.x, from = at.x*2 + at.y; device half * to = table[token/MU_BLOCK].at + o.at + (at.y*MU_BLOCK + token%MU_BLOCK)*128; keys += from*64;
+    const float2 u = float2(keys[lane]), v = float2(keys[32 + lane]); const float f = 1/sqrt(simd_sum(dot(u, u) + dot(v, v))/128 + MU_EPS);
+    MU_UNROLL (short j = 0; j < 2; ++j) { const short i = j*32 + lane; const float2 y = (j ? v : u)*f*norm[i], t = o.window ? mu_turn(a.first + at.x, i) : float2(1, 0); ((device half2 *) to)[i] = half2(y.x*t.x - y.y*t.y, y.x*t.y + y.y*t.x); }
+    ((device half4 *) (to + 2*MU_BLOCK*128))[lane] = values[from*32 + lane];
+}
+// As mu_gate, for a piece of a prompt: the gate in FP16, no sums. Groups: rows x heads
+kernel void mu_prompt_gate(device const half4 * in [[buffer(1)]], device const float * ends [[buffer(2)]], device const half4 * gate [[buffer(3)]], device half4 * out [[buffer(4)]], constant int & parts [[buffer(30)]],
+        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    const int h = at.x*32 + at.y; float total = 0; float4 res = 0;
+    for (int p = h*parts; p < (h + 1)*parts; ++p) { total += ends[p]; res += ends[p]*float4(in[p*32 + lane]); }
+    out[h*32 + lane] = half4(res/total/(1 + exp(-float4(gate[h*32 + lane]))));
 }
 // Joins the parts of a row and head and multiplies by its gate. In FP16 with the sum of each 256 values, as the output product wants it. Groups: rows x pairs of heads, two SIMD groups each
 kernel void mu_gate(device const half4 * in [[buffer(1)]], device const float * ends [[buffer(2)]], device const float4 * gate [[buffer(3)]], device half4 * out [[buffer(4)]], device float * factor [[buffer(5)]], device float * sums [[buffer(6)]], constant int & parts [[buffer(30)]],

@@ -1,4 +1,5 @@
-// Muse's feed-forward for 1 to 16 rows on chips without a matrix unit: owed = down(silu(gate(x))*up(x)), in two steps.
+// Muse's feed-forward on chips without a matrix unit: owed = down(silu(gate(x))*up(x)), in two steps. For checks, and for short prompts: a thread
+// group makes 8, 16, 24 or 32 rows, and its y says which of the prompt's tiles of so many rows.
 //
 // The weights are in the order q4.tiles16: a tile of 16 outputs x 256 inputs is what one SIMD group multiplies, in the order in which its lanes
 // load it. The 4-bit codes become the FP16 numbers 8 + code/2 by moving bits. A tile's scales are applied once, at its end:
@@ -54,8 +55,10 @@ template<short RT> inline void tile(thread float (& acc)[RT][2][2], device const
 template<short RT>
 kernel void muse_feed_open(device const uchar * gate [[buffer(1)]], device const uchar * up [[buffer(2)]], device const half * inputs [[buffer(3)]], device const float * factor [[buffer(4)]],
         device const float * sums [[buffer(5)]], device half * out [[buffer(6)]], device float * shares [[buffer(7)]],
-        uint tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     constexpr int blocks = WIDTH/256, tiles = blocks*INNER/16;
+    const uint tg = at.x, row = at.y*8*RT;
+    inputs += row*WIDTH; factor += row; sums += row*blocks; out += row*INNER; shares += row*(INNER/16);
     threadgroup float part[GROUPS][2][RT*128];
     const Rows<RT> in = rows_of<RT>(inputs, WIDTH, lane);
     float acc[2][RT][2][2] = {};
@@ -69,24 +72,29 @@ kernel void muse_feed_open(device const uchar * gate [[buffer(1)]], device const
     }
     FOR_UNROLL (short k = 0; k < 2; ++k) FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short t = 0; t < 2; ++t) FOR_UNROLL (short e = 0; e < 2; ++e) part[sg][k][(r*2 + t)*64 + 2*lane + e] = acc[k][r][t][e];
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (sg >= 4*RT) return;
-    const int n = 2*sg + lane/16, m = lane%16, place = ((n/8)*2 + m/8)*64 + 2*lane_of(m%8, n%8) + n%2;       // a SIMD group: 16 values of two rows
-    float2 v = 0;
-    FOR_UNROLL (ushort g = 0; g < GROUPS; ++g) v += float2(part[g][0][place], part[g][1][place]);
-    v *= factor[n];
-    const half h = half(clamp(v.x/(1 + exp(-v.x))*v.y, -65504.0f, 65504.0f));
-    out[n*INNER + tg*16 + m] = h;
-    const float first = simd_sum(lane < 16 ? float(h) : 0.0f), second = simd_sum(lane < 16 ? 0.0f : float(h));
-    if (m == 0) shares[n*(INNER/16) + tg] = lane ? second : first;
+    for (int n = 2*sg + lane/16; n < 8*RT; n += 2*GROUPS) {         // a SIMD group: 16 values of two rows
+        const int m = lane%16, place = ((n/8)*2 + m/8)*64 + 2*lane_of(m%8, n%8) + n%2;
+        float2 v = 0;
+        FOR_UNROLL (ushort g = 0; g < GROUPS; ++g) v += float2(part[g][0][place], part[g][1][place]);
+        v *= factor[n];
+        const half h = half(clamp(v.x/(1 + exp(-v.x))*v.y, -65504.0f, 65504.0f));
+        out[n*INNER + tg*16 + m] = h;
+        const float first = simd_sum(lane < 16 ? float(h) : 0.0f), second = simd_sum(lane < 16 ? 0.0f : float(h));
+        if (m == 0) shares[n*(INNER/16) + tg] = lane ? second : first;
+    }
 }
 template [[host_name("muse_feed_open_8")]] kernel decltype(muse_feed_open<1>) muse_feed_open<1>;
 template [[host_name("muse_feed_open_16")]] kernel decltype(muse_feed_open<2>) muse_feed_open<2>;
+template [[host_name("muse_feed_open_24")]] kernel decltype(muse_feed_open<3>) muse_feed_open<3>;
+template [[host_name("muse_feed_open_32")]] kernel decltype(muse_feed_open<4>) muse_feed_open<4>;
 
 // down. shares: the sum of each 16 of its inputs.
 template<short RT>
 kernel void muse_feed_down(device const uchar * weights [[buffer(1)]], device const half * inputs [[buffer(2)]], device const float * shares [[buffer(3)]], device float * owed [[buffer(4)]],
-        uint tg [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     constexpr int blocks = INNER/256, tiles = blocks*WIDTH/16;
+    const uint tg = at.x, row = at.y*8*RT;
+    inputs += row*INNER; shares += row*(INNER/16); owed += row*WIDTH;
     threadgroup float part[GROUPS][RT*128];
     const Rows<RT> in = rows_of<RT>(inputs, INNER, lane);
     float acc[RT][2][2] = {};
@@ -100,11 +108,14 @@ kernel void muse_feed_down(device const uchar * weights [[buffer(1)]], device co
     }
     FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short t = 0; t < 2; ++t) FOR_UNROLL (short e = 0; e < 2; ++e) part[sg][(r*2 + t)*64 + 2*lane + e] = acc[r][t][e];
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (sg >= 4*RT) return;
-    const int n = 2*sg + lane/16, m = lane%16, place = ((n/8)*2 + m/8)*64 + 2*lane_of(m%8, n%8) + n%2;
-    float s = 0;
-    FOR_UNROLL (ushort g = 0; g < GROUPS; ++g) s += part[g][place];
-    owed[n*WIDTH + tg*16 + m] = s;
+    for (int n = 2*sg + lane/16; n < 8*RT; n += 2*GROUPS) {
+        const int m = lane%16, place = ((n/8)*2 + m/8)*64 + 2*lane_of(m%8, n%8) + n%2;
+        float s = 0;
+        FOR_UNROLL (ushort g = 0; g < GROUPS; ++g) s += part[g][place];
+        owed[n*WIDTH + tg*16 + m] = s;
+    }
 }
 template [[host_name("muse_feed_down_8")]] kernel decltype(muse_feed_down<1>) muse_feed_down<1>;
 template [[host_name("muse_feed_down_16")]] kernel decltype(muse_feed_down<2>) muse_feed_down<2>;
+template [[host_name("muse_feed_down_24")]] kernel decltype(muse_feed_down<3>) muse_feed_down<3>;
+template [[host_name("muse_feed_down_32")]] kernel decltype(muse_feed_down<4>) muse_feed_down<4>;
