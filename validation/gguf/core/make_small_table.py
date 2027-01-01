@@ -82,7 +82,9 @@ def main(projection, model, draft, out, columns=1280):
     p, d, table = np.load(projection), File(draft), File(model).q4("output.weight")
     words, asks, mean = p["words"][:, :numbers], p["asks"][:, :numbers], p["mean"]
     assert words.shape[1] == numbers and columns%256 == 0 and "small_table.weight" not in d.tensors
-    small = np.concatenate([(unpacked(np.array(table[i:i + 4096])) - mean)@words for i in range(0, len(table), 4096)])
+    with np.errstate(all="ignore"):
+        small = np.concatenate([(unpacked(np.array(table[i:i + 4096])) - mean)@words for i in range(0, len(table), 4096)])
+    assert np.isfinite(small).all()                         # numpy on a Mac warns about its products without a reason
     small *= 256/np.abs(small).max()                        # only the order of the scores matters
     starts = [(0, EIGHT)] + [(i, i + 256) for i in range(EIGHT, numbers, 256)]
     q = np.concatenate([blocks(small[:, a:b], a == 0)[:, None] for a, b in starts], 1)
