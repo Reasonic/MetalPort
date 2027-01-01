@@ -48,7 +48,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             for (size_t r = 0; r < size_t(rows); ++r) if (at[r] >= row && at[r] < row + seen) std::copy(v + size_t(at[r] - row)*muse::WIDTH, v + size_t(at[r] - row + 1)*muse::WIDTH, stream.data() + (size_t(layer)*size_t(rows) + r)*muse::WIDTH);
         };
         for (; row < n; row += seen) {
-            seen = std::min(99, n - row);
+            seen = std::min({99, whole->most, n - row});       // one check, or `watch` would see only its last part
             const float * s = whole->read(*chat, ids.data() + row, seen);
             if (row + seen == n) std::copy(s, s + muse::TOKENS, scores.data() + size_t(rows - 1)*muse::TOKENS);
         }
