@@ -245,7 +245,7 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
             const Record * r = e->writer->next();
             to->parts = e->sitting;
             for (int i = 0; i < e->sitting; ++i) {
-                to->part[i].count = int32_t(r[i].kept); to->part[i].over = int32_t(r[i].done);
+                to->part[i].count = int32_t(r[i].kept); to->part[i].rows = int32_t(r[i].rows); to->part[i].over = int32_t(r[i].done);
                 std::copy(r[i].tokens, r[i].tokens + r[i].kept, to->part[i].tokens);
                 e->seats[i].over = r[i].done;
             }

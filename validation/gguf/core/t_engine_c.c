@@ -92,6 +92,7 @@ static int go_on(Chat ** list, int chats, int want, int rounds) {
             memcpy(c->text + c->stored + 1, r.part[i].tokens, (size_t) r.part[i].count*4);
             c->stored += r.part[i].count; c->count += r.part[i].count; c->over = r.part[i].over;
             more |= !c->over;
+            if (r.part[i].rows < r.part[i].count || r.part[i].rows > info.rows) { printf("%d tokens out of %d rows\n", r.part[i].count, r.part[i].rows); bad = 1; }
         }
     }
 }

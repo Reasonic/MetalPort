@@ -84,6 +84,7 @@ int mp_round(mp_engine *, const mp_part *, int32_t parts, const mp_copy *, int32
 enum { MP_GOES_ON = 0, MP_END, MP_LIMIT, MP_HALT, MP_FAULT };      /* FAULT: a score was no number */
 typedef struct {
     int32_t count;          /* new tokens. All but the last are in memory now, and so is the one that was the newest before */
+    int32_t rows;           /* that were checked: the newest token and the guesses behind it. 0 for a piece, and for an answer that was over already */
     int32_t over;           /* why the answer is over, MP_GOES_ON if it isn't. A round that was sent before this was known brings 0 tokens for it */
     int32_t tokens[MP_ROWS];
 } mp_gain;
