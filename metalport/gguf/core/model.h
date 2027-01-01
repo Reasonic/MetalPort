@@ -62,7 +62,10 @@ struct Model {
     // A piece of a prompt, at most piece(count) tokens, without waiting for it. Nothing else may be sent before `finish`, which waits, gives the scores of the
     // last token and counts the piece. If it was stopped there are no scores (null), and the chat has no more tokens than before. A long piece that all
     // units of the chip read together only begins in `finish`
-    void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {});
+    // guesses: so many of these tokens, the last ones, are guessed beginnings of the answer. `finish` then gives the scores of the last 1 + guesses tokens, and the
+    // caller takes back what was wrong (Chat::take_back). So a likely beginning costs no check of its own
+    void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {}, int guesses = 0);
+    virtual bool can_guess() const { return false; }            // a state that can't be taken back would keep wrong guesses
     const float * finish(const Stop & stop = nullptr);
     int piece(int left, int stored) const { return std::min(left, left >= long_from(stored) ? LONGEST : most); }        // tokens of the next piece behind so many stored ones, if so many are left
     // The same for the whole rest of a prompt whose last tokens are guesses: they stay in one piece with the token in front of them
@@ -97,7 +100,7 @@ protected:
     // A long piece with all units of the chip, if the model has such a way, and from how many tokens on it is the better one behind so many stored ones. It doesn't count them. Null: stopped
     virtual bool can_together() const { return false; }
     virtual int together_from(int /*stored*/) const { return NEVER; }
-    virtual const float * read_together(Chat &, const int32_t *, int, const Follow &, const Stop &) { return nullptr; }
+    virtual const float * read_together(Chat &, const int32_t *, int, int /*scores*/, const Follow &, const Stop &) { return nullptr; }
     void behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow);      // sends the draft's steps for these rows of such a piece
     virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses
 
@@ -114,6 +117,7 @@ private:
     id<MTLBuffer> checks = nil;
     std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it
     std::vector<Part> reading;                                  // the piece under way
+    int guessed = 0;                                            // its last tokens that are guesses
     Follow later;                                               // of a long piece that has not begun
     std::vector<int32_t> tokens;
     void send(const std::vector<Part> & parts, int wanted, const Follow & follow = {});

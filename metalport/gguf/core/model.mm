@@ -285,12 +285,14 @@ const float * Model::check(const std::vector<Part> & parts) {
     count(parts);
     return s;
 }
-void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow) {
+void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow, int guesses) {
     need(reading.empty(), "a piece of a prompt is still under way");
     need(count > 0 && count <= piece(count, chat.stored), "number of tokens in a piece");
     need(chat.stored + count <= chat.room, "no room in the chat for this prompt");
+    need(!guesses || (can_guess() && guesses > 0 && guesses < std::min(count, ROWS)), "number of guesses");
+    guessed = guesses;
     if (count >= long_from(chat.stored)) { tokens.assign(ids, ids + count); ids = tokens.data(); later = std::move(follow); }
-    else send({{&chat, ids, count, false}}, 1, follow);
+    else send({{&chat, ids, count, false}}, 1 + guesses, follow);
     reading = {{&chat, ids, count, false}};
 }
 const float * Model::finish(const Stop & stop) {
@@ -306,11 +308,11 @@ const float * Model::finish(const Stop & stop) {
         const Follow follow = std::move(later);
         later = {};
         const double began = now();
-        s = read_together(*parts[0].chat, parts[0].tokens, parts[0].count, follow, stop);
+        s = read_together(*parts[0].chat, parts[0].tokens, parts[0].count, 1 + guessed, follow, stop);
         times = {}; times.total = now() - began;
         wanted = s;
     }
-    if (wanted) count(parts);
+    if (wanted) { count(parts); parts[0].chat->kept = guessed; }
     return wanted ? s : nullptr;
 }
 const float * Model::read(Chat & chat, const int32_t * ids, int all) {

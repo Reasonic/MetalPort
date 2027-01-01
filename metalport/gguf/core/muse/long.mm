@@ -46,7 +46,7 @@ Long::Weight Long::weight(const core::Tensor & t) {
     return w;
 }
 
-static std::vector<int> sizes_of(int n, int small) {        // pieces of a prompt. small: tokens of the next smaller model, which saves time at the end of a prompt
+static std::vector<int> sizes_of(int n, int small, int least) {        // pieces of a prompt. small: tokens of the next smaller model, which saves time at the end of a prompt. least: fewest of the last piece
     std::vector<int> all;
     const int rest = n%PART;
     if (small && n > small && (n <= 2*small || (rest >= 128 && rest <= 2*small - PART))) {
@@ -54,6 +54,7 @@ static std::vector<int> sizes_of(int n, int small) {        // pieces of a promp
         all.push_back((n/2 + 63)/64*64);
         all.push_back(n - all.back());
     } else for (; n > 0; n -= PART) all.push_back(std::min(n, PART));
+    if (all.size() > 1 && all.back() < least) { all[all.size() - 2] -= STRIPE; all.back() += STRIPE; }
     return all;
 }
 
@@ -311,7 +312,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     const int small = kinds[0].sizes.size() > 1 ? kinds[0].sizes[kinds[0].sizes.size() - 2].N : 0;
     need(n > 0, "number of tokens");
     const bool cut = std::accumulate(cuts.begin(), cuts.end(), 0) == n;
-    const auto parts = cut ? cuts : sizes_of(n, small);
+    const auto parts = cut ? cuts : sizes_of(n, small, rows_wanted);
     while (pieces.size() < parts.size()) pieces.push_back({0, 0, room_for(size_t(PART)*WIDTH*4), room_for(size_t(PART)*WIDTH*4)});
     if (!checks.buffer || checks.buffer.length < parts.size()*sizeof(core::Check)) checks = room_for(parts.size()*sizeof(core::Check));
     const int count = int(parts.size()), depth = int(layers.size());
