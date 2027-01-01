@@ -6,7 +6,7 @@
 //   fail: a Neural Engine product fails on purpose, once and twice in a row: the scores have to stay the same bits
 //   times: 6 prompts (LONG_RUNS: another number), and how often the Neural Engine failed. No values, so a prompt from PROMPTS.txt isn't read by our pieces before
 //   turns: as before and as now, in turns (before, now, now, before), LONG_TURNS times (2) for each length in LONG_LENGTHS=190,1024 (the whole prompt), and whether the scores stay the same.
-//     LONG_SWITCH=hand (default): before is the look over the stored tokens without the matrix unit, last: the whole last layer, both: both. LONG_LOAD=S: after that S seconds of load with the whole prompt, and everything once more
+//     LONG_SWITCH=hand (default): before is the look over the stored tokens without the matrix unit, last: the whole last layer, both: both. last also compares what a draft reads of three layers. LONG_LOAD=S: after that S seconds of load with the whole prompt, and everything once more
 //   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
 // LONG_TIMES=FILE: with waits or both, every job of the last prompt: unit, from, to in ms, name. With times of every prompt, in FILE-0 to FILE-5
@@ -187,6 +187,26 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 good = good && std::isfinite(kl) && (which == "last" ? a == b : kl < 0.02);
                 printf("%5d tokens: before %.0f ms, now %.0f ms, %+.1f%%. GPU %.0f and %.0f, Neural Engine %.0f and %.0f. %s, KL %.1e, %s best token. Each:", length, middle(t[1]), middle(t[0]), 100*(middle(t[0])/middle(t[1]) - 1),
                     middle(chip[1]), middle(chip[0]), middle(neural[1]), middle(neural[0]), a == b ? "same bits" : "other bits", kl, same ? "same" : "OTHER");
+                if (which == "last") {          // the stream before the attention of three layers, as a draft gets it
+                    uint64_t sums[2] = {};
+                    auto & taken = *whole->lend().taken;
+                    const auto own = taken;
+                    for (const int layer : {2, 27, muse::LAYERS - 1}) taken[layer] = {};
+                    for (const bool before : {true, false}) {
+                        model.all_last = before; chat->forget();
+                        core::Follow follow;
+                        follow.from = length/3;
+                        std::vector<core::Span> places;
+                        follow.steps = [&](core::Encoder &, const core::Places &, const std::map<int, core::Span> & streams, int) { for (const auto & s : streams) places.push_back(s.second); };
+                        whole->start(*chat, ids.data(), length, follow);
+                        whole->finish();
+                        for (const auto & s : places) { const auto * v = (const uint64_t *) ((const char *) s.buffer.contents + s.at); for (size_t i = 0; i < size_t(length - follow.from)*muse::WIDTH/2; ++i) sums[before] = (sums[before] ^ v[i])*0x100000001b3ull; }
+                        good = good && places.size() == 3;
+                    }
+                    taken = own;
+                    good = good && sums[0] == sums[1] && sums[0];
+                    printf(" the draft's three layers: %s.", sums[0] == sums[1] && sums[0] ? "same bits" : "OTHER BITS");
+                }
                 for (int i = 0; i < 2*turns; ++i) printf(" %.0f/%.0f", t[1][size_t(i)], t[0][size_t(i)]);
                 printf("\n");
             }

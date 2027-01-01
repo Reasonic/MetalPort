@@ -482,7 +482,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         if (number) close(step - count);
         mark(step);
         if (number == depth) {          // the prompt's last tokens, or for a test all of them
-            if (!all_needed && piece < count - 1) continue;
+            if (!watch && asked.empty() && piece < count - 1) continue;
             join(pieces[size_t(piece)], layers.back().feed_post, output_norm, false);
             look(number - 1, piece);
             for (size_t i = 0; i < asked.size(); ++i) {
