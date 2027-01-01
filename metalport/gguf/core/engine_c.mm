@@ -43,13 +43,14 @@ template<class F> static int guarded(mp_engine * e, F work) {
     }
 }
 
-mp_engine * mp_open(const char * kernels, const char * model, const char * draft, int32_t context, char * error, size_t error_size) {
+mp_engine * mp_open(const char * kernels, const char * model, const char * draft, const char * models, int32_t context, char * error, size_t error_size) {
     fail_throws = true;
     @autoreleasepool {
         try {
             need(kernels && model && context > 0, "the engine needs its kernels, a model and a number of tokens");
             auto e = std::make_unique<mp_engine>();
             e->engine = std::make_unique<Engine>(std::vector<std::string>{kernels});
+            if (models) e->engine->models = models;
             e->model = open_model(*e->engine, model, context, false);
             need(e->model->file.texts["general.architecture"] == "muse-glimmer", "only Muse Glimmer can write answers so far");
             if (draft) e->writer = std::make_unique<muse_draft::Writer>(*e->engine, *e->model, draft);

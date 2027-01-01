@@ -136,9 +136,9 @@ int main(int argc, char ** argv) {
     if (f) fclose(f);
     if (known < 4) { printf("fewer than four prompts\n"); return 2; }
 
-    check(!mp_open(argv[1], "/nothing.gguf", argv[3], 4096, error, sizeof(error)) && error[0], "a missing model is only an error");
+    check(!mp_open(argv[1], "/nothing.gguf", argv[3], NULL, 4096, error, sizeof(error)) && error[0], "a missing model is only an error");
     const double began = now();
-    e = mp_open(argv[1], argv[2], strcmp(argv[3], "-") ? argv[3] : NULL, 4096, error, sizeof(error));
+    e = mp_open(argv[1], argv[2], strcmp(argv[3], "-") ? argv[3] : NULL, getenv("CORE_MODELS"), 4096, error, sizeof(error));
     if (!e) { printf("%s\n", error); return 1; }
     mp_about(e, &info);
     printf("%s, opened in %.1f s: %d words, %d tokens a chat, pieces of %d, %d rows, blocks of %d tokens:", info.architecture, (now() - began)/1e3, info.vocab, info.context, info.piece, info.rows, info.block);
