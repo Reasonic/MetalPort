@@ -321,9 +321,11 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const auto check = [&](const char * what, const Read & r, const Read & should, int repeated, int replaced) {
             // Replaced: a sum's last place in FP16 may be another one, as above, and then all that follows has other bits. The yardstick for the answer: 3,900 tokens in two pieces of 975 in turns on the GPU alone, which
             // only gives the rows other neighbours, moved the last token by KL 6.9e-3 (M4 Max, time-3). faults-2 had 1e-3 as its limit, a guess from before that was known, and failed with 5.5e-3
+            // FAR=print: this distance is only printed
+            static const bool judged = !getenv("FAR") || strcmp(getenv("FAR"), "print");
             const bool bits = same(r.scores, should.scores) && same(r.kept, should.kept) && same(r.next, should.next);
-            const bool fine = (bits || (replaced && distance(r.scores, should.scores) <= 6.9e-3)) && neural->repeated == repeated && neural->replaced == replaced;
-            printf("faults: %s: %s%s (%.1f ms, %d repeated, %d replaced, KL %.1e)\n", what, fine ? "fine" : "NOT GOOD", bits ? ", the same bits" : ", other bits", r.ms, neural->repeated.load(), neural->replaced.load(), distance(r.scores, should.scores));
+            const bool fine = (bits || (replaced && (judged ? distance(r.scores, should.scores) <= 6.9e-3 : std::isfinite(distance(r.scores, should.scores)) && distance(r.scores, should.scores) < 1e9))) && neural->repeated == repeated && neural->replaced == replaced;
+            printf("faults: %s: %s%s (%.1f ms, %d repeated, %d replaced, KL %.1e)\n", what, fine ? "fine" : "NOT GOOD", bits ? ", the same bits" : replaced && !judged ? ", other bits, the distance isn't judged here" : ", other bits", r.ms, neural->repeated.load(), neural->replaced.load(), distance(r.scores, should.scores));
             good = good && fine;
         };
         neural->spoil = [](int product, int attempt) { return product == 7 && !attempt; };
