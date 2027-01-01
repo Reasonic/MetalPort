@@ -108,6 +108,7 @@ struct Model {
     // and lines of its own. Chats that keep states change the place with every set (Check.turn), so the number of sets is odd: then the last one leaves its state where the whole piece would
     virtual bool in_sets() const { return false; }
     bool sets_only = false;                         // for tests: a piece goes in sets through every part (see in_sets), also where a way could take it in one
+    const char * but = nullptr;                     // for tests: with sets_only, this one part still takes a piece in one
     void walk();                                    // prepares the kernels of all checks and pieces of prompts that the chosen ways can do
     void list() const;                              // prints the chosen ways
     std::string used(int rows) const;               // their names for a check of so many rows
@@ -131,7 +132,7 @@ protected:
         void halt();
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
-    bool sets(const Choice * c, int rows) const { return rows > ROWS && in_sets() && (!c->at[rows] || sets_only); }
+    bool sets(const Choice * c, int rows) const { return rows > ROWS && in_sets() && (!c->at[rows] || (sets_only && !(but && !strcmp(c->part, but)))); }
     virtual void set(Pass &, const Way &, const Layer &, const Places &, int /*from*/, int /*rows*/, int /*turn*/, int /*tokens*/, Span /*lines*/) {}      // encodes one. The checks are those of the set
     static std::vector<int> sets_of(int rows);
     virtual bool stops() const { return true; }                 // may leave out the rest of a long piece that nobody wants any more. Not with steps whose number of groups another step finds out
