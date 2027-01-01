@@ -28,10 +28,10 @@ Register r_attention({"muse.attention", "muse.attention.plain", false, 1, ROWS, 
         Pieces piece{p.scratch};
         constexpr int ALL = HEADS*HEAD, FEW = SHARED*HEAD;
         const Span q = piece(rows*ALL), k = piece(rows*FEW), v = piece(rows*FEW), gate = piece(rows*ALL), turned = piece(rows*ALL), out = piece(rows*ALL);
-        product(e, "attention.q", l["attn_q"], p.input, WIDTH, q, ALL);
-        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, FEW);
-        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, FEW);
-        product(e, "attention.gate", l["attn_gate"], p.input, WIDTH, gate, ALL);
+        product(e, "attention.q", l["attn_q"], p.input, WIDTH, q, ALL, rows);
+        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, FEW, rows);
+        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, FEW, rows);
+        product(e, "attention.gate", l["attn_gate"], p.input, WIDTH, gate, ALL, rows);
         e.wait();
         struct { uint32_t at, window; } share[CHATS];
         auto each = [&](auto f) {
@@ -52,24 +52,24 @@ Register r_attention({"muse.attention", "muse.attention.plain", false, 1, ROWS, 
         });
         e.chat(-1);
         e.wait();
-        product(e, "attention.output", l["attn_output"], out, ALL, p.owed, WIDTH);
+        product(e, "attention.output", l["attn_output"], out, ALL, p.owed, WIDTH, rows);
     }), 1e-4});
 
 Register r_feed({"muse.feed", "muse.feed.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_glu"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         Pieces piece{p.scratch};
         const Span gate = piece(rows*INNER), up = piece(rows*INNER), both = piece(rows*INNER);
-        product(e, "feed.gate", l["ffn_gate"], p.input, WIDTH, gate, INNER);
-        product(e, "feed.up", l["ffn_up"], p.input, WIDTH, up, INNER);
+        product(e, "feed.gate", l["ffn_gate"], p.input, WIDTH, gate, INNER, rows);
+        product(e, "feed.up", l["ffn_up"], p.input, WIDTH, up, INNER, rows);
         e.wait();
         e.step("feed.glu", "muse_plain_glu", {gate, up, both}, groups(rows), LANES);
         e.wait();
-        product(e, "feed.down", l["ffn_down"], both, INNER, p.owed, WIDTH);
+        product(e, "feed.down", l["ffn_down"], both, INNER, p.owed, WIDTH, rows);
     }), 1e-4});
 
 Register r_table({"muse.table", "muse.table.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_limit"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
-        product(e, "table", l["output"], p.input, WIDTH, p.scores, TOKENS);
+        product(e, "table", l["output"], p.input, WIDTH, p.scores, TOKENS, rows);
         if (p.raw) return;
         e.wait();
         e.step("table.limit", "muse_plain_limit", {p.scores}, groups((TOKENS + 255)/256, rows), LANES);
@@ -88,6 +88,15 @@ struct Talk : Chat {
     Keep keep(int layer) const {            // layers 3, 7, ... see everything
         const bool whole = layer%4 == 3;
         return {{tables, whole ? 0 : size_t(room/BLOCK)*8}, uint32_t(size_t(whole ? layer/4 : layer - layer/4)*SHARE)};
+    }
+    std::vector<std::pair<char *, size_t>> memory() const override {       // layer by layer, block by block
+        std::vector<std::pair<char *, size_t>> list;
+        const auto * to = (const uint64_t *) tables.contents;
+        for (int layer = 0; layer < LAYERS; ++layer) {
+            const auto k = keep(layer);
+            for (int b = 0; b*BLOCK < stored; ++b) list.push_back({(char *) blocks.contents + (to[k.table.at/8 + size_t(b)] - blocks.gpuAddress) + k.at, SHARE});
+        }
+        return list;
     }
 };
 

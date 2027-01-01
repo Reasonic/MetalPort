@@ -1,6 +1,9 @@
 // The plain way of every part of Muse's draft, except feed and table, which are the target's own. Kernels in plain.metal and grow.metal.
 #include "../muse_draft.h"
 #include "../plain.h"
+#include "../round.h"
+#include "copy.h"
+#include <cstddef>
 
 namespace muse_draft {
 namespace {
@@ -96,6 +99,19 @@ Register pairs(plain("draft.pairs", "draft.pairs.plain", {"draft_pairs"}, steps(
     product(e, "draft.pairs.gate", end["selector_hidden"], p.input, gate);
     e.wait();
     e.step("draft.pairs", "draft_pairs", {p.ids, p.unary, gate, end["selector_predecessor"].data, end["selector_successor"].data, p.next, p.pairs}, groups(rows), MTLSizeMake(BEST*32, 1, 1));
+})));
+struct Luck { uint32_t cold, seed0, seed1; };
+Register luck(plain("draft.luck", "draft.luck.plain", {"draft_luck"}, steps([](Encoder & e, const Layer &, const Places & p, int rows) {
+    e.step("draft.luck", "draft_luck", {p.ids, p.pairs}, groups(rows), LANES, Luck{p.cold, p.seed[0], p.seed[1]});
+})));
+// The next Checks are buffer 0. p.next: the first line of chat 0
+struct CopyUse { uint32_t rows, control; };
+Register copy(plain("draft.copy", "draft.copy.plain", {"draft_copy"}, steps([](Encoder & e, const Layer &, const Places & p, int) {
+    for (int i = 0; i < p.chats; ++i) {
+        e.chat(i);
+        e.step("draft.copy", "draft_copy", {e.check, p.record[i] + offsetof(core::Record, tokens), p.next + size_t(p.guests[i].row)*sizeof(core::Line), p.history[i], p.history[i] + sizeof(Copy)}, groups(1), {512, 1, 1}, CopyUse{uint32_t(p.guesses), CONTROL});
+    }
+    e.chat(-1);
 })));
 // The next Check is buffer 0, and written too: its number of rows
 struct Grow { uint32_t rows, places, soften; };

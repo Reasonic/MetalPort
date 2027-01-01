@@ -1,4 +1,5 @@
 #include "draft.h"
+#include "copy.h"
 #include <algorithm>
 #include <cstddef>
 
@@ -9,6 +10,7 @@ Memory::Memory(Engine & engine, int room) {
     const size_t count = (size_t(room) + muse::BLOCK - 1)/muse::BLOCK, block = LAYERS*SHARE;
     blocks = engine.room(count*block);
     table = engine.room(count*8);
+    text = engine.room(sizeof(Copy) + (size_t(room) + 2*ROWS)*4);
     for (size_t i = 0; i < count; ++i) ((uint64_t *) table.contents)[i] = blocks.gpuAddress + i*block;
 }
 
@@ -40,7 +42,9 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     join[2*LAYERS] = choose("draft.join", end);
     words = choose("draft.words", end);
     pairs = choose("draft.pairs", end);
+    luck_way = choose("draft.luck", end);
     grow = choose("draft.grow", end);
+    copy = choose("draft.copy", end);
     load(end);
     constexpr size_t ROW = size_t(WIDTH)*4;
     auto & p = places;
@@ -104,6 +108,14 @@ void Draft::guess(Encoder & e, const Trip & trip, int each, const std::vector<Me
         p.table[i] = {chats[size_t(i)]->table, 0};
         p.path[i] = trip.records + size_t(i)*Rounds::RECORD + offsetof(Record, path);
     }
+    if (copies) {                                   // beside the first steps of `fresh`: they have nothing to do with each other
+        for (int i = 0; i < p.chats; ++i) { p.record[i] = trip.records + size_t(i)*Rounds::RECORD; p.history[i] = {chats[size_t(i)]->text, 0}; }
+        p.next = trip.next_lines;
+        p.guesses = each;
+        e.checks = trip.next_checks;
+        e.chat(-1);
+        copy->at[each]->encode(e, end, p, each);
+    }
     e.checks = trip.checks;
     fresh(e, p.chats*each, p);
     e.checks = trip.next_checks;
@@ -125,6 +137,10 @@ void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vecto
         e.counts[i + 1] = count;
         e.chat(i);
         pass(e, count, p);
+        if (luck[i].cold) {
+            p.cold = luck[i].cold; std::copy(luck[i].seed, luck[i].seed + 2, p.seed);
+            part(e, luck_way, count, end, p);
+        }
         part(e, grow, count, end, p);
     }
     std::copy(counts.begin(), counts.end(), e.counts);

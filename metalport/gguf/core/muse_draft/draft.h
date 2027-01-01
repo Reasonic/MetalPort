@@ -10,7 +10,7 @@ namespace muse_draft {
 struct Target { const muse::Layer & start, & end; const core::Choice * table; };
 
 // What a chat keeps for the draft
-struct Memory : core::Chat::Extra { id<MTLBuffer> blocks = nil, table = nil; Memory(core::Engine & engine, int room); };
+struct Memory : core::Chat::Extra { id<MTLBuffer> blocks = nil, table = nil, text = nil; Memory(core::Engine & engine, int room); };        // text: see Places::history
 
 struct Draft : core::Model {
     Span taken[TAKEN];                          // places for the target's joins, in layers TAKEN_LAYERS. Room for `rows` rows each
@@ -26,6 +26,8 @@ struct Draft : core::Model {
     // Only the guesses: for the first round after a prompt
     void aim(core::Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats);
 
+    struct Luck { uint32_t cold = 0, seed[2] = {0, 0}; } luck[core::CHATS];        // of each chat's Wish. cold 0: greedy
+    bool copies = true;                         // guess from the text too
     Places places;                              // for tests
     std::function<void(const char * name, int layer, Span values)> seen;        // for tests: after the step that made them, which is not finished yet
     void pass(core::Encoder & e, int count, const Places & p);                  // one chat's pass with so many places. Encoder::chat is set
@@ -33,7 +35,7 @@ struct Draft : core::Model {
 private:
     Layer layers[LAYERS], end;
     Target target;
-    const core::Choice * fuse, * keys[LAYERS], * take, * start, * join[2*LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * words, * pairs, * grow;
+    const core::Choice * fuse, * keys[LAYERS], * take, * start, * join[2*LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * words, * pairs, * luck_way, * grow, * copy;
     void part(core::Encoder & e, const core::Choice * c, int rows, const core::Layer & l, const Places & p);
     void fresh(core::Encoder & e, int rows, const Places & p);
 
