@@ -7,6 +7,7 @@
 //   times: 6 prompts (LONG_RUNS: another number), and how often the Neural Engine failed. No values, so a prompt from PROMPTS.txt isn't read by our pieces before
 //   turns: as before and as now, in turns (before, now, now, before), LONG_TURNS times (2) for each length in LONG_LENGTHS=190,1024 (the whole prompt), and whether the scores stay the same.
 //     LONG_SWITCH=hand (default): before is the look over the stored tokens without the matrix unit, last: the whole last layer, both: both, batch: the matrix unit with all tokens of a piece at once. last also compares what a draft reads of three layers. LONG_LOAD=S: after that S seconds of load with the whole prompt, and everything once more
+//     LONG_STORED=N: the lengths are of a prompt behind N stored tokens
 //   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
 // LONG_TIMES=FILE: with waits or both, every job of the last prompt: unit, from, to in ms, name. With times of every prompt, in FILE-0 to FILE-5
@@ -155,7 +156,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
     bool good = true;
     if (what == "turns") {
         std::vector<int> lengths;
-        { std::istringstream all(getenv("LONG_LENGTHS") ? getenv("LONG_LENGTHS") : std::to_string(n)); for (std::string one; std::getline(all, one, ',');) lengths.push_back(std::min(n, atoi(one.c_str()))); }
+        const int behind = getenv("LONG_STORED") ? atoi(getenv("LONG_STORED")) : 0;
+        { std::istringstream all(getenv("LONG_LENGTHS") ? getenv("LONG_LENGTHS") : std::to_string(n)); for (std::string one; std::getline(all, one, ',');) lengths.push_back(std::min(n - behind, atoi(one.c_str()))); }
         const int turns = getenv("LONG_TURNS") ? atoi(getenv("LONG_TURNS")) : 2;
         const std::string which = getenv("LONG_SWITCH") ? getenv("LONG_SWITCH") : "hand";
         core::need(which == "hand" || which == "last" || which == "both" || which == "batch", "LONG_SWITCH");
@@ -182,9 +184,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
             std::string out = text; for (size_t i = 0; i < std::min<size_t>(3, most.size()); ++i) { snprintf(text, sizeof text, " %s %.2f s", most[i].second.c_str(), most[i].first); out += text; }
             return out + ")"; };
         const auto one = [&](int length, bool before) { if (which == "hand" || which == "both") model.by_hand = before; if (which == "last" || which == "both") model.all_last = before; if (which == "batch") model.look_rows = before ? 0 : 64; chat->forget();
+            if (behind) whole->read(*chat, ids.data(), behind);
             std::string between; rusage u = {}; if (noting) { between = others_since(); getrusage(RUSAGE_SELF, &u); }
             const long disk = u.ru_majflt;
-            const float * s = whole->read(*chat, ids.data(), length); std::vector<float> all(s, s + muse::TOKENS);
+            const float * s = whole->read(*chat, ids.data() + behind, length); std::vector<float> all(s, s + muse::TOKENS);
             took[0] = model.total*1e3; took[1] = model.chip*1e3; took[2] = model.neural_time*1e3;
             if (noting) {
                 if (const char * to = getenv("LONG_TIMES")) write_times(std::string(to) + "-" + std::to_string(length) + "-" + std::to_string(written++) + (before ? "-before" : "-now"));     // now: the token behind it is a prompt too

@@ -316,7 +316,7 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep, bool 
     if (stored_only) return;
     // 16 questions of a token go to one head of keys. attention_unit.metal: one SIMD group has them. attention.metal: two, and WIDE of these share a copy of the keys
     // With the matrix unit few tokens look at once, so that they go over the same keys together and these come from the chip's cache: each such batch is a piece for itself behind all before it
-    if (unit && !by_hand) {
+    if (unit_looks) {
         const int some = batch();
         const Span whole = p.check;
         for (int at = 0; at < n; at += some) {
@@ -352,7 +352,8 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     const auto parts = cut ? cuts : sizes_of(n, small, rows_wanted);
     while (pieces.size() < parts.size()) pieces.push_back({0, 0, room_for(size_t(PART)*WIDTH*4), room_for(size_t(PART)*WIDTH*4)});
     if (!checks.buffer || checks.buffer.length < parts.size()*sizeof(core::Check)) checks = room_for(parts.size()*sizeof(core::Check));
-    if (unit && (!looks_checks.buffer || looks_checks.buffer.length < parts.size()*PART*sizeof(core::Check))) looks_checks = room_for(parts.size()*PART*sizeof(core::Check));
+    unit_looks = unit && !by_hand && store.stored + n >= look_from;
+    if (unit_looks && (!looks_checks.buffer || looks_checks.buffer.length < parts.size()*PART*sizeof(core::Check))) looks_checks = room_for(parts.size()*PART*sizeof(core::Check));
     const int count = int(parts.size()), depth = int(layers.size());
     need(rows_wanted > 0 && rows_wanted <= ROWS && rows_wanted <= parts.back(), "number of rows with scores");
     const int after = count == 1 ? 0 : late >= 0 ? std::min(late, count - 1) : count > 2 ? 2 : 1;
@@ -361,7 +362,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         auto & c = ((core::Check *) checks.buffer.contents)[j];
         c = {}; c.rows = uint32_t(parts[size_t(j)]); c.stored = c.first = uint32_t(store.stored + at);
         pieces[size_t(j)].at = j;
-        if (unit) for (int i = 0; i < int(c.rows); i += batch()) {        // here, before the first step is sent, as every layer reads them
+        if (unit_looks) for (int i = 0; i < int(c.rows); i += batch()) {        // here, before the first step is sent, as every layer reads them
             auto & b = ((core::Check *) looks_checks.buffer.contents)[j*PART + i];
             b = {}; b.rows = uint32_t(std::min(batch(), int(c.rows) - i)); b.stored = b.first = c.stored + uint32_t(i);
         }

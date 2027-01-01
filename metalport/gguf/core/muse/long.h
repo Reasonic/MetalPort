@@ -60,6 +60,8 @@ struct Long {
     int by = 16;                // the processor takes tokens by so many. 64: for trials, as before
     bool by_hand = getenv("CORE_LONG_HAND") && atoi(getenv("CORE_LONG_HAND"));        // for comparisons: a chip with a matrix unit looks over the stored tokens without it, as before
     int look_rows = getenv("CORE_LONG_LOOK") ? atoi(getenv("CORE_LONG_LOOK")) : 64;       // tokens that look over the stored ones at once with the matrix unit. 0: a whole piece
+    // From so many tokens in the chat on, the prompt's own counted, it does so. Up to 1,024 it gained nothing on the M5: 768 tokens +0.1%, 1,024 +1.5%, but 2,048 -5.1% and 3,929 -10.7% (in turns)
+    int look_from = getenv("CORE_LONG_LOOK_FROM") ? atoi(getenv("CORE_LONG_LOOK_FROM")) : 1025;
     bool all_last = getenv("CORE_LONG_LAST") && atoi(getenv("CORE_LONG_LAST"));      // for comparisons: the last layer calculates all tokens, as before, also those whose scores nobody wants
     std::vector<int> cuts;      // for trials: the pieces of a prompt with just so many tokens. Multiples of 64 but for the last, at most PART
     std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
@@ -130,6 +132,7 @@ private:
     Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
     int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
+    bool unit_looks = false;            // and this prompt looks over the stored tokens with it
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes;
     core::Shared wake_codes, wake_sums;
