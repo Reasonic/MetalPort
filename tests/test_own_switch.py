@@ -114,7 +114,7 @@ def test_only_tested_macs_models_and_systems(made, chip, arch, kind, macos, own)
 
 
 @pytest.mark.parametrize("more, word", [
-    (dict(plugin="none", predictor="direct", draft_model=None), "drafts with a DFlash2"), (dict(predictor="direct"), "drafts with a DFlash2"), (dict(depth=5), "depth"),
+    (dict(plugin="none", predictor="direct", draft_model=None), "needs a separate DFlash2 draft model"), (dict(predictor="direct"), "needs a separate DFlash2 draft model"), (dict(depth=5), "depth"),
     (dict(cache_mb=64), "cache_mb"), (dict(shared_mb=64), "shared_mb"), (dict(draft_sure=0.5), "draft_sure"), (dict(batch=64), "batch")])
 def test_settings_that_it_does_not_have_go_to_llama_cpp(made, more, word):
     with start(made, **more) as engine:
@@ -122,6 +122,15 @@ def test_settings_that_it_does_not_have_go_to_llama_cpp(made, more, word):
         assert word in engine.engine_reason and not starts(made)
     with pytest.raises(RuntimeError, match=word):
         start(made, fast_engine="metalport", **more)
+
+
+def test_the_start_message_says_what_to_add(made):
+    """Only where it helps: on another chip a draft model would not bring our own engine."""
+    plain = dict(plugin="none", predictor="direct", draft_model=None)
+    with start(made, **plain) as engine:
+        assert engine.notices == ["llama.cpp's engine answers, not MetalPort's own: it needs a separate DFlash2 draft model. To get it, add --plugin dflash2 --predictor draft --draft-model FILE."]
+    with patch("metalport.gguf.engine._chip", return_value=MACS["M2"]), start(made, **plain) as engine:
+        assert "not tested" in engine.notices[0] and "--draft-model" not in engine.notices[0]
 
 
 def test_kernels_that_this_mac_cannot_make_are_named(made):

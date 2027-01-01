@@ -556,7 +556,7 @@ class Engine:
         """What was asked for that our own engine does not have, or None."""
         opt = self._settings
         if self.plugin != "dflash2" or self.predictor not in ("mtp", "draft"):
-            return "it drafts with a DFlash2 model only (--plugin dflash2 --predictor draft --draft-model FILE)"
+            return "it needs a separate DFlash2 draft model. To get it, add --plugin dflash2 --predictor draft --draft-model FILE"
         more = [n for n in ("depth", "cache_mb", "shared_mb", "gpu_select", "draft_sure", "draft_costs", "batch") if opt[n]]
         return "it has no setting " + ", ".join(more) if more else None
 
@@ -565,7 +565,8 @@ class Engine:
         lacks = self._own_lacks()
         if self._fast_engine == modes.METALPORT:
             return lacks
-        return self._left or lacks or modes.why_not_own(self.model, " ".join(_chip()[1:]), _macos())
+        # First whether this Mac and model can have it at all: nobody should add a draft model for nothing.
+        return self._left or modes.why_not_own(self.model, " ".join(_chip()[1:]), _macos()) or lacks
 
     def _begin(self, mode, prepared):
         """Starts the engine that answers in this mode. prepared is llama.cpp's, which is checked first, so the way back is ready."""

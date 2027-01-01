@@ -188,7 +188,11 @@ In fast mode two engines can answer. One is built on llama.cpp, and exact mode a
 | Muse Glimmer Q4_K, macOS 26 or later | yes | yes |
 | Qwen4 IQ4_XS | no: it reads a whole chat again for each question | no: the same, and it reads long prompts far slower than llama.cpp's engine (19 against about 2.8 s for 3,900 tokens) |
 
-Everything else stays with llama.cpp's engine: exact mode, other models, other files of these models, other chips, and macOS 13 to 15.
+Everything else stays with llama.cpp's engine: exact mode, other models, other files of these models and other chips.
+
+**Before macOS 26** it stays with llama.cpp's engine too, until somebody has really run ours there. We have no Mac with macOS 13 to 15 to do that. Compiling the kernels for these systems is not enough.
+
+**It needs a separate DFlash2 draft model**, because it has no other way to draft: `--plugin dflash2 --predictor draft --draft-model FILE`. Without one, llama.cpp's engine answers, and the start message says what to add.
 
 **Which one answers** is in the start message with the reason if it isn't our own, and in `GET /v1/engine`:
 
