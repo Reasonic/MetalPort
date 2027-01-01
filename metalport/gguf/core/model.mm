@@ -292,18 +292,24 @@ void Model::walk() {
     engine.walk([&] {
         const auto one = chat(false);
         one->tables.resize(shelves.size());
-        const auto check = [&](int chats, int rows, int wanted, bool open) {
+        const auto check = [&](int chats, int rows, int wanted, bool open, int front = 0) {
             Pass pass{*this, {}, rows, wanted, 0, nil, {}};
             Places guests;
             std::vector<Part> parts;
             const int each = rows/chats;
             pass.e.engine = &engine; pass.e.counts[0] = rows; guests.chats = chats;
-            for (int i = 0; i < chats; ++i) { pass.e.counts[i + 1] = each; guests.guests[i] = {i*each, each, each, 0, open}; parts.push_back({one.get(), nullptr, each, open}); }
+            for (int i = 0; i < chats; ++i) { pass.e.counts[i + 1] = each; guests.guests[i] = {i*each, each, front + each, 0, open}; parts.push_back({one.get(), nullptr, each, open}); }
             encode(pass, parts, guests);
         };
         for (int chats = 1; chats <= CHATS; ++chats) for (int each : {ROWS/chats, 1}) check(chats, chats*each, chats*each, true);        // rounds come first: every answer needs them
         for (int rows = 1; rows <= ROWS; ++rows) check(1, rows, rows, true);
         for (int rows = 1; rows <= most; ++rows) check(1, rows, 1, false);
+        // Behind many tokens some parts take other steps: Qwen4's attention chooses among more than 2,048. Before this, the first long prompt and the first round behind it had to wait for these kernels
+        const int front = std::min(room, 4096) - PIECE;
+        if (front <= 0) return;
+        for (int chats = 1; chats <= CHATS; ++chats) for (int each : {ROWS/chats, 1}) check(chats, chats*each, chats*each, true, front);
+        for (int rows = 1; rows <= ROWS; ++rows) check(1, rows, rows, true, front);
+        for (int rows = 1; rows <= std::min(most, 64); ++rows) check(1, rows, 1, false, front);
     });
 }
 

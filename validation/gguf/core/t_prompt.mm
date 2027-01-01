@@ -2,7 +2,8 @@
 // TOKENS: a text's tokens as numbers. LENGTH: 65, 190, 1100 and 3900 without a list. Each length gets a stretch of the text that no other one has.
 //   cold    the first time that this text is read, so what the processor fetches from the SSD (n-gram rows) isn't in memory yet. Pieces of 512 rows with the first text, 1,024 with the second, and so on in turns
 //   then    the first text again, TURNS times with pieces of 256, 512 and 1,024 in turns: the median
-//   KL      the last token's scores beside those of a chat that was read in checks of 16 rows. More than LIMIT is an error
+//   KL      the last token's scores beside those of a chat that was read in checks of 16 rows. Only a gross fault ends with an error (LIMIT): one token's distance says little, as some places of a text turn any rounding
+//           into 1e-2 and more. t_piece with NOISE compares it with noise of each part's own size, and t_prompt_loss says what it costs
 // DRAFT=FILE: the draft reads along, as in a server. Then also: how long with the draft's rows all at once and in sets of 16, and are its keys and values the same but for rounding? Without a server, a template
 // and the choice of the token.
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
@@ -18,7 +19,7 @@
 using namespace core;
 constexpr int SIZES[] = {256, 512, 1024}, WARM = 1100;
 static const int TURNS = getenv("CORE_TURNS") ? atoi(getenv("CORE_TURNS")) : 3;
-constexpr double LIMIT = 1e-2;
+constexpr double LIMIT = 0.1;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static double distance(const float * is, const float * should, size_t n) {          // KL
     const double a = *std::max_element(should, should + n), b = *std::max_element(is, is + n);
@@ -106,6 +107,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const double ms = read(texts[t].data() + place(i), lengths[i], size);
         printf("cold: text %zu, %4d tokens, pieces of %d: %8.1f ms, %6.0f tokens/s\n", t + 1, lengths[i], size, ms, 1e3*lengths[i]/ms);
     }
+    if (engine.late) { printf("NOT GOOD: %d kernels were needed that nobody had prepared (CORE_LATE=1 names them)\n", engine.late); good = false; }
     std::map<size_t, std::vector<float>> right, one;        // by length: read in checks, and in the smallest pieces that don't end with a check
     std::vector<std::vector<double>> far(lengths.size(), std::vector<double>(std::size(SIZES)));
     for (int turn = 0; turn < TURNS; ++turn) for (size_t i = 0; i < lengths.size(); ++i) for (size_t k = 0; k < std::size(SIZES); ++k) {
