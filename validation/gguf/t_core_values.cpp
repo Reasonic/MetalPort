@@ -4,6 +4,7 @@
 //   OUT.tokens  int32: PROMPT, number of widths, the widths, then the text's tokens
 //   OUT.scores  the raw scores of every row
 //   OUT.values  of the first check of each width: name (24 bytes), layer, rows, width, 0, then the numbers
+// ONE_BY_ONE=1: the rows of a check go in one at a time, in the same files. Against the files without it, that shows how much llama.cpp differs from itself
 // With "-" for OUT it only takes the times of 20 checks of each width. In one of our fast builds (MP_M2_UNIT=1) that is today's engine, with its
 // smaller weights if it has them.
 #include "llama.h"
@@ -21,6 +22,8 @@
 
 static void need(bool ok, const char * what) { if (!ok) { fprintf(stderr, "%s\n", what); exit(1); } }
 static FILE * out = nullptr;                // set while values are wanted
+struct Record { std::string name; int layer, width; std::vector<float> v; };
+static std::vector<Record> records;         // of one check, in the order of the parts
 static bool watch(ggml_tensor * t, bool ask, void *) {
     if (!out) return !ask;
     std::string name = t->name;
@@ -33,11 +36,18 @@ static bool watch(ggml_tensor * t, bool ask, void *) {
     need(t->type == GGML_TYPE_F32 && ggml_is_contiguous(t), "values in another form than expected");
     std::vector<float> v(size_t(ggml_nelements(t)));
     ggml_backend_tensor_get(t, v.data(), 0, v.size()*4);
-    char head[24] = {};
-    strncpy(head, name.c_str(), sizeof head - 1);
-    const int32_t sizes[4] = {layer, int32_t(ggml_nelements(t)/t->ne[0]), int32_t(t->ne[0]), 0};
-    need(fwrite(head, 1, sizeof head, out) == sizeof head && fwrite(sizes, 4, 4, out) == 4 && fwrite(v.data(), 4, v.size(), out) == v.size(), "writing the values failed");
+    for (auto & r : records) if (r.name == name && r.layer == layer) { r.v.insert(r.v.end(), v.begin(), v.end()); return true; }
+    records.push_back({name, layer, int(t->ne[0]), std::move(v)});
     return true;
+}
+static void write_records(FILE * f) {
+    for (const auto & r : records) {
+        char head[24] = {};
+        strncpy(head, r.name.c_str(), sizeof head - 1);
+        const int32_t sizes[4] = {r.layer, int32_t(r.v.size()/size_t(r.width)), r.width, 0};
+        need(fwrite(head, 1, sizeof head, f) == sizeof head && fwrite(sizes, 4, 4, f) == 4 && fwrite(r.v.data(), 4, r.v.size(), f) == r.v.size(), "writing the values failed");
+    }
+    records.clear();
 }
 
 int main(int argc, char ** argv) {
@@ -102,11 +112,14 @@ int main(int argc, char ** argv) {
     need(scores && values && tokens, "cannot write the files");
     int at = prompt;
     for (const int rows : widths) for (int check = 0; check < 3; ++check) {
-        out = check ? nullptr : values;
-        submit(at, rows, true);
-        out = nullptr;
-        for (int r = 0; r < rows; ++r) { const float * x = llama_get_logits_ith(ctx, r); need(x && fwrite(x, 4, words, scores) == words, "writing the scores failed"); }
-        at += rows;
+        const int step = getenv("ONE_BY_ONE") ? 1 : rows;
+        for (int i = 0; i < rows; i += step, at += step) {
+            out = check ? nullptr : values;
+            submit(at, step, true);
+            out = nullptr;
+            for (int r = 0; r < step; ++r) { const float * x = llama_get_logits_ith(ctx, r); need(x && fwrite(x, 4, words, scores) == words, "writing the scores failed"); }
+        }
+        write_records(values);
     }
     std::vector<int32_t> head = {prompt, int32_t(widths.size())};
     head.insert(head.end(), widths.begin(), widths.end());

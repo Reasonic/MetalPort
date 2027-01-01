@@ -14,6 +14,8 @@ struct Chat {
     explicit Chat(int room) : room(room) {}
     virtual ~Chat() = default;
     virtual void forget() { stored = kept = turn = 0; }
+    // For tests: the memory of the tokens stored so far, always in the same order of pieces, so that a file made from it stays good
+    virtual std::vector<std::pair<char *, size_t>> memory() const { fail("this chat can't be written to a file"); }
     void take_back(int rows) { need(rows >= 0 && rows <= kept, "only open rows can be taken back"); kept -= rows; stored -= rows; }
 };
 struct Part { Chat * chat; const int32_t * tokens; int count; bool open; };     // a chat's rows in a check. open: they can still be taken back
@@ -36,14 +38,19 @@ struct Model {
     virtual int vocabulary() const = 0;
     const float * check(const std::vector<Part> & parts);       // scores [rows][vocabulary], valid until the next check
     const float * repeat(const std::vector<Part> & parts);      // the same without counting it
+    const float * read(Chat & chat, const int32_t * tokens, int count);         // a prompt, in pieces of `most` rows. Scores of its last token [vocabulary]
+    int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many
     void list() const;                              // prints the chosen ways
+    std::string used(int rows) const;               // their names for a check of so many rows
 
 protected:
     struct Pass {                                   // one submission
-        Model & model; Encoder e; int rows = 0; double began = 0; id<MTLCommandBuffer> buffer = nil;
-        void part(const Choice * c, const Layer & l, const Places & p);
+        Model & model; Encoder e; int rows = 0, wanted = 0; double began = 0; id<MTLCommandBuffer> buffer = nil;       // wanted: the last rows whose scores are wanted
+        void part(const Choice * c, const Layer & l, const Places & p, bool last = false);      // last: only the wanted rows. The places have to begin at them
         void show(const char * name, int layer, Span values, int width);        // only after a part
         void begin(); void finish();
+        std::vector<const char *> stamped;          // with CORE_PARTS: the parts in order
+        void open(const char * name);
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     virtual const float * scores() const = 0;
@@ -53,12 +60,15 @@ protected:
     void fill(std::vector<Layer *> layers, Layer & end, const char * last);                     // each layer's list of weights. `last`: front of the names after the layers
     const Choice * choose(const char * part, Layer & layer);    // before load: it decides the order of the weights
     void load(Layer & layer);
+    void settle(std::initializer_list<const Choice *> last);    // after the last choose: sets `most`. `last`: parts that only see the wanted rows
     void plan(std::vector<std::pair<Span *, size_t>> places);   // one buffer for values that go from part to part
     static float * values(const Span & s) { return (float *) ((char *) s.buffer.contents + s.at); }
 private:
     std::vector<std::unique_ptr<Choice>> choices;
-    std::map<std::string, std::vector<uint8_t>> read;           // of the layer that is being loaded
+    std::map<std::string, std::vector<uint8_t>> raw;            // bytes of the layer that is being loaded
     id<MTLBuffer> checks = nil;
+    const float * send(const std::vector<Part> & parts, int wanted);
+    void count(const std::vector<Part> & parts);
     const std::vector<uint8_t> & bytes(const Layer & layer, const std::string & name);
     const File::Place & place(const Layer & layer, const std::string & name) const;
     bool orders_fit(const Way & way, const Layer & layer);

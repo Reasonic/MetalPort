@@ -15,13 +15,14 @@ struct Engine {
     Chip chip;
     id<MTLCommandQueue> queue = nil;
     id<MTLFence> fence = nil;   // every encoder waits for it at its start and updates it at its end, as our buffers are untracked: submissions then run one after the other
-    bool trace = false;     // every step alone in its own command buffer, with its time. Nothing overlaps then
+    bool trace = false;     // CORE_TRACE: every step alone in its own command buffer, with its time. Nothing overlaps then
+    id<MTLCounterSampleBuffer> stamps = nil;    // CORE_PARTS: the time of every part inside the one submission. Each part has its own encoder then
 
     explicit Engine(const std::vector<std::string> & folders);
     bool has(const Way & way) const;
     id<MTLComputePipelineState> pipeline(std::string_view function, int rows);
     id<MTLBuffer> room(size_t bytes);               // shared memory, filled with 0
-    void report();                                  // the trace's times by name
+    void report(int checks);                        // times by name, for each check
 
     std::vector<id<MTLLibrary>> libraries;
     std::unordered_map<std::string, size_t> where;  // function -> library
