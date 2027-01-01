@@ -5,8 +5,9 @@ Inputs and products are FP16, sums FP32, the values between gate/up and down FP1
 What decided (M4 Max, kernels alone, experts chosen on real text, 8 rows: 9.9 -> 7.7 ms, reading alone 6.7):
 - Prices in FP32 multiply-adds: looking up 32 bits 5.5, a byte to FP16 0.5, to FP32 3.9. So one look gives two values, and Q4_K needs no table.
 - Three or four rows in a pass saved nothing more at the mix of real text. The loop over the rows of weights must not be unrolled.
-FP16 ends at 65504. Largest measured: inputs 15, values between gate/up and down 9,897, which times a code of 15 is too much. So inputs are
-divided by 16 and the values in between by 256: safe for inputs up to 515 and values up to 69,870 whatever the weights are.
+FP16 ends at 65504. Largest measured on code, prose, Thai and JSON: inputs 19, values between gate/up and down 49,740 (JSON), which times a code of
+15 is far too much. So inputs are divided by 16, which is safe up to 515 whatever the weights are, and the values in between by 256. Those are exact
+up to 69,632 and stop there, so down cannot reach infinity. Dividing costs nothing: the error is 2.1e-4 of an expert's values, with 1 as with 256.
 """
 from metalport.gguf.build_moe import replace_once
 from .build_prefill import HOST
@@ -72,7 +73,7 @@ template<short M> inline void mp_few_glu(device const uint2 * gate, device const
     float2 v = 0;
     FOR_UNROLL (short i = 0; i < 4*M; ++i) { const float2 whole = simd_sum(sum[i]); v = select(v, whole, lane == i); }
     v *= 128*16.0f;
-    if (lane < 4*M) out[at[lane%M]*512 + row + lane/M] = half(v.x/(1 + exp(-v.x))*v.y*(1/@KEEP@.0f));
+    if (lane < 4*M) out[at[lane%M]*512 + row + lane/M] = half(clamp(v.x/(1 + exp(-v.x))*v.y*(1/@KEEP@.0f), -272.0f, 272.0f));      // 16 times this times a code of 15 still fits
 }
 kernel void kernel_mp_few_glu(constant uint2 & dims [[buffer(0)]], device const char * gate [[buffer(1)]], device const char * up [[buffer(2)]],
         device const float4 * x [[buffer(3)]], device half * out [[buffer(4)]], device const int * ids [[buffer(5)]],

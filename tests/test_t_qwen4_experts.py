@@ -38,6 +38,7 @@ template<class T, class A, class... B> T make(A a, B... b) {
 template<class T, class A> T as_type(A a) { static_assert(sizeof(T) == sizeof(A)); T r; memcpy(&r, &a, sizeof r); return r; }
 template<class T> float dot(T a, T b) { float s = 0; for (int i = 0; i < int(sizeof(T)/sizeof(a[0])); ++i) s += a[i]*b[i]; return s; }
 template<class T> T fma(T a, T b, T c) { return a*b + c; }
+inline float clamp(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
 template<class T> T select(T a, T b, bool c) { return c ? b : a; }
 inline int ctz(uint x) { return std::countr_zero(x); } inline int popcount(uint x) { return std::popcount(x); }
 using std::exp;
@@ -106,6 +107,15 @@ int main() {
             if (y[4] != -77 || out[p*2048 + 8] != -77) { puts("wrote outside its rows"); return 1; }
         }
         if (((half *) mid.data())[places*512] != -77 || out[places*2048] != -77) { puts("wrote behind the end"); return 1; }
+    }
+    {   // Inputs as large as allowed and the largest weights: the stored values stop at 272, and down stays finite even if all of them are there.
+        const uint2 dims = make<uint2>(2, 8); const int ids[8] = {0, 1}; std::vector<float4> x(512, make<float4>(500)); std::vector<half4> mid(256); std::vector<float> out(4096, 0);
+        for (int i = 0; i < 2*512*1088/8; i += 17) for (auto * w : {&gate, &up}) { const half d = 1; (*w)[i] = 0; memset(&(*w)[i], 0xff, 8); memcpy(&(*w)[i], &d, 2); memset(&(*w)[i + 1], 0xff, 128); }
+        for (int i = 0; i < 2*2048*288/16; i += 9) { memset(&down[i], 0xff, 144); const half2 d = make<half2>(1, 0); memcpy(&down[i], &d, 4); }
+        for (uint t = 0; t < 128; ++t) group([&](ushort lane) { kernel_mp_few_glu(dims, (char *) gate.data(), (char *) up.data(), x.data(), (half *) mid.data(), ids, make<uint3>(t, 0, 0), lane); });
+        for (int i = 0; i < 512; ++i) if (((half *) mid.data())[i] != 272) { printf("stored %g\n", double(((half *) mid.data())[i])); return 1; }
+        group([&](ushort lane) { kernel_mp_few_down(dims, (char *) down.data(), mid.data(), out.data(), ids, make<uint3>(0, 0, 0), lane); });
+        for (int i = 0; i < 8; ++i) if (!std::isfinite(out[i]) || out[i] < 1e9) { printf("down gives %g\n", double(out[i])); return 1; }
     }
     for (int c : {1, 2, 3, 4, 5, 6, 7}) if (!users.count(c)) { printf("no expert with %d rows\n", c); return 1; }
     printf("%g %g\n", std::sqrt(off[0]/all[0]), std::sqrt(off[1]/all[1]));
