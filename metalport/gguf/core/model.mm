@@ -1,11 +1,9 @@
 #include "model.h"
 #include <algorithm>
 #include <chrono>
-#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <mutex>
 
 namespace core {
 
@@ -142,48 +140,27 @@ void Model::plan(std::vector<std::pair<Span *, size_t>> places) {
     resident += all;
 }
 
-struct Model::Chain {
-    std::mutex lock;
-    std::condition_variable change;
-    std::vector<id<MTLCommandBuffer>> all;
-    size_t sent = 0, done = 0;
-    bool closed = false, halted = false;
-    void more() { while (!halted && sent < all.size() && sent - done < 2) [all[sent++] commit]; }        // `lock` is held
-    bool over() const { return halted ? done == sent : closed && done == all.size(); }
-    // When it is over: those that were never sent hold the chain, and it them. Their end calls their handlers, so `lock` must be free then
-    void drop(Engine & engine) {
-        std::vector<id<MTLCommandBuffer>> never;
-        { const std::lock_guard<std::mutex> hold(lock); never.assign(all.begin() + long(sent), all.end()); all.resize(sent); }
-        static const bool old = getenv("CORE_OLD_FENCE");           // for one trial: is the old fence still good after updates that were never sent?
-        if (!never.empty() && !old) engine.fence = [engine.chip.device newFence];
-    }
-    static void add(std::shared_ptr<Chain> c, id<MTLCommandBuffer> b) {       // by value: a block keeps a reference as a reference, and this one outlives its caller
-        [b addCompletedHandler:^(id<MTLCommandBuffer>) { const std::lock_guard<std::mutex> hold(c->lock); ++c->done; c->more(); c->change.notify_all(); }];
-        const std::lock_guard<std::mutex> hold(c->lock);
-        c->all.push_back(b);
-        c->more();
-    }
-};
-Model::Pass::~Pass() {
-    if (buffer && e.enc) [e.enc endEncoding];
-    if (!chain) return;
-    std::unique_lock<std::mutex> hold(chain->lock);
-    chain->halted = true;
-    chain->change.wait(hold, [&] { return chain->over(); });
-    hold.unlock();
-    chain->drop(model.engine);
-}
+Model::Pass::~Pass() { if (buffer && e.enc) [e.enc endEncoding]; }
 void Model::Pass::begin() {
     if (model.engine.trace) return;
-    if (!chain) chain = std::make_shared<Chain>();
     buffer = [model.engine.queue commandBufferWithUnretainedReferences];
     if (!model.engine.stamps) open(nullptr);
 }
-void Model::Pass::close() {
-    if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
-    Chain::add(chain, buffer);
-    buffer = nil;
-    model.engine.ready->touch();
+constexpr size_t LOOK_LINE = 128, LOOK_STEPS = 512;             // steps of two layers. If there are more, the rest of them runs in any case
+static size_t look_gates(int looks) { return (size_t(looks)*(LOOK_LINE + 4) + 255)/256*256; }
+void Model::Pass::look() {
+    const int at = looks++, all = (model.blocks + 1)/2, n = e.rows, r = e.round;
+    if (!model.signs.buffer) model.signs.buffer = model.engine.room(look_gates(all) + size_t(all)*2*LOOK_STEPS*12);
+    if (!at) memset(model.signs.buffer.contents, 0, size_t(all)*LOOK_LINE);
+    gate = {model.signs + look_gates(all) + size_t(at)*2*LOOK_STEPS*12, {}, int(LOOK_STEPS), 0};
+    gate.real = gate.wanted + LOOK_STEPS*12;
+    e.gate = nullptr;
+    e.rows = e.round = 1;                                       // one pipeline for all lengths
+    e.wait();                                                   // not before the steps so far are through, or it would look too early
+    e.step("prompt: stop sign", "piece_gate", {model.signs + size_t(at)*LOOK_LINE, model.signs + size_t(all)*LOOK_LINE, gate.wanted, gate.real}, {1, 1, 1}, {LOOK_STEPS, 1, 1}, uint32_t(at));
+    e.wait();
+    e.rows = n; e.round = r;
+    e.gate = &gate;
 }
 void Model::Pass::open(const char * name) {
     if (name) {
@@ -202,32 +179,17 @@ void Model::Pass::open(const char * name) {
 }
 void Model::Pass::commit() {
     if (model.engine.trace) return;
-    close();
-    const std::lock_guard<std::mutex> hold(chain->lock);
-    chain->closed = true;
+    if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
+    [buffer commit];
+    model.engine.ready->touch();
     model.times.sent = now() - began;
 }
-bool Model::Pass::finish(const Stop & stop) {
-    if (model.engine.trace) return true;
-    const auto c = std::move(chain);
-    bool wanted = true;
-    if (!stop && c->all.size() == 1) [c->all[0] waitUntilCompleted];
-    else {
-        std::unique_lock<std::mutex> hold(c->lock);
-        while (!c->over()) {
-            if (!stop || !wanted) { c->change.wait(hold); continue; }
-            c->change.wait_for(hold, std::chrono::milliseconds(1));
-            if (c->over()) break;
-            hold.unlock(); wanted = !stop(); hold.lock();
-            if (!wanted) c->halted = true;
-        }
-    }
-    if (!wanted) c->drop(model.engine);
-    for (size_t i = 0; i < c->sent; ++i) {
-        if (c->all[i].error) fail("a check failed: %s", c->all[i].error.localizedDescription.UTF8String);
-        model.times.chip += (c->all[i].GPUEndTime - c->all[i].GPUStartTime)*1e3;
-    }
-    if (stamped.empty()) return wanted;
+void Model::Pass::finish() {
+    if (model.engine.trace) return;
+    [buffer waitUntilCompleted];
+    if (buffer.error) fail("a check failed: %s", buffer.error.localizedDescription.UTF8String);
+    model.times.chip += (buffer.GPUEndTime - buffer.GPUStartTime)*1e3;
+    if (stamped.empty()) return;
     NSData * data = [model.engine.stamps resolveCounterRange:NSMakeRange(0, 2*stamped.size())];
     const auto * s = (const MTLCounterResultTimestamp *) data.bytes;
     for (size_t i = 0; i < stamped.size(); ++i) {
@@ -236,14 +198,14 @@ bool Model::Pass::finish(const Stop & stop) {
         t.first += double(s[2*i + 1].timestamp - (i ? s[2*i - 1].timestamp : s[0].timestamp))/1e9; ++t.second;
     }
     stamped.clear();
-    return wanted;
 }
 void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool last) {
     const int n = last ? wanted : rows;
     const Way * w = c->at[n];
     if (!w) fail("no way for %s with %d rows", c->part, n);
     e.round = w->round;
-    if (cut < cuts && l.number > 0 && l.number*cuts >= cut*model.blocks) { close(); begin(); ++cut; }
+    static const bool gated = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE"));       // as in Rounds::encode
+    if (gated && rows > 2*ROWS && wanted < rows && l.number == 2*looks && !model.engine.stamps && !model.engine.trace && !model.watch) look();
     if (model.engine.stamps && buffer) open(w->name);
     if (last && wanted < rows) { e.check = e.checks + (CHATS + 1)*sizeof(Check); e.rows = n; e.bound = false; }
     else e.chat(-1);
@@ -322,11 +284,6 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
     c[CHATS + 1] = c[0]; c[CHATS + 1].rows = uint32_t(pass.wanted);
     pass.e.engine = &engine; pass.e.checks = {checks, 0}; pass.e.counts[0] = pass.rows;
     hold(parts, pass.e.held);
-    // A piece of a prompt takes 3 to 5 ms a row. In parts of about 16 rows' time it can be stopped within two of them. CORE_CUTS=1: in one
-    if (pass.wanted < pass.rows && pass.rows > 2*ROWS && !engine.stamps && !engine.trace && !watch) {
-        static const int most_cuts = getenv("CORE_CUTS") ? atoi(getenv("CORE_CUTS")) : 16;
-        pass.cuts = std::max(1, std::min(most_cuts, pass.rows/ROWS));
-    }
     pass.begin();
     encode(pass, parts, guests);
     if (follow.steps) {
@@ -339,7 +296,7 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
 }
 const float * Model::wait() {
     const auto pass = std::move(going);
-    if (pass->chain) pass->finish();
+    pass->finish();
     times.steps = pass->e.steps; times.waits = pass->e.waits;
     times.total = now() - pass->began;
     return scores();
@@ -384,7 +341,8 @@ const float * Model::finish(const Stop & stop) {
     bool wanted = true;
     const float * s = nullptr;
     if (going) {
-        wanted = going->finish(stop);
+        if (stop) while (going->buffer && going->buffer.status < MTLCommandBufferStatusCompleted && (wanted = !stop())) usleep(1000);
+        if (!wanted) for (int i = 0; i < going->looks; ++i) *(volatile uint32_t *) ((char *) signs.buffer.contents + size_t(i)*LOOK_LINE) = 1;
         s = wait();
     } else {
         const Follow follow = std::move(later);
