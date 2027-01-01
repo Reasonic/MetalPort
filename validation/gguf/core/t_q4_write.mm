@@ -56,7 +56,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
     { std::ifstream f(argv[4]); std::string line; while (std::getline(f, line) && names.size() < warm + size_t(most ? atoi(most) : 99)) { std::istringstream s(line); std::string n; s >> n; names.push_back(n); prompts.emplace_back(); for (int t; s >> t;) prompts.back().push_back(t); } }
     need(!names.empty(), "no prompts");
     const double began = now();
-    auto target = open_model(engine, argv[2], 1024, false);
+    size_t longest = 0;
+    for (const auto & p : prompts) longest = std::max(longest, p.size());
+    auto target = open_model(engine, argv[2], int(longest) + want + 3*ROWS, false);        // room for the rounds under way too, or an answer would end early
     Writer alone(engine, *target);
     qwen4_draft::Writer writer(engine, *target, argv[3]);
     printf("%s, loaded in %.1f s\n", engine.chip.device.name.UTF8String, (now() - began)/1e3);
