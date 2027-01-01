@@ -66,7 +66,7 @@ const File::Place & Model::place(const Layer & layer, const std::string & name) 
     fail("the file has no %s%s", front.c_str(), name.c_str());
 }
 const std::vector<uint8_t> & Model::bytes(const Layer & layer, const std::string & name) {
-    auto & b = read[name];
+    auto & b = raw[name];
     if (b.empty()) { const auto & p = place(layer, name); b.resize(p.bytes); file.read(p, b.data()); }
     return b;
 }
@@ -116,7 +116,7 @@ void Model::load(Layer & layer) {
     const bool test = getenv("CORE_CHECK_ORDER");
     dispatch_apply(ordered.size(), DISPATCH_APPLY_AUTO, ^(size_t i) {
         const auto & [name, t] = ordered[i];
-        const auto & from = read.at(*name);
+        const auto & from = raw.at(*name);
         const auto & o = order_of(t->order);
         auto * to = (uint8_t *) b.contents + t->data.at;
         o.make(engine.chip, *t, from.data(), to);
@@ -125,7 +125,7 @@ void Model::load(Layer & layer) {
         o.back(engine.chip, *t, to, back.data());
         if (back != from) fail("order %s loses something of %s", t->order.c_str(), name->c_str());
     });
-    read.clear();
+    raw.clear();
 }
 
 void Model::plan(std::vector<std::pair<Span *, size_t>> places) {
@@ -139,55 +139,89 @@ void Model::plan(std::vector<std::pair<Span *, size_t>> places) {
 void Model::Pass::begin() {
     if (model.engine.trace) return;
     buffer = [model.engine.queue commandBufferWithUnretainedReferences];
-    e.enc = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+    if (!model.engine.stamps) open(nullptr);
+}
+void Model::Pass::open(const char * name) {
+    if (name) {
+        MTLComputePassDescriptor * d = [MTLComputePassDescriptor computePassDescriptor];
+        d.dispatchType = MTLDispatchTypeConcurrent;
+        auto * a = d.sampleBufferAttachments[0];
+        a.sampleBuffer = model.engine.stamps;
+        a.startOfEncoderSampleIndex = 2*stamped.size(); a.endOfEncoderSampleIndex = 2*stamped.size() + 1;
+        stamped.push_back(name);
+        need(stamped.size() <= 1024, "too many parts for the time stamps");
+        e.enc = [buffer computeCommandEncoderWithDescriptor:d];
+    } else e.enc = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
     [e.enc waitForFence:model.engine.fence];
     if (!e.held.empty()) [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     e.open = e.bound = false;
 }
 void Model::Pass::finish() {
     if (model.engine.trace) return;
-    [e.enc updateFence:model.engine.fence];
-    [e.enc endEncoding]; [buffer commit];
+    if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
+    [buffer commit];
     model.times.sent = now() - began;
     [buffer waitUntilCompleted];
     if (buffer.error) fail("a check failed: %s", buffer.error.localizedDescription.UTF8String);
     model.times.chip += (buffer.GPUEndTime - buffer.GPUStartTime)*1e3;
+    if (stamped.empty()) return;
+    NSData * data = [model.engine.stamps resolveCounterRange:NSMakeRange(0, 2*stamped.size())];
+    const auto * s = (const MTLCounterResultTimestamp *) data.bytes;
+    for (size_t i = 0; i < stamped.size(); ++i) {
+        // from the end of the part before, so that the gaps between parts belong to somebody
+        auto & t = model.engine.times[stamped[i]];
+        t.first += double(s[2*i + 1].timestamp - (i ? s[2*i - 1].timestamp : s[0].timestamp))/1e9; ++t.second;
+    }
+    stamped.clear();
 }
-void Model::Pass::part(const Choice * c, const Layer & l, const Places & p) {
-    const Way * w = c->at[rows];
-    if (!w) fail("no way for %s with %d rows", c->part, rows);
+void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool last) {
+    const int n = last ? wanted : rows;
+    const Way * w = c->at[n];
+    if (!w) fail("no way for %s with %d rows", c->part, n);
     e.round = w->round;
-    e.chat(-1);
-    w->encode(e, l, p, rows);
+    if (model.engine.stamps) open(w->name);
+    if (last) { e.check = e.checks + (CHATS + 1)*sizeof(Check); e.rows = n; e.bound = false; }
+    else e.chat(-1);
+    w->encode(e, l, p, n);
     e.wait();
+    if (model.engine.stamps) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
     if (model.watch) { finish(); begin(); }
 }
 void Model::Pass::show(const char * name, int layer, Span v, int width) { if (model.watch) model.watch(name, layer, values(v), width); }
 
-// The buffer of the checks: the whole one, one for each guest, then the lines.
-const float * Model::repeat(const std::vector<Part> & parts) {
+void Model::settle(std::initializer_list<const Choice *> last) {
+    most = PIECE;
+    for (const auto & c : choices) if (std::find(last.begin(), last.end(), c.get()) == last.end()) for (int rows = 1; rows <= PIECE; ++rows) if (!c->at[rows]) { most = ROWS; return; }
+}
+
+// The buffer of the checks: the whole one, one for each guest, one for the wanted rows, then the lines.
+const float * Model::send(const std::vector<Part> & parts, int wanted) {
+    constexpr size_t LINES = 1024;
+    static_assert((CHATS + 2)*sizeof(Check) <= LINES);
     need(!parts.empty() && parts.size() <= CHATS, "number of chats");
     const double began = now();
     times = {};
-    if (!checks) checks = engine.room(4096);
-    static_assert((CHATS + 1)*sizeof(Check) <= 1024 && ROWS*sizeof(Line) <= 1024);
-    Pass pass{*this, {}, 0, began, nil};
+    if (!checks) checks = engine.room(LINES + PIECE*sizeof(Line));
+    Pass pass{*this, {}, 0, 0, began, nil};
     Places guests;
     guests.chats = int(parts.size());
-    guests.lines = {checks, 1024};
+    guests.lines = {checks, LINES};
     auto * c = (Check *) checks.contents;
-    auto * line = (Line *) ((char *) checks.contents + 1024);
+    auto * line = (Line *) ((char *) checks.contents + LINES);
     for (size_t i = 0; i < parts.size(); ++i) {
         const auto & p = parts[i];
-        need(p.count > 0 && pass.rows + p.count <= ROWS, "number of rows");
+        need(p.count > 0 && pass.rows + p.count <= most, "number of rows");
         need(p.chat->stored + p.count <= p.chat->room, "no room in the chat for these rows");
         c[i + 1] = {uint32_t(p.count), uint32_t(p.chat->stored), uint32_t(p.chat->stored), uint32_t(p.chat->kept), uint32_t(1 - p.chat->turn), p.open, uint32_t(pass.rows), 0};
         guests.guests[i] = {pass.rows, p.count, p.chat->stored + p.count, 1 - p.chat->turn};
-        for (int r = 0; r < p.count; ++r) *line++ = {uint32_t(p.tokens[r]), uint32_t(r), uint32_t(std::max(0, r - 1)), (2u << r) - 1};
+        for (int r = 0; r < p.count; ++r) *line++ = {uint32_t(p.tokens[r]), uint32_t(r), uint32_t(std::max(0, r - 1)), r < 31 ? (2u << r) - 1 : ~0u};
         pass.e.counts[i + 1] = p.count;
         pass.rows += p.count;
     }
+    pass.wanted = wanted ? wanted : pass.rows;
+    need(pass.wanted <= ROWS, "scores of too many rows");
     c[0] = {}; c[0].rows = uint32_t(pass.rows); c[0].open = c[1].open;
+    c[CHATS + 1] = c[0]; c[CHATS + 1].rows = uint32_t(pass.wanted);
     pass.e.engine = &engine; pass.e.checks = {checks, 0}; pass.e.counts[0] = pass.rows;
     hold(parts, pass.e.held);
     pass.begin();
@@ -197,9 +231,20 @@ const float * Model::repeat(const std::vector<Part> & parts) {
     times.total = now() - began;
     return scores();
 }
+void Model::count(const std::vector<Part> & parts) { for (const auto & p : parts) { p.chat->turn ^= 1; p.chat->stored += p.count; p.chat->kept = p.open ? p.count : 0; } }
+const float * Model::repeat(const std::vector<Part> & parts) { return send(parts, 0); }
 const float * Model::check(const std::vector<Part> & parts) {
-    const float * s = repeat(parts);
-    for (const auto & p : parts) { p.chat->turn ^= 1; p.chat->stored += p.count; p.chat->kept = p.open ? p.count : 0; }
+    const float * s = send(parts, 0);
+    count(parts);
+    return s;
+}
+const float * Model::read(Chat & chat, const int32_t * tokens, int all) {
+    const float * s = nullptr;
+    for (int at = 0; at < all; at += most) {
+        const std::vector<Part> piece = {{&chat, tokens + at, std::min(most, all - at), false}};
+        s = send(piece, 1);
+        count(piece);
+    }
     return s;
 }
 
