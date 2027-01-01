@@ -110,19 +110,21 @@ def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
         assert rows[4095] == ([1024]*4 if size else [2048]*2)
 
 
-def test_a_prompt_always_ends_with_a_batch_of_four_tokens(tmp_path):
-    """Qwen4's MTP calculates the last batch twice. Without this stop, which fast mode left out for a day, that was the whole prompt,
-    and the first word came twice as late. Requests for one token use no MTP and did not show it."""
-    from metalport.gguf import engine
-    cpp = Path(engine.__file__).with_name("engine.cpp").read_text()
-    loop = cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
-    (tmp_path / "loop.cpp").write_text("#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() { const bool hybrid = true; for (int n=1; n<=13000; ++n) {\n"
+@pytest.mark.parametrize("rounded, cache, halves", [(True, 0, True), (True, 1, True), (False, 0, False), (True, 0, False)])
+def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache, halves):
+    """Compiles the loop of the shipped worker. Without halves, as for Muse and on an M5, every batch but the last is full."""
+    from validation.gguf import build_t_expert_worker as worker
+    cpp, _ = worker.sources("safe4")
+    loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
+    (tmp_path / "loop.cpp").write_text(f"#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() {{ const bool hybrid = true, rounded = {str(rounded).lower()}, halves = {str(halves).lower()}; const int keep = 4, cap = {cache}, shared_cap = 0; for (int n=1; n<=13000; ++n) {{\n"
                                        + loop + 'for (int e: ends) std::printf("%d ", e); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", "-O1", tmp_path / "loop.cpp", "-o", tmp_path / "loop"], check=True)
     rows = [list(map(int, line.split())) for line in subprocess.run([tmp_path / "loop"], capture_output=True, text=True, check=True).stdout.splitlines()]
-    assert len(rows) == 13000 and "rounded" not in loop
     for n, ends in enumerate(rows, 1):
-        assert ends[-1] == n and all(0 < b - a <= 4096 for a, b in zip([0, *ends], ends)) and (n <= 4 or ends[-2] == n - 4)
+        assert ends[-1] == n and all(0 < b - a <= 4096 for a, b in zip([0, *ends], ends))
+        if cache or not rounded: assert n <= 4 or n - 4 in ends
+        elif halves: assert len(ends) == -(-n // 4096) and (n <= 4096 or min(b - a for a, b in zip([0, *ends], ends)) >= 512)
+        else: assert ends == [*range(4096, n, 4096), n]
 
 
 def test_two_parts_of_an_input_are_as_good_as_15_bits():
@@ -207,3 +209,10 @@ def test_qwen4_stays_off_the_neural_engine_on_every_chip_unless_asked(tmp_path, 
     assert engine._pieces(tmp_path, {}).get("MP_READ_NE", "0") == "0"
     env = {"MP_READ_NE": "1"}
     assert {**env, **engine._pieces(tmp_path, env)}["MP_READ_NE"] == "1"
+
+
+def test_only_qwen4_with_full_batches_is_read_in_halves():
+    """Muse lost 20% at 4,270 tokens on an M4 Max, and batches of 2,048 tokens would make four passes of three."""
+    from metalport.gguf import engine
+    cpp = Path(engine.__file__).with_name("engine.cpp").read_text()
+    assert cpp.count("const bool halves = rounded && hybrid && int(settings.n_batch) >= 4096;") == 1 and cpp.count("if (halves && end < n") == 1
