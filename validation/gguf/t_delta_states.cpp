@@ -82,7 +82,7 @@ static int run(const char * path, const char * out) {
     // chat of another length in between, then the copy, the mark's states and the cut. The same answer again must give the same bits, from its first check on.
     for (int n : {240, 590}) {
         const std::string name = "taken back to " + std::to_string(n);
-        const auto answer = [&](const std::string & say) { std::vector<float> all; int to = 11*n; for (int r : {8, 3, 5, 2, 7, 4, 6, 1, 8, 2, 5}) { const auto x = step(say.empty() ? "" : say + ", check at " + std::to_string(pos), r, r, to); all.insert(all.end(), x.begin(), x.end()); const int k = r == 1 ? 1 : r - r%3; keep(r, k); to += k; } return all; };
+        const auto answer = [&](const std::string & say) { std::vector<float> all; int to = 11*n; for (int r : {8, 3, 5, 2, 7, 4, 6, 1, 8, 2, 5}) { const auto x = step(say.empty() ? "" : say + ", check at " + std::to_string(pos), r, r, to); all.insert(all.end(), x.begin(), x.end()); const int k = std::max(1, r - r%3); keep(r, k); to += k; } return all; };
         clear(); step(name + ", prompt", n, 1, 5*n); const auto mark = save(PART); const auto x = answer(name); const auto whole = save(0); const int whole_pos = pos;
         clear(); step(name + ", other chat", 1000 - n, 1, 3*n); answer("");
         clear(); load(whole, whole_pos, 0); load(mark, n, PART); if (!llama_memory_seq_rm(mem, 0, n, -1) || llama_memory_seq_pos_max(mem, 0) != n - 1) { printf("taking back FAILED\n"); return 1; }
