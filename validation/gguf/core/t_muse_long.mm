@@ -88,7 +88,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     while (last < rows && at[size_t(rows - 1 - last)] == n - 1 - last) ++last;
     bool good = true;
     if (what == "values" || what == "both") {
-        std::vector<double> worst(size_t(layers), 0), sum(size_t(layers), 0);
+        std::vector<double> worst(size_t(layers), 0), sum(size_t(layers), 0), each(size_t(rows), 0);
         model.watch = [&](int layer, int, const float * x, int first, int count) {
             for (size_t r = 0; r < size_t(rows); ++r) {
                 const int t = at[r] - chat->stored - first;
@@ -97,12 +97,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 double off = 0, all = 0;
                 for (int d = 0; d < muse::WIDTH; ++d) { off += std::pow(double(a[d]) - b[d], 2); all += double(b[d])*b[d]; }
                 const double e = std::sqrt(off/all);
-                worst[size_t(layer)] = std::max(worst[size_t(layer)], e); sum[size_t(layer)] += e;
+                worst[size_t(layer)] = std::max(worst[size_t(layer)], e); sum[size_t(layer)] += e; each[r] += e/layers;
                 if (!(e < 1e9)) worst[size_t(layer)] = 1e9;
             }
             if (chat->stored + first + count == n) printf("layer %2d: mean error %.2e, largest %.2e\n", layer, sum[size_t(layer)]/rows, worst[size_t(layer)]);
         };
         const float * got = read();
+        printf("mean error of each token over all layers:");
+        for (size_t r = 0; r < size_t(rows); ++r) printf(" %d (id %d) %.3f", at[r], ids[size_t(at[r])], each[r]);
+        printf("\n");
         core::need(last > 0, "the dump has no last token");
         {
             const float * a = got, * b = scores.data() + size_t(rows - 1)*muse::TOKENS;
@@ -133,7 +136,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             if (model.trace && i == 1) break;
         }
         room();
-        if (what == "waits") {
+        if (what == "waits" || what == "both") {
             struct Work { const char * unit; core::Lane::Time t; double gap; };
             std::vector<Work> all;
             const auto take = [&](const char * unit, const std::vector<core::Lane::Time> & times) {
