@@ -20,10 +20,12 @@
 //     fast only. Joined steps, the order of weights and the plan of the memory may not change a bit by themselves.
 #pragma once
 #import <Metal/Metal.h>
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <map>
+#include <memory>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -116,6 +118,7 @@ struct Way {
     double error;                               // largest allowed error against llama.cpp's values in the part's test, relative to the length of a row. 0 if exact
     int tokens = 1 << 30;                       // most tokens of a chat, stored ones and rows together, that it can do
     int round = 1;                              // `rows` is rounded up to a multiple of this, to save pipelines. The exact number stays in Check
+    std::shared_ptr<std::atomic<uint64_t>> used;    // made by Register: the numbers of rows it was really encoded with, bit n for n rows, bit 0 for 64 and more
 };
 std::vector<Way> & ways();                      // in the order in which they are tried
 struct Register { Register(Way w); };

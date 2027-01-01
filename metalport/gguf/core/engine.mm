@@ -32,7 +32,14 @@ static int gpu_cores() {
     return cores;
 }
 
+bool strict = false;
+
 Register::Register(Way w) {
+    w.used = std::make_shared<std::atomic<uint64_t>>(0);
+    w.encode = [encode = std::move(w.encode), used = w.used](Encoder & e, const Layer & l, const Places & p, int rows) {
+        if (!e.engine->walking) *used |= rows < 64 ? uint64_t(1) << rows : 1;
+        encode(e, l, p, rows);
+    };
     auto plain = [](const Way & x) { const std::string n = x.name; return n.size() > 6 && n.compare(n.size() - 6, 6, ".plain") == 0; };
     auto & all = ways();
     all.insert(plain(w) ? all.end() : std::find_if(all.begin(), all.end(), plain), std::move(w));
@@ -102,11 +109,13 @@ Engine::Engine(const std::vector<std::string> & folders) {
         to[i] = [device newLibraryWithSource:from[i].second options:[MTLCompileOptions new] error:&error];
         if (!to[i]) wrong[i] = error.localizedDescription;
     });
+    int missing = 0;
     for (size_t i = 0; i < sources.size(); ++i) {
-        if (!made[i]) { fprintf(stderr, "%s is left out: %s\n", sources[i].first.c_str(), errors[i].UTF8String); continue; }
+        if (!made[i]) { fprintf(stderr, "%s is left out: %s\n", sources[i].first.c_str(), errors[i].UTF8String); ++missing; continue; }
         for (NSString * function in made[i].functionNames) if (!where.emplace(function.UTF8String, libraries.size()).second) fail("two kernels have the name %s", function.UTF8String);
         libraries.push_back(made[i]);
     }
+    if (strict && missing) fail("NOT GOOD: %d of the kernel files don't compile, so other ways would be tested", missing);
 }
 Engine::~Engine() { over = true; wait(); }
 
