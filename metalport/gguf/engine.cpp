@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <iomanip>
 #include <iostream>
@@ -93,15 +94,23 @@ struct Context {
             params.n_samplers = 1;
         }
         ctx.reset(llama_init_from_model(model, params));
+        tidy = false;
         check(bool(ctx), "context creation failed");
         batch.reset(llama_batch_ext_init(ctx.get()));
         check(bool(batch), "batch allocation failed");
     }
 
     llama_memory_t memory() const { return llama_get_memory(ctx.get()); }
+    bool tidy = false;
     void clear() {
+        if (tidy) { tidy = false; return; }      // done after the last answer, and nothing has run since
         llama_synchronize(ctx.get());
         llama_memory_clear(memory(), true);
+    }
+    // Clear now what the next request would have to clear before its first token. Only for a context that is not used until then.
+    void clear_ahead() {
+        clear();
+        tidy = true;
     }
     void trim(int pos) {
         check(llama_memory_seq_rm(memory(), 0, pos, -1), "rollback unsupported");
@@ -161,6 +170,7 @@ struct Context {
 struct ProposalSource {
     virtual ~ProposalSource() = default;
     virtual void reset(bool enabled) = 0;
+    virtual void clear_ahead() {}      // after an answer, see Context::clear_ahead
     // Stateful plugins opt in by providing a complete, worker-local checkpoint.
     virtual size_t checkpoint_size() { return 0; }
     virtual bool save_checkpoint(std::vector<uint8_t> &) { return false; }
@@ -175,6 +185,8 @@ struct ProposalSource {
     // A plugin that calls this once the last scores of the prompt are there, before its own work, lets the first token out sooner.
     // follow(): rows of that batch behind the prompt were kept, the first of them is at position pos and row first.
     std::function<void()> scored;
+    // once: the last batch may give the first token and the draft's input in one pass. Its scores then differ in the last bits from those without a draft.
+    virtual void read_once(bool) {}
     virtual bool follows() const { return false; }
     virtual void follow(int, int, int) {}
     virtual Ids propose(const Ids & history,int pos,int depth) = 0;
@@ -844,10 +856,18 @@ Json Runtime::run(const Json & req) {
     } else if (plugin && !head) plugin->reset(false);
     // Preserve the stock hybrid server's checkpoint boundaries. Batch
     // changes can alter reductions at close decisions on long prompts.
+    // Fast mode needs them only for a cache: without one, each stop is a pass over the model for nothing.
+    // Two halves of Qwen4 read faster than a full batch and a short rest. Muse is read in pieces of 1,024 tokens: at 4,270 tokens
+    // it lost 20% that way (M4 Max). Smaller batches (M5) would only give more passes.
+    const bool halves = rounded && hybrid && int(settings.n_batch) >= 4096;
+    std::vector<int> stops;
+    if (hybrid && !rounded) stops = {2052,4};
+    else if (hybrid && cap) stops = {4};       // other copies are made where the prompt stops anyway
     std::vector<int> ends;
     for (int i=0; i<n;) {
         int end = std::min(n,i+4096);
-        if (hybrid) for (int off: {2052,4}) if (n-off > i) end = std::min(end,n-off);
+        for (int off: stops) if (n-off > i) end = std::min(end,n-off);
+        if (halves && end < n && n-end < 512 && stops.empty()) end = i+(n-i+1)/2;
         ends.push_back(end);
         i=end;
     }
@@ -950,6 +970,7 @@ Json Runtime::run(const Json & req) {
         if (greeted<guesses) target.trim(n+greeted);
     };
     if (head) plugin->scored = begin;
+    if (head) plugin->read_once(rounded && !audit);
     for (int end: ends) {
         if (end <= pos) continue;
         batch_at = pos;
@@ -975,6 +996,8 @@ Json Runtime::run(const Json & req) {
         pos=end;
     }
     if (head) plugin->scored = nullptr;
+    // After the first token the draft read the prompt: neither prompt nor writing, so it is a number of its own.
+    const double draft_read_ms = head && first>=0 ? ms(decoding) : 0;
     if (cached==n) {
         first=hit->first;
         if (audit) scores=hit->digest;
@@ -1101,7 +1124,7 @@ Json Runtime::run(const Json & req) {
             }
         }
     }
-    double decode_ms=ms(decoding);
+    double decode_ms=ms(decoding)-draft_read_ms;
     if (chats) {
         now.ids.assign(history.begin(),history.begin()+pos);
         now.measure(target,hybrid);
@@ -1137,7 +1160,7 @@ Json Runtime::run(const Json & req) {
             {"prompt_tps",!cached && prompt_ms>0 ? Json(1000.0*n/prompt_ms) : Json(nullptr)},
             {"decode_tps",decode_n>0 && decode_ms>0 ? Json(1000.0*decode_n/decode_ms) : Json(nullptr)},
             {"decode_ms",decode_ms},{"target_ms",target_ms},{"select_ms",select_ms},
-            {"replay_ms",replay_ms},{"draft_ms",draft_ms},{"rollback_ms",rollback_ms},
+            {"replay_ms",replay_ms},{"draft_read_ms",draft_read_ms},{"draft_ms",draft_ms},{"rollback_ms",rollback_ms},
             {"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(started)}
         }}
     };
@@ -1291,6 +1314,13 @@ int main(int argc, char ** argv) try {
                 continue;
             }
             send(runtime.run(req));
+            // The answer is out. A request that is already waiting waits no longer than it did when clearing came first.
+            // Switch it off with MP_M2_NO=TIDY.
+            static const char * off = std::getenv("MP_M2_NO");
+            if (off && std::strstr(off,"TIDY")) continue;
+            if (!runtime.now.ids.empty()) continue;         // a kept chat is in there, and its next question goes on from it
+            runtime.target.clear_ahead();
+            if (runtime.plugin) runtime.plugin->clear_ahead();
         }
     }
     llama_backend_free();

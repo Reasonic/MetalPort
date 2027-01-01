@@ -62,6 +62,17 @@ def test_the_graph_composes_with_the_other_changes():
     assert "graph_nodes_per_tensor() const override { return 64; }" in head[first:head.index("\n};\n", first)]
 
 
+@needs_source
+def test_the_models_load_before_the_first_prompt_and_nothing_waits_for_them(built):
+    context, device = built[0]["ggml-metal-context.m"], built[0][m2.DEVICE]
+    start = context.index("ggml_metal_t ggml_metal_init(")
+    assert context.count("mp_read_warm();") == 1 and start < context.index("mp_read_warm();") < context.index("\n}\n", start)
+    warm = device[device.index("void mp_read_warm(void) {"):device.index("bool mp_read_open(")]
+    assert device.count("mp_read_load(s, columns") == 1 and warm.index("dispatch_async(queue") < warm.index("mp_read_load(s, columns")
+    opened = device[device.index("bool mp_read_open("):device.index("static bool mp_read_memory(")]
+    assert "__atomic_load_n(&s->ready, __ATOMIC_ACQUIRE)) continue;" in opened and "mp_read_load" not in opened
+
+
 def test_the_library_asks_for_the_switch_in_all_places():
     """All three places have to agree: the graph, the order of its nodes and the hand-over."""
     from metalport.gguf import engine
@@ -97,7 +108,7 @@ def test_steps_come_in_an_order_that_every_piece_can_follow(count, layers=5):
 
 def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
     text = pieces.CODE[pieces.CODE.index("static int mp_piece_sizes("):pieces.CODE.index("ggml_tensor * llama_model_qwen4exp::graph::mp_product")]
-    text = pieces.fill(text, LARGE=pieces.SIZES[0], LEAST=pieces.LEAST, MOST=pieces.MOST)
+    text = pieces.fill(text, LARGE=pieces.SIZES[0], START=pieces.START, MOST=pieces.MOST)
     (tmp_path / "sizes.cpp").write_text("#include <algorithm>\n#include <cstdio>\n#include <cstdlib>\n" + text +
         'int main() { for (int n = 1; n <= 5000; ++n) { int s[6], c = mp_piece_sizes(n, s); for (int i = 0; i < c; ++i) std::printf("%d ", s[i]); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", tmp_path / "sizes.cpp", "-o", tmp_path / "sizes"], check=True)
@@ -107,22 +118,28 @@ def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
         for n, s in enumerate(rows, 1):
             assert not s or (sum(s) == n and len(s) <= pieces.MOST and max(s) <= pieces.SIZES[0] and min(s) > 0)
         assert not rows[510] and not rows[4096]
+        assert not any(rows[:pieces.START - 1])
+        if not size:        # two pieces for every length from there on, also for 128*k + 1 tokens, which once left a third one of a single token
+            assert all(len(s) == 2 and min(s) >= pieces.LEAST for s in rows[pieces.START - 1:4096])
         assert rows[4095] == ([1024]*4 if size else [2048]*2)
 
 
-def test_a_prompt_always_ends_with_a_batch_of_four_tokens(tmp_path):
-    """Qwen4's MTP calculates the last batch twice. Without this stop, which fast mode left out for a day, that was the whole prompt,
-    and the first word came twice as late. Requests for one token use no MTP and did not show it."""
-    from metalport.gguf import engine
-    cpp = Path(engine.__file__).with_name("engine.cpp").read_text()
-    loop = cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
-    (tmp_path / "loop.cpp").write_text("#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() { const bool hybrid = true; for (int n=1; n<=13000; ++n) {\n"
+@pytest.mark.parametrize("rounded, cache, halves, shared", [(True, 0, True, 0), (True, 1, True, 0), (False, 0, False, 0), (True, 0, False, 0), (True, 0, False, 1)])
+def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache, halves, shared):
+    """Kept chats and shared beginnings add no stop either: their state is saved where a batch ends anyway. Compiles the loop of the shipped worker. Without halves, as for Muse and on an M5, every batch but the last is full."""
+    from validation.gguf import build_t_expert_worker as worker
+    cpp, _ = worker.sources("safe4")
+    loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
+    assert "chats" not in loop
+    (tmp_path / "loop.cpp").write_text(f"#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() {{ const bool hybrid = true, rounded = {str(rounded).lower()}, halves = {str(halves).lower()}; const int keep = 4, cap = {cache}, shared_cap = {shared}; for (int n=1; n<=13000; ++n) {{\n"
                                        + loop + 'for (int e: ends) std::printf("%d ", e); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", "-O1", tmp_path / "loop.cpp", "-o", tmp_path / "loop"], check=True)
     rows = [list(map(int, line.split())) for line in subprocess.run([tmp_path / "loop"], capture_output=True, text=True, check=True).stdout.splitlines()]
-    assert len(rows) == 13000 and "rounded" not in loop
     for n, ends in enumerate(rows, 1):
-        assert ends[-1] == n and all(0 < b - a <= 4096 for a, b in zip([0, *ends], ends)) and (n <= 4 or ends[-2] == n - 4)
+        assert ends[-1] == n and all(0 < b - a <= 4096 for a, b in zip([0, *ends], ends))
+        if cache or not rounded: assert n <= 4 or n - 4 in ends
+        elif halves: assert len(ends) == -(-n // 4096) and (n <= 4096 or min(b - a for a, b in zip([0, *ends], ends)) >= 512)
+        else: assert ends == [*range(4096, n, 4096), n]
 
 
 def test_two_parts_of_an_input_are_as_good_as_15_bits():
@@ -183,8 +200,8 @@ int main() {
 
 
 @pytest.mark.parametrize("chip, macos, models, env, want", [
-    ("M4 Max", 26, True, {}, "1"), ("M4 Max", 26, True, {"MP_READ_NE": "0"}, "0"), ("M4 Max", 26, False, {}, None), ("M4 Max", 15, True, {}, None), ("M5", 26, True, {}, None), ("M2", 26, True, {}, None)])
-def test_only_an_m4_max_with_the_models_reads_on_the_neural_engine_by_itself(tmp_path, monkeypatch, chip, macos, models, env, want):
+    ("M4 Max", 26, True, {}, "0"), ("M4 Max", 26, True, {"MP_READ_NE": "1"}, "1"), ("M4 Max", 26, False, {}, None), ("M4 Max", 15, True, {}, None), ("M5", 26, True, {}, None), ("M2", 26, True, {}, None)])
+def test_only_an_m4_max_with_the_models_reads_on_the_neural_engine_and_only_if_asked(tmp_path, monkeypatch, chip, macos, models, env, want):
     from metalport.gguf import engine
     monkeypatch.setattr(engine, "_chip", lambda: ["Apple", *chip.split()])
     monkeypatch.setattr(engine, "_macos", lambda: macos)
@@ -193,3 +210,24 @@ def test_only_an_m4_max_with_the_models_reads_on_the_neural_engine_by_itself(tmp
         for name in pieces.NAMES:
             (tmp_path / "share" / name).mkdir()
     assert engine._pieces(tmp_path, env).get("MP_READ_NE") == want
+
+
+@pytest.mark.parametrize("chip", ["M1", "M1 Ultra", "M2", "M2 Pro", "M3", "M3 Ultra", "M4", "M4 Pro", "M4 Max", "M5", "M5 Pro", "M5 Max"])
+def test_qwen4_stays_off_the_neural_engine_on_every_chip_unless_asked(tmp_path, monkeypatch, chip):
+    """It waits for longer tests. What the worker gets is what counts, with all models there."""
+    from metalport.gguf import engine
+    monkeypatch.setattr(engine, "_chip", lambda: ["Apple", *chip.split()])
+    monkeypatch.setattr(engine, "_macos", lambda: 26)
+    for name in pieces.NAMES:
+        (tmp_path / "share/m5" / name).mkdir(parents=True)
+        (tmp_path / "share" / name).mkdir()
+    assert engine._pieces(tmp_path, {}).get("MP_READ_NE", "0") == "0"
+    env = {"MP_READ_NE": "1"}
+    assert {**env, **engine._pieces(tmp_path, env)}["MP_READ_NE"] == "1"
+
+
+def test_only_qwen4_with_full_batches_is_read_in_halves():
+    """Muse lost 20% at 4,270 tokens on an M4 Max, and batches of 2,048 tokens would make four passes of three."""
+    from metalport.gguf import engine
+    cpp = Path(engine.__file__).with_name("engine.cpp").read_text()
+    assert cpp.count("const bool halves = rounded && hybrid && int(settings.n_batch) >= 4096;") == 1 and cpp.count("if (halves && end < n") == 1

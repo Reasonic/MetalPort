@@ -186,7 +186,11 @@ Two more parts came with it on the evening of 30 December, first on the M4 Max:
 - **The processor's matrix unit** calculates some rows of Muse's prompts [beside the GPU and the Neural Engine](SPLASH_MUSE.md#the-processor-as-a-third-worker). It belongs to the Neural Engine part and is off with it, so before macOS 26 too. The performance cores are busy while a prompt is read. `--pieces` needs four Core ML models now instead of two.
 - **[A tree of guesses](SPLASH_MUSE.md#a-tree-of-guesses)** gives a drafting step second choices. It does not need the Neural Engine. `MP_DRAFT_TREE=0` turns it off.
 
-- **[Qwen4 prompts on the Neural Engine](QWEN4_NEURAL_ENGINE.md)**, 31 December, M4 Max with macOS 26 only, in fast mode. It rounds and changes the most likely next word in 4.7% of the positions on documents and 1.5% on code. 1,080 questions showed no loss of right answers. `MP_READ_NE=0` turns it off.
+- **Experts of Qwen4's checks**, 31 December, M4 Max only, in fast mode. Two rows of text with the same expert share one pass over its weights ([builder](../validation/gguf/build_t_qwen4_experts.py)). A check of 8 rows takes 22.5 instead of 25.0 ms, one of 4 rows 16.9 instead of 17.5, and one of 2 rows the same. It rounds. Perplexity against exact mode, with two standard errors and a limit of 1%:
+  - First run, 4,000 tokens of each of six texts, each text by itself: documents, code, JSON, prose and Thai help pages passed. Our own Thai text **missed** the limit with +0.43 ± 1.06%. It also missed without the experts, with +0.26 ± 0.83%.
+  - Second run, 12,000 other Thai tokens, with a rule written down before it: all tokens together instead of each text. It passed with -0.20 ± 0.41%, and with 0.00 ± 0.20% without the experts. This rule is easier to pass than the first.
+  - `MP_M2_NO=EXPERTS` turns them off.
+- **[Qwen4 prompts on the Neural Engine](QWEN4_NEURAL_ENGINE.md)**, 31 December, M4 Max with macOS 26 only, in fast mode. It rounds and changes the most likely next word in 4.7% of the positions on documents and 1.5% on code. 1,080 questions showed no loss of right answers. Off by default until longer tests have passed. `MP_READ_NE=1` turns it on.
 
 **On the M5** the same build works since 31 December: the GPU's matrix unit and the Neural Engine read long prompts, checks and the tree help with writing. The processor cores are left out, and Muse reads up to 2,048 tokens at once, because a Mac with 32 GB began to swap with 4,096. [Results for both chips](SPLASH_MUSE.md#where-we-are-faster-than-splash-and-where-not). Only the M5 with 10 GPU cores is tested.
 
@@ -309,6 +313,25 @@ python -m validation.gguf.engine_fixture --backend "$plugin_backend" --model "$m
     --folder orders-control --gold evidence/qwen4/verification-logits.json \
     --plugin qwen4-mtp --predictor mtp --depth 3 --draft-rows 65536 --replay --output replay.json
 ```
+
+### Rules for GPU kernels
+
+Measured on an M4 Max on 31 December 2026, with made-up weights. Breaking the first two rules can make a kernel several times slower, and nothing reports it: the pipeline still allows 1,024 threads for each group.
+
+1. **Do not unroll the loop over the weights.** `FOR_UNROLL` is for the small loops over output and text rows. Unrolled, one kernel for a Q5_K matrix (2,048 x 12,288, 4 text rows, 4 weight rows) took 848 us. With a normal loop, and with 16-bit products, it took 67 us. The same change in 32 bits with 2 weight rows took 68 us. The likely reason is that the compiler moves all reads to the front, so that they are all alive at once.
+
+   ```metal
+   for (short i = 0; i < 8; ++i) {              // not FOR_UNROLL
+       const half4 x0 = half4(text[i]), x1 = half4(text[pitch + i]);
+       FOR_UNROLL (short r = 0; r < 2; ++r) {   // small: fine
+           const half4 w = codes(r, i);
+           sums[r] += float2(dot(w, x0), dot(w, x1));
+       }
+   }
+   ```
+2. **Keep few values alive.** A kernel that multiplied 36 experts of IQ4_XS, without reading any weights, took 1.8 ms with 2 text rows for each expert and 23.3 ms with 8, so 13 times as long for 4 times the work. Two text rows with 2 or 4 weight rows ran as fast as the weights could be read.
+3. **Turn packed codes into 16-bit numbers in fast mode.** A byte to FP16 costs about half a multiply-add, a byte to FP32 about four. Scales and long sums stay in 32 bits. This rounds, so it is not for exact mode.
+4. **Measure a new layout alone before building it,** at 2, 4 and 8 text rows, in turns with the kernel in use. The first kernel of a job can take twice as long as later.
 
 ### Engineering checklist
 

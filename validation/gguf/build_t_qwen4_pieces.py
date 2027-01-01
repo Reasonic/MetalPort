@@ -31,6 +31,7 @@ from .build_t_cores import fill
 SHAPES = (2048, 12288), (2048, 8192), (4096, 2048)       # columns and rows of the products
 SIZES = 2048, 1024, 640                                   # tokens of a piece. The Core ML models take twice as many rows, and the same time for fewer
 MOST, LEAST = 4, 256                                      # pieces of a batch in trials, and the tokens from which a product is handed over
+START = 768                                               # tokens of a batch from which it is read in pieces. M4 Max: 570 lost 26%, 720 was equal, 820 gained 7%
 NAMES = tuple(f"read{n}-{k}x{m}.mlmodelc" for n in SIZES for k, m in SHAPES)
 GRAPH, HEADER = "src/models/qwen4exp.cpp", "src/models/models.h"
 
@@ -54,8 +55,8 @@ CODE = r"""
 // MetalPort: the prompt in pieces, see validation/gguf/build_t_qwen4_pieces.py
 static int mp_piece_sizes(int n, int * sizes) {
     static const char * size = std::getenv("MP_READ_PIECE");          // for trials: more pieces of so many tokens
-    if (n < 2*@LEAST@ || n > 2*@LARGE@) return 0;
-    const int part = size ? std::max((n + @MOST@ - 1)/@MOST@, std::atoi(size)) : (n/2 + 63)/64*64;
+    if (n < @START@ || n > 2*@LARGE@) return 0;
+    const int part = size ? std::max((n + @MOST@ - 1)/@MOST@, std::atoi(size)) : ((n + 1)/2 + 63)/64*64;
     int count = 0;
     for (; n > 0; n -= part) sizes[count++] = std::min(n, part);
     return count;
@@ -252,7 +253,7 @@ def graph(text):
     for start, change in ((f"ggml_tensor * {name}build_layer_attn_linear(", linear), (f"std::pair<ggml_tensor *, ggml_tensor *> {name}build_qkvz(", qkvz), (f"ggml_tensor * {name}build_layer_attn(", attention),
                           (f"ggml_tensor * {name}build_qsa_sel(", selection), (f"ggml_tensor * {name}build_attn_qsa(", dense)):
         text = _inside(text, start, change)
-    return text + fill(CODE, LARGE=SIZES[0], LEAST=LEAST, MOST=MOST)
+    return text + fill(CODE, LARGE=SIZES[0], START=START, MOST=MOST)
 
 
 def header(text):
@@ -272,6 +273,7 @@ DECLARE = """
 // MetalPort: Qwen4's dense products on the Neural Engine, see validation/gguf/build_t_qwen4_pieces.py. 
 struct mp_read_area { void * codes, * steps, * weights, * scales, * sums; int kind, size, inputs, matrix, result; };
 enum { MP_READ_KINDS = 3, MP_READ_SIZES = 3, MP_READ_INPUTS = 3, MP_READ_MATRICES = 3, MP_READ_RESULTS = 3 };
+void mp_read_warm(void);        // loads the models in the background
 bool mp_read_open(ggml_metal_encoder_t encoder, int columns, int rows, int tokens, struct mp_read_area * area);
 bool mp_read_place(ggml_metal_encoder_t encoder, struct mp_read_area * area);      // fills in the buffers of area's inputs, matrix and result
 void mp_read_run(const void * area);
@@ -281,7 +283,7 @@ DEVICE_CODE = r"""
 // MetalPort: Qwen4's dense products on the Neural Engine, see validation/gguf/build_t_qwen4_pieces.py
 static const int mp_read_shapes[MP_READ_KINDS][2] = {@SHAPES@}, mp_read_sizes[MP_READ_SIZES] = {@SIZES@};
 static struct mp_read_side {
-    bool tried, ready, cpu; int columns, rows, lines; MLModel * model;       // lines: two for a token
+    bool ready, cpu; int columns, rows, lines; MLModel * model;       // lines: two for a token
     struct mp_share_memory inputs[MP_READ_INPUTS], results[MP_READ_RESULTS];
 } mp_read_sides[MP_READ_KINDS][MP_READ_SIZES];
 static struct mp_share_memory mp_read_matrices[MP_READ_KINDS][MP_READ_MATRICES];       // all sizes use the same weights
@@ -294,21 +296,49 @@ static bool mp_read_load(struct mp_read_side * s, int columns, int rows, int tok
     }
     return false;
 }
-bool mp_read_open(ggml_metal_encoder_t encoder, int columns, int rows, int tokens, struct mp_read_area * area) {
+// One product with any numbers: the Neural Engine loads a model at its first product.
+static bool mp_read_try(struct mp_read_side * s) {
+    NSError * error = nil;
+    NSMutableDictionary * in = [NSMutableDictionary dictionary];
+    for (NSString * name in @[@"x", @"w"]) {
+        MLMultiArrayConstraint * c = s->model.modelDescription.inputDescriptionsByName[name].multiArrayConstraint;
+        MLMultiArray * a = [[[MLMultiArray alloc] initWithShape:c.shape dataType:c.dataType error:&error] autorelease];
+        if (!a) return false;
+        in[name] = a;
+    }
+    MLDictionaryFeatureProvider * all = [[[MLDictionaryFeatureProvider alloc] initWithDictionary:in error:&error] autorelease];
+    return all && [s->model predictionFromFeatures:all error:&error];
+}
+static const char * mp_read_folder(void) {
     static const char * folder;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ const char * on = getenv("MP_READ_NE"); if (on && !strcmp(on, "1")) folder = getenv("MP_SHARE"); });
+    return folder;
+}
+// Called when a context is made, so the models are there before the first prompt. macOS compiles them at their first use on a Mac, which takes seconds.
+// Until one is ready the GPU does its products. MP_FIRST=2 waits for all of them, for tests.
+void mp_read_warm(void) {
+    static dispatch_once_t once;
+    const char * folder = mp_read_folder();
+    if (folder) dispatch_once(&once, ^{
+        dispatch_queue_t queue = dispatch_queue_create("mp-read", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
+        for (int size = MP_READ_SIZES - 1; size >= 0; --size) for (int kind = 0; kind < MP_READ_KINDS; ++kind) dispatch_async(queue, ^{ @autoreleasepool {
+            struct mp_read_side * s = &mp_read_sides[kind][size];
+            const int columns = mp_read_shapes[kind][0], rows = mp_read_shapes[kind][1];
+            const bool ready = mp_read_load(s, columns, rows, mp_read_sizes[size], folder) && (s->cpu || mp_read_try(s));
+            if (!ready) fprintf(stderr, "MetalPort: no Neural Engine for products of %d x %d and %d tokens, the GPU does them\n", columns, rows, mp_read_sizes[size]);
+            __atomic_store_n(&s->ready, ready, __ATOMIC_RELEASE);
+        } });
+        if (mp_first_on() == 2) dispatch_sync(queue, ^{});        // of build_t_first
+    });
+}
+bool mp_read_open(ggml_metal_encoder_t encoder, int columns, int rows, int tokens, struct mp_read_area * area) {
     (void) encoder;
-    if (!folder || mp_share_off || tokens < @LEAST@ || tokens > mp_read_sizes[0]) return false;
+    if (!mp_read_folder() || mp_share_off || tokens < @LEAST@ || tokens > mp_read_sizes[0]) return false;
     for (int kind = 0; kind < MP_READ_KINDS; ++kind) if (mp_read_shapes[kind][0] == columns && mp_read_shapes[kind][1] == rows) for (int size = MP_READ_SIZES - 1; size >= 0; --size) {
         if (tokens > mp_read_sizes[size]) continue;
         struct mp_read_side * s = &mp_read_sides[kind][size];
-        if (!s->tried) {
-            s->tried = true;
-            @autoreleasepool { s->ready = mp_read_load(s, columns, rows, mp_read_sizes[size], folder); }
-            if (!s->ready) fprintf(stderr, "MetalPort: no Neural Engine for products of %d x %d and %d tokens, the GPU does them\n", columns, rows, mp_read_sizes[size]);
-        }
-        if (!s->ready) continue;
+        if (!__atomic_load_n(&s->ready, __ATOMIC_ACQUIRE)) continue;
         area->kind = kind; area->size = size;
         return true;
     }
@@ -573,6 +603,8 @@ def metal(src):
     mark = "void mp_pair_join (ggml_metal_encoder_t encoder);\n"
     src[m2.DEVICE_H] = replace_once(src[m2.DEVICE_H], mark, mark + DECLARE)
     src[m2.DEVICE] += fill(DEVICE_CODE, SHAPES=shapes, SIZES=", ".join(map(str, SIZES)), LEAST=LEAST)
+    mark = 'ggml_metal_t ggml_metal_init(ggml_metal_device_t dev) {\n    GGML_LOG_INFO("%s: allocating\\n", __func__);\n'
+    src["ggml-metal-context.m"] = replace_once(src["ggml-metal-context.m"], mark, mark + "    mp_read_warm();\n")
     order = src[halves.ORDER]
     mark = "void ggml_graph_optimize(ggml_cgraph * gf) {\n"
     order = replace_once(order, mark, fill(ORDER_CODE, SHAPES=shapes, LEAST=LEAST) + mark)

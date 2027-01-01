@@ -13,6 +13,7 @@ struct Qwen4Mtp final : ProposalSource {
     // Later positions depend on draft hidden states and must be rebuilt.
     const bool retain_first = std::getenv("MP_MTP_RETAIN_FIRST") != nullptr;
     int pending = -1;
+    bool once = false;
     llama_token pending_token = -1;
 
     Qwen4Mtp(Context & main, llama_model * m, llama_context_params cp, bool gpu)
@@ -26,6 +27,7 @@ struct Qwen4Mtp final : ProposalSource {
         llama_set_embeddings_nextn(draft.ctx.get(),true,true);
     }
 
+    void clear_ahead() override { draft.clear_ahead(); }
     void reset(bool enabled) override {
         llama_set_embeddings_nextn(target.ctx.get(),enabled,false);
         pending = -1;
@@ -70,6 +72,18 @@ struct Qwen4Mtp final : ProposalSource {
         std::memcpy(previous.data(),bytes.data(),bytes.size());
         return llama_memory_seq_pos_max(draft.memory(),0) == pos-1;
     }
+    void read_once(bool on) override { once = on; }
+    // Fast mode: one pass over the last batch gives the first token and all hidden rows. The token is out before the draft reads.
+    double read_last(const llama_token * ids, int pos, int n) {
+        target.submit(ids,pos,n,1);
+        if (scored) scored();
+        llama_synchronize(target.ctx.get());
+        auto t=Clock::now();
+        replay(ids,pos,n);
+        llama_synchronize(draft.ctx.get());
+        llama_set_embeddings_nextn(target.ctx.get(),true,true);
+        return ms(t);
+    }
 
     // The unmasked hidden rows needed by the predictor change the final
     // FFN shape. Re-evaluate the last prompt batch with normal target
@@ -77,6 +91,7 @@ struct Qwen4Mtp final : ProposalSource {
     double prefill(const Ids & input,int pos,int end) override {
         double replay_ms=0;
         const bool tail = end==int(input.size());
+        if (once && tail) return read_last(input.data()+pos,pos,end-pos);
         auto * ctx = target.ctx.get();
         const auto flags = LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY;
         std::vector<uint8_t> state;

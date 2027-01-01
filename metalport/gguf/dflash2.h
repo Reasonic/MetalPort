@@ -208,6 +208,7 @@ struct DFlash2 final : ProposalSource {
     void extract(bool on) {
         for (int layer : layers) llama_set_embeddings_layer_inp(target.ctx.get(),layer,on);
     }
+    void clear_ahead() override { draft.clear_ahead(); }
     void reset(bool enabled) override {
         extract(enabled);       // direct generation does not pay for the copies
         draft.clear();

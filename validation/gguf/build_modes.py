@@ -47,6 +47,8 @@ from . import build_t_m4_checks as cheap_checks
 from . import build_t_m2_prompt as long_prompt
 from . import build_t_muse as muse
 from . import build_t_muse_prompt as long_pairs
+from . import build_t_mix_rows as mix_rows
+from . import build_t_chain_free as chain_free
 from . import build_t_muse_rows as wide_checks
 
 FAST = {"fastTileChain": release_build, "rows16": streams_build, "rows16Audit": streams_build}
@@ -61,7 +63,7 @@ def hashes(mode):
 
 def shared(src, pair=False):
     """What both modes get. It keeps every score bit. pair, for fast mode only: the CPU computes some rows of long prompts."""
-    return long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))
+    return chain_free.apply(mix_rows.apply(long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))))
 
 
 def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
@@ -72,9 +74,9 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
         raise ValueError(mode)
     if pieces:
         from . import build_t_muse_halves as halves         # it starts from this function
-        from . import build_t_draft_conv as draft_conv, build_t_first as first, build_t_m2_together as together, build_t_m4_half as m4_half, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_check as qwen4_check, build_t_qwen4_read as qwen4_read, build_t_qwen4_pieces as qwen4_pieces
+        from . import build_t_draft_conv as draft_conv, build_t_first as first, build_t_m2_together as together, build_t_m4_half as m4_half, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_check as qwen4_check, build_t_qwen4_experts as qwen4_experts, build_t_qwen4_read as qwen4_read, build_t_qwen4_pieces as qwen4_pieces
         src = draft_conv.apply(halves.patch_sources(raw, halves.MODE))
-        return first.apply(qwen4_pieces.metal(qwen4_read.apply(qwen4_check.apply(together.apply(unit_norms.apply(unit_share.apply(m4_half.apply(unit_rows.apply(src)))))))))          # most of it is for the M5
+        return first.apply(qwen4_pieces.metal(qwen4_read.apply(qwen4_experts.apply(qwen4_check.apply(together.apply(unit_norms.apply(unit_share.apply(m4_half.apply(unit_rows.apply(src))))))))))          # most of it is for the M5
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
     return compact.apply(few_attention.apply(cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))))
 
