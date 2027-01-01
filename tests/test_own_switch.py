@@ -6,6 +6,7 @@ import json
 import os
 import re
 import threading
+import time
 from unittest.mock import patch
 
 import pytest
@@ -13,6 +14,7 @@ import pytest
 from metalport import Engine
 from metalport.gguf import backend, cli, modes, service
 from metalport.gguf.engine import WORKER
+from metalport.gguf.messages import Messages
 from tests.test_gguf_modes import build, gguf
 
 # It answers like the worker of our own engine: several requests at once, each with its number. A question "die" ends it in the middle of the answer.
@@ -30,13 +32,14 @@ for line in sys.stdin:
         print(json.dumps(dict(n, bytes=[111])), flush=True)
         sys.stderr.write("the chip gave up\\n")
         sys.exit(3)
+    TURN
     print(json.dumps(dict(n, text="own", tokens=[1], input_ids=[1], stats=dict(cache_n=0), finish_reason="stop")), flush=True)
 '''
 MACS = {"M4 Max": ["Apple", "M4", "Max"], "M5": ["Apple", "M5"], "M2": ["Apple", "M2"], "M4": ["Apple", "M4"]}
 
 
-def worker(path, begin=""):
-    path.write_text(OWN.replace("BEGIN", begin))
+def worker(path, begin="", turn=""):
+    path.write_text(OWN.replace("BEGIN", begin).replace("TURN", turn))
     path.chmod(0o755)
 
 
@@ -140,6 +143,11 @@ def test_kernels_that_this_mac_cannot_make_are_named(made):
     relabel(made["root"])
     with start(made) as engine:
         assert engine.left_out == ["muse/unit.metal", "a.metal"]
+        engine.capabilities["left_out"] = "muse/unit.metal, a.metal"        # as one text
+        assert engine.left_out == ["muse/unit.metal", "a.metal"]
+        engine.capabilities["left_out"] = ""
+        assert engine.left_out == []
+        engine.capabilities["left_out"] = ["muse/unit.metal", "a.metal"]
         assert engine.notices == ["MetalPort's own engine answers. Kernels that this Mac cannot make, so slower ways are used: muse/unit.metal, a.metal."]
 
 
@@ -293,7 +301,7 @@ def served(made):
 
 def test_the_server_says_who_answers_and_goes_on_after_a_stop(served, capsys):
     said = lambda answer: (answer[0], json.loads(answer[1])["choices"][0]["message"]["content"])
-    assert json.loads(ask(served, "GET", "/v1/engine")[1]) == dict(object="engine", engine="metalport", mode="fast", reason=None, left_out=[])
+    assert json.loads(ask(served, "GET", "/v1/engine")[1]) == dict(object="engine", engine="metalport", mode="fast", reason=None, left_out=[], switched_off=[], message=None)
     assert said(chat(served, "x", temperature=0.5)) == (200, "own")
     status, text = chat(served, "die", stream=True)
     assert "error" in text and "[DONE]" not in text and "fast" not in text
@@ -306,10 +314,82 @@ def test_the_server_says_who_answers_and_goes_on_after_a_stop(served, capsys):
         t.join()
     assert got == [(200, "fast")] * 6
     now = json.loads(ask(served, "GET", "/v1/engine")[1])
-    assert now["engine"] == "llama.cpp" and "the chip gave up" in now["reason"]
+    assert now["engine"] == "llama.cpp" and "the chip gave up" in now["reason"] and now["message"]["text"] == "the chip gave up" and now["switched_off"] == []
     status, text = chat(served, "x", temperature=0.5)        # llama.cpp's takes the best token only
     assert status == 400 and "temperature" in text
-    assert "Now llama.cpp answers. MetalPort's own engine does not: it stopped while it ran" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "Now llama.cpp answers. MetalPort's own engine does not: it stopped while it ran" in err
+    assert err.splitlines().count("MetalPort's own engine: the chip gave up") == 1
+
+
+@pytest.fixture
+def talks(made):
+    """A worker that writes while it starts and at the questions "off" and "flood"."""
+    worker(made["root"] / "own" / WORKER, "sys.stderr.write('a.metal is left out\\n')", """
+    said = q["messages"][-1]["content"]
+    if said == "off":
+        sys.stderr.write("the Neural Engine failed twice\\x1b[2J\\n\\nhalf a li"); sys.stderr.flush(); time.sleep(0.1); sys.stderr.write("ne\\n"); sys.stderr.flush()
+        n["switched_off"] = ["Neural Engine"]
+    if said == "flood":
+        sys.stderr.write("".join("line %d\\n" % i for i in range(500)))""".strip())
+    relabel(made["root"])
+    return made
+
+
+def until(true, seconds=10):
+    end = time.monotonic() + seconds
+    while not true():
+        assert time.monotonic() < end
+        time.sleep(0.01)
+
+
+def test_what_it_reports_while_it_runs_is_in_the_log_and_the_status(talks, capsys):
+    mark, seen = "MetalPort's own engine: ", []
+
+    def log():
+        seen.extend(line[len(mark):] for line in capsys.readouterr().err.splitlines() if line.startswith(mark))
+        return seen
+
+    with start(talks) as engine, service.make_server(engine, 0) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            status = lambda: json.loads(ask(server, "GET", "/v1/engine")[1])
+            until(lambda: log() == ["a.metal is left out"])     # from before there was a server
+            assert status()["switched_off"] == [] and status()["message"]["text"] == "a.metal is left out"
+            assert chat(server, "off")[0] == 200
+            until(lambda: len(log()) == 3)
+            assert seen == ["a.metal is left out", "the Neural Engine failed twice [2J", "half a line"]       # nothing that moves the cursor
+            now = status()
+            assert (now["engine"], now["switched_off"], now["message"]["text"]) == ("metalport", ["Neural Engine"], "half a line")
+            assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d", now["message"]["time"])
+            assert json.loads(chat(server, "flood")[1])["choices"][0]["message"]["content"] == "own"
+            until(lambda: status()["message"]["text"] == "line 499")
+            assert log()[3:] == [f"line {i}" for i in range(17)]
+        finally:
+            server.shutdown()
+    assert log()[3:] == [*(f"line {i}" for i in range(17)), "483 more messages are left out here"]
+
+
+def test_a_flood_is_named_once_a_minute():
+    now, got = [0.0], []
+    m = Messages(most=3, minute=60, clock=lambda: now[0])
+    for i in range(5):
+        m.add(f"early {i}")
+    m.listen(got.append)
+    assert got == ["early 0", "early 1", "early 2"] and m.check() == 60
+    now[0] = 61.0
+    assert m.check() is None and got[3:] == ["2 more messages are left out here"]
+    m.add("x" * 5000)
+    assert got[4] == "x" * 300 + "..." and m.check() is None
+    m.end()
+    assert len(got) == 5
+
+
+def test_its_messages_hold_no_text_of_a_chat():
+    """llama.cpp's chat parser writes what it cannot read to its log. That is turned off before anything else."""
+    text = (modes.Path(__file__).parents[1] / "metalport/gguf/core/worker.cpp").read_text()
+    main = text[text.index("int main("):]
+    assert main.index("common_log_set_verbosity_thold(-1)") < main.index("llama_backend_init()")
 
 
 def test_a_temperature_in_the_first_question_after_a_stop(served):

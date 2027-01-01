@@ -12,6 +12,7 @@ import tempfile
 import threading
 
 from . import backend as gguf, modes, portable
+from .messages import Follower, Messages
 
 HEADERS = {
     "include/llama.h": "c959c06ffe64453f92101420bcd152dae5874a7751232b84679bb637322580a0",
@@ -254,6 +255,11 @@ def token_choice(asked):
     return dict(given, seed=given.get("seed", secrets.randbits(64)))
 
 
+def _names(value):
+    """A list of names, which the worker sends as such or as one text with commas."""
+    return [str(n) for n in (value.split(", ") if isinstance(value, str) and value else value or [])]
+
+
 class _Late:
     """Ends a worker that is not ready in time."""
 
@@ -423,6 +429,9 @@ class Engine:
     _choice = None      # why mode="auto" took this mode
     engine_name = modes.LLAMA
     engine_reason = None        # in fast mode: why MetalPort's own engine does not answer
+    messages = None             # what our own engine reports while it runs, see messages.py
+    switched_off = ()           # parts that it has switched off since its start, for example after an error
+    _follower = None
     _fast_engine = modes.LLAMA
     _left = None        # why our own engine was given up while it ran
 
@@ -665,6 +674,10 @@ class Engine:
         root, env, self.can_verify = prepared
         self._log = tempfile.TemporaryFile()
         self._proc = self._lanes = None
+        self.switched_off = ()
+        if own:
+            self.listen()
+            self._follower = Follower(self._log, self.messages)
         self.mode = mode
         # The most tokens of one draft. A separate draft model picks the depth itself up to this limit.
         usual = 3
@@ -775,6 +788,8 @@ class Engine:
                 if left < 15:       # Metal does not always say why
                     raise RuntimeError(f"Graph execution failed, probably for lack of memory: only {left}% is free. " + advice)
             raise RuntimeError(data["error"])
+        if "switched_off" in data:        # our own engine, in any line: all parts that are off now
+            self.switched_off = _names(data["switched_off"])
         return data
 
     @property
@@ -958,10 +973,16 @@ class Engine:
             req["stop_texts"] = list(stop_texts)
         return dict(req, **choice)
 
+    def listen(self, say=None):
+        """say gets each message of our own engine as it comes, first those so far. At most 20 a minute, then their number."""
+        self.messages = self.messages or Messages()
+        if say:
+            self.messages.listen(say)
+
     @property
     def left_out(self):
         """Kernel files of our own engine that this Mac cannot compile. It uses slower ways instead."""
-        return [str(n) for n in self.capabilities.get("left_out") or []]
+        return _names(self.capabilities.get("left_out"))
 
     @property
     def samples(self):
@@ -1136,6 +1157,9 @@ class Engine:
             if self._lanes:
                 self._lanes.close()
             proc.stdout.close()
+        follower, self._follower = self._follower, None
+        if follower:
+            follower.stop()
         self._log.close()
 
     def __enter__(self):

@@ -7,6 +7,7 @@
 #include "machine.h"
 #include "chat_files.h"
 #include "turns.h"
+#include "log.h"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -688,6 +689,9 @@ struct Worker {
 
 int main(int argc, char ** argv) try {
     if (argc < 3) return 2;
+    // engine.py copies what this program writes to stderr into the server's log, so no text of a chat may go there. llama.cpp's chat parser does
+    // that ("unparsed ... output: ..."). Its errors are thrown as well.
+    common_log_set_verbosity_thold(-1);
     llama_log_set([](ggml_log_level level, const char * text, void *) { if (level == GGML_LOG_LEVEL_ERROR) std::fputs(text,stderr); },nullptr);
     llama_backend_init();
     {

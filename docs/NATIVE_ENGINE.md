@@ -197,10 +197,14 @@ Everything else stays with llama.cpp's engine: exact mode, other models, other f
 **Which one answers** is in the start message with the reason if it isn't our own, and in `GET /v1/engine`:
 
 ```json
-{"object": "engine", "engine": "llama.cpp", "mode": "fast", "reason": "it was not tested with this muse-glimmer file on this chip (M2)", "left_out": []}
+{"object": "engine", "engine": "llama.cpp", "mode": "fast", "reason": "it was not tested with this muse-glimmer file on this chip (M2)", "left_out": [], "switched_off": [], "message": null}
 ```
 
-`left_out` names kernel files of our own engine that this Mac cannot compile. It then uses slower ways for these parts.
+- `left_out` names kernel files of our own engine that this Mac cannot compile. It then uses slower ways for these parts.
+- `switched_off` names parts that it has switched off while it runs, for example after an error, if the worker reports them.
+- `message` is the last thing it reported, with `text` and `time`. It stays after a change to llama.cpp's engine.
+
+The server writes each of these messages to its own log as it comes, with "MetalPort's own engine:" in front. After 20 in a minute it only writes how many more there were. They hold no text of a chat. Messages of llama.cpp's engine are not in the log, only its reason if it stops.
 
 **The way back.** Our own engine is given up in these cases:
 - Its files are damaged, missing or changed. Their hashes are compared before it starts.

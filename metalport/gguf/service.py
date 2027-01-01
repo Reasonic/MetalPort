@@ -210,7 +210,8 @@ class ChatHandler(BaseHTTPRequestHandler):
             )
         elif self.path == "/v1/engine":
             engine = self.server.engine
-            self.reply(200, dict(object="engine", engine=engine.engine_name, mode=engine.mode, reason=engine.engine_reason, left_out=engine.left_out))
+            self.reply(200, dict(object="engine", engine=engine.engine_name, mode=engine.mode, reason=engine.engine_reason, left_out=engine.left_out,
+                                 switched_off=list(engine.switched_off), message=engine.messages.last if engine.messages else None))
         else:
             self.send_error(404)
 
@@ -383,6 +384,7 @@ def make_server(engine, port, reasoning="auto"):
     server = (ManyServer if engine.several else ChatServer)((HOST, port), ChatHandler)
     server.engine = engine
     server.reasoning = reasoning
+    engine.listen(lambda line: print("MetalPort's own engine: " + line, file=sys.stderr, flush=True))
     return server
 
 
