@@ -15,6 +15,8 @@
 #include <iostream>
 #include <list>
 #include <dlfcn.h>
+#include <poll.h>
+#include <unistd.h>
 #include <functional>
 #include <map>
 #include <set>
@@ -240,8 +242,8 @@ struct Snapshot {
     }
     int restore(Context & target, ProposalSource * plugin, const Ids & ids, const std::vector<int> & ends,bool audit) {
         int n = int(prefix.size());
-        // A checkpoint from direct generation or lookup lacks draft history.
-        if ((plugin != nullptr) != !proposal.empty() || !n || n > int(ids.size())) return 0;
+        // A checkpoint from direct generation or lookup lacks draft history. Direct generation does not need it.
+        if ((plugin && proposal.empty()) || !n || n > int(ids.size())) return 0;
         if (n==int(ids.size()) && (first<0 || (audit && !audited))) return 0;
         if (!std::equal(boundaries.begin(),boundaries.end(),ends.begin(),std::upper_bound(ends.begin(),ends.end(),n)) ||
             !std::equal(prefix.begin(), prefix.end(), ids.begin())) return 0;
@@ -416,6 +418,7 @@ constexpr int OPENING_MIN = 32;
 // changed the last bits of the scores, and 20 or more did not. Measured with Qwen3.5 0.8B Q4_K_M and Muse Glimmer
 // IQ2_XXS only. validation/gguf/t_shared_prompt.py checks another model or chip.
 constexpr int OPENING_REST = 32;
+constexpr size_t STANDARD_MOST = 64u<<20;      // most memory for the template's own beginning
 constexpr int EXACT_DEPTH = 7;      // most drafted tokens of one check in exact mode
 constexpr int GREETING_KEY = 4, GREETING_MOST = 12;     // tokens at the end of a prompt that tell its kind, and the longest markup an answer is expected to begin with
 // Direct requests for fewer tokens keep the rollback rows of an earlier speculative one. On an M2 the
@@ -435,6 +438,11 @@ struct Runtime {
     Context target;
     std::unique_ptr<ProposalSource> plugin;
     PrefixCache cache, openings;        // whole prompts, and the beginnings that different chats share
+    // The text that the chat template itself puts before the first user message. It is the same for every chat and holds nothing
+    // of a user, so the worker reads it when it has nothing to do. standing: the request fields it is read with, null if it is off.
+    PrefixCache standard;
+    Json standing;
+    Ids tried;                          // the last text that was read or refused
     std::map<Ids,std::pair<Ids,Ids>> greetings;     // last tokens of a chat prompt: the markup before the first text of the last two answers
     const llama_vocab * vocab;
     int size, capacity, max_depth;
@@ -456,7 +464,7 @@ struct Runtime {
     void reserve_rollback() {
         if (!late) return;
         late = false;
-        cache = PrefixCache{}; openings = PrefixCache{};   // saved from the other memory layout
+        cache = PrefixCache{}; openings = PrefixCache{}; standard = PrefixCache{}; tried.clear();   // saved from the other memory layout
         target.batch.reset();
         target.ctx.reset();      // release first, both may not fit
         settings.n_rs_seq = max_depth;
@@ -468,7 +476,7 @@ struct Runtime {
     void release_rollback() {
         if (!flexible || late || !cache.entries.empty()) return;
         late = true;
-        openings = PrefixCache{};
+        openings = PrefixCache{}; standard = PrefixCache{}; tried.clear();
         target.batch.reset();
         target.ctx.reset();
         settings.n_rs_seq = 0;
@@ -566,10 +574,54 @@ struct Runtime {
     }
 
     Json run(const Json & req);
+    void prepare();
+    // Whether the prompt starts with the prepared text, up to the first user message.
+    bool prepared(const Ids & input, int opening, bool head) const {
+        return std::any_of(standard.entries.begin(),standard.entries.end(),[&](const Snapshot & s) {
+            return int(s.prefix.size())==opening && opening<int(input.size()) && !(head && s.proposal.empty()) &&
+                   std::equal(s.prefix.begin(),s.prefix.end(),input.begin());
+        });
+    }
 };
 
 void send(const Json & value) {
     std::cout << value.dump(-1,' ',false,Json::error_handler_t::replace) << std::endl;
+}
+
+// Reads the template's own beginning, unless that is done. Templates may hold the date, so this is asked again from time to time.
+// It reads the same batch that a request with a stop after the beginning would read, so the scores are the same either way.
+void Runtime::prepare() {
+    const bool rounded = standing.value("rounded",false), head = mtp && standing.value("predictor","direct") == "mtp";
+    Ids ids;
+    int opening = 0;
+    try {
+        Answer answer;
+        Json ask = standing;
+        Json message = {{"role","user"},{"content","x"}};
+        ask["messages"] = Json::array();
+        ask["messages"].push_back(message);
+        ids = tokenize(ask,answer,opening);
+    } catch (const std::exception &) { opening = 0; }       // no template, or one that wants other messages
+    if (hybrid || opening<OPENING_MIN || opening>=int(ids.size()) || opening>int(settings.n_batch) ||
+        (!rounded && !PrefixCache::keeps_scores(target,opening))) {
+        standard = PrefixCache{};
+        standing = nullptr;
+        return;
+    }
+    ids.resize(opening+1);
+    if (ids == tried) return;
+    tried = ids;
+    standard = PrefixCache{};
+    // Exact mode stops earlier before a very short message.
+    for (int stop : {opening,rounded ? 0 : opening-OPENING_REST}) {
+        if (stop<OPENING_MIN) continue;
+        target.clear();
+        if (plugin) plugin->reset(head);
+        if (head) plugin->prefill(ids,0,stop);
+        else target.submit_prompt(ids,0,stop);
+        llama_synchronize(target.ctx.get());
+        standard.save(target,head ? plugin.get() : nullptr,ids,stop,STANDARD_MOST,{stop},-1,nullptr,rounded);
+    }
 }
 
 Json Runtime::run(const Json & req) {
@@ -655,7 +707,7 @@ Json Runtime::run(const Json & req) {
     // The prompt always stops after the opening, also when nothing is saved yet. So a first chat and a
     // later one that restores the opening compute the same batches, and with them the same scores.
     const bool rounded = req.value("rounded",false);     // fast mode: scores may change in the last bits
-    if (!shared_cap || opening<OPENING_MIN || opening>=n || (!rounded && !PrefixCache::keeps_scores(target,opening))) opening=0;
+    if (!(shared_cap || prepared(input,opening,head)) || opening<OPENING_MIN || opening>=n || (!rounded && !PrefixCache::keeps_scores(target,opening))) opening=0;
     else if (auto at=std::lower_bound(ends.begin(),ends.end(),opening); *at != opening) {
         // A short message: stop earlier, at the same place for all of them, so they still share most of it.
         if (!rounded && *at-opening < OPENING_REST) opening-=OPENING_REST;
@@ -666,6 +718,7 @@ Json Runtime::run(const Json & req) {
     }
     auto restoring=Clock::now();
     Snapshot * hit=cap ? cache.restore(target,stateful,input,ends,audit) : nullptr;
+    if (!hit && opening) hit=standard.restore(target,stateful,input,ends,audit);
     if (!hit && opening) hit=openings.restore(target,stateful,input,ends,audit);
     double restore_ms=cap || opening ? ms(restoring) : 0, save_ms=0;
     int cached=hit ? int(hit->prefix.size()) : 0;
@@ -746,7 +799,7 @@ Json Runtime::run(const Json & req) {
             cache.save(target,stateful,input,end,cap,ends,-1,nullptr,rounded);
             save_ms+=ms(saving);
         }
-        if (end == opening) {
+        if (end == opening && shared_cap) {
             auto saving=Clock::now();
             openings.save(target,stateful,input,end,shared_cap,ends,-1,nullptr,rounded);
             save_ms+=ms(saving);
@@ -897,7 +950,7 @@ Json Runtime::run(const Json & req) {
         {"finish_reason",stopped ? "stop" : "length"},
         {"stats",{
             {"workload",workload},{"depth",mode=="direct" ? 0 : depth},{"predictor",mode},{"fallback",fallback},{"prompt_n",n},{"cache_n",cached},
-            {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"restore_ms",restore_ms},{"save_ms",save_ms},
+            {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"standard_bytes",standard.bytes()},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"restore_ms",restore_ms},{"save_ms",save_ms},
             {"draft_n",proposed},{"accepted_n",accepted},{"rejections",rejected},
             {"widths",counts},{"prompt_ends",ends},{"prompt_ms",prompt_ms},{"first_ms",first_ms},
             {"fresh_n",n-cached},{"greeted_n",greeted},{"predicted_n",history.size()-n},
@@ -917,6 +970,32 @@ Json Runtime::run(const Json & req) {
 #endif
     return result;
 }
+
+// Lines from the caller. It can tell whether one is waiting, which std::cin cannot.
+struct Input {
+    std::string held;
+    bool ended = false;
+    bool waiting(int most_ms) {
+        if (ended || held.find('\n') != std::string::npos) return true;
+        pollfd p{STDIN_FILENO,POLLIN,0};
+        return poll(&p,1,most_ms) != 0;
+    }
+    bool next(std::string & line) {
+        for (;;) {
+            const auto end = held.find('\n');
+            if (end != std::string::npos || (ended && !held.empty())) {
+                line = held.substr(0,end);
+                held.erase(0,end == std::string::npos ? end : end+1);
+                return true;
+            }
+            if (ended) return false;
+            char part[1<<16];
+            const ssize_t n = read(STDIN_FILENO,part,sizeof(part));
+            if (n > 0) held.append(part,n);
+            else if (n == 0 || errno != EINTR) ended = true;
+        }
+    }
+};
 } // namespace
 
 int main(int argc, char ** argv) try {
@@ -928,12 +1007,30 @@ int main(int argc, char ** argv) try {
     {
         auto t=Clock::now();
         Runtime runtime(argv[1],std::stoi(argv[2]),std::stoi(argv[3]),argv[4]);
-        send({{"protocol",2},{"route_depths",true},{"architecture",runtime.arch},{"hybrid",runtime.hybrid},
+        send({{"protocol",2},{"route_depths",true},{"beginning",true},{"architecture",runtime.arch},{"hybrid",runtime.hybrid},
               {"experts",runtime.meta(runtime.arch+".expert_count")},{"vocab",runtime.size},
               {"plugin",runtime.plugin ? argv[4] : "none"},{"mtp",runtime.mtp},{"max_depth",runtime.max_depth},{"unproven_drafting",runtime.unproven},{"gpu_memory",gpu_memory()},{"load_ms",ms(t)}});
         std::string line;
-        while (std::getline(std::cin,line)) {
+        Input input;
+        for (;;) {
+            // Nothing to do: read the template's beginning now, or look whether its date has changed. A waiting request goes first.
+            // The short rest before it is for a question that comes right after the start: it would wait for two batches, not one.
+            while (!runtime.standing.is_null() && !input.waiting(runtime.tried.empty() ? runtime.standing.value("rest_ms",500) : runtime.standing.value("every_ms",60000))) runtime.prepare();
+            if (!input.next(line)) break;
             auto req=Json::parse(line);
+            if (req.contains("beginning")) {
+                runtime.standing = req.at("beginning");
+                runtime.standard = PrefixCache{};
+                runtime.tried.clear();
+                send({{"beginning",!runtime.standing.is_null()}});
+                continue;
+            }
+            if (req.contains("time_zone")) {        // only tests use it, to change the day
+                setenv("TZ",req.at("time_zone").get<std::string>().c_str(),1);
+                tzset();
+                send({{"time_zone",true}});
+                continue;
+            }
             if (req.value("reset",false)) {
                 runtime.cache = PrefixCache{};
                 runtime.openings = PrefixCache{};

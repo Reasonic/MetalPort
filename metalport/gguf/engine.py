@@ -19,6 +19,8 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
 SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE")
+# Whether the engine reads the chat template's own beginning while it has nothing to do, see Engine.
+BEGINNINGS = ("auto", "on", "off")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -215,6 +217,13 @@ class Engine:
     restored or not, so both ways compute the same scores. A model with a sliding
     window cannot restore a longer prefix than that window with the same last bits,
     so only fast mode keeps those.
+
+    beginning is about the text that the model's own chat template puts before the
+    first user message, such as Muse's standard system prompt. It is the same for all
+    chats. With "on" the worker reads it as soon as it has nothing to do, and again
+    when its date changes, so that no question has to. "auto" does that in fast
+    mode, and in exact mode where the scores were shown to stay the same. The server's
+    default is "auto", this class reads every prompt in full unless told otherwise.
     """
 
     mode = "exact"
@@ -233,6 +242,7 @@ class Engine:
         depth=None,
         cache_mb=0,
         shared_mb=0,
+        beginning="off",
         gpu_select=False,
         plugin="none",
         draft_rows=0,
@@ -266,6 +276,7 @@ class Engine:
             or not 0 <= cache_mb <= 1024
             or type(shared_mb) is not int
             or not 0 <= shared_mb <= 1024
+            or beginning not in BEGINNINGS
             or type(draft_rows) is not int
             or draft_rows not in (0, 16384, 32768, 65536, 131072)
             or type(gpu_select) is not bool
@@ -291,6 +302,7 @@ class Engine:
             depth=depth,
             cache_mb=cache_mb,
             shared_mb=shared_mb,
+            beginning=beginning,
             gpu_select=gpu_select,
             plugin=plugin,
             draft_rows=draft_rows,
@@ -307,6 +319,7 @@ class Engine:
         self.predictor = predictor
         self.cache_mb = cache_mb
         self.shared_mb = shared_mb
+        self.beginning = beginning
         self._depth = depth  # as the user set it
         self.gpu_select = gpu_select
         self.last_result = None
@@ -422,9 +435,22 @@ class Engine:
                     f"{gpu['most']:.0f} GB that macOS recommends for the graphics chip here. Use a smaller context, or the "
                     "model's own predictor (--plugin qwen4-mtp --predictor mtp)."
                 )
+            if self.beginning == "on" or (
+                self.beginning == "auto" and (mode == "fast" or modes.keeps_scores_when_split(self.model, " ".join(_chip()[1:])))
+            ):
+                draft = self.predictor in ("mtp", "draft")
+                self._ask_beginning(dict(rounded=mode == "fast", predictor="mtp" if draft else "direct"))
         except BaseException:
             self.close()
             raise
+
+    def _ask_beginning(self, ask):
+        """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
+        if not self.capabilities.get("beginning"):
+            return  # an older worker
+        self._proc.stdin.write(json.dumps(dict(beginning=ask)).encode() + b"\n")
+        self._proc.stdin.flush()
+        self._read()
 
     def _read(self):
         line = self._proc.stdout.readline()

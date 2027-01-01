@@ -26,7 +26,7 @@ def arguments(parser):
         help="Extracted b13044 macOS arm64 release",
     )
     build.add_argument("--out", type=Path, required=True, help="New build directory")
-    from .engine import PREDICTORS, PLUGINS, REASONING
+    from .engine import BEGINNINGS, PREDICTORS, PLUGINS, REASONING
 
     worker = commands.add_parser(
         "build-engine", help="Compile a persistent native worker in an existing backend"
@@ -56,6 +56,13 @@ def arguments(parser):
         default=0,
         help="Memory in MiB to keep the part before the first user message, which different chats share. "
         "Off by default. Only for a server that nobody else can reach. Not tested with Qwen4",
+    )
+    serve.add_argument(
+        "--beginning",
+        choices=BEGINNINGS,
+        default="auto",
+        help="Read the system prompt that the model's own chat template adds while nothing else runs, so that no "
+        "question waits for it. auto: in fast mode, and in exact mode where the scores were shown to stay the same",
     )
     run = commands.add_parser("run", help="Generate a greedy response locally")
     test = commands.add_parser(
@@ -175,6 +182,7 @@ def native(args):
         draft_sure=args.draft_sure,
         batch=args.batch,
         shared_mb=getattr(args, "shared_mb", 0),
+        beginning=getattr(args, "beginning", "off"),
         mode=getattr(args, "mode", "exact"),
         allow_untested=getattr(args, "allow_untested", False),
     )

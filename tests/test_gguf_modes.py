@@ -162,6 +162,11 @@ class ModeTests(unittest.TestCase):
                 service.make_server(self.engine(shared_mb=8), 0)
             http.assert_not_called()
 
+    def test_exact_mode_reads_the_beginning_ahead_only_where_scores_stay_equal(self):
+        for chip, arch, kind, want in (("M5", b"muse-glimmer", 14, True), ("M5", b"muse-glimmer", 15, False), ("M2", b"muse-glimmer", 14, False), ("M5", b"qwen4exp", 30, False), ("", b"other", 1, False)):
+            gguf(self.model, arch, kind=kind)
+            self.assertEqual(modes.keeps_scores_when_split(self.model, chip), want)
+
     def test_untested_model_needs_consent(self):
         gguf(self.model, b"other")
         with self.assertRaisesRegex(ValueError, "no quality test for other"):

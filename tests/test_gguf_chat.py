@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 
 import pytest
@@ -72,10 +73,18 @@ class Chats:
         r = json.loads(self.p.stdout.readline())
         return dict(tokens=r["tokens"], scores=r["scores_sha256"], ids=r["input_ids"]), r["stats"]
 
-    def reset(self):
-        self.p.stdin.write(b'{"reset": true}\n')
+    def send(self, **request):
+        self.p.stdin.write(json.dumps(request).encode() + b"\n")
         self.p.stdin.flush()
-        self.p.stdout.readline()
+        return json.loads(self.p.stdout.readline())
+
+    def reset(self):
+        self.send(reset=True)
+
+    def read_ahead(self, mode="direct", rounded=True, **more):
+        """Let the worker read the template's beginning, and wait until it has."""
+        assert self.send(beginning=dict(predictor=mode, rounded=rounded, rest_ms=0, every_ms=20), **more) == {"beginning": True}
+        time.sleep(0.5)
 
     def __enter__(self):
         return self
@@ -89,7 +98,7 @@ class Native(Engine):
     """The Python engine on a test worker. The checks of a real backend folder do not apply to it."""
 
     def __init__(self, folder, model, **settings):
-        for key, value in dict(model=model, plugin="none", context=2048, predictor="direct", _depth=None, cache_mb=0, shared_mb=0, gpu_select=False, last_result=None).items():
+        for key, value in dict(model=model, plugin="none", context=2048, predictor="direct", _depth=None, cache_mb=0, shared_mb=0, beginning="off", gpu_select=False, last_result=None).items():
             setattr(self, key, settings.get(key, value))
         self._lock = threading.Lock()
         self._start("exact", (folder, dict(os.environ), True))
@@ -254,6 +263,97 @@ def test_beginnings_and_whole_prompts_can_both_be_kept(pairs):
         a, b, again = (w(text, **both) for text in (TEXTS[0], TEXTS[1], TEXTS[0]))
         assert [x[0] for x in (a, b, again)] == [first[TEXTS[0]], first[TEXTS[1]], first[TEXTS[0]]]
         assert (a[1]["cache_n"], b[1]["cache_n"], again[1]["cache_n"]) == (0, b[1]["opening_n"], again[1]["prompt_n"])
+
+
+@needs_libs
+@pytest.mark.parametrize("mode", ["direct", "lookup", "mtp"])
+@pytest.mark.parametrize("rounded", [True, False])
+def test_the_beginning_is_read_before_the_first_question(pairs, mode, rounded):
+    """Every score is that of a chat that stops after the same beginning and reads it itself."""
+    with Chats(pairs) as fresh, Chats(pairs) as ahead:
+        ahead.read_ahead(mode, rounded)
+        for text in TEXTS:
+            fresh.reset()
+            want, _ = fresh(text, mode=mode, rounded=rounded, shared_mb=8)
+            got, stats = ahead(text, mode=mode, rounded=rounded)
+            assert got == want
+            assert stats["cache_n"] == stats["opening_n"] > 100 and stats["standard_bytes"] > 0 == stats["shared_bytes"]
+            assert got["tokens"] == fresh(text, mode=mode, rounded=rounded)[0]["tokens"]
+        if mode == "mtp":       # a request for one token drafts nothing
+            assert ahead("one", count=1, mode=mode, rounded=rounded)[1]["cache_n"] > 100
+        ahead.reset()           # holds nothing of a user, so it stays
+        assert ahead("two" * 20, mode=mode, rounded=rounded)[1]["cache_n"] > 100
+        assert ahead("two" * 20, mode=mode, rounded=rounded, system="Be kind.")[1]["cache_n"] == 0
+
+
+@needs_libs
+def test_a_question_that_comes_at_once_goes_first(pairs):
+    with Chats(pairs) as w:
+        line = json.dumps(dict(messages=HELLO, max_tokens=4, predictor="direct", rounded=True))
+        w.p.stdin.write((json.dumps(dict(beginning=dict(rounded=True))) + "\n" + line + "\n").encode())
+        w.p.stdin.flush()
+        assert json.loads(w.p.stdout.readline()) == {"beginning": True}
+        stats = json.loads(w.p.stdout.readline())["stats"]
+        assert stats["cache_n"] == stats["opening_n"] == stats["standard_bytes"] == 0
+
+
+@needs_libs
+def test_the_beginning_follows_the_date(pairs):
+    with Chats(pairs) as w:
+        w.send(time_zone="A12")         # 12 hours behind UTC, then 14 before it: always another day
+        w.read_ahead()
+        today = w("hello", rounded=True)
+        w.send(time_zone="B-14")
+        time.sleep(0.5)
+        tomorrow = w("hello", rounded=True)
+        assert today[0]["ids"] != tomorrow[0]["ids"]
+        assert today[1]["cache_n"] == tomorrow[1]["cache_n"] > 100
+
+
+@needs_libs
+@pytest.mark.parametrize("rounded", [True, False])
+def test_a_beginning_of_yesterday_is_never_used(pairs, rounded):
+    """The question comes right after midnight, before the worker has looked at the date again. Every score is that of an engine that knows only the new day."""
+    with Chats(pairs) as w, Chats(pairs) as new:
+        w.send(time_zone="A12")
+        new.send(time_zone="B-14")
+        assert w.send(beginning=dict(predictor="direct", rounded=rounded, rest_ms=0, every_ms=2000)) == {"beginning": True}
+        time.sleep(0.5)
+        old, stats = w("hello", rounded=rounded)
+        assert stats["cache_n"] > 100
+        w.send(time_zone="B-14")
+        got, stats = w("hello", rounded=rounded)
+        want, _ = new("hello", rounded=rounded)
+        assert got == want and got["ids"] != old["ids"] and stats["cache_n"] == 0
+        time.sleep(2.5)             # now it has looked, and read the new one
+        got, stats = w("hello", rounded=rounded)
+        new.reset()
+        assert got == new("hello", rounded=rounded, shared_mb=8)[0] and got["ids"] == want["ids"] and stats["cache_n"] > 100
+
+
+@needs_libs
+def test_the_beginning_can_be_turned_off(pairs):
+    with Chats(pairs) as w:
+        w.read_ahead()
+        assert w.send(beginning=None) == {"beginning": False}
+        assert w("hello", rounded=True)[1]["standard_bytes"] == 0
+
+
+@needs_libs
+def test_a_stream_ends_with_the_usage_on_request(folder):
+    with Native(folder, folder / "muse.gguf", beginning="on") as engine, Local(engine) as ours:
+        time.sleep(1.2)
+        body = dict(messages=[dict(role="user", content="one and more " * 9)], max_tokens=14, stream=True)
+        for options, events in ((None, 0), ({"include_usage": False}, 0), ({"include_usage": True}, 1)):
+            q = urllib.request.Request(f"http://127.0.0.1:{ours.server.server_port}/v1/chat/completions",
+                                       json.dumps(dict(body, **({"stream_options": options} if options else {}))).encode(), {"Content-Type": "application/json"})
+            lines = urllib.request.urlopen(q, timeout=60).read().decode().strip().split("\n\n")
+            assert lines[-1] == "data: [DONE]"
+            found = [x for x in (json.loads(line[6:]) for line in lines[:-1]) if "usage" in x]
+            assert len(found) == events
+            if events:
+                assert found[0]["choices"] == [] and json.loads(lines[-2][6:]) == found[0]
+                assert found[0]["usage"]["completion_tokens"] == 14 and found[0]["usage"]["prompt_tokens_details"]["cached_tokens"] > 100
 
 
 @needs_libs
