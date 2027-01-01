@@ -3,7 +3,7 @@
 // Reads PROMPT tokens of TEXT, then checks the text's next tokens W rows at a time, 24 times for each width (MP_CHECKS), keeping all rows.
 // SCORES is a file of raw logits (the first 6 checks of each width, or MP_KEEP): it is written if it does not exist, otherwise compared.
 // "-" does neither. One width a run, and the same number of rows: then the file compares the same text checked in groups of another size.
-// MP_ROUTES=1 counts the different experts per layer instead (slow, no times).
+// MP_ROUTES=1 counts the different experts per layer instead (slow, no times). MP_ROUTES=FILE also writes each layer's choice: rows, then 8 experts a row.
 #include "llama.h"
 #include "ggml-cpu.h"
 #include "ggml-backend.h"
@@ -28,14 +28,28 @@ static double footprint() {                                     // MB
     return task_info(mach_task_self(), TASK_VM_INFO, (task_info_t) &v, &n) == KERN_SUCCESS ? v.phys_footprint/1e6 : 0;
 }
 static std::map<int, std::pair<double, int>> routes;            // rows -> different experts, layers
+static FILE * chosen = nullptr;
+static double largest[2];                                       // of the experts' inputs, and of the values between gate/up and down
 static bool watch(ggml_tensor * t, bool ask, void *) {
-    if (t->op != GGML_OP_MUL_MAT_ID || t->src[0]->ne[0] != 512) return ask ? false : true;
+    if (t->op != GGML_OP_MUL_MAT_ID) return ask ? false : true;
     if (ask) return true;
+    const bool down = t->src[0]->ne[0] == 512;
+    if (t->src[1]->type == GGML_TYPE_F32 && ggml_is_contiguous(t->src[1])) {
+        std::vector<float> x(ggml_nelements(t->src[1]));
+        ggml_backend_tensor_get(t->src[1], x.data(), 0, x.size()*4);
+        for (float v : x) largest[down] = std::max(largest[down], double(std::abs(v)));
+    }
+    if (!down) return true;
     const auto * ids = t->src[2];
     std::vector<int32_t> v(ggml_nbytes(ids)/4);
     ggml_backend_tensor_get(ids, v.data(), 0, ggml_nbytes(ids));
     std::set<int> seen;
     for (int r = 0; r < ids->ne[1]; ++r) for (int k = 0; k < ids->ne[0]; ++k) seen.insert(v[r*ids->nb[1]/4 + k]);
+    if (chosen && ids->ne[1] <= 8) {
+        fprintf(chosen, "%d", (int) ids->ne[1]);
+        for (int r = 0; r < ids->ne[1]; ++r) for (int k = 0; k < ids->ne[0]; ++k) fprintf(chosen, " %d", v[r*ids->nb[1]/4 + k]);
+        fprintf(chosen, "\n");
+    }
     auto & at = routes[(int) ids->ne[1]];
     at.first += seen.size(); at.second++;
     return true;
@@ -67,6 +81,7 @@ int main(int argc, char ** argv) {
     cp.n_outputs_max = cp.n_outputs_max_per_seq = std::max(most, 4);
     const bool count = getenv("MP_ROUTES");
     if (count) cp.cb_eval = watch;
+    if (count && std::string(getenv("MP_ROUTES")) != "1") { chosen = fopen(getenv("MP_ROUTES"), "w"); need(chosen, "cannot write the file of choices"); }
     auto * ctx = llama_init_from_model(model, cp);
     need(ctx, "context failed");
     auto * batch = llama_batch_ext_init(ctx);
@@ -140,7 +155,9 @@ int main(int argc, char ** argv) {
         if (count) printf(" | %.1f different experts per layer", routes[widths[w]].first/std::max(1, routes[widths[w]].second));
         printf("\n");
     }
+    if (count) printf("largest value: %.4g into the experts, %.4g between gate/up and down\n", largest[0], largest[1]);
     printf("memory %.0f MB before the checks, %.0f MB after\n", before, footprint());
+    if (chosen) fclose(chosen);
     llama_free(ctx); llama_model_free(model); llama_backend_free();
     return 0;
 }
