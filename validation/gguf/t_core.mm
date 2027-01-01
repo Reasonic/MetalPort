@@ -1,7 +1,8 @@
 // Our own engine against values of stock llama.cpp, and the time of its checks.
 //   t_core MODEL REFERENCE          (files of t_core_values)
 //   t_core                          compiles all kernels
-// CORE_KERNELS=folder:folder (the first has core.metal), CORE_EXACT=1, CORE_REPEATS=20 (timed checks for each width), CORE_TIMES_ONLY=1, CORE_TRACE=1
+// CORE_KERNELS=folder:folder (the first has core.metal), CORE_EXACT=1, CORE_REPEATS=20 (timed checks for each width), CORE_TIMES_ONLY=1, and for the times of steps or
+// parts CORE_TRACE=1 or CORE_PARTS=1
 #include "model.h"
 #include <mach/mach.h>
 #include <algorithm>
@@ -151,7 +152,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         auto mid = [](std::vector<double> & v) { std::sort(v.begin(), v.end()); return v[v.size()/2]; };
         const double t = mid(total);
         printf("%4d %14.2f %10.2f %14.2f %7.2f %7d %6d\n", rows, t, mid(sent), mid(chip), total[0], model->times.steps, model->times.waits);
-        if (engine.trace) engine.report();
+        if (engine.trace || engine.stamps) engine.report(repeats);
     }
     printf("footprint %.2f GB\n%s\n", footprint(), good ? "good" : "NOT GOOD");
     return good ? 0 : 1;
