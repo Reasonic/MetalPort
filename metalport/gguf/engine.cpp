@@ -15,6 +15,8 @@
 #include <iostream>
 #include <list>
 #include <dlfcn.h>
+#include <functional>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <sys/resource.h>
@@ -115,6 +117,16 @@ struct Context {
         check(llama_process(ctx.get(), LLAMA_PROCESS_TYPE_DECODE, b) == 0, "graph execution failed");
     }
 
+    // The prompt up to end. Tokens that the answer probably begins with follow its last one in the same batch, each with scores.
+    Ids ahead;
+    void submit_prompt(const Ids & input, int pos, int end) {
+        const bool last = end == int(input.size());
+        if (!last || ahead.empty()) return submit(input.data()+pos,pos,end-pos,last);
+        Ids block(input.begin()+pos,input.begin()+end);
+        block.insert(block.end(),ahead.begin(),ahead.end());
+        submit(block.data(),pos,int(block.size()),int(ahead.size())+1);
+    }
+
     int choose(int row, int vocab, Digest * digest = nullptr) {
         if (greedy) {
             check(!digest,"score audits require host selection");
@@ -147,6 +159,11 @@ struct ProposalSource {
     virtual bool save_checkpoint(std::vector<uint8_t> &) { return false; }
     virtual bool load_checkpoint(const std::vector<uint8_t> &, int) { return false; }
     virtual double prefill(const Ids & input,int pos,int end) = 0;
+    // A plugin that calls this once the last scores of the prompt are there, before its own work, lets the first token out sooner.
+    // follow(): rows of that batch behind the prompt were kept, the first of them is at position pos and row first.
+    std::function<void()> scored;
+    virtual bool follows() const { return false; }
+    virtual void follow(int, int, int) {}
     virtual Ids propose(const Ids & history,int pos,int depth) = 0;
     virtual void commit(const llama_token * tokens,int pos,int count) = 0;
     // Guesses may branch: several for one position, each after a guess of its own. A request allows it or not. parents() then
@@ -400,6 +417,7 @@ constexpr int OPENING_MIN = 32;
 // IQ2_XXS only. validation/gguf/t_shared_prompt.py checks another model or chip.
 constexpr int OPENING_REST = 32;
 constexpr int EXACT_DEPTH = 7;      // most drafted tokens of one check in exact mode
+constexpr int GREETING_KEY = 4, GREETING_MOST = 12;     // tokens at the end of a prompt that tell its kind, and the longest markup an answer is expected to begin with
 // Direct requests for fewer tokens keep the rollback rows of an earlier speculative one. On an M2 the
 // rows cost 1.1 ms per token with Qwen3.5 0.8B and 1.5 ms with 9B. Two new contexts, there and back, cost 40 and 89 ms.
 constexpr int RELEASE_MIN = 64;
@@ -410,6 +428,7 @@ struct Runtime {
     Context target;
     std::unique_ptr<ProposalSource> plugin;
     PrefixCache cache, openings;        // whole prompts, and the beginnings that different chats share
+    std::map<Ids,std::pair<Ids,Ids>> greetings;     // last tokens of a chat prompt: the markup before the first text of the last two answers
     const llama_vocab * vocab;
     int size, capacity, max_depth;
     bool hybrid, mtp;
@@ -643,11 +662,75 @@ Json Runtime::run(const Json & req) {
     int cached=hit ? int(hit->prefix.size()) : 0;
     int pos = cached;
     double replay_ms=0, draft_ms=0, target_ms=0, select_ms=0, rollback_ms=0;
-    auto prefill = Clock::now();
+    Digest scores;
+    Digest * digest = audit ? &scores : nullptr;
+    Ids history=input;
+    Lookup lookup;
+    ProposalSource * source = head ? plugin.get() : &lookup;
+    std::string text;
+    bool done = false, stopped = false;
+    int silent = -1;        // how many tokens of the answer came before its first text, once that is known
+    auto emit = [&](int id) {
+        history.push_back(id);
+        const int made = int(history.size())-n;
+        // The stock token list includes the terminal ID. It has no text.
+        if (eos && llama_vocab_is_eog(vocab,id)) {
+            if (answer.active) answer.add(vocab,id,"");
+            stopped=done=true;
+            return;
+        }
+        std::string piece = common_token_to_piece(vocab,id,false);
+        text += piece;
+        if (answer.active) answer.add(vocab,id,piece);
+        Json parts = Json::object();
+        if (answer.active && (stream || (silent<0 && made<=GREETING_MOST+1))) {
+            if (made<=GREETING_MOST+1) answer.rested = {};
+            parts = answer.read(false);
+            if (silent<0 && !parts.empty()) silent = made-1;
+        }
+        if (stream) {
+            Json event = {{"bytes",std::vector<uint8_t>(piece.begin(),piece.end())},{"id",id}};
+            if (answer.active) event["parts"] = parts;
+            send(event);
+        }
+        done = int(history.size())-n >= limit;
+    };
+    // Answers of a chat model begin with the same markup. Checked behind the prompt it costs a few rows, not a step of its own.
+    Ids known;
+    if (answer.active) known.assign(input.end()-std::min(n,GREETING_KEY),input.end());
+    target.ahead.clear();
+    const char * greet = std::getenv("MP_GREET");          // 0 turns it off, for comparisons
+    if (const auto seen=greetings.find(known); !(greet && !std::strcmp(greet,"0")) && rounded && !hybrid && !audit && !cap && !target.greedy && answer.active && seen!=greetings.end() && (!head || plugin->follows())) {
+        const auto & [last, before] = seen->second;
+        const auto same = std::mismatch(last.begin(),last.end(),before.begin(),before.end()).first;
+        target.ahead.assign(last.begin(),same);
+        const int room = int(std::min(settings.n_batch,settings.n_ubatch))-(n-std::max(pos,ends.size()>1 ? ends[ends.size()-2] : 0));
+        target.ahead.resize(std::max(0,std::min({int(target.ahead.size()),limit-1,int(settings.n_outputs_max)-1,room})));
+    }
+    int greeted = 0;            // how many of them were right
+    int first = -1, batch_at = pos;
+    double prompt_ms = 0, first_ms = 0;
+    auto prefill = Clock::now(), decoding = prefill;
+    // The prompt's last scores are there: choose the first token, and go on through the tokens that were checked with it.
+    const auto begin = [&] {
+        if (first>=0) return;
+        const int row = n-1-batch_at, guesses = int(target.ahead.size());
+        first = target.choose(guesses ? row : -1,size,digest);
+        prompt_ms = ms(prefill); first_ms = ms(started);
+        decoding = Clock::now();
+        emit(first);
+        for (int id=first; greeted<guesses && !done && id==target.ahead[greeted];) {
+            id = target.choose(row + ++greeted,size);
+            emit(id);
+        }
+        if (greeted<guesses) target.trim(n+greeted);
+    };
+    if (head) plugin->scored = begin;
     for (int end: ends) {
         if (end <= pos) continue;
+        batch_at = pos;
         if (head) replay_ms+=plugin->prefill(input,pos,end);
-        else target.submit(input.data()+pos,pos,end-pos,end==n);
+        else target.submit_prompt(input,pos,end);
         if ((cap && end == checkpoint) || end == opening) llama_synchronize(target.ctx.get());   // not part of the saving
         if (cap && end == checkpoint) {
             auto saving=Clock::now();
@@ -661,14 +744,15 @@ Json Runtime::run(const Json & req) {
         }
         pos=end;
     }
-    Digest scores;
-    Digest * digest = audit ? &scores : nullptr;
-    int first;
+    if (head) plugin->scored = nullptr;
     if (cached==n) {
         first=hit->first;
         if (audit) scores=hit->digest;
+        prompt_ms=ms(prefill); first_ms=ms(started);
+        decoding=Clock::now();
+        emit(first);
     } else {
-        first=target.choose(-1,size,digest);
+        begin();
         // A plugin can switch output masks in its final batch. Only resume
         // stateful predictors from a pre-tail boundary, never a final row.
         if (cap && !checkpoint && !head) {
@@ -677,32 +761,9 @@ Json Runtime::run(const Json & req) {
             save_ms+=ms(saving);
         }
     }
-    double prompt_ms=ms(prefill), first_ms=ms(started);
-    Ids history=input;
-    Lookup lookup;
-    ProposalSource * source = head ? plugin.get() : &lookup;
-    std::string text;
-    bool done = false, stopped = false;
-    auto emit = [&](int id) {
-        history.push_back(id);
-        // The stock token list includes the terminal ID. It has no text.
-        if (eos && llama_vocab_is_eog(vocab,id)) {
-            if (answer.active) answer.add(vocab,id,"");
-            stopped=done=true;
-            return;
-        }
-        std::string piece = common_token_to_piece(vocab,id,false);
-        text += piece;
-        if (answer.active) answer.add(vocab,id,piece);
-        if (stream) {
-            Json event = {{"bytes",std::vector<uint8_t>(piece.begin(),piece.end())},{"id",id}};
-            if (answer.active) event["parts"] = answer.read(false);
-            send(event);
-        }
-        done = int(history.size())-n >= limit;
-    };
-    auto decoding = Clock::now();
-    emit(first);
+    if (greeted && head) plugin->follow(n,n-batch_at,greeted);
+    pos = n+greeted;
+    target.ahead.clear();
     int proposed=0, accepted=0, rejected=0, widths[17]={};
     int cycles=0, window_tokens=0, window_guesses=0;
     double window_ms=0, best_cost=INFINITY;
@@ -806,6 +867,13 @@ Json Runtime::run(const Json & req) {
         }
     }
     double decode_ms=ms(decoding);
+    if (answer.active && silent>=0) {
+        if (greetings.size()>=16 && !greetings.count(known)) greetings.clear();
+        auto & seen = greetings[known];
+        Ids fresh(history.begin()+n,history.begin()+n+silent);
+        seen.second = seen.first.empty() ? fresh : seen.first;
+        seen.first = std::move(fresh);
+    }
     if (answer.active) {
         const Json rest = answer.read(true);
         if (stream && !rest.empty()) send({{"bytes",Json::array()},{"parts",rest}});
@@ -823,7 +891,7 @@ Json Runtime::run(const Json & req) {
             {"rollback_rows",int(llama_n_rs_seq(target.ctx.get()))},{"context_ms",context_ms},{"opening_n",opening},{"shared_bytes",openings.bytes()},{"cache_bytes",cache.bytes()},{"restore_ms",restore_ms},{"save_ms",save_ms},
             {"draft_n",proposed},{"accepted_n",accepted},{"rejections",rejected},
             {"widths",counts},{"prompt_ends",ends},{"prompt_ms",prompt_ms},{"first_ms",first_ms},
-            {"fresh_n",n-cached},{"predicted_n",history.size()-n},
+            {"fresh_n",n-cached},{"greeted_n",greeted},{"predicted_n",history.size()-n},
             {"prompt_tps",!cached && prompt_ms>0 ? Json(1000.0*n/prompt_ms) : Json(nullptr)},
             {"decode_tps",decode_n>0 && decode_ms>0 ? Json(1000.0*decode_n/decode_ms) : Json(nullptr)},
             {"decode_ms",decode_ms},{"target_ms",target_ms},{"select_ms",select_ms},
