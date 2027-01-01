@@ -6,6 +6,7 @@
 //   divide  DIVIDE="300+300 512+88": the time of these divisions with the Neural Engine, beside the GPU alone as today. In turns
 //   waits   every handover on its own: how long the GPU waits for the product, what it loses beside that, how fast a product starts, and whether the GPU gets slower beside the Neural Engine (then the same
 //           with jobs that do nothing, whose scores mean nothing)
+//   spoiled the time if the processor has to calculate all products, beside the GPU alone and the Neural Engine
 //   memory  what a prompt of the last length takes: this process (now and its peak) and the whole Mac, behind two prompts and after 13 s. Run it once with CORE_MODELS and once without: the difference counts
 //   faults  the processor's sums beside the Neural Engine's for one product of every layer, a product that fails once, one that fails twice, and a Mac short of memory (only the sign for it, not the shortage itself)
 // CORE_MODELS: folder of the models, needed for all but `bits`. DRAFT=FILE: the draft reads along. WIDE: most tokens of a piece, 512. Ends with 1 if something is wrong; a distance above LIMIT counts as wrong, too.
@@ -237,6 +238,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
             for (size_t i = 0; i < list.size(); ++i) { std::string name; for (const int p : list[i]) name += (name.empty() ? "" : "+") + std::to_string(p); printf("  %-40s %8.1f ms  %+.1f%%\n", name.c_str(), middle(ms[i + 1]), 100*(middle(ms[i + 1])/middle(ms[0]) - 1)); }
         }
     }
+    if (wanted("spoiled")) for (const int n : lengths) {
+        const double today = read(TODAY, 0, n, false).ms, unit = read(NEURAL, 0, n, false).ms;
+        neural->again = true; neural->spoil = [](int, int) { return true; };
+        const double cores = read(NEURAL, 0, n, false).ms;
+        const int products = neural->products, replaced = neural->replaced;
+        neural->spoil = nullptr;
+        printf("spoiled: %4d tokens: GPU alone %.1f ms, with the Neural Engine %.1f, if the processor calculates %d of %d products of the last call %.1f\n", n, today, unit, replaced, products, cores);
+        good = good && replaced && replaced == products;
+    }
     if (wanted("faults")) {
         const int n = lengths.back();
         // The same product once on the Neural Engine and once on the processor, with the layer's weights and made-up inputs, some columns 20 times as large.
@@ -271,6 +281,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 return f;
             };
             need(neural->begin({rows}), "no room for a product");
+            neural->again = true;
             neural->spoil = [](int product, int) { return product%2 == 1; };
             id<MTLSharedEvent> gate = [device newSharedEvent];
             auto & set = neural->sets[0];
@@ -319,7 +330,16 @@ int main(int argc, char ** argv) { @autoreleasepool {
         check("one product fails once", read(NEURAL, 0, n, true), right, 1, 0);
         neural->spoil = [](int product, int) { return product == 7; };
         check("one product fails twice", read(NEURAL, 0, n, true), right, 1, 1);
+        // and as it is for users: from then on the GPU alone
+        neural->again = false;
+        read(NEURAL, 0, n, false);
         neural->spoil = nullptr;
+        const bool stopped = !neural->works();
+        const auto alone = read(NEURAL, 0, n, true, plain(n));
+        const bool as_today = stopped && same(alone.scores, today.scores) && same(alone.kept, today.kept) && same(alone.next, today.next);
+        printf("faults: the prompt behind that one: the Neural Engine %s, %s bits as the GPU alone (%.1f ms)\n", stopped ? "isn't used any more" : "IS STILL USED", as_today ? "the same" : "NOT the same", alone.ms);
+        good = good && as_today;
+        neural->good = true; neural->again = true;
         // only for comparison, nothing is judged by it: how far other cuts alone move the last token, on the GPU
         printf("faults: on the GPU alone, other cuts move the last token by KL");
         for (const auto & cuts : std::vector<std::vector<int>>{{n/4, n/4, n/4, n - n/4*3}, {n/4 + 10, n/4 - 10, n/4 + 10, n - n/4*3 - 10}, {n/4 - 7, n/4 + 7, n/4 - 7, n - n/4*3 + 7}, {n/4 + 21, n/4 + 2, n/4 - 30, n - n/4*3 + 7}})

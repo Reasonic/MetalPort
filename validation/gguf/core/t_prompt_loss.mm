@@ -17,7 +17,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     auto model = open_model(engine, argv[2], room + ROWS, false);
     model->list();
     // CORE_LONG=17 with CORE_MODELS: two pieces under way, and the Neural Engine (Exp::read_together). They have to be there from the first prompt on
-    if (auto * neural = getenv("CORE_LONG") ? qwen4::neural_of(*model) : nullptr) { neural->settle(); need(neural->works(), "the Neural Engine's models don't work"); printf("with the Neural Engine, models up to %d tokens\n", neural->most()); if (getenv("SPOILED")) neural->spoil = [](int, int) { return true; }; }
+    if (auto * neural = getenv("CORE_LONG") ? qwen4::neural_of(*model) : nullptr) { neural->settle(); need(neural->works(), "the Neural Engine's models don't work"); printf("with the Neural Engine, models up to %d tokens\n", neural->most()); if (getenv("SPOILED")) { neural->again = true; neural->spoil = [](int, int) { return true; }; } }
     printf("pieces of up to %d rows, 300 tokens cut behind %d\n", model->most, prompt_loss::cut(300));
     for (int a = 5; a < argc; ++a) {
         const std::string text = prompt_loss::name_of(argv[a]);
