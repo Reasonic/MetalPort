@@ -180,7 +180,7 @@ def _pieces(root, env):
 
 def _limits(metal, env):
     """Kernels of this library that are off on chips where nobody measured them. MP_M2_NO in the environment replaces this choice."""
-    if b"GATEROWS" in metal and "MP_M2_NO" not in env and not _is_m4_max():
+    if b"GATEROWS" in metal and "MP_M2_NO" not in env and not (_is_m4_max() or _is_m5()):
         return {"MP_M2_NO": "GATEROWS"}         # Qwen4's gate of 2 to 4 rows in one kernel
     return {}
 

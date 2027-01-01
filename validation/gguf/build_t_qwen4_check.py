@@ -1,4 +1,4 @@
-"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel. MP_M2_NO=GATEROWS turns it off. The engine does so on every chip but an M4 Max."""
+"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel. MP_M2_NO=GATEROWS turns it off. The engine does so on every chip but an M4 Max and an M5."""
 from metalport.gguf.build_moe import replace_once
 from .build_prefill import CONTEXT, HOST
 
