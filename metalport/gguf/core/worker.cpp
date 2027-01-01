@@ -5,8 +5,10 @@
 // first (turns.h). Requests without a number, and settings, wait until all others have ended.
 #include "talk.h"
 #include "machine.h"
+#include "chat_files.h"
 #include "turns.h"
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <mach-o/dyld.h>
 #include <map>
@@ -23,6 +25,19 @@ constexpr int AHEAD = 2*MP_ROWS;         // room at the end of a full chat for g
 constexpr int OPENING_MIN = 32;         // a shorter beginning is not worth a chat of its own
 const bool GUESS = !std::getenv("MP_MARKUP") || std::atoi(std::getenv("MP_MARKUP"));           // 0: an answer's silent beginning is never guessed
 constexpr size_t CHATS_AUTO = size_t(1) << 30;
+constexpr int FILE_MIN = 256;           // a file has to save at least so many tokens more than what is in memory
+constexpr int AHEAD_REST = 100;         // ms without a line before the engine reads ahead
+constexpr int AHEAD_MIN = 8;            // tokens of an answer that are worth it
+constexpr size_t AHEAD_CHATS = 8;       // answers that wait to be read ahead, the newest
+constexpr double END_MS = 2000;         // for what is not in a file yet when the engine ends
+
+// What the next question of a chat will repeat.
+struct Told {
+    Json messages;              // with the answer
+    std::string reasoning, salt;
+    Ids input;                  // of the last question. Only while memory has its chat there is something to go on from
+    int part;                   // tokens of a piece
+};
 
 struct Ask {
     Json id;
@@ -32,6 +47,9 @@ struct Ask {
     int limit = 0;
     bool stream = false, eos = true, keeps = false;
     mp_choice choice{};
+    Json messages;              // only if its answer is to be read ahead
+    std::string reasoning;
+    int ahead_part = 0;         // tokens of a piece while reading ahead, 0: not wanted
 
     Chat * chat = nullptr;
     int fork = 0;               // others share the text up to here: a later chat may begin there
@@ -44,6 +62,8 @@ struct Ask {
 
     Clock::time_point started = Clock::now(), first;
     int silent = 0;             // tokens of the answer before its first visible text
+    int ahead = 0, filed = 0;   // tokens that were read ahead since the request before, and those that a file brought back
+    double file_ms = 0;
     int held = 0, guessed = 0, rounds = 0, shared = 0, rows = 0, breaks = 0, rests = 0, again = 0, widths[MP_ROWS+1] = {};
     double prompt_ms = 0, first_ms = 0, decode_ms = 0;
 
@@ -77,9 +97,14 @@ struct Worker {
     PieceSize pieces;
     Json standing;                              // how to read the template's own beginning
     Ids tried;
+    around::ChatFiles files{store};             // off without a folder
+    const around::Files made_of;
+    int write_ms = 5000;                        // so long no line must come before chats are written to files
+    std::list<Told> told;                       // newest first
+    int ahead_n = 0;
 
-    Worker(const around::Files & files, int context):
-        words(files.model.c_str()), context(context), machine(files,context+AHEAD), store(machine.store), info(machine.info) {
+    Worker(const around::Files & f, int context):
+        words(f.model.c_str()), context(context), machine(f,context+AHEAD), store(machine.store), info(machine.info), made_of(f) {
         check(info.vocab == words.size(),"the engine and the words come from different models");
     }
 
@@ -126,8 +151,15 @@ struct Worker {
             standing = req.at("beginning");
             forget_beginning();
             reply({{"beginning",!standing.is_null()}});
+        } else if (req.contains("chats_folder")) {
+            write_ms = req.value("rest_ms",5000);
+            files.use(req.at("chats_folder"),uint64_t(req.at("most_mb").get<int>()) << 20,around::made_with({made_of.model,made_of.draft},made_of.kernels)+" "+req.value("build",""));
+            reply({{"chats_folder",files.list.size()},{"usable",std::count_if(files.list.begin(),files.list.end(),[](const auto & f) { return f.number != 0; })}});
         } else if (req.value("reset",false)) {
             store.clear();
+            if (!req.value("keep_files",false)) files.clear();
+            told.clear();
+            ahead_n = 0;
             forget_beginning();
             reply({{"reset",true}});
         } else reply({{"invalid","unknown line"}});
@@ -152,12 +184,15 @@ struct Worker {
         if (a->eos) { w.ends_count = int(ends.size()); std::copy(ends.begin(),ends.end(),w.ends); }
         const int room = req.value("chats_mb",0);
         a->keeps = room != 0;
+        a->ahead_part = a->keeps ? std::clamp(req.value("read_ahead",0),0,info.piece) : 0;
+        if (a->ahead_part && req.contains("messages")) { a->messages = req.at("messages"); a->reasoning = req.value("reasoning","raw"); }
         if (req.value("audit",false) || req.value("exact",false) || req.value("cache_mb",0)) return refuse("this engine has fast mode only");
         if (!(w.temperature >= 0 && w.top_p > 0 && w.top_p <= 1 && w.min_p >= 0 && w.min_p <= 1 && w.top_k >= 0)) return refuse("invalid temperature, top_k, top_p or min_p");
         if (a->input.empty() || a->limit <= 0 || int(a->input.size()) > context-a->limit) return refuse("prompt and output exceed context or empty input");
         for (int id : a->input) if (id < 0 || id >= info.vocab) return refuse("invalid input token");
         if (room) store.bound(room < 0 ? CHATS_AUTO : size_t(room) << 20);
         a->turn.left = int(a->input.size());
+        a->ahead = std::exchange(ahead_n,0);
         asks.push_back(std::move(a));
     }
 
@@ -215,12 +250,12 @@ struct Worker {
         Json line = {
             {"text",a.text},{"input_ids",a.input},{"tokens",a.out},{"finish_reason",a.left ? "cancelled" : a.stopped ? "stop" : "length"},
             {"stats",{
-                {"predictor","own"},{"asked",a.mode},{"prompt_n",n},{"cache_n",a.held},{"held_n",a.held},{"fresh_n",n-a.held},{"predicted_n",made},{"again_n",a.again},{"markup_n",a.guessed},
+                {"predictor","own"},{"asked",a.mode},{"prompt_n",n},{"cache_n",a.held},{"held_n",a.held},{"ahead_n",a.ahead},{"from_file",a.filed > 0},{"file_n",a.filed},{"file_ms",a.file_ms},{"fresh_n",n-a.held},{"predicted_n",made},{"again_n",a.again},{"markup_n",a.guessed},
                 {"draft_n",a.rows-a.rounds},{"accepted_n",accepted},{"widths",widths},{"rounds",a.rounds},{"shared_rounds",a.shared},{"breaks",a.breaks},{"rests",a.rests},
                 {"prompt_ms",a.prompt_ms},{"first_ms",a.first_ms},{"decode_ms",a.decode_ms},
                 {"prompt_tps",!a.held && a.prompt_ms > 0 ? Json(1000.0*n/a.prompt_ms) : Json()},
                 {"decode_tps",made > 1 && a.decode_ms > 0 ? Json(1000.0*(made-1)/a.decode_ms) : Json()},
-                {"chats_n",store.resting()},{"chats_bytes",store.total},{"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(a.started)}
+                {"files_n",files.list.size()},{"chats_n",store.resting()},{"chats_bytes",store.total},{"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(a.started)}
             }}
         };
         if (a.answer.active) line["message"] = {{"reasoning_content",a.answer.reasoning},{"content",a.answer.content}};
@@ -232,6 +267,14 @@ struct Worker {
         a.done = true;
         if (!a.out.empty()) a.decode_ms = std::chrono::duration<double,std::milli>(Clock::now()-a.first).count();
         send(result(a));
+        if (a.messages.is_null() || a.left || a.out.empty()) return;
+        // Programs send answers back with their reasoning or without. This one goes on as it did before.
+        const bool whole = std::any_of(a.messages.begin(),a.messages.end(),[](const Json & m) { return !m.value("reasoning_content","").empty(); });
+        Json message = {{"role","assistant"},{"content",a.answer.active ? a.answer.content : a.text}};
+        if (whole && a.answer.active) message["reasoning_content"] = a.answer.reasoning;
+        a.messages.push_back(message);
+        told.push_front({std::move(a.messages),a.reasoning,a.salt,a.input,a.ahead_part});
+        if (told.size() > AHEAD_CHATS) told.pop_back();
     }
     void rest(Ask & a, bool keep) {
         if (a.chat && keep && a.chat->length()) {
@@ -299,7 +342,9 @@ struct Worker {
         for (auto & a : asks) {
             if (a->chat) continue;
             if (a->parked) break;                   // who came later waits behind it
-            const auto got = store.open(a->part(0,a->whole()),a->salt);
+            const Ids text = a->part(0,a->whole());
+            if (a->keeps) bring(*a,text);
+            const auto got = store.open(text,a->salt);
             a->chat = got.chat;
             a->given = got.kept;
             a->fork = got.fork;
@@ -420,7 +465,70 @@ struct Worker {
         return true;
     }
 
-    // ---- the template's own beginning, read while nothing else is to do
+    // ---- chats in files, if the user names a folder
+
+    // If a file has much more of this text than memory, it becomes a chat that rests, and open() goes on from there.
+    void bring(Ask & a, const Ids & text) {
+        if (files.folder.empty()) return;
+        const auto t = Clock::now();
+        int kept = 0;
+        const auto i = files.find(text,a.salt,store.known(text,a.salt)+FILE_MIN,kept);
+        if (i == files.list.end() || !files.load(i,kept)) return;
+        a.filed = kept;
+        a.file_ms = ms(t);
+    }
+    // A chat that is too short to be brought back gets no file.
+    bool unwritten(const Chat & c) const { return !c.running && !c.fixed && !c.written && c.length() > FILE_MIN; }
+    bool unwritten() const { return !files.folder.empty() && std::any_of(store.list.begin(),store.list.end(),[&](const Chat & c) { return unwritten(c); }); }
+    // The chats that rest, the one used last first. What stop() interrupts is written anew later.
+    template <class F> void write(F stop) {
+        std::vector<Chat *> all;
+        for (auto & c : store.list) if (unwritten(c)) all.push_back(&c);
+        std::sort(all.begin(),all.end(),[](const Chat * a, const Chat * b) { return a->used > b->used; });
+        for (Chat * c : all) if (!files.write(*c,stop)) return;
+    }
+
+    // ---- read while nothing else is to do: the last answers as the next questions will repeat them, and the template's own beginning
+
+    // The next question of a chat repeats the last answer, often without its reasoning, so those tokens have to be read again. What follows
+    // an answer is found by asking the template for two different next questions. A line that comes ends the piece under way.
+    void read_ahead() {
+        const Told t = told.front();
+        const auto done = [&] { told.pop_front(); };
+        if (std::none_of(store.list.begin(),store.list.end(),[&](const Chat & c) {
+            return !c.fixed && c.salt == t.salt && c.length() >= int(t.input.size()) && std::equal(t.input.begin(),t.input.end(),c.ids.begin()); })) return done();
+        Ids ids;
+        int end = 0;
+        try {
+            for (const char * next : {"x","1 y"}) {
+                Answer answer;
+                int opening = 0;
+                Json req = {{"messages",t.messages},{"reasoning",t.reasoning}};
+                req["messages"].push_back({{"role","user"},{"content",next}});
+                const Ids made = words.tokenize(req,answer,opening);
+                end = int(std::mismatch(ids.begin(),ids.end(),made.begin(),made.end()).first-ids.begin());
+                ids = made;
+            }
+        } catch (const std::exception &) { return done(); }        // a template that wants other messages
+        ids.resize(std::min<size_t>(ids.size(),end+1));     // one more, because open() leaves the last one to read
+        if (end >= int(ids.size()) || end >= context || end-store.known(ids,t.salt) < AHEAD_MIN) return done();
+        const auto got = store.open(ids,t.salt);
+        Chat & chat = *got.chat;
+        bool room = true;
+        while (chat.length() < end && !lines.waiting(0)) {
+            const int count = std::min(end-chat.length(),t.part);
+            if (!(room = machine.room(chat,count) == Room::ready)) break;
+            machine.read(chat,ids.data()+chat.length(),count,end-chat.length()-count,false,0,{},1);
+            if (machine.wait([&] { return lines.waiting(0); }).front().stopped) break;
+            store.accept(chat,ids.data()+chat.length(),count);
+            ahead_n += count;
+        }
+        const bool whole = chat.length() == end;
+        if (chat.length() > got.kept) store.point(chat);        // the next question goes on from here
+        if (chat.points.empty()) store.close(chat);             // it only shares what another one has
+        else store.rest(chat);
+        if (whole || !room) done();
+    }
 
     void prepare() {
         Ids ids;
@@ -453,16 +561,31 @@ struct Worker {
         for (auto & c : store.list) if (c.fixed) { store.close(c); return; }
     }
 
+    // Until a line comes: what makes later questions faster, each after its own rest, the soonest first.
+    void idle() {
+        const auto since = Clock::now();
+        double looked = 0;                      // for the template's beginning, whose date may change
+        while (!lines.waiting(0)) {
+            double next = INFINITY;
+            const auto due = [&](double at) { next = std::min(next,at); return ms(since) >= at; };
+            if (!told.empty() && due(AHEAD_REST)) read_ahead();
+            else if (!standing.is_null() && due(looked+(tried.empty() ? standing.value("rest_ms",500) : standing.value("every_ms",60000)))) { prepare(); looked = ms(since); }
+            else if (unwritten() && due(write_ms)) write([&] { return lines.waiting(0); });
+            else lines.waiting(next == INFINITY ? -1 : std::max(1,int(std::ceil(next-ms(since)))));
+        }
+    }
+
     void run() {
         for (;;) {
             if (asks.empty()) {
-                if (later.empty() && !lines.waiting(0)) {
-                    const int rest = standing.is_null() ? -1 : tried.empty() ? standing.value("rest_ms",500) : standing.value("every_ms",60000);
-                    if (!lines.waiting(rest)) { prepare(); continue; }
-                }
                 if (later.empty()) {
+                    idle();
                     std::string line;
-                    if (!lines.next(line)) return;
+                    if (!lines.next(line)) {
+                        const auto t = Clock::now();
+                        if (unwritten()) write([&] { return ms(t) > END_MS; });
+                        return;
+                    }
                     if (line.compare(0,9,"{\"cancel\"")) later.push_back(line);       // else its request has ended already
                 }
                 forward();
@@ -501,7 +624,7 @@ int main(int argc, char ** argv) try {
         const auto setting = [](const char * name, std::string usual) { const char * v = std::getenv(name); return v ? std::string(v) : usual; };
         Worker worker({setting("MP_KERNELS",here/"kernels"),argv[1],setting("MP_DRAFT_MODEL",""),setting("MP_MODELS",setting("MP_SHARE",""))},std::stoi(argv[2]));
         const auto & info = worker.info;
-        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",true},{"chats_folder",false},{"cancel",true},{"turns",true},{"together",info.together},{"rows",info.rows},
+        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",true},{"chats_folder",true},{"cancel",true},{"turns",true},{"together",info.together},{"rows",info.rows},
               {"architecture",info.architecture},{"hybrid",false},{"vocab",info.vocab},{"plugin",info.drafts ? "dflash2" : "none"},{"mtp",info.drafts != 0},{"max_depth",15},
               {"unproven_drafting","the fast engine"},{"load_ms",ms(t)}});
         worker.run();

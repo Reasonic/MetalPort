@@ -220,11 +220,16 @@ def test_a_short_question_goes_first(own, pairs, today, together):       # noqa:
         assert [results[i]["tokens"] for i in (1, 2)] == [today(2048, LONG, 300), today(2048, PROMPTS[2], 5)]
 
 
+@pytest.mark.parametrize("files", [False, True])
 @pytest.mark.parametrize("room, together", [(40, 4), (30, 4), (24, 4), (24, 1)])
-def test_little_room_costs_time_and_no_token(own, pairs, today, room, together):       # noqa: F811
+def test_little_room_costs_time_and_no_token(own, pairs, today, tmp_path, room, together, files):       # noqa: F811
     """A limit below what all need. A token counts 10 KB here."""
     with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TURN_MS=5) as w:
+        if files:
+            w.put(chats_folder=str(tmp_path), most_mb=400, rest_ms=0)
+            assert w.line()["chats_folder"] == 0
         for _ in range(2):
+            time.sleep(0.3 * files)
             for number, ids in PROMPTS.items():
                 w.start(number, ids, 200, chats_mb=room)
             results, _ = w.read(lambda r, _: len(r) == 4)
@@ -406,3 +411,181 @@ def test_the_beginning_is_read_before_the_first_question(own, pairs, today):    
             w.put(id=number, **dict(plain, messages=[dict(role="user", content="Hello you" + " too"*number)]))
             got = w.read(lambda r, _: number in r)[0][number]
             assert got["tokens"] == today(2048, got["input_ids"], 20) and got["stats"]["held_n"] >= 32
+
+
+def folder_of(w, folder, most_mb=400, **more):
+    w.put(**dict(dict(chats_folder=str(folder), most_mb=most_mb, rest_ms=20, build="a"), **more))
+    found = w.line()
+    return found["chats_folder"], found["usable"]
+
+
+def until(true, seconds=10):
+    end = time.monotonic() + seconds
+    while not true():
+        assert time.monotonic() < end
+        time.sleep(0.01)
+
+
+@pytest.mark.parametrize("window", [2048, 32])
+def test_chats_in_files_outlive_the_worker(own, pairs, today, tmp_path, window):       # noqa: F811
+    place = tmp_path / "a" / "chats"
+    def names():
+        return sorted(place.glob("*.mpchat"))
+    first = {n: PROMPTS[n] + today(window, PROMPTS[n], 40) + [9, 4] for n in (1, 3, 4)}
+    with Side(own, pairs, window) as w:
+        assert folder_of(w, place) == (0, 0)
+        for n, ids in PROMPTS.items():
+            w.ask(ids, 40, n)
+        until(lambda: len(names()) == 3)                # number 2 is too short to be worth a file
+        w.ask(first[1], 40)                             # written at the end, into the file of the same chat
+    assert len(names()) == len(list(place.iterdir())) == 3
+    assert place.stat().st_mode & 0o777 == 0o700 and all(f.stat().st_mode & 0o777 == 0o600 for f in names())
+    with Side(own, pairs, window) as w:
+        assert folder_of(w, place, build="b") == (3, 0)
+        assert w.ask(first[1], 5)["stats"]["held_n"] == 0
+        w.put(reset=True, keep_files=True)
+        assert w.line() == {"reset": True}
+        assert folder_of(w, place) == (3, 3)
+        assert w.ask(first[3], 40, cache_salt="x")["stats"]["held_n"] == 0                      # of somebody else
+        assert w.ask(first[3], 40, chats_mb=0)["stats"]["file_n"] == 0                          # not wanted
+        w.put(reset=True, keep_files=True)
+        assert w.line() == {"reset": True}
+        for n, ids in ((3, first[3]), (4, first[4]), (1, first[1] + today(window, first[1], 40) + [5, 9])):
+            w.start(n, ids, 40)                         # all at once, each from its file
+        got, _ = w.read(lambda r, _: len(r) == 3)
+        for n, ids in ((3, first[3]), (4, first[4]), (1, first[1] + today(window, first[1], 40) + [5, 9])):
+            assert got[n]["tokens"] == today(window, ids, 40), n
+            assert got[n]["stats"]["from_file"] and got[n]["stats"]["held_n"] == len(ids) - 3, (n, got[n]["stats"]["held_n"], len(ids))
+    damaged = max(names(), key=lambda f: f.stat().st_size)
+    damaged.write_bytes(damaged.read_bytes()[:-20000])
+    with Side(own, pairs, window) as w:
+        folder_of(w, place)
+        for n, ids in PROMPTS.items():
+            assert w.ask(ids, 40, n)["tokens"] == today(window, ids, 40)
+        until(lambda: names())
+        w.reset()
+        assert not list(place.iterdir())
+        w.ask(PROMPTS[1], 40)
+        until(lambda: names())                          # and it goes on
+    with Side(own, pairs, 32 if window == 2048 else 2048) as w:
+        assert folder_of(w, place) == (1, 0)            # another model
+
+
+def test_a_worker_that_is_killed_leaves_whole_files(own, pairs, today, tmp_path):       # noqa: F811
+    """At any moment while it writes. The next one reads what is there, and every token is right."""
+    chance, found = random.Random(3), 0
+    for i in range(12):
+        w = Side(own, pairs)
+        folder_of(w, tmp_path, rest_ms=0)
+        for n in (1, 3):
+            ids = PROMPTS[n] + (today(2048, PROMPTS[n], 40) + [9, 4] if i % 2 else [])
+            got = w.ask(ids, 40, n)
+            assert got["tokens"] == today(2048, ids, 40), (i, n)
+            found += got["stats"]["from_file"]
+        time.sleep(chance.random() * 0.03)
+        w.p.kill()
+        w.p.wait()
+        w.p.stdin.close()
+    assert found >= 4
+
+
+def test_more_chats_than_memory_has_room_for_come_back_from_files(own, pairs, today, tmp_path):       # noqa: F811
+    """Memory for one of them, and four take turns."""
+    talks = [PROMPTS[1][i:] + PROMPTS[4] for i in range(4)]
+    with Side(own, pairs) as w:
+        folder_of(w, tmp_path, rest_ms=0)
+        for turn in range(3):
+            for i, ids in enumerate(talks):
+                got = w.ask(ids, 30, chats_mb=18)
+                assert got["tokens"] == today(2048, ids, 30) and got["stats"]["chats_bytes"] <= 18 << 20
+                assert got["stats"]["from_file"] == (turn > 0) and got["stats"]["held_n"] == (len(ids) - 3 if turn else 0), (turn, i)
+                talks[i] = ids + got["tokens"] + [9, 4]
+                time.sleep(0.15)
+        assert len(list(tmp_path.glob("*.mpchat"))) == 4
+
+
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("together", [1, 4])
+def test_answers_are_read_before_the_next_questions(own, pairs, today, window, together):       # noqa: F811
+    """Without its reasoning an answer is another text than the one that was written. Two chats at once, and then only their questions are new."""
+    told = {}
+    for ahead in (0, 64):
+        with Side(own, pairs, window, MP_TEST_TOGETHER=together, MP_TURN_MS=5) as w:
+            talks, told[ahead] = {1: [], 2: []}, []
+            for turn in range(3):
+                for n, talk in talks.items():
+                    talk.append(dict(role="user", content=f"Question {turn} of chat {n}. " * 9))
+                    w.put(id=n, messages=talk, max_tokens=90, reasoning="auto", read_ahead=ahead, **REST)
+                got, _ = w.read(lambda r, _: len(r) == 2)
+                for n, talk in talks.items():
+                    r = got[n]
+                    told[ahead].append((r["input_ids"], r["tokens"], r["stats"]["fresh_n"]))
+                    assert r["tokens"] == today(window, r["input_ids"], 90), (turn, n)
+                    talk.append(dict(role="assistant", content=(r.get("message") or {}).get("content") or r["text"]))
+                assert sum(r["stats"]["ahead_n"] for r in got.values()) == 0 or (ahead and turn)
+                time.sleep(0.5)
+    question = len(told[0][0][0])
+    assert [x[:2] for x in told[0]] == [x[:2] for x in told[64]]
+    assert all(new < question for _, _, new in told[64][2:]) and all(a[2] > b[2] for a, b in zip(told[0][2:], told[64][2:])), [[x[2] for x in told[a]] for a in told]
+
+
+def test_a_question_ends_the_reading_ahead(own, pairs, today):       # noqa: F811
+    """At any moment, of the same chat or of another one. What was read by then counts, and the rest is read later."""
+    chance, some = random.Random(8), 0
+    with Side(own, pairs) as w:
+        for i in range(25):
+            talk = [dict(role="user", content=f"Question {i}. " * 9)]
+            w.reset()
+            w.put(id=1, messages=talk, max_tokens=700, reasoning="auto", read_ahead=16, **REST)
+            r = w.read(lambda r, _: 1 in r)[0][1]
+            talk += [dict(role="assistant", content=(r.get("message") or {}).get("content") or r["text"]), dict(role="user", content="And now?")]
+            time.sleep(0.1 + chance.random() * 0.15)
+            if i % 2:
+                assert w.ask(PROMPTS[2], 9)["tokens"] == today(2048, PROMPTS[2], 9)
+            w.put(id=2, messages=talk, max_tokens=20, reasoning="auto", read_ahead=16, **REST)
+            r = w.read(lambda r, _: 2 in r)[0][2]
+            assert r["tokens"] == today(2048, r["input_ids"], 20), i
+            some += 0 < r["stats"]["ahead_n"]
+    assert some > 5
+
+
+def test_files_of_other_weights_or_kernels_are_refused(own, pairs, today, tmp_path):       # noqa: F811
+    """Of the same shape, name, size and date. Otherwise an answer would go on from rows that another model made."""
+    place, kernels = tmp_path / "chats", tmp_path / "kernels"
+    (kernels / "deep").mkdir(parents=True)
+    (kernels / "deep/a.metal").write_text("rows, then heads")
+    models = [tmp_path / n / "model.gguf" for n in "ab"]
+    raw = (pairs / "2048/target.gguf").read_bytes()
+    for path, weights in zip(models, (raw, raw[:-4] + bytes(b ^ 1 for b in raw[-4:]))):
+        path.parent.mkdir()
+        path.write_bytes(weights)
+        os.utime(path, (1, 1))
+    def found(model, draft=models[0]):
+        with Side(own, None, model=model, MP_KERNELS=kernels, MP_DRAFT_MODEL=draft) as w:
+            return folder_of(w, place)
+    with Side(own, None, model=models[0], MP_KERNELS=kernels, MP_DRAFT_MODEL=models[0]) as w:
+        folder_of(w, place)
+        w.ask(PROMPTS[1], 40)
+    assert found(models[0]) == (1, 1) and found(models[1]) == found(models[0], models[1]) == (1, 0)
+    (kernels / "deep/a.metal").write_text("heads, then rows")
+    assert found(models[0]) == (1, 0)
+
+
+@pytest.mark.parametrize("name", ["muse", "harmony", "qwen"])
+def test_reading_ahead_goes_on_in_the_same_chat(own, folder, name):        # noqa: F811
+    """Also where the next question does not repeat the end of the last prompt, because that opens the reasoning."""
+    told = {}
+    for ahead in (0, 32):
+        with Side(own, None, model=folder / f"{name}.gguf") as w:
+            talk, told[ahead] = [], []
+            for turn in range(4):
+                talk.append(dict(role="user", content=f"Question {turn}. " * 9))
+                r = w.whole(dict(REST, messages=talk, max_tokens=40, reasoning="auto", read_ahead=ahead))
+                told[ahead].append((r["input_ids"], r["tokens"], r["message"]))
+                if ahead and turn:
+                    new = len(r["input_ids"]) - len(told[ahead][-2][0])
+                    assert r["stats"]["ahead_n"] >= 8 and r["stats"]["fresh_n"] < new, (turn, r["stats"], new)
+                    assert r["stats"]["chats_n"] <= 1, turn            # those that rest: at most the first, which has its reasoning
+                talk.append(dict(role="assistant", content=r["message"]["content"] or "Yes, and this is a longer answer."))
+                time.sleep(0.3)
+    assert told[0] == told[32]
