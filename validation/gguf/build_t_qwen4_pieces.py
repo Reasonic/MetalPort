@@ -329,8 +329,7 @@ void mp_read_warm(void) {
             if (!ready) fprintf(stderr, "MetalPort: no Neural Engine for products of %d x %d and %d tokens, the GPU does them\n", columns, rows, mp_read_sizes[size]);
             __atomic_store_n(&s->ready, ready, __ATOMIC_RELEASE);
         } });
-        const char * wait = getenv("MP_FIRST");
-        if (wait && atoi(wait) == 2) dispatch_sync(queue, ^{});
+        if (mp_first_on() == 2) dispatch_sync(queue, ^{});        // of build_t_first
     });
 }
 bool mp_read_open(ggml_metal_encoder_t encoder, int columns, int rows, int tokens, struct mp_read_area * area) {
