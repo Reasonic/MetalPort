@@ -1,0 +1,52 @@
+// Products of the matrix unit (M5) with weights in the order q3.even, for #include. As in q4_unit.metalh a thread group makes 32 outputs of all rows and the caller adds up the shares of its SIMD groups. Here a SIMD group takes 64 neighbouring inputs at a time, AHEAD tiles of 32 are loaded before the first is used.
+#include <metal_tensor>
+#include <MetalPerformancePrimitives/MetalPerformancePrimitives.h>
+using namespace mpp::tensor_ops;
+#define EVERY(x) _Pragma("clang loop unroll(full)") for (x)
+typedef matmul2d<matmul2d_descriptor(16, 32, 32, false, true, false, matmul2d_descriptor::mode::multiply_accumulate), execution_simdgroup> Unit;
+constant int MOST = 16*32, EIGHT = 3200;
+struct Even {
+    uint3 word; half2 pair[4];
+    void load(device const uchar * row, int tile, ushort lane, thread const ushort (& out)[4]) {
+        device const uchar * u = row + tile/8*EIGHT;
+        EVERY (short i = 0; i < 4; ++i) pair[i] = ((device const half2 *) u)[out[i]]*half2(2, 1);
+        word = uint3(((device const packed_uint3 *) (u + 128))[tile%8*32 + lane]);
+    }
+    uint4 levels() const { const uint3 top = word >> 3 & 0x11111111u; return uint4(word & 0x77777777u, top.x | top.y << 1 | top.z << 2); }
+    half4 open(uint4 all, ushort k) const {         // a level as FP16 is 8 + level/2, less 9.75 that is (level - 3.5)/2
+        const uint2 w = k & 1 ? all.zw : all.xy; const ushort i = k/2;
+        return fma(as_type<half4>(((i == 0 ? w << 6 : i == 1 ? w << 2 : i == 2 ? w >> 2 : w >> 6) & 0x01c001c0u) | 0x48004800u) - 9.75h, half4(pair[k%4].x), half4(pair[k%4].y));
+    }
+};
+template<short WAYS, ushort GROUPS, short AHEAD>
+inline void even_product(thread device const uchar * (& w)[WAYS], device const half * x, int K, int from, int to, threadgroup float * keep, ushort group, ushort lane) {
+    Unit unit;
+    auto l = unit.get_left_input_cooperative_tensor<half, half, float>();
+    auto r = unit.get_right_input_cooperative_tensor<half, half, float>();
+    auto c0 = unit.get_destination_cooperative_tensor<decltype(l), decltype(r), float>(), c1 = unit.get_destination_cooperative_tensor<decltype(l), decltype(r), float>();
+    ushort out[4];
+    EVERY (ushort i = 0; i < 4; ++i) out[i] = r.get_multidimensional_index(ushort(4*i))[1];
+    device const half * in[4]; bool live[4];
+    EVERY (ushort k = 0; k < 4; ++k) { const auto at = l.get_multidimensional_index(ushort(4*k)); live[k] = int(at[1]) < rows; in[k] = x + (live[k] ? int(at[1]) : 0)*K + int(at[0]); }
+    EVERY (ushort i = 0; i < 16; ++i) { c0[i] = 0; c1[i] = 0; }
+    const auto tile = [&](int n) { return from + (n/2*GROUPS + group)*2 + n%2; };
+    for (int n = 0; tile(n) < to; n += AHEAD) {
+        Even v[AHEAD][WAYS]; half4 text[AHEAD][4];
+        EVERY (short a = 0; a < AHEAD; ++a) {
+            const int at = tile(n + a) < to ? tile(n + a) : tile(n);
+            EVERY (short m = 0; m < WAYS; ++m) v[a][m].load(w[m], at, lane, out);
+            EVERY (ushort k = 0; k < 4; ++k) text[a][k] = live[k] ? *(device const half4 *) (in[k] + 32*at) : half4(0);
+        }
+        EVERY (short a = 0; a < AHEAD; ++a) {
+            if (tile(n + a) >= to) break;
+            EVERY (ushort k = 0; k < 4; ++k) EVERY (ushort e = 0; e < 4; ++e) l[4*k + e] = text[a][k][e];
+            EVERY (short m = 0; m < WAYS; ++m) {
+                const uint4 all = v[a][m].levels();
+                EVERY (ushort k = 0; k < 8; ++k) { const half4 y = v[a][m].open(all, k); EVERY (ushort e = 0; e < 4; ++e) r[4*k + e] = y[e]; }
+                if (m) unit.run(l, r, c1); else unit.run(l, r, c0);
+            }
+        }
+    }
+    keep += group*WAYS*MOST;
+    EVERY (ushort i = 0; i < 16; ++i) { const auto at = c0.get_multidimensional_index(i); const int n = int(at[1])*32 + int(at[0]); keep[n] = c0[i]; if (WAYS > 1) keep[MOST + n] = c1[i]; }
+}

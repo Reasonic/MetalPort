@@ -3,6 +3,7 @@
 // PROMPTS and ANSWERS: lines "name id id ..." (t_core_tokens). If there is no file ANSWERS, the engine writes the answers first, greedily, up to TOKENS (256), and keeps them there.
 // OUT, for each text: "text NAME PROMPT_TOKENS", "tokens ..." (the answer), and for each number of rows "kept ROWS ...": after answer token 1, 2, ... how many tokens a round
 // would keep, the target's own one included. Without guesses copied from the text.
+// SMALL=file: the small table of that file is given to the draft after it was opened, as the engine does with one it made itself.
 // ROWS=8,16: which rows. More than 16, up to 32: the tree is made on the processor, from a pass with 16 places. SOFTEN=0 or 1: the tree's rule for dear or cheap rows, otherwise the chip's. CORE_NO, CORE_ONLY: ways, as always. TEXTS=n: only the first n
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include "../../../metalport/gguf/core/muse_draft/grow.h"
@@ -37,6 +38,13 @@ int main(int argc, char ** argv) { @autoreleasepool {
     muse_draft::Writer writer(engine, *target, argv[3]);
     auto & draft = writer.draft;
     draft.copies = draft.skip = false;
+    if (const char * from = getenv("SMALL")) {
+        File f(from);
+        const auto & asks = f.tensors.at("small_asks.weight"), & table = f.tensors.at("small_table.weight");
+        std::vector<uint8_t> a(asks.bytes), b(table.bytes);
+        f.read(asks, a.data()); f.read(table, b.data());
+        printf("small table brought later: %s\n", draft.small(a, int(asks.ne[1]), b, int(table.ne[0])) ? "yes" : "no way for it");
+    }
     if (const char * s = getenv("SOFTEN")) draft.places.soften = atoi(s);
     std::vector<int> sizes;
     { std::istringstream s(getenv("ROWS") ? getenv("ROWS") : "8,16"); for (std::string n; std::getline(s, n, ',');) sizes.push_back(atoi(n.c_str())); }
