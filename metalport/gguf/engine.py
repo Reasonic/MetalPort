@@ -183,7 +183,8 @@ def _limits(metal, env):
     Their switches in the environment replace this choice. The exact library has none of them."""
     more = {}
     if b"GATEROWS" in metal and not _is_m4_max():
-        more["MP_M2_NO"] = "GATEROWS"       # Qwen4's gate of 2 to 4 rows in one kernel
+        if not _chip_is_m2():
+            more["MP_M2_NO"] = "GATEROWS"       # Qwen4's gate of 2 to 4 rows in one kernel. The library searches names as text, so this would turn off ROWS too, which an M2 uses
         more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones showed no gain on an M5
     return {k: v for k, v in more.items() if k not in env}
 
