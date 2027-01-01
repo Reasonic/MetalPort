@@ -1,0 +1,151 @@
+#include "neural.h"
+#include "../plain.h"
+
+namespace qwen4 {
+using namespace core;
+struct Hand { int32_t inputs = Neural::INPUTS, outputs = Neural::OUTPUTS; };
+static const MTLSize EIGHT = {256, 1, 1};
+
+bool Neural::fits(const Chip & chip, const Tensor & w) { return chip.matrices && !chip.unit && w.type == "Q5_K" && w.order == "file" && w.ne[0] == INPUTS && w.ne[1] == OUTPUTS; }
+
+Neural::Neural(Engine & engine, std::vector<const Tensor *> weights) : lane(engine.chip.device), engine(engine), weights(std::move(weights)) {
+    if (const char * v = getenv("CORE_NEURAL_KEEP")) keep = atof(v);
+    later = dispatch_queue_create("qwen4.neural", DISPATCH_QUEUE_SERIAL);
+    pressure = dispatch_source_create(DISPATCH_SOURCE_TYPE_MEMORYPRESSURE, 0, DISPATCH_MEMORYPRESSURE_NORMAL | DISPATCH_MEMORYPRESSURE_WARN | DISPATCH_MEMORYPRESSURE_CRITICAL, later);
+    __weak dispatch_source_t source = pressure;
+    dispatch_source_set_event_handler(pressure, ^{
+        dispatch_source_t s = source;
+        if (!s) return;
+        tight = dispatch_source_get_data(s) != DISPATCH_MEMORYPRESSURE_NORMAL;
+        if (tight) drop();
+    });
+    dispatch_resume(pressure);
+    engine.prepare({{"neural_open", 1}, {"neural_inputs", 1}, {"neural_add", 1}});
+}
+Neural::~Neural() {
+    dispatch_source_cancel(pressure);
+    dispatch_sync(later, ^{ alive = nullptr; });            // whatever runs there later finds nothing to do
+    settle();
+    lane.finish();
+}
+void Neural::settle() { if (loader.joinable()) loader.join(); }
+void Neural::prepare() {
+    // not a kernel that the loader makes: the engine's list of pipelines belongs to the thread that encodes
+    id<MTLComputePipelineState> step = engine.pipeline("neural_scales", 1);
+    loader = std::thread([this, step] { @autoreleasepool {
+        for (const int rows : {256, 320, 512, 1024}) {
+            Model m;
+            if (!m.model.load(engine.models + "/read" + std::to_string(2*rows) + "-" + std::to_string(INPUTS) + "x" + std::to_string(OUTPUTS) + ".mlmodelc")) continue;
+            if (m.model.K != INPUTS || m.model.M != OUTPUTS || m.model.whole != OUTPUTS || m.model.N != 2*rows) { fprintf(stderr, "a model of the Neural Engine has another size than its name says\n"); continue; }
+            m.rows = rows;
+            models.push_back(m);
+        }
+        if (!models.empty()) {
+            // The steps of all weights, in a queue of its own: it only reads what nobody writes
+            scales.buffer = [engine.chip.device newBufferWithLength:this->weights.size()*OUTPUTS*4 options:MTLResourceStorageModeShared];
+            id<MTLCommandQueue> queue = [engine.chip.device newCommandQueue];
+            id<MTLCommandBuffer> b = [queue commandBuffer];
+            id<MTLComputeCommandEncoder> c = [b computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+            const Hand hand;
+            [c setComputePipelineState:step];
+            for (size_t i = 0; scales.buffer && i < this->weights.size(); ++i) if (const Tensor * w = this->weights[i]) {
+                [c setBuffer:w->data.buffer offset:w->data.at atIndex:1];
+                [c setBuffer:scales.buffer offset:i*OUTPUTS*4 atIndex:2];
+                [c setBytes:&hand length:sizeof(hand) atIndex:30];
+                [c dispatchThreadgroups:MTLSizeMake(OUTPUTS/8, 1, 1) threadsPerThreadgroup:EIGHT];
+            }
+            [c endEncoding]; [b commit]; [b waitUntilCompleted];
+            good = scales.buffer && !b.error;
+        }
+        done = true;
+    } });
+}
+
+bool Neural::begin() {
+    std::lock_guard hold(lock);
+    need(!busy, "the Neural Engine has another prompt");
+    if (!works() || tight) return false;
+    id<MTLDevice> device = engine.chip.device;
+    bool all = true;
+    for (auto & s : sets) {
+        if (!s.weights) s.weights = Shared::make(device, OUTPUTS, INPUTS, true);
+        if (!s.steps.buffer) s.steps.buffer = [device newBufferWithLength:size_t(most())*4 options:MTLResourceStorageModeShared];
+        all = all && s.weights && s.steps.buffer;
+        for (const auto & m : models) {
+            auto & codes = s.codes[m.rows]; auto & sums = s.sums[m.rows];
+            if (!codes) codes = Shared::make(device, 2*m.rows, INPUTS, true);
+            if (!sums) sums = Shared::make(device, 2*m.rows, OUTPUTS, false);
+            all = all && codes && sums;
+        }
+    }
+    if (!all) { for (auto & s : sets) s = {}; return false; }
+    busy = true; ++prompts;
+    products = repeated = replaced = 0;
+    lane.forget();
+    return true;
+}
+void Neural::end() {
+    lane.finish();
+    uint64_t now;
+    { std::lock_guard hold(lock); busy = false; now = prompts; }
+    if (tight) return drop();
+    std::weak_ptr<int> here = alive;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, int64_t(keep*1e9)), later, ^{
+        if (here.expired()) return;
+        { std::lock_guard hold(lock); if (prompts != now) return; }
+        drop();
+    });
+}
+void Neural::drop() { std::lock_guard hold(lock); if (!busy) for (auto & s : sets) s = {}; }
+size_t Neural::bytes() const {
+    std::lock_guard hold(lock);
+    size_t all = 0;
+    for (const auto & s : sets) {
+        if (s.weights) all += size_t(OUTPUTS)*INPUTS;
+        for (const auto & [rows, c] : s.codes) if (c) all += size_t(2*rows)*INPUTS;
+        for (const auto & [rows, c] : s.sums) if (c) all += size_t(2*rows)*OUTPUTS*2;
+    }
+    return all;
+}
+
+void Neural::wake() {
+    const Model * m = &models.front();
+    Set * s = &sets.back();
+    lane.add(lane.count, 0, "wake", [=] { m->model.run(s->codes.at(m->rows), s->weights, s->sums.at(m->rows)); });
+}
+void Neural::open(Encoder & e, int set, int layer, Span x, int rows) {
+    auto & s = sets.at(size_t(set));
+    const Tensor * w = weights.at(size_t(layer));
+    need(w && rows > 0 && rows <= most(), "a product for the Neural Engine");
+    s.layer = layer; s.rows = rows;
+    for (const auto & m : models) if (m.rows >= rows) { s.model = &m; break; }
+    const int known = e.rows, round = e.round;
+    e.rows = e.round = 1;           // one pipeline for all lengths
+    e.step("neural.weights", "neural_open", {w->data, scales + size_t(layer)*OUTPUTS*4, s.weights.span}, groups(OUTPUTS/8), EIGHT, Hand{});
+    e.step("neural.inputs", "neural_inputs", {x, s.codes.at(s.model->rows).span, s.steps}, groups(rows), LANES, Hand{});
+    e.rows = known; e.round = round;
+}
+uint64_t Neural::start(int set, id<MTLSharedEvent> gate, uint64_t after) {
+    Set * s = &sets.at(size_t(set));
+    const Model * m = s->model;
+    const int rows = s->rows;
+    return lane.add(gate, after, "layer " + std::to_string(s->layer) + ", piece " + std::to_string(set), [=, this] {
+        const int product = products++;
+        const auto & codes = s->codes.at(m->rows); const auto & sums = s->sums.at(m->rows);
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            if (attempt) ++repeated;
+            if (!(spoil && spoil(product, attempt)) && m->model.run(codes, s->weights, sums)) return;
+        }
+        ++replaced;                 // slow, but the same sums
+        plain_product(INPUTS, OUTPUTS, 2*rows, (const int8_t *) codes.base, (const int8_t *) s->weights.base, (__fp16 *) sums.base);
+    });
+}
+void Neural::add(Encoder & e, int set, Span out) {
+    auto & s = sets.at(size_t(set));
+    const int known = e.rows, round = e.round;
+    e.rows = e.round = 1;
+    e.step("neural.sums", "neural_add", {s.steps, scales + size_t(s.layer)*OUTPUTS*4, s.sums.at(s.model->rows).span, out}, groups(OUTPUTS/256, s.rows), LANES, Hand{});
+    e.rows = known; e.round = round;
+}
+
+}  // namespace qwen4

@@ -1,0 +1,58 @@
+// The input product of Qwen4's delta nets on the Neural Engine, while the GPU works on another piece of the prompt (long.mm). Fast mode: INT8 weights with one step for each output, inputs of 15 bits with one step for each token.
+#pragma once
+#include "../engine.h"
+#include "../lanes.h"
+#include "../units.h"
+#include <array>
+#include <atomic>
+
+namespace qwen4 {
+
+class Neural {
+public:
+    static constexpr int INPUTS = 2048, OUTPUTS = 12288, SETS = 2;      // SETS: pieces of a prompt that can have a product under way
+    // weights: by layer, null where there is none. They have to be loaded before `prepare`, which loads the models from the engine's folder in the background
+    Neural(core::Engine & engine, std::vector<const core::Tensor *> weights);
+    ~Neural();
+    Neural(const Neural &) = delete;
+    static bool fits(const core::Chip & chip, const core::Tensor & weight);
+    void prepare();                 // once, when all weights are there
+    void settle();                  // for tests: until works() says how it is
+    bool works() const { return done && good; }
+    int most() const { return works() ? models.back().rows : 0; }       // tokens of a product
+    // Before each prompt. False: the GPU has to read it alone, because the models aren't there (yet), or the Mac is short of memory. Then nothing was changed
+    bool begin();
+    void end();                     // after it. The shared memory goes `keep` seconds later, or at once if the Mac is short of memory
+    void wake();                    // a product for nobody, into the last set: after a rest the first one may take longer
+    // 1. in a submission of the GPU: weights and inputs for the unit. x: [rows][INPUTS] FP16
+    void open(core::Encoder & e, int set, int layer, core::Span x, int rows);
+    // 2. behind the signal of that submission. What needs the product waits until the count of `lane` has reached the result
+    uint64_t start(int set, id<MTLSharedEvent> gate, uint64_t after);
+    // 3. out: [rows][OUTPUTS] FP32
+    void add(core::Encoder & e, int set, core::Span out);
+    core::Lane lane;
+    std::atomic<int> products{0}, repeated{0}, replaced{0};         // replaced: failed twice, so the processor calculated it
+    std::function<bool(int product, int attempt)> spoil;            // for tests: true lets an attempt fail
+    std::atomic<bool> tight{false};                                 // the system has said that memory is short. For tests, too
+    size_t bytes() const;                                           // of the shared memory now
+    double keep = 10;
+private:
+    struct Model { core::Neural model; int rows; };                 // rows: most tokens
+    struct Set { core::Shared weights; std::map<int, core::Shared> codes, sums; core::Span steps; const Model * model = nullptr; int layer = 0, rows = 0; };
+    void drop();
+    core::Engine & engine;
+    std::vector<const core::Tensor *> weights;
+    std::vector<Model> models;      // from small to large
+    std::array<Set, SETS> sets;
+    core::Span scales;              // [layer][OUTPUTS] the INT8 step of each output's weights
+    std::atomic<bool> done{false}, good{false};
+    std::thread loader;
+    mutable std::mutex lock;        // who has the shared memory: a prompt, or the one that drops it
+    bool busy = false;
+    uint64_t prompts = 0;
+    std::shared_ptr<int> alive = std::make_shared<int>(0);          // for what runs later: gone if this is
+    dispatch_queue_t later = nil;
+    dispatch_source_t pressure = nil;
+};
+
+}  // namespace qwen4
