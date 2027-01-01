@@ -732,33 +732,67 @@ int main() {
 
 
 def test_memory_of_dropped_copies_goes_back_to_the_system(tmp_path):
-    """macOS goes on counting large blocks that malloc got back, 0.4 GB and more for chats of 4,000 tokens with Qwen4."""
+    """macOS goes on counting large blocks that malloc got back. And a small chat in the block of a large one takes only what it needs."""
     text = (ROOT / "metalport/gguf/chat_memory.h").read_text()
     body = text[text.index("struct Bytes {"):text.index("struct ChatMemory {")]
-    (tmp_path / "a.cpp").write_text("#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n#include <list>\n#include <memory>\n#include <new>\n#include <libproc.h>\n#include <sys/mman.h>\n#include <unistd.h>\n" + body + """
-size_t used() { rusage_info_v4 r{}; proc_pid_rusage(getpid(),RUSAGE_INFO_V4,(rusage_info_t *)&r); return r.ri_phys_footprint >> 20; }
+    (tmp_path / "a.cpp").write_text("".join(f"#include <{x}>\n" for x in ("cstdio", "cstdlib", "cstring", "list", "memory", "new", "libproc.h", "sys/mman.h", "unistd.h")) + body + """
+size_t used() { rusage_info_v4 r{}; proc_pid_rusage(getpid(),RUSAGE_INFO_V4,(rusage_info_t *)&r); return r.ri_phys_footprint; }
+constexpr size_t MB = 1 << 20;
 int main() {
     const size_t start = used();
+    bool good = true;
     std::list<Bytes> list;
+    const auto right = [&](const char * what) {        // what the blocks say they take is what macOS counts
+        size_t held = 0;
+        for (auto & b : list) held += b.capacity();
+        const size_t now = used()-start;
+        if (now > held+8*MB || held > now+8*MB) { good = false; std::printf("%s: %zu MB held, %zu MB counted. ",what,held/MB,now/MB); }
+    };
+    const auto fill = [&](Bytes & b, size_t n, int x) { b.resize(n); std::memset(b.data(),x,n); };
     for (size_t i = 0; i < 9; ++i) {
         if (list.size() > 2) list.pop_back();
         Bytes b;
-        b.resize((60+i*9) << 20);
-        std::memset(b.data(),1,b.size());
+        fill(b,(60+i*9)*MB,1);
         list.push_front(std::move(b));
+        right("copies come and go");
     }
-    size_t held = 0;
-    for (auto & b : list) held += b.size() >> 20;
-    const size_t full = used()-start;
-    const auto * same = list.front().data();
-    list.front().resize(list.front().size()-1);         // fits: the same memory
-    const bool again = list.front().data() == same;
-    Bytes other = list.front();
-    other.resize(other.size());                         // somebody else reads it: new memory
-    const bool apart = other.data() != same && list.front().data() == same;
+    Bytes & b = list.front();
+    const auto * same = b.data();
+    const size_t large = b.size();
+    for (size_t n : {large/2+1, 7*MB+5, size_t(1), 30*MB, large+large/9}) {
+        fill(b,n,2);
+        good = good && b.data() == same && b.size() == n && b.capacity() == Bytes::pages(n);
+        right("another size");
+    }
+    fill(b,2*large,3);                                  // too large for the block
+    right("a new block");
+    same = b.data();
+    Bytes other = b;
+    fill(other,large,4);                                // somebody else reads it: new memory
+    good = good && other.data() != same && b.data() == same && b.size() == 2*large && b[2*large-1] == 3;
+    b.resize(0);
+    good = good && b.empty() && !b.capacity() && !b.data();
     other = Bytes{};
     list.clear();
-    std::printf("%d %d %d %d",full < held+20,again,apart,used() < start+20);
+    right("all gone");
+    std::puts(good ? "good" : "");
 }""")
     subprocess.run(["clang++", "-std=c++17", "-Wall", "-Werror", tmp_path / "a.cpp", "-o", tmp_path / "a"], check=True)
-    assert subprocess.check_output([tmp_path / "a"], text=True) == "1 1 1 1"
+    assert subprocess.check_output([tmp_path / "a"], text=True).strip() == "good"
+
+
+@needs_libs
+@pytest.mark.parametrize("window", [2048, 32])
+@pytest.mark.parametrize("mode", ["direct", "mtp"])
+def test_kept_chats_stay_within_their_limit(pairs, window, mode):
+    """Large and small chats in turns, with a store that is nearly full. Copies and the marks of the running chat count together."""
+    with Chats(pairs, window) as w:
+        size = 3 if window == 2048 else 1           # a short window makes small copies
+        most, full, left = size * 2**20, 0, False
+        for i, words in enumerate((300, 9, 150, 300, 20, 200, 9, 9, 300, 40)):
+            stats = ask(w, [f"{i}. " + "Third. " * words], mode, chats_mb=size)[1]
+            total = stats["chats_bytes"] + stats["chat_bytes"]
+            assert total <= most, (i, stats["chats_bytes"], stats["chat_bytes"])
+            full, left = max(full, total), left or stats["chats_n"] < i
+            time.sleep(0.2)
+        assert left and full > most / 2, (left, full)

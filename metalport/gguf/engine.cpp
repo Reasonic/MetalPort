@@ -525,6 +525,12 @@ struct Runtime {
         copy_steps = {{"faults",after.ru_minflt-before.ru_minflt},{"disk_reads",after.ru_majflt-before.ru_majflt}};
         for (const auto & [step, took] : others.steps) copy_steps[step] = took;
     }
+    // The copies and the marks of the chat in memory share one limit, at every moment.
+    bool chat_space(size_t more) {
+        const size_t room = chats_room(), need = now.bytes()+more;
+        if (need <= room) others.make_room(room-need);
+        return need <= room;
+    }
     Json standing;
     Ids tried;                          // the last text that was read or refused
     std::map<Ids,std::pair<Ids,Ids>> greetings;     // last tokens of a chat prompt: the markup before the first text of the last two answers
@@ -867,7 +873,8 @@ Json Runtime::run(const Json & req) {
             SavedChats::Copy copy;
             ChatFiles::File again;
             keep();
-            if (files.read(file->name,again,&copy)) {
+            if (!chat_space(file->bytes)) {}    // this prompt is read in full
+            else if (files.read(file->name,again,&copy)) {
                 others.list.push_front(std::move(copy));
                 others.list.front().chat.home = ++others.last;
                 if (draft) draft->reset(true);
@@ -1021,7 +1028,7 @@ Json Runtime::run(const Json & req) {
         if (end == fork) {
             llama_synchronize(target.ctx.get());
             auto saving=Clock::now();
-            now.mark(target,stateful,hybrid,end,n-end+limit,true);
+            now.mark(target,stateful,hybrid,end,n-end+limit,[&](size_t more) { return chat_space(more); },true);
             save_ms+=ms(saving);
         }
         pos=end;
@@ -1047,7 +1054,7 @@ Json Runtime::run(const Json & req) {
     }
     if (chats) {
         const auto saving = Clock::now();
-        now.mark(target,stateful,hybrid,n,limit);
+        now.mark(target,stateful,hybrid,n,limit,[&](size_t more) { return chat_space(more); });
         save_ms += ms(saving);
     }
     if (greeted && head) plugin->follow(n,n-batch_at,greeted);
