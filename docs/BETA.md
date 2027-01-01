@@ -80,6 +80,10 @@ python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out
 - **Memory.** If memory runs out, the running request fails and the next one loads the model again. Use a smaller `--context` or a smaller model.
 - **Speed differs by Mac.** On the M2, exact mode is about as fast as llama.cpp. Short prompts with small models sometimes take about 1.6 times as long there.
 - **Drafting** turns itself off in exact mode where equal scores are not proven.
+- **Qwen4's fast mode on an M5** loses a little accuracy inside chats, 0.75% in perplexity. With prompts above 2,048 tokens more than 1% cannot be excluded. [Measured values](NATIVE_ENGINE.md#accuracy-in-chats)
+- **Programs that send all earlier reasoning back** are covered by no accuracy check yet.
+- **Chats are kept in memory** by default only for Qwen4 in fast mode. For Muse Glimmer that stays off until its checks are complete.
+- **New texts right after the start** take up to 0.03 s longer to the first word with Qwen4. [Details](NATIVE_ENGINE.md#new-texts)
 
 ## Go back or remove it
 
