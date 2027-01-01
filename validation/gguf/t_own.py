@@ -95,6 +95,7 @@ def main(folder, model, draft, *parts):
         r = w.ask(chat(n, sentences), 160)
         show(f"alone, {sentences} sentences", r, n)
         alone[n] = r["tokens"]
+        print(f"   it says: {r['text'][:300]!r}", flush=True)
         if n == 0:
             w.reset()
             same("asked twice", w.ask(chat(n, sentences), 160)["tokens"], r["tokens"])

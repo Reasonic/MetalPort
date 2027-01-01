@@ -100,7 +100,7 @@ class UntilGone(Stop):
 
 
 class ChatHandler(BaseHTTPRequestHandler):
-    # One request runs at a time, so a client that connects and stays silent blocks the others.
+    # Where one request runs at a time, a client that connects and stays silent blocks the others.
     timeout = 30
 
     def log_message(self, *args):
@@ -189,11 +189,11 @@ class ChatHandler(BaseHTTPRequestHandler):
         info = dict(
             id="chatcmpl-" + uuid4().hex, created=int(time.time()), model="metalport"
         )
-        started = False
+        started, result = False, {}
         stop = UntilGone(self.connection)
         try:
             if stream:
-                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, stop=stop)
+                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, stop=stop, result=result)
                 first = next(pieces, None)
 
                 def event(choices, **more):
@@ -216,9 +216,9 @@ class ChatHandler(BaseHTTPRequestHandler):
                         send(dict([first]))
                     for piece in pieces:
                         send(dict([piece]))
-                    send({}, engine.last_result["finish_reason"])
+                    send({}, result["finish_reason"])
                     if counted:
-                        event([], usage=usage(engine.last_result))
+                        event([], usage=usage(result))
                     self.wfile.write(b"data: [DONE]\n\n")
                 finally:
                     # The next answer begins behind the end of this one. If the client has gone, it ends now.
@@ -226,8 +226,7 @@ class ChatHandler(BaseHTTPRequestHandler):
                     for _ in pieces:
                         pass
             else:
-                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, stop=stop)
-                result = engine.last_result
+                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, stop=stop, result=result)
                 message = result.get("message", dict(content=text))
                 self.reply(
                     200,
@@ -273,10 +272,18 @@ def only_this_computer():
 
 
 class ChatServer(HTTPServer):
+    request_queue_size = 64
+
     def server_bind(self):
         """Without HTTPServer's search for the name of this computer. It can take many seconds and nothing uses it."""
         socketserver.TCPServer.server_bind(self)
         self.server_name, self.server_port = self.server_address[:2]
+
+
+class ManyServer(socketserver.ThreadingMixIn, ChatServer):
+    """A thread for each request, for an engine that answers several at once."""
+
+    daemon_threads = True
 
 
 def make_server(engine, port, reasoning="auto"):
@@ -298,7 +305,7 @@ def make_server(engine, port, reasoning="auto"):
         if engine.chats_mb:     # for the same reason
             raise ValueError("Keep chats only on a server for this computer")
         engine.chats_mb = 0
-    server = ChatServer((HOST, port), ChatHandler)
+    server = (ManyServer if engine.several else ChatServer)((HOST, port), ChatHandler)
     server.engine = engine
     server.reasoning = reasoning
     return server

@@ -1,8 +1,10 @@
 """The worker around our own engine, with llama.cpp on the processor as the engine behind it. Today's worker is the reference for every token."""
+import http.client
 import json
 import os
 import random
 import subprocess
+import threading
 import time
 
 import pytest
@@ -35,7 +37,12 @@ class Fast(Native):
     """The Python engine in fast mode, the only one of our own engine."""
 
     def _start(self, mode, prepared):
+        prepared[1].update({k: v for k, v in os.environ.items() if k.startswith("MP_TEST_")})       # which it gives to no worker
+        self._prepared, self._allow_untested = prepared, False
         super()._start("fast", prepared)
+
+    def _prepare(self, mode, allow_untested=False):
+        return self._prepared
 
 
 class Side:
@@ -390,6 +397,101 @@ def test_a_closed_stream_keeps_the_worker(own, folder):        # noqa: F811
         assert next(pieces)
         pieces.close()
         assert engine.generate(HELLO, max_tokens=14) and engine._proc is process
+
+
+def post(ours, messages, count, stream=True):
+    """An open answer of the server. Closing it hangs up."""
+    c = http.client.HTTPConnection("127.0.0.1", ours.server.server_port, timeout=60)
+    c.request("POST", "/v1/chat/completions", json.dumps(dict(messages=messages, max_tokens=count, stream=stream, stream_options=dict(include_usage=True))), {"Content-Type": "application/json"})
+    return c
+
+
+def heard(answer):
+    """The text of a stream, its end and its number of tokens."""
+    text, finish, used = [], None, None
+    for line in answer:
+        if line.startswith(b"data: {"):
+            data = json.loads(line[6:])
+            assert "error" not in data, data
+            used = data.get("usage") or used
+            for choice in data["choices"]:
+                text += [(k, v) for k, v in choice["delta"].items() if k != "role"]
+                finish = choice["finish_reason"] or finish
+    return ["".join(v for k, v in text if k == kind) for kind in ("reasoning_content", "content")], finish, used and used["completion_tokens"]
+
+
+@pytest.mark.parametrize("together", [1, 4])
+def test_the_server_answers_several_at_once(own, folder, together, monkeypatch):        # noqa: F811
+    """Each gets what it gets alone, also if one of them hangs up while it reads or writes, or if somebody deletes all chats in between."""
+    monkeypatch.setenv("MP_TEST_TOGETHER", str(together))
+    talks = {n: [dict(role="user", content=f"{n} tell me {w} " * (3 + 40*(n == 2)))] for n, w in enumerate(("more", "less", "all", "why", "how"))}
+    with Fast(own, folder / "muse-long.gguf", chats_mb=64) as engine, Local(engine) as ours:
+        assert engine.several
+        alone = {n: heard(post(ours, talk, 90).getresponse()) for n, talk in talks.items()}
+        assert all(a[1] == "length" and a[2] == 90 for a in alone.values())
+        for gone in (None, 0, 2):
+            for after in (0, 1, 30):
+                engine.reset()
+                process, got = engine._proc, {}
+                started = threading.Barrier(len(talks) + 1)
+
+                def client(n):
+                    c = post(ours, talks[n], 90 if n != gone else 1500)
+                    started.wait()
+                    if n == gone and not after:
+                        time.sleep(0.01)
+                        c.close()
+                        return
+                    answer = c.getresponse()
+                    if n == gone:
+                        for _ in range(2*after):
+                            answer.readline()
+                        answer.close()
+                        c.close()
+                    else:
+                        got[n] = heard(answer)
+                threads = [threading.Thread(target=client, args=(n,)) for n in talks]
+                for t in threads:
+                    t.start()
+                started.wait()
+                began = time.monotonic()
+                if after == 1:
+                    engine.reset()
+                for t in threads:
+                    t.join(60)
+                assert got == {n: a for n, a in alone.items() if n != gone}, (gone, after)
+                engine.reset()      # it waits for all that still run, so the one that hung up has ended too
+                assert time.monotonic() - began < 30 and engine._proc is process
+
+
+def test_when_the_worker_ends_every_request_hears_it_and_the_next_one_works(own, folder):        # noqa: F811
+    with Fast(own, folder / "muse-long.gguf", chats_mb=64) as engine:
+        whole, heard_it = engine.generate(HELLO, max_tokens=30), []
+        begun = threading.Barrier(4)
+
+        def ask():
+            pieces = engine.stream(HELLO, max_tokens=1700)
+            next(pieces)
+            begun.wait()
+            try:
+                list(pieces)
+            except RuntimeError as exc:
+                heard_it.append(str(exc))
+        threads = [threading.Thread(target=ask) for _ in range(3)]
+        for t in threads:
+            t.start()
+        begun.wait()
+        engine._proc.kill()
+        for t in threads:
+            t.join(20)
+        assert len(heard_it) == 3 and all("exited early" in why for why in heard_it)
+        again = []
+        threads = [threading.Thread(target=lambda: again.append(engine.reopen())) for _ in range(3)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(30)
+        assert sorted(again) == [False, False, True] and engine.generate(HELLO, max_tokens=30) == whole
 
 
 def test_the_beginning_is_read_before_the_first_question(own, pairs, today):     # noqa: F811
