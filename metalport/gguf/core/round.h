@@ -1,0 +1,25 @@
+// Choosing tokens on the chip, see round.metal. Nothing here knows a model.
+#pragma once
+#include "engine.h"
+#include "round.metal"
+
+namespace core {
+
+// temperature 0: always the best token. top_k 0, top_p 1 and min_p 0 are off. The temperature comes first, then top_k, top_p and min_p.
+Wish wish(int words, double temperature, int top_k, double top_p, double min_p, uint64_t seed, const std::vector<int> & ends);
+
+// The same choice on the processor, found another way: for the tests, and for answers that need the processor. -1: a score is no number.
+// place: position of the new token in the text
+int choose(const float * scores, const Wish & wish, uint32_t place);
+
+// Work places for all rows of a check, whoever's they are.
+struct Chooser {
+    Span picks, cuts, bins;
+    Chooser(Engine & engine, int words);
+    void clean();                                       // after a check that failed
+    // For the chat whose Check is in buffer 0 (Encoder::chat), with its own wish and chain. w: what the wish holds. scores [ROWS][words] and lines [ROWS] of
+    // the whole check. Leaves the record, the chat's next Check and the first of its next lines. The caller waits before and after.
+    void encode(Encoder & e, const Wish & w, int rows, Span scores, Span lines, Span wish, Span chain, Span record, Span next, Span next_lines) const;
+};
+
+}  // namespace core
