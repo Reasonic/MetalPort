@@ -78,6 +78,17 @@ static int run(const char * path, const char * out) {
         load(first, first_pos, 0); const auto x = step("first chat again after " + std::to_string(n), 7, 7, first_at); if (alone.empty()) alone = x; else again("first chat", alone, x);
         load(second, second_pos, 0); step(name + ", back in it", 3, 3, 8*n + 2);
     }
+    // 6. A chat is taken back as the engine's kept chats do it: a mark at the end of its prompt, an answer of checks across a multiple of 256, a copy of the whole chat, another
+    // chat of another length in between, then the copy, the mark's states and the cut. The same answer again must give the same bits, from its first check on.
+    for (int n : {240, 590}) {
+        const std::string name = "taken back to " + std::to_string(n);
+        const auto answer = [&](const std::string & say) { std::vector<float> all; int to = 11*n; for (int r : {8, 3, 5, 2, 7, 4, 6, 1, 8, 2, 5}) { const auto x = step(say.empty() ? "" : say + ", check at " + std::to_string(pos), r, r, to); all.insert(all.end(), x.begin(), x.end()); const int k = r == 1 ? 1 : r - r%3; keep(r, k); to += k; } return all; };
+        clear(); step(name + ", prompt", n, 1, 5*n); const auto mark = save(PART); const auto x = answer(name); const auto whole = save(0); const int whole_pos = pos;
+        clear(); step(name + ", other chat", 1000 - n, 1, 3*n); answer("");
+        clear(); load(whole, whole_pos, 0); load(mark, n, PART); if (!llama_memory_seq_rm(mem, 0, n, -1) || llama_memory_seq_pos_max(mem, 0) != n - 1) { printf("taking back FAILED\n"); return 1; }
+        again(name, x, answer(name + ", again"));
+        clear(); load(whole, whole_pos, 0); step(name + ", on from its end", 6, 6, 13*n); keep(6, 2);
+    }
     auto b = save(PART); put("state at the end", 1, b.data(), b.size());
     printf("vocabulary %d, %d batches, %d repeats differ\n", size, steps, wrong); llama_batch_ext_free(batch); llama_free(ctx); llama_model_free(model); file.close(); return file.fail() ? 1 : wrong ? 1 : 0;
 }
