@@ -83,6 +83,7 @@ private:
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. `apart` is room for the large columns of the weights.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart);
     void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
+    struct { bool ahead = true, wide = true, halves = true; } m5;      // trials: what the chips with a matrix unit do differently, CORE_LONG_M5=ahead,wide,halves
     void prepare(const Kind & kind, const Weight & w, Rows & to, const char * name);
     void ready_rows(core::Passes & p, const Kind & kind, const Weight & w, Rows & to);
     void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products);

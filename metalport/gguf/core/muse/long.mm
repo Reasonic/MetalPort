@@ -58,6 +58,7 @@ static std::vector<int> sizes_of(int n, int small) {        // pieces of a promp
 
 Long::Long(core::Engine & engine, const muse::Layer & start, const muse::Layer * from, int count, const muse::Layer & end, const Split & split)
     : engine(engine), late(split.late), unit(engine.chip.unit), neural(engine.chip.device), cores(engine.chip.device) {
+    if (const char * t = getenv("CORE_LONG_M5")) { int a = 1, w = 1, h = 1; need(sscanf(t, "%d,%d,%d", &a, &w, &h) == 3, "CORE_LONG_M5"); m5 = {a != 0, w != 0, h != 0}; }
     need(count > 0 && count <= LAYERS && start["token_embd"].type == "Q4_K" && start["token_embd"].order == "file", "the layers of long prompts");
     table = start["token_embd"].data; output = weight(end["output"]); output_norm = end["output_norm"].data;
     for (int i = 0; i < count; ++i) {
@@ -162,7 +163,7 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
     s.n = n; s.size = nullptr; s.neural = s.cores = 0;
     // With several pieces under way the Neural Engine has time for its widest models: for 512 tokens the one for 640 takes longer, but spares the GPU 3,840 rows.
     // Of two pieces the GPU waits for the last product, so there it takes rows of that.
-    const bool wide = under_way > (&kind == &kinds[1] && !unit ? 2 : 1);       // on the M5 the GPU doesn't wait for it
+    const bool wide = under_way > (&kind == &kinds[1] && !(unit && m5.wide) ? 2 : 1);
     for (const auto & size : kind.sizes) if (size.N >= n && !s.size && (!wide || size.neural == kind.widest)) s.size = &size;
     const Size & size = *s.size;
     const int K = kind.K, all = whole(n);
@@ -311,7 +312,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         const auto & c = pieces[size_t(piece)];
         watch(layer, piece, (const float *) c.stream.buffer.contents, c.first, c.n);
     };
-    const auto ahead = [&](const Kind & kind) { return unit && kind.whole && !kind.cores; };
+    const auto ahead = [&](const Kind & kind) { return unit && m5.ahead && kind.whole && !kind.cores; };
     for (auto & set : rows) for (auto & one : set) one.last = one.ready = 0;
     if (ahead(kinds[0])) { prepare(kinds[0], layers[0].feed_up, rows[0][0], "weights of up"); prepare(kinds[0], layers[0].feed_gate, rows[0][1], "weights of gate"); }
     if (ahead(kinds[1])) prepare(kinds[1], layers[0].feed_down, rows[0][2], "weights of down");
@@ -350,9 +351,9 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         };
         if (s.size->neural) add(s.size->neural, end - s.size->neural, s.sums[0].apart_neural, s.sums[1].apart_neural, s.sums[0].neural.at(s.size->N).span, s.sums[1].neural.at(s.size->N).span);
         if (kind.cores) add(kind.cores, end, s.sums[0].apart_cores, s.sums[1].apart_cores, s.sums[0].cores, s.sums[1].cores);
-        if (own && unit) p.step("SwiGLU", "long_glu", {s.sums[0].graphics, s.sums[1].graphics, s.wide}, each(c.n), lanes, Args{INNER, own, c.n, 0, own, 0, 0});
+        if (own && unit) p.step("SwiGLU", m5.halves ? "long_glu_half" : "long_glu", {s.sums[0].graphics, s.sums[1].graphics, s.wide}, each(c.n), lanes, Args{INNER, own, c.n, 0, own, 0, 0});
         p.wait();
-        if (own && unit) { show(p, "up", number, s.sums[0].graphics, size_t(c.n)*size_t(own), false); show(p, "gate of up", number, s.sums[1].graphics, size_t(c.n)*size_t(own), false); }
+        if (own && unit) { show(p, "up", number, s.sums[0].graphics, size_t(c.n)*size_t(own), m5.halves); show(p, "gate of up", number, s.sums[1].graphics, size_t(c.n)*size_t(own), m5.halves); }
         show(p, "SwiGLU", number, s.wide, size_t(c.n)*INNER, true);
         Slot & to = closing[size_t(step%downs)];
         give(p, kinds[1], to, s.wide, c.n, step%count, {{&l.feed_down, &set[2]}});
@@ -389,7 +390,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
             for (int i = 0; i < 2; ++i) {
                 auto & to = s.sums[i].graphics;
                 if (!to.buffer) to = room_for(size_t(PART)*size_t(kinds[0].graphics)*4);
-                unit_product(p, "up and gate", i ? l.feed_gate : l.feed_up, s, kinds[0].most, s.codes.at(s.size->N).span, s.sums[i].apart_graphics, own, c.n, to, own);
+                unit_product(p, "up and gate", i ? l.feed_gate : l.feed_up, s, kinds[0].most, s.codes.at(s.size->N).span, s.sums[i].apart_graphics, own, c.n, to, own, m5.halves);
             }
         } else if (own) in_tiles(c.n, [&](int some, int first, int tiles) {         // these rows are through with SwiGLU here
             const size_t r = size_t(first);

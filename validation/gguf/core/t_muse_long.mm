@@ -3,7 +3,7 @@
 // t_muse_long MODEL KERNELS PROMPTS.txt:NAME ...           without stock: this line "NAME id id ..." against our own pieces of up to 99 tokens
 //   waits: what each unit does and what it waits for before, by name, and everything in order for two layers in the middle
 //   fail: a Neural Engine product fails on purpose, once and twice in a row: the scores have to stay the same bits
-//   times: 6 prompts, and how often the Neural Engine failed
+//   times: 6 prompts (LONG_RUNS: another number), and how often the Neural Engine failed. No values, so a prompt from PROMPTS.txt isn't read by our pieces before
 //   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
 // LONG_TIMES=FILE: with waits or both, every job of the last prompt: unit, from, to in ms, name. With times of every prompt, in FILE-0 to FILE-5
@@ -53,7 +53,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     if (!made || layers != muse::LAYERS) { printf("this model has no long prompts here\n"); return 1; }
     muse::Long & model = *made;
     const auto chat = whole->chat();
-    if (!f) {
+    if (!f && what != "times") {
         int row = 0, seen = 0;                  // first token of the piece, and its tokens
         whole->watch = [&](const char * name, int layer, const float * v, int width) {
             if (std::string(name) != "l_out") return;
@@ -190,7 +190,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     }
     if (what != "values") {
         model.trace = what == "trace";
-        for (int i = 0; i < (what == "times" ? 6 : 4); ++i) {
+        for (int i = 0; i < (what == "times" ? getenv("LONG_RUNS") ? atoi(getenv("LONG_RUNS")) : 6 : 4); ++i) {
             read();
             printf("%s %d tokens: %.0f ms, %.0f tokens/s\n", i ? "  " : "first", n, model.total*1e3, n/model.total);
             units();

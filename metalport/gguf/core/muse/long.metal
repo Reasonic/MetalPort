@@ -69,11 +69,14 @@ kernel void long_taken(constant Long & a [[buffer(30)]], device const float4 * s
 }
 
 // SwiGLU of the first a.M rows, [token][pitch], into the last product's inputs.
-kernel void long_glu(constant Long & a [[buffer(30)]], device const float4 * up [[buffer(1)]], device const float4 * gate [[buffer(2)]], device half * text [[buffer(3)]],
+template<class F>
+kernel void long_glu(constant Long & a [[buffer(30)]], device const F * up [[buffer(1)]], device const F * gate [[buffer(2)]], device half * text [[buffer(3)]],
         uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     up += ulong(n)*(a.pitch/4); gate += ulong(n)*(a.pitch/4);
-    for (int i = lane; i < a.M/4; i += 32) *place4(text, a.K, n, 4*i) = half4(clamp(gate[i]/(1 + exp(-gate[i]))*up[i], -65000.f, 65000.f));
+    for (int i = lane; i < a.M/4; i += 32) { const float4 g = float4(gate[i]); *place4(text, a.K, n, 4*i) = half4(clamp(g/(1 + exp(-g))*float4(up[i]), -65000.f, 65000.f)); }
 }
+template [[host_name("long_glu")]] kernel decltype(long_glu<float4>) long_glu<float4>;
+template [[host_name("long_glu_half")]] kernel decltype(long_glu<half4>) long_glu<half4>;
 
 // The sum of each 16 inputs of the last product, for the rows from a.row on: feed.metal leaves those of the rows before. One SIMD group for a token.
 kernel void long_shares(constant Long & a [[buffer(30)]], device const half4 * text [[buffer(1)]], device float * shares [[buffer(2)]], uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
