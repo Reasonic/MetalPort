@@ -16,6 +16,14 @@ struct Q4_K {
         for (short i = 0; i < 8; ++i) v[i] = scale*float4((uchar4(*(device const packed_uchar4 *) (w + 16 + k/2*32 + 4*i)) >> uchar(4*(k & 1))) & uchar4(15)) - least;
     }
 };
+struct Q8_0 {
+    static uint bytes(uint n) { return n/32*34; }
+    static void get(device const uchar * w, uint n, thread float4 * v) {
+        w += n*34;
+        const float d = *(device const half *) w;
+        for (short i = 0; i < 8; ++i) v[i] = d*float4(*(device const packed_char4 *) (w + 2 + 4*i));
+    }
+};
 struct BF16 {
     static uint bytes(uint n) { return n*2; }
     static void get(device const uchar * w, uint n, thread float4 * v) { for (short i = 0; i < 8; ++i) v[i] = as_type<float4>(uint4(((device const ushort4 *) w)[n*8 + i]) << 16); }
@@ -41,6 +49,7 @@ template<class T> kernel void draft_product(device const uchar * w [[buffer(1)]]
 typedef decltype(draft_product<BF16>) draft_product_t;
 template [[host_name("draft_product_Q4_K")]] kernel draft_product_t draft_product<Q4_K>;
 template [[host_name("draft_product_BF16")]] kernel draft_product_t draft_product<BF16>;
+template [[host_name("draft_product_Q8_0")]] kernel draft_product_t draft_product<Q8_0>;        // for Qwen4's draft
 
 static float2 angle(uint position, int i) { const float a = position*pow(ROPE, -i/64.0f); return float2(cos(a), sin(a)); }
 // RMS norm with weights. Groups: rows, 416 threads of 16 columns each
