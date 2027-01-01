@@ -1,15 +1,17 @@
 """The worker around our own engine, with llama.cpp on the processor as the engine behind it. Today's worker is the reference for every token."""
+import array
 import http.client
 import json
 import os
 import random
 import subprocess
+import sys
 import threading
 import time
 
 import pytest
 
-from test_gguf_chat import HELLO, Chats, Local, Native, folder, pairs     # noqa: F401, two are fixtures
+from test_gguf_chat import HELLO, Chats, Local, Native, chain, folder, pairs     # noqa: F401, two are fixtures
 from test_gguf_dflash2 import LIBS, PIN, ROOT, needs_libs
 
 pytestmark = needs_libs
@@ -600,6 +602,98 @@ def test_the_server_passes_temperature_and_seed_on(own, pairs, together, monkeyp
         assert post(ours, presence_penalty=1)[0] == 400 and post(ours, **asked["warm"]) == alone["warm"]
 
 
+@pytest.fixture(scope="module")
+def talks(folder):       # noqa: F811
+    """A model with a short reasoning and an answer without end, in which a character comes in two tokens."""
+    template, script = PIN / "models/templates/Qwen3.5-4B.jinja", chain("\n", "Hm", "\n</think>\n\n", "Yes", " sir", "0xc3", "0xa9", ", ", "Yes")
+    subprocess.run([sys.executable, "-B", ROOT / "validation/gguf/t_draft_tiny.py", PIN / "gguf-py", "script", folder / "talks.gguf", template,
+                    json.dumps(dict(script=script, special=["<|endoftext|>", "<|im_end|>", "<|im_start|>"]))], check=True)
+    return folder / "talks.gguf"
+
+
+@pytest.mark.parametrize("name", ["talks", "muse-long", "2048/target"])
+def test_a_stop_text_ends_an_answer_and_nobody_sees_it(own, folder, pairs, talks, name):        # noqa: F811
+    """Every cut of the answer as stop text, also inside a token, across tokens and in the last piece. With and without the reasoning apart, streamed or not."""
+    chance = random.Random(4)
+    with Side(own, None, model=folder / f"{name}.gguf") as w:
+        for reasoning in ("auto", "raw"):
+            asked = dict(messages=HELLO, max_tokens=60, reasoning=reasoning, predictor="mtp", rounded=True, chats_mb=64)
+            whole = w.whole(asked)
+            text = whole["message"]["content"] if "message" in whole else whole["text"]
+            if name == "muse-long" and reasoning == "auto":             # it never gets behind its reasoning, and stop texts are not looked for in there
+                thought = whole["message"]["reasoning_content"]
+                assert not text and len(thought) > 5
+                same = w.whole(dict(asked, stop_texts=[thought[2:5], thought[-3:]]))
+                assert same["message"] == whole["message"] and same["tokens"] == whole["tokens"] and same["finish_reason"] == whole["finish_reason"]
+                continue
+            assert len(text) > 5
+            tried = 0
+            for _ in range(80):
+                at = chance.randrange(len(text))
+                stops = [text[at:at + chance.randrange(1, 8)], *(["never there"] if at % 2 else []), *([text.rstrip("\ufffd")[-3:]] if at % 3 else []), text[at:at + 2] + "\u0001"]
+                if "\ufffd" in "".join(stops):                          # part of a character: no text of a request
+                    continue
+                tried += 1
+                # who is whole first, and of those the longest
+                end, begin = min((text.find(s) + len(s), text.find(s)) for s in stops if s in text)
+                w.put(id=98, **dict(asked, stop_texts=stops, stream=bool(at % 5)))
+                seen, raw = "", b""
+                while "bytes" in (event := w.line()):
+                    seen, raw = seen + event.get("parts", {}).get("content", ""), raw + bytes(event["bytes"])
+                shown = event["message"]["content"] if "message" in event else event["text"]
+                assert shown == text[:begin] and event["finish_reason"] == "stop", (stops, text)
+                assert event["tokens"] == whole["tokens"][:len(event["tokens"])]
+                if at % 5:
+                    assert (seen if "message" in event else raw.decode()) == shown, (stops, text)
+            assert tried > 20
+            near = w.whole(dict(asked, stop_texts=[text[-4:] + "!", "never there"], stream=True))       # what was held back comes at the end
+            assert (near["message"]["content"] if "message" in near else near["text"]) == text and near["finish_reason"] == whole["finish_reason"] and near["tokens"] == whole["tokens"]
+            assert w.whole(asked)["tokens"] == whole["tokens"]
+
+
+def test_settings_that_change_nothing_and_stop_texts_through_the_server(own, folder, talks, monkeypatch):        # noqa: F811
+    """Many chat programs send all of these with every request."""
+    def ask(ours, **more):
+        c = http.client.HTTPConnection("127.0.0.1", ours.server.server_port, timeout=60)
+        c.request("POST", "/v1/chat/completions", json.dumps({**dict(messages=HELLO, max_tokens=60), **more}), {"Content-Type": "application/json"})
+        answer = c.getresponse()
+        if more.get("stream") and answer.status == 200:
+            return heard(answer)[:2]
+        said = json.loads(answer.read())
+        return (answer.status, said["error"]["message"]) if answer.status != 200 else ([said["choices"][0]["message"].get("reasoning_content", ""), said["choices"][0]["message"]["content"]], said["choices"][0]["finish_reason"])
+    neutral = dict(presence_penalty=0, frequency_penalty=0.0, n=1, logprobs=False, top_logprobs=None, stop=None, tools=[], tool_choice="auto", response_format={"type": "text"}, logit_bias={}, user="someone", stream_options=None, temperature=0)
+    for where in (folder, own):
+        with Fast(where, talks, chats_mb=16) as engine, Local(engine) as ours:
+            plain = ask(ours)
+            assert plain == ask(ours, **neutral) == ask(ours, **dict.fromkeys(neutral)) == ask(ours, stop=[]) == ask(ours, stop="")
+            talk = [dict(role="system", content="Be  kind.\n"), dict(role="user", content=" one\n two"), dict(role="assistant", content="Yes"), dict(role="user", content="and now? ")]
+            apart = [dict(m, content=[dict(type="text", text=m["content"][:2]), dict(type="text", text=m["content"][2:])], name=None) for m in talk]
+            seen = []
+            for messages in (talk, apart):          # the template makes the same tokens of both
+                pieces, kept = engine._exchange, []
+                monkeypatch.setattr(engine, "_exchange", lambda req, result=None, stop=None: (kept.append(result), pieces(req, result, stop))[1])
+                seen.append((ask(ours, messages=messages), kept[0]["input_ids"]))
+                monkeypatch.setattr(engine, "_exchange", pieces)
+            assert seen[0] == seen[1] and len(seen[0][1]) > 20
+            code, message = ask(ours, messages=[dict(role="user", content=[dict(type="image_url", image_url=dict(url="x"))])])
+            assert code == 400 and "image_url" in message
+            for more, word in ((dict(presence_penalty=0.5), "penalty"), (dict(frequency_penalty=-1), "penalty"), (dict(tools=[{"type": "function"}]), "Tools"), (dict(logprobs=True), "logprobs"), (dict(n=2), "n=1"), (dict(mirostat=1), "mirostat")):
+                code, message = ask(ours, **more)
+                assert code == 400 and (word in message or where == folder), message
+            if where == folder:
+                assert ask(ours, stop="x")[0] == 400
+                continue
+            text = plain[0][1]
+            assert len(text) > 12 and plain[0][0]
+            for stop in (text[4:7], [text[9:12], text[4:7]], [text[4:7], "a", "b", "c"][:2]):
+                for stream in (False, True):
+                    got = ask(ours, stop=stop, stream=stream)
+                    assert got == ([plain[0][0], text[:min(text.find(s) for s in ([stop] if isinstance(stop, str) else stop) if s in text)]], "stop")
+            for bad in (5, [1], ["a", "b", "c", "d", "e"]):
+                code, message = ask(ours, stop=bad)
+                assert code == 400 and "stop" in message
+
+
 def test_todays_worker_still_refuses_a_temperature(folder):        # noqa: F811
     with Fast(folder, folder / "muse.gguf") as engine, Local(engine) as ours:
         for more, message in ((dict(temperature=0.5), "Use model metalport, temperature 0 and n=1"), (dict(top_p=0.5), "Only text chat, greedy selection and one completion are supported"), (dict(seed=1), "Only text chat, greedy")):
@@ -723,20 +817,37 @@ def test_chats_in_files_outlive_the_worker(own, pairs, today, tmp_path, window):
 
 
 def test_a_worker_that_is_killed_leaves_whole_files(own, pairs, today, tmp_path):       # noqa: F811
-    """At any moment while it writes. The next one reads what is there, and every token is right."""
-    chance, found = random.Random(3), 0
-    for i in range(12):
+    """At any moment while it writes. The next one reads what is there, and every token is right. A file gets its name only when it is whole, so each chat
+    with such a file has to be found again, without exception. How many are whole in time depends on the disk."""
+    chance, found, cut = random.Random(3), 0, 0
+
+    def whole():        # the chats with a whole file, by the text in it. Prompt 3 has prompt 1 inside
+        texts = {n: array.array("i", PROMPTS[n]).tobytes() for n in (3, 1)}
+        return {next((n for n in (3, 1) if texts[n] in data), 0) for data in (p.read_bytes() for p in tmp_path.glob("*.mpchat"))}
+    for i in range(48):
+        if i >= 12 and found >= 4:
+            break
+        before, parts, said = whole(), len(list(tmp_path.glob("*.part"))), []
+        assert 0 not in before, "a whole file without one of these texts"
+        cut += parts
         w = Side(own, pairs)
         folder_of(w, tmp_path, rest_ms=0)
         for n in (1, 3):
             ids = PROMPTS[n] + (today(2048, PROMPTS[n], 40) + [9, 4] if i % 2 else [])
             got = w.ask(ids, 40, n)
             assert got["tokens"] == today(2048, ids, 40), (i, n)
-            found += got["stats"]["from_file"]
-        time.sleep(chance.random() * 0.03)
+            again = got["stats"]["from_file"]
+            found += again
+            said.append(f"chat {n}: {'whole file, ' + ('found' if again else 'NOT FOUND') if n in before else 'found without a whole file' if again else 'no whole file'}")
+            # one that was written by this worker, before this question, would be in memory
+            assert again == (n in before), (i, n, said)
+        wait = chance.random() * 0.03 * (1 + i // 12)           # a busy disk takes longer for a file
+        time.sleep(wait)
         w.p.kill()
         w.p.wait()
         w.p.stdin.close()
+        print(f"round {i}: {', '.join(said)} | files cut by the kill before: {parts} | killed {wait*1e3:.0f} ms after the answer")
+    print(f"found again: {found}, files cut: {cut}")
     assert found >= 4
 
 

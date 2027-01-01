@@ -782,7 +782,7 @@ class Engine:
             stop._use(None)
 
     def _request(
-        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None, choice=None
+        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None, choice=None, stop_texts=None
     ):
         mode = self.predictor if predictor is None else predictor
         if mode == "draft":
@@ -841,6 +841,10 @@ class Engine:
         choice = token_choice(choice or {})
         if choice and not self.samples:
             raise ValueError("This engine always takes the best token")
+        if stop_texts:
+            if not self.capabilities.get("stop_texts"):
+                raise ValueError("This engine knows no stop texts")
+            req["stop_texts"] = list(stop_texts)
         return dict(req, **choice)
 
     @property
@@ -848,12 +852,13 @@ class Engine:
         """Whether answers may have a temperature, see generate."""
         return bool(self.capabilities.get("samples"))
 
-    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop=None, result=None):
+    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop_texts=None, stop=None, result=None):
         """Return the raw text. With reasoning set, last_result["message"] may hold
         the reasoning and the answer apart, see stream. A Stop given as stop can end it early. A dict given as result gets what last_result
         gets, which is that of another request if several run at once. choice: a dict with any of temperature, top_p, top_k and seed, for engines
-        with samples. Without a temperature the best token is always taken, and the others have no effect. Without a seed each answer has its own."""
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice)
+        with samples. Without a temperature the best token is always taken, and the others have no effect. Without a seed each answer has its own.
+        stop_texts: the answer ends before the first of these texts. They are looked for behind the reasoning, if that comes apart."""
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice, stop_texts=stop_texts)
         result = {} if result is None else result
         list(self._exchange(req, result, stop))
         return result["text"]
@@ -938,8 +943,8 @@ class Engine:
         """Measured proposal limits per workload. Absent routes use direct generation."""
         return self._route_depths.copy()
 
-    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop=None, result=None):
-        """Yield pieces of the raw text.
+    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop_texts=None, stop=None, result=None):
+        """Yield pieces of the raw text. stop_texts: see generate. No piece ever has a part of one.
 
         With reasoning set, yield ("reasoning_content" or "content", text) instead.
         "auto" separates the two for models whose chat template supports reasoning,
@@ -948,7 +953,7 @@ class Engine:
         this option existed returns raw text as content.
         A Stop given as stop can end the answer early. So does closing this generator, if the worker can do that. choice and result: see generate.
         """
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice)
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice, stop_texts=stop_texts)
         req["stream"] = True
         return self._exchange(req, result, stop)
 

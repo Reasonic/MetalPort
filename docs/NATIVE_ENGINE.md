@@ -65,8 +65,13 @@ The loopback API implements text-only chat completions and `GET /v1/models`. It 
 | `top_p` | above 0 up to 1 | 1, off |
 | `top_k` | whole number from 0 | 0, off |
 | `seed` | whole number from 0 to 2^64-1 | another one for each answer |
+| `stop` | a text, or a list of up to four | no stop text |
 
-With the same seed a question gets the same answer, except for the case below. Values outside the range get HTTP 400 with the name of the setting. The worker built on llama.cpp refuses all four, except `temperature: 0`.
+With the same seed a question gets the same answer, except for the case below. Values outside the range get HTTP 400 with the name of the setting. The worker built on llama.cpp refuses all five, except `temperature: 0` and an empty `stop`.
+
+An answer ends before the first stop text, also when that text spans several tokens, and a stream never sends a part of it. Stop texts are looked for behind the reasoning.
+
+**Settings that many programs always send** cause no error if they change nothing: `null`, penalties of 0, `n: 1`, `logprobs: false`, an empty `tools` list, `tool_choice: "auto"` and the like. Other penalties and real tools are refused. The `content` of a message may be a list of text parts, which are joined as they are. Pictures and sound are refused. This holds for both workers.
 
 **The same question can get a slightly different answer** when two words are practically tied. In fast mode the last digits of the calculation depend on how many tokens the chip handles together, and that changes with kept beginnings, guesses and other chats. In one trial on an M5, MetalPort's own engine and Splash 1.9.3 each wrote another text when the same question was asked again.
 

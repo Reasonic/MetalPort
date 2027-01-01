@@ -14,31 +14,92 @@ from uuid import uuid4
 from .engine import CHOICE, REASONING, Stop, _messages, _positive, token_choice
 
 
+# Settings that many programs send with every request, with the values that change nothing here.
+NEUTRAL = dict(
+    presence_penalty=(0,),
+    frequency_penalty=(0,),
+    logprobs=(False,),
+    top_logprobs=(0,),
+    stop=("", []),
+    tools=([],),
+    functions=([],),
+    tool_choice=("none", "auto"),
+    parallel_tool_calls=(False, True),
+    logit_bias=({},),
+    response_format=({"type": "text"},),
+    store=(False,),
+)
+
+
+KNOWN = {
+    "model",
+    "messages",
+    "max_tokens",
+    "max_completion_tokens",
+    "stream",
+    "stream_options",
+    "cache_salt",
+    "temperature",
+    "n",
+}
+
+
+def plain(body):
+    """The request without what changes nothing: null, neutral values, and the name of whoever asks. Texts in parts are put together."""
+    if not isinstance(body, dict):
+        return body
+    if isinstance(body.get("messages"), list):
+        body = dict(body, messages=[whole(m) for m in body["messages"]])
+    return {
+        k: v
+        for k, v in body.items()
+        if v is not None and k != "user" and v not in NEUTRAL.get(k, ())
+    }
+
+
+def whole(message):
+    """A message with its content as one text. Programs may send a list of parts instead: [{"type": "text", "text": "..."}]."""
+    if not isinstance(message, dict):
+        return message
+    message = {k: v for k, v in message.items() if v is not None or k == "content"}
+    parts = message.get("content")
+    if isinstance(parts, list):
+        for p in parts:
+            kind = p.get("type") if isinstance(p, dict) else None
+            if kind != "text" or not isinstance(p.get("text"), str):
+                raise ValueError(
+                    "A message takes only text"
+                    + (f", not {kind}" if isinstance(kind, str) and kind != "text" else "")
+                )
+        message["content"] = "".join(p["text"] for p in parts)
+    return message
+
+
+def stop_texts(body):
+    """One to four texts that end an answer."""
+    stop = body.get("stop", [])
+    stop = [stop] if isinstance(stop, str) else stop
+    if not isinstance(stop, list) or len(stop) > 4 or not all(isinstance(s, str) for s in stop):
+        raise ValueError("stop is a text or a list of up to four")
+    return [s for s in stop if s]
+
+
 def fields(body, context, samples=False):
-    """samples: whether the engine can choose tokens with a temperature."""
+    """samples: whether the engine can choose tokens with a temperature and end at stop texts."""
     if samples and isinstance(body, dict):
         token_choice({k: body.get(k) for k in CHOICE})
-        body = {k: v for k, v in body.items() if k not in CHOICE}
-    if (
-        not isinstance(body, dict)
-        or not isinstance(body.get("messages"), list)
-        or set(body)
-        - {
-            "model",
-            "messages",
-            "max_tokens",
-            "max_completion_tokens",
-            "stream",
-            "stream_options",
-            "cache_salt",
-            "temperature",
-            "n",
-        }
-    ):
+        stop_texts(body)
+        if body.get("tools") or body.get("functions"):
+            raise ValueError("Tools are not supported")
+        if body.get("presence_penalty") or body.get("frequency_penalty"):
+            raise ValueError("presence_penalty and frequency_penalty can only be 0")
+        body = {k: v for k, v in body.items() if k not in (*CHOICE, "stop")}
+    unknown = set(body) - KNOWN if isinstance(body, dict) else {"this"}
+    if unknown or not isinstance(body.get("messages"), list):
+        if samples:
+            raise ValueError("Not supported: " + ", ".join(sorted(unknown)) if unknown else "messages is a list")
         raise ValueError(
-            "Only text chat, "
-            + ("temperature, top_p, top_k, seed" if samples else "greedy selection")
-            + " and one completion are supported"
+            "Only text chat, greedy selection and one completion are supported"
         )
     if (
         body.get("model", "metalport") != "metalport"
@@ -179,8 +240,9 @@ class ChatHandler(BaseHTTPRequestHandler):
                 or self.headers.get_content_type() != "application/json"
             ):
                 raise ValueError("Expected JSON up to 8 MiB")
-            body = json.loads(self.rfile.read(size))
+            body = plain(json.loads(self.rfile.read(size)))
             messages, count, stream = fields(body, engine.context, getattr(engine, "samples", False))
+            ends = stop_texts(body)
             choice = {k: body[k] for k in CHOICE if k in body} if getattr(engine, "samples", False) else None
             counted = (body.get("stream_options") or {}).get("include_usage", False)
             salt = body.get("cache_salt")
@@ -202,7 +264,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         stop = UntilGone(self.connection)
         try:
             if stream:
-                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, choice=choice, stop=stop, result=result)
+                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, choice=choice, stop_texts=ends, stop=stop, result=result)
                 first = next(pieces, None)
 
                 def event(choices, **more):
@@ -235,7 +297,7 @@ class ChatHandler(BaseHTTPRequestHandler):
                     for _ in pieces:
                         pass
             else:
-                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, choice=choice, stop=stop, result=result)
+                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, choice=choice, stop_texts=ends, stop=stop, result=result)
                 message = result.get("message", dict(content=text))
                 self.reply(
                     200,

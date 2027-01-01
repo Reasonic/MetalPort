@@ -78,6 +78,29 @@ struct Answer {
     }
 };
 
+// Texts that end an answer. What could be the beginning of one is held back, so nobody ever sees a part of it.
+struct StopTexts {
+    std::vector<std::string> list;
+    std::string held;
+    bool found = false;
+    // What may be shown now that `fresh` has come. complete: nothing comes behind it. The stop text that is whole first counts, in whatever pieces it came.
+    std::string pass(const std::string & fresh, bool complete) {
+        if (list.empty()) return fresh;
+        if (found) return "";
+        held += fresh;
+        size_t from = 0, end = std::string::npos, keep = 0;
+        for (const auto & s : list) {
+            const size_t at = held.find(s);
+            if (at != std::string::npos && (at+s.size() < end || (at+s.size() == end && at < from))) { from = at; end = at+s.size(); }
+        }
+        if (end != std::string::npos) { found = true; held.resize(from); return std::exchange(held,""); }
+        if (!complete) for (const auto & s : list) for (size_t n = std::min(s.size()-1,held.size()); n > keep; --n) if (!held.compare(held.size()-n,n,s,0,n)) { keep = n; break; }
+        const std::string shown = held.substr(0,held.size()-keep);
+        held.erase(0,shown.size());
+        return shown;
+    }
+};
+
 // Lines from the caller. It can tell whether one is waiting, which std::cin cannot.
 struct Input {
     std::string held;

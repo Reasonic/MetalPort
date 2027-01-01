@@ -7,6 +7,7 @@
 // - Nobody waits for more than EXTRA slices more than if all took plain turns, and who waited so long gets a whole slice.
 // No model code, so it can be tested alone.
 #pragma once
+#include <cmath>
 #include <cstdlib>
 #include <vector>
 
@@ -64,9 +65,10 @@ struct PieceSize {
     void took(int tokens, double time) {
         for (int i = 0; i < N; ++i) if (tokens <= SIZES[i]) { if (4*tokens > 3*SIZES[i]) ms[i] = ms[i] ? (ms[i]+time)/2 : time; return; }
     }
-    // A size that was never read takes as long as its share of the nearest one that was.
+    // A size that was never read: a larger one takes its share of the nearest one that was, a smaller one more than its share, because short pieces use
+    // the chip less well. M4 Max, 64 to 1,024 tokens: 298, 575, 765, 1,253, 1,830 ms, so half the tokens take about 0.6 of the time. An M5 is nearer to one half.
     double guess(int i) const {
-        for (int d = 0; d < N; ++d) for (int k : {i-d,i+d}) if (k >= 0 && k < N && ms[k]) return ms[k]*SIZES[i]/SIZES[k];
+        for (int d = 0; d < N; ++d) for (int k : {i-d,i+d}) if (k >= 0 && k < N && ms[k]) return ms[k]*std::pow(double(SIZES[i])/SIZES[k],i < k ? 0.7 : 1);
         return 0;
     }
     double cost(int tokens) const {

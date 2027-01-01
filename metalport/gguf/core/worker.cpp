@@ -50,6 +50,9 @@ struct Ask {
     int limit = 0;
     bool stream = false, eos = true, keeps = false;
     mp_choice choice{};
+    StopTexts stops;
+    std::string shown;          // with stop texts: the answer as far as it was let through
+    int counted = 0;            // tokens up to the end of a stop text. Those behind it came in the same round and nobody sees them
     Json messages;              // only if its answer is to be read ahead
     std::string reasoning;
     int ahead_part = 0;         // tokens of a piece while reading ahead, 0: not wanted
@@ -183,6 +186,7 @@ struct Worker {
         a->stream = req.value("stream",false);
         a->eos = req.value("stop_eos",true);
         a->salt = req.value("cache_salt","");
+        for (const auto & s : req.value("stop_texts",std::vector<std::string>())) if (!s.empty()) a->stops.list.push_back(s);
         a->mode = req.value("predictor","direct");
         auto & w = a->choice;
         w.temperature = req.value("temperature",0.0);
@@ -212,21 +216,25 @@ struct Worker {
     // last: of those that came together. Reading the answer's parts costs time, so after the first visible text it happens once for all of them.
     void emit(Ask & a, int id, bool last) {
         a.out.push_back(id);
+        if (a.stops.found) return;
         if (a.out.size() == 1) { a.first = Clock::now(); a.first_ms = ms(a.started); }
         if (a.eos && words.ends(id)) {              // it counts as a token and has no text
             if (a.answer.active) a.answer.add(words.vocab,id,"");
             a.stopped = a.done = true;
             return;
         }
-        const std::string piece = words.piece(id);
+        std::string piece = words.piece(id);
         a.text += piece;
         Json parts = Json::object();
         if (a.answer.active) {
             a.answer.add(words.vocab,id,piece);
             if (!a.silent) a.answer.rested = {};            // the first visible text never waits for a later round
-            if (!a.silent || (a.stream && last)) parts = a.answer.read(false);
+            if (!a.silent || ((a.stream || !a.stops.list.empty()) && last)) parts = a.answer.read(false);
             if (!a.silent && !parts.empty()) learn(a);
+            parts = through(a,parts,false);
         }
+        else if (!a.stops.list.empty()) a.shown += piece = a.stops.pass(piece,false);
+        if (a.stops.found) { a.counted = int(a.out.size()); a.stopped = a.done = true; }
         if (a.stream) {
             Json event = {{"bytes",std::vector<uint8_t>(piece.begin(),piece.end())},{"id",id}};
             if (a.answer.active) event["parts"] = parts;
@@ -234,6 +242,15 @@ struct Worker {
             send(event);
         }
         if (int(a.out.size()) >= a.limit) a.done = true;
+    }
+    // The part of an answer that stop texts let through. They look only at what comes behind the reasoning.
+    Json through(Ask & a, Json parts, bool complete) {
+        if (a.stops.list.empty()) return parts;
+        const std::string content = a.stops.pass(parts.value("content",""),complete);
+        parts.erase("content");
+        if (!content.empty()) parts["content"] = content;
+        a.shown += content;
+        return parts;
     }
     // Chat models begin an answer with tokens that nobody sees. The next answer most likely begins with the same, so they are checked with its prompt.
     void learn(Ask & a) {
@@ -246,20 +263,29 @@ struct Worker {
     }
     Json result(Ask & a) {
         if (a.answer.active) {
-            const Json rest = a.answer.read(true);
+            const Json rest = through(a,a.answer.read(true),true);
             if (a.stream && !rest.empty()) {
                 Json event = {{"bytes",Json::array()},{"parts",rest}};
                 if (!a.id.is_null()) event["request"] = a.id;
                 send(event);
             }
         }
+        else if (const std::string rest = a.stops.pass("",true); !rest.empty()) {
+            a.shown += rest;
+            if (a.stream) {
+                Json event = {{"bytes",std::vector<uint8_t>(rest.begin(),rest.end())}};
+                if (!a.id.is_null()) event["request"] = a.id;
+                send(event);
+            }
+        }
+        if (a.stops.found && !a.counted) { a.counted = int(a.out.size()); a.stopped = true; }       // the last part of the text had it
         Json widths = Json::object();
         for (int i = 1; i <= MP_ROWS; ++i) if (a.widths[i]) widths[std::to_string(i)] = a.widths[i];
-        const int n = int(a.input.size()), made = int(a.out.size()), accepted = std::max(0,made-1-a.rounds);
+        const int n = int(a.input.size()), made = a.counted ? a.counted : int(a.out.size()), accepted = std::max(0,made-1-a.rounds);
         rusage usage{};
         getrusage(RUSAGE_SELF,&usage);
         Json line = {
-            {"text",a.text},{"input_ids",a.input},{"tokens",a.out},{"finish_reason",a.left ? "cancelled" : a.stopped ? "stop" : "length"},
+            {"text",a.stops.list.empty() || a.answer.active ? a.text : a.shown},{"input_ids",a.input},{"tokens",Ids(a.out.begin(),a.out.begin()+made)},{"finish_reason",a.left ? "cancelled" : a.stopped ? "stop" : "length"},
             {"stats",{
                 {"predictor","own"},{"asked",a.mode},{"prompt_n",n},{"cache_n",a.held},{"held_n",a.held},{"ahead_n",a.ahead},{"from_file",a.filed > 0},{"file_n",a.filed},{"file_ms",a.file_ms},{"fresh_n",n-a.held},{"predicted_n",made},{"again_n",a.again},{"markup_n",a.guessed},
                 {"draft_n",a.rows-a.rounds},{"accepted_n",accepted},{"widths",widths},{"rounds",a.rounds},{"shared_rounds",a.shared},{"breaks",a.breaks},{"rests",a.rests},
@@ -269,7 +295,7 @@ struct Worker {
                 {"files_n",files.list.size()},{"chats_n",store.resting()},{"chats_bytes",store.total},{"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(a.started)}
             }}
         };
-        if (a.answer.active) line["message"] = {{"reasoning_content",a.answer.reasoning},{"content",a.answer.content}};
+        if (a.answer.active) line["message"] = {{"reasoning_content",a.answer.reasoning},{"content",a.stops.list.empty() ? a.answer.content : a.shown}};
         if (!a.id.is_null()) line["request"] = a.id;
         return line;
     }
@@ -281,7 +307,7 @@ struct Worker {
         if (a.messages.is_null() || a.left || a.out.empty()) return;
         // Programs send answers back with their reasoning or without. This one goes on as it did before.
         const bool whole = std::any_of(a.messages.begin(),a.messages.end(),[](const Json & m) { return !m.value("reasoning_content","").empty(); });
-        Json message = {{"role","assistant"},{"content",a.answer.active ? a.answer.content : a.text}};
+        Json message = {{"role","assistant"},{"content",!a.stops.list.empty() ? a.shown : a.answer.active ? a.answer.content : a.text}};
         if (whole && a.answer.active) message["reasoning_content"] = a.answer.reasoning;
         a.messages.push_back(message);
         told.push_front({std::move(a.messages),a.reasoning,a.salt,a.input,a.ahead_part});
@@ -325,7 +351,7 @@ struct Worker {
                 if (a.out.empty() && a.given == int(a.input.size())) store.point(*a.chat);
                 else if (a.fork && a.chat->length() == a.fork) store.point(*a.chat,true);
             }
-            for (size_t i = 0; i < d.tokens.size() && !a.done; ++i) emit(a,d.tokens[i],i+1 == d.tokens.size());
+            for (size_t i = 0; i < d.tokens.size() && (!a.done || a.stops.found); ++i) emit(a,d.tokens[i],i+1 == d.tokens.size());
             if (d.tokens.empty()) { check(!wrote,"a round without a token"); continue; }
             a.given = a.whole();
             take(a,a.given-1-a.chat->length());       // all but the newest, which the next round begins with
@@ -645,7 +671,7 @@ int main(int argc, char ** argv) try {
         const auto setting = [](const char * name, std::string usual) { const char * v = std::getenv(name); return v ? std::string(v) : usual; };
         Worker worker({setting("MP_KERNELS",here/"kernels"),argv[1],setting("MP_DRAFT_MODEL",""),setting("MP_MODELS",setting("MP_SHARE",""))},std::stoi(argv[2]));
         const auto & info = worker.info;
-        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",true},{"chats_folder",true},{"cancel",true},{"turns",true},{"samples",true},{"together",info.together},{"rows",info.rows},
+        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",true},{"chats_folder",true},{"cancel",true},{"turns",true},{"samples",true},{"stop_texts",true},{"together",info.together},{"rows",info.rows},
               {"architecture",info.architecture},{"hybrid",false},{"vocab",info.vocab},{"plugin",info.drafts ? "dflash2" : "none"},{"mtp",info.drafts != 0},{"max_depth",15},
               {"unproven_drafting","the fast engine"},{"load_ms",ms(t)}});
         worker.run();
