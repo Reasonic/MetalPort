@@ -131,8 +131,9 @@ void Engine::make(Coming & c) {
 }
 void Engine::prepare(const std::vector<Need> & more) {
     for (const auto & n : more) note(n.first.c_str(), n.second);
-    // For comparisons. 0: every kernel is made when it is first needed. 1: in the background on nearly all cores. 2: on half of them, behind everything else
-    static const int way = getenv("CORE_PREPARE") ? atoi(getenv("CORE_PREPARE")) : 1;
+    // 0: every kernel is made when it is first needed. 1: in the background on nearly all cores. 2: on half of them, behind everything else.
+    // Off so far: once the system has the kernels stored, they cost the first question 50 ms, and making all of them slowed the loading. A real first start is not compared yet
+    static const int way = getenv("CORE_PREPARE") ? atoi(getenv("CORE_PREPARE")) : 0;
     if (!way) { wanted.clear(); return; }
     const auto list = std::make_shared<std::vector<std::shared_ptr<Coming>>>();
     for (const auto & n : wanted) {
