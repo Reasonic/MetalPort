@@ -81,4 +81,7 @@ private:
 };
 size_t row_bytes(const std::string & type, int64_t values);
 
+// Faults for tests, which don't come by themselves. CORE_FAULT=product: the Neural Engine fails twice at the first product of every call
+inline bool fault(const char * name) { const char * f = getenv("CORE_FAULT"); return f && !strcmp(f, name); }
+
 }  // namespace core

@@ -8,6 +8,8 @@
 //            Then a new chat on its memory
 //   wait     the longest call, as nobody else gets the chip before it ends
 //   fault    with two pieces in turns: one of them fails (CORE_FAULT=turn). An error within LIMIT_MS, and every later call fails
+//   product  with the Neural Engine: it fails twice at the first product of a prompt (CORE_FAULT=product), in an engine opened anew. The GPU reads alone from then on, also the rest of this prompt. The values as from the model
+//            directly with the same fault. Qwen4: the longest prompt, and the processor calculates that product. Muse: the second one, whose piece is given up, so all of it is as read by the GPU alone
 // Controls: a prompt with one other token has to have other values. CONTROL=place: the engine notes the wrong place of the state on purpose, which has to be seen.
 // CORE_TWO=N: two pieces in turns on the GPU from N tokens on. CORE_LONG=N with CORE_MODELS=FOLDER: with the Neural Engine, both sides. WAIT=SECONDS: most time for its models to load, 60. Ends with 1 if anything differs.
 #include "../../../metalport/gguf/core/engine_c.h"
@@ -53,7 +55,8 @@ static bool same(const Left & is, const Left & should, bool say = true) {
 static bool same_words(const Left & is, const Left & should) { return is.tokens.size() == size_t(WANT) && is.tokens == should.tokens && is.rounds == should.rounds; }
 
 // ---- the model directly
-static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector<Left> & all) { @autoreleasepool {
+// failing: three more readings behind all others, the prompt `hurt` with a product that fails twice, and then `next` and `hurt` again, which the GPU reads alone
+static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector<Left> & all, bool failing, size_t hurt, size_t next) { @autoreleasepool {
     Engine engine({argv[1]});
     if (getenv("CORE_MODELS")) engine.models = getenv("CORE_MODELS");
     auto model = open_model(engine, argv[2], ROOM, false);
@@ -64,7 +67,7 @@ static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector
     printf("directly: pieces of at most %d tokens\n", model->largest(ROOM, 0));
     const auto shelves = writer->shelves();
     const Wish best = wish(model->vocabulary(), 0, 0, 1, 0, 0, {});
-    for (const auto & p : prompts) @autoreleasepool {
+    const auto one = [&](const Ids & p) { @autoreleasepool {
         Left left;
         auto chat = writer->chat();
         const double from = now();
@@ -85,7 +88,14 @@ static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector
         while (const Record * r = writer->next()) { while (writer->send()) {} left.tokens.insert(left.tokens.end(), r->tokens, r->tokens + r->kept); left.rounds += r->kept > 0; }
         printf("directly: %4zu tokens in %7.1f ms, then %zu tokens, %d rounds\n", p.size(), left.ms, left.tokens.size(), left.rounds);
         all.push_back(std::move(left));
-    }
+    } };
+    for (const auto & p : prompts) one(p);
+    if (!failing) return;
+    setenv("CORE_FAULT", "product", 1);
+    one(prompts[hurt]);
+    unsetenv("CORE_FAULT");
+    one(prompts[next]);
+    one(prompts[hurt]);
 } }
 
 // ---- through the border
@@ -176,19 +186,25 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (const int n : lengths) prompts.push_back(stretch(n));
     const Ids small = stretch(SHORT), other = stretch(OTHER + BLOCK);
     const bool two = getenv("CORE_TWO") || (getenv("CORE_LONG") && getenv("CORE_MODELS"));
+    const size_t last = size_t(std::max_element(lengths.begin(), lengths.end()) - lengths.begin()), second = prompts.size() > 1 ? (last ? last - 1 : 1) : 0;
+    const bool moe = strstr(argv[2], "wen4"), failing = getenv("CORE_MODELS") && !getenv("CORE_TWO") && (!moe || getenv("CORE_LONG"));       // Muse takes the Neural Engine without CORE_LONG
+    const size_t hurt = moe ? last : second, next = moe ? second : 0;       // the GPU alone needs 18 s for Muse's longest prompt
     std::vector<Left> right;
-    directly(argv, prompts, right);
+    directly(argv, prompts, right, failing, hurt, next);
 
-    char why[512];
-    if (!(e = mp_open(argv[1], argv[2], argv[3], getenv("CORE_MODELS"), ROOM, why, sizeof why))) fail("%s", why);
-    mp_about(e, &info);
-    if (getenv("CORE_MODELS")) {
+    const auto open = [&] {
+        char why[512];
+        if (!(e = mp_open(argv[1], argv[2], argv[3], getenv("CORE_MODELS"), ROOM, why, sizeof why))) fail("%s", why);
+        mp_about(e, &info);
+        if (!getenv("CORE_MODELS")) return;
         const int before = info.piece;
         for (const double from = now(); info.piece == before && now() - from < 1e3*(getenv("WAIT") ? atof(getenv("WAIT")) : 60); mp_about(e, &info)) usleep(50000);
         check(info.piece != before, "the Neural Engine is ready");
-    }
+    };
+    open();
     printf("through the border: %s, pieces of at most %d, a state of %.1f MB, %d kinds of blocks with %.3f MB for a token\n", info.architecture, info.piece, double(info.state)/1e6, info.kinds, double(std::accumulate(info.bytes, info.bytes + info.kinds, uint64_t(0)))/1e6);
     double longest = 0;
+    std::vector<int> calls;
     for (size_t i = 0; i < prompts.size(); ++i) {
         Talker t(prompts[i]);
         const Left is = whole(t);
@@ -196,8 +212,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
         check(same(is, right[i]), "behind the prompt: every value as from the model directly");
         check(same_words(is, right[i]), "the answer and its rounds, too");
         longest = std::max(longest, t.longest);
+        calls.push_back(t.calls);
     }
-    const size_t last = size_t(std::max_element(lengths.begin(), lengths.end()) - lengths.begin()), second = prompts.size() > 1 ? (last ? last - 1 : 1) : 0;
     printf("controls\n");
     {
         Ids changed = prompts[0];
@@ -305,7 +321,31 @@ int main(int argc, char ** argv) { @autoreleasepool {
         ms = now() - from;
         printf("  closed after %.0f ms\n", ms);
         check(ms < LIMIT_MS, "and it closes");
+        unsetenv("CORE_FAULT");
     } else mp_close(e);
+
+    if (failing) {
+        printf("the Neural Engine fails twice at a product\n");
+        open();
+        setenv("CORE_FAULT", "product", 1);
+        {
+            Talker t(prompts[hurt]);
+            const Left is = whole(t);
+            unsetenv("CORE_FAULT");
+            mp_about(e, &info);
+            printf("  %zu tokens in %.1f ms, %d calls instead of %d, pieces of at most %d from then on\n", prompts[hurt].size(), is.ms, t.calls, calls[hurt], info.piece);
+            check(info.piece <= WIDEST && ((moe && calls[hurt] < 2) || t.calls > calls[hurt]), "the GPU reads alone from then on, also the rest of this prompt");
+            check(same(is, right[prompts.size()]) && same_words(is, right[prompts.size()]), "every value and the answer as from the model directly with the same fault");
+            check(!same(is, right[hurt], false), "the values aren't those without a fault");
+            const Left & alone = right[prompts.size() + 2];
+            if (moe) printf("  as read by the GPU alone from the start: %s\n", same(is, alone, false) ? "yes" : "no, as the processor calculated a product");
+            else check(same(is, alone) && same_words(is, alone), "every value and the answer as read by the GPU alone from the start");
+            Talker behind(prompts[next]);
+            const Left then = whole(behind);
+            check(same(then, right[prompts.size() + 1]) && same_words(then, right[prompts.size() + 1]), "the next prompt, too");
+        }
+        mp_close(e);
+    }
     printf("%s\n", bad ? "NOT GOOD" : "good");
     return bad;
 } }

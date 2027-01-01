@@ -133,6 +133,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         double far = 0; bool alike = true;          // the processor sums exactly, the Neural Engine in FP16: INT8 against stock may have KL 2e-2, so this has to stay below it
         read();
         for (const int fails : {0, 1, 2}) {
+            model.again = true;
             model.spoil = [&](int product, int attempt, const core::Shared & y) {
                 if (product%37 != 5 || attempt >= fails) return false;
                 std::fill_n((__fp16 *) y.base, size_t(y.lines)*size_t(y.values), __fp16(NAN));       // what a broken product may leave

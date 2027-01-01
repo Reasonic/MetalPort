@@ -449,7 +449,7 @@ const float * Model::finish(const Stop & stop) {
 const float * Model::read(Chat & chat, const int32_t * ids, int all) {
     const float * s = nullptr;
     soon(chat, ids, all);
-    for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n); s = finish(); }
+    for (int at = 0, n; at < all; at += n) { const int before = chat.stored; start(chat, ids + at, piece(all - at, before)); s = finish(); n = chat.stored - before; }       // 0: the Neural Engine failed, so the GPU reads them
     return s;
 }
 void Model::behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow) {

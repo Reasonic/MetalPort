@@ -250,12 +250,14 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
                 if (!y) { y = core::Shared::make(engine.chip.device, size.N, size.neural, false); need(bool(y), "shared memory"); }
                 s.neural = neural.add(p.count, ready, job, [this, &size, &codes, w, &y, n] {
                     // Seen once, in about 10,000 products: "Program Inference error", and the same product worked before and after. Nobody reads the result before the
-                    // job ends, so try again, and if that fails too, the processor calculates it. That is slow, but the sums are the same.
+                    // job ends, so try again. If that fails too, this prompt is given up, as if nobody wanted it any more, and the GPU reads it.
+                    if (failed) return;
                     const int product = neural_products++;
-                    const auto run = [&](int attempt) { return !(spoil && spoil(product, attempt, y)) && size.model.run(codes, w->lines, y); };
+                    const auto run = [&](int attempt) { return !(spoil && spoil(product, attempt, y)) && !(!product && core::fault("product")) && size.model.run(codes, w->lines, y); };
                     if (run(0)) return;
                     ++repeated;
                     if (run(1)) return;
+                    if (!again) { failed = true; return; }
                     ++replaced;
                     const size_t K = size_t(size.model.K);
                     core::plain_product(size.model.K, size.neural, n, (const int8_t *) codes.base, (const int8_t *) w->lines.base + size_t(size.model.whole - size.neural)*K, (__fp16 *) y.base);
@@ -381,6 +383,11 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     const auto began = std::chrono::steady_clock::now();
     Passes p(engine.queue, engine.fence, [this](std::string_view f) { return engine.pipeline(f, 1); }, 8);
     p.trace = trace; p.held = store.blocks;
+    const auto ended = [&](bool whole) -> const float * {
+        p.finish(); neural.finish(); cores.finish();
+        if (failed) fprintf(stderr, "the Neural Engine failed twice at a product of a prompt. The GPU reads this prompt again, and the next ones alone until the engine is opened again\n");
+        return whole && !failed ? (const float *) scores.buffer.contents : nullptr;
+    };
     for (int j = 0; j < count; ++j) {
         const auto & c = pieces[size_t(j)];
         p.step("embed", "long_embed", {{[engine.chip.device newBufferWithBytes:ids + c.first length:size_t(c.n)*4 options:MTLResourceStorageModeShared], 0}, table, c.stream}, each(c.n), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
@@ -494,7 +501,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     };
     for (int step = 0; step < (depth + 1)*count; ++step) {
         const int number = step/count, piece = step%count;
-        if (store.stop && store.stop()) { p.finish(); neural.finish(); cores.finish(); return nullptr; }
+        if (failed || (store.stop && store.stop())) return ended(false);
         const bool due = after && step >= after && step - after < depth*count;
         if (due && (!behind || number == depth)) middle(step - after);
         if (number) close(step - count);
@@ -527,14 +534,13 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         if (!after) middle(step);
     }
     p.step("table", output.rows32 ? "long_table_32" : "long_table", {output.data, text, scores}, grid(TOKENS/16, rows_wanted), lanes, Args{WIDTH, TOKENS, rows_wanted, pieces[size_t(count) - 1].n - rows_wanted, TOKENS, 0, 0});
-    p.finish();
-    neural.finish(); cores.finish();
+    const float * all = ended(true);
     total = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
     const auto sum = [](const std::vector<core::Lane::Time> & all) { double s = 0; for (const auto & t : all) s += t.to - t.from; return s; };
     graphics_times = p.times;
     chip = sum(p.times); neural_time = sum(neural.times); cores_time = sum(cores.times);
     steps = p.steps;
-    return (const float *) scores.buffer.contents;
+    return all;
 }
 
 }  // namespace muse

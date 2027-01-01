@@ -45,12 +45,13 @@ struct Long {
     Long(const Long &) = delete;
     // The models of the Neural Engine load in the background. loaded() never waits. Before that read() waits, and the GPU alone reads sooner. Also true if they are broken: settle() and read() say so.
     bool loaded() const { return done; }
-    bool works() const { return done && !broken; }
+    bool works() const { return done && !broken && !failed; }
     void settle();              // waits for them
     // A tiny product for the Neural Engine and one for the processor, so that both are awake when a prompt needs them. Never waits. For trials: nothing calls it yet
     void wake();
     static bool fits(const muse::Layer & layer, const muse::Layer & end);       // the large weights have an order that the kernels can read
-    // Reads n tokens. Returns the scores of the last `rows` of them, at most 16. Null: stopped, and nothing is under way any more.
+    // Reads n tokens. Returns the scores of the last `rows` of them, at most 16. Null: stopped, and nothing is under way any more. Also null if the Neural
+    // Engine failed twice at a product: then works() is false from now on, so the GPU reads these tokens, which don't count, and all others alone until the engine is opened again.
     const float * read(const Store & store, const int32_t * ids, int n, int rows);
 
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
@@ -70,6 +71,7 @@ struct Long {
     std::map<std::string, std::pair<double, int>> steps;
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
     int neural_products = 0, repeated = 0, replaced = 0;    // repeated: failed at first, replaced: failed twice and were done by the processor
+    bool again = false;         // for tests: the processor replaces a product that failed twice, which is slow, and the prompt goes on
     std::function<bool(int product, int attempt, const core::Shared & y)> spoil;       // for tests: true lets this attempt fail
     std::vector<core::Lane::Time> graphics_times;                       // of the last prompt's submissions. Those of the others: neural.times, cores.times
 private:
@@ -126,7 +128,7 @@ private:
     void build();
     void load(const std::string & models);
     std::thread loader;
-    std::atomic<bool> done{false};
+    std::atomic<bool> done{false}, failed{false};
     std::exception_ptr broken;
     Span looks_checks;          // the Check of each batch of tokens that looks over the stored ones [piece][PART]
     Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
