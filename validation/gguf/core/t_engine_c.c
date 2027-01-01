@@ -2,6 +2,8 @@
    DRAFT -: without a draft, one row a round. CORE_MODELS: folder of Core ML models. They load in the background, and the first prompt must not wait for them.
    WAIT=SECONDS: then waits at most so long until they are there, and it is a fault if they are not. Otherwise the rest may be read by either way.
    PROMPTS: a line "name id id ..." for each (t_core_tokens), at least four. Greedy.
+   REST=SECONDS,SECONDS,...: no other test, but the same answer again after each of these rests, and with the rest in its middle. With CORE_KEEP=5 and rests of 3 and 8 the weights stay ready
+   over one and are given up in the other, as with 180 s in use.
    Strict, token by token: a chat between whose rounds another prompt is read, a stopped piece, and a long chat whose unseen blocks were given back.
    Chats in turns begin anew each time, with other rows, and then a near tie can go the other way. There only the first 8 tokens have to be the same. */
 #include "../../../metalport/gguf/core/engine_c.h"
@@ -246,6 +248,31 @@ static void first_text(const Prompt * prompts, int known, int repeats) {
         }
     }
 }
+static void rest(double seconds) { nanosleep(&(struct timespec) {(time_t) seconds, (long) ((seconds - (double) (time_t) seconds)*1e9)}, NULL); }
+static void rests(const Prompt * p, const char * list) {
+    Chat * first = written(p, 64, 1);
+    leave(written(p, 64, 1));
+    for (const char * at = list; *at; at += strcspn(at, ","), at += *at == ',') {
+        const double seconds = atof(at);
+        if (seconds <= 0 || seconds > 400) { printf("REST=%s is no list of seconds\n", list); bad = 1; break; }
+        rest(seconds);
+        printf("after %.1f s: ", seconds);
+        Chat * c = written(p, 64, 1);
+        check(alike(first, c), "  the same answer");
+        leave(c);
+        c = chat();
+        read_all(c, p);
+        go_on(&c, 1, 64, 4);
+        const int before = c->count;
+        rest(seconds);
+        go_on(&c, 1, 64, ALL);
+        printf("  %.1f s of rest behind %d tokens of %d", seconds, before, c->count);
+        check(alike(first, c), ", the same answer");
+        leave(c);
+    }
+    leave(first);
+    printf(bad ? "FAILED\n" : "good\n");
+}
 int main(int argc, char ** argv) {
     static Prompt prompts[16], all;
     static char line[1 << 20];
@@ -276,6 +303,7 @@ int main(int argc, char ** argv) {
     if (info.context > MOST) return 1;
 
     if (getenv("STOPS")) { const int n = atoi(getenv("STOPS")); stops(prompts, known, n < 1 ? 1 : n > 32 ? 32 : n); mp_close(e); return bad; }
+    if (getenv("REST")) { rests(&prompts[0], getenv("REST")); mp_close(e); return bad; }
     if (getenv("FIRST")) { const int n = atoi(getenv("FIRST")); first_text(prompts, known, n < 1 ? 1 : n > 32 ? 32 : n); mp_close(e); return 0; }
     {
         Chat * c = written(&prompts[0], 16, 0);  /* pipelines */

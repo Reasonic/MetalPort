@@ -92,6 +92,7 @@ protected:
     struct Chain;
     struct Pass {                                   // one submission, or a few for a long piece of a prompt
         Model & model; Encoder e; int rows = 0, wanted = 0; double began = 0; id<MTLCommandBuffer> buffer = nil;       // wanted: the last rows whose scores are wanted
+        ~Pass();                                    // after an error: waits for what the GPU already has, because nothing else holds the memory it uses
         void part(const Choice * c, const Layer & l, const Places & p, bool last = false);      // last: only the wanted rows. The places have to begin at them
         void show(const char * name, int layer, Span values, int width);        // only after a part
         void begin(); void commit();
