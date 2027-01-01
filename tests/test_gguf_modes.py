@@ -121,6 +121,20 @@ class ModeTests(unittest.TestCase):
         with self.engine() as engine:
             self.assertEqual(engine.notices, [])
 
+    def test_chats_are_kept_by_default_only_for_models_that_passed_the_tests(self):
+        """Fast mode with Qwen4. Muse and others keep them when the user names a limit, a folder or reading ahead. Exact mode never does."""
+        for arch, own in (("qwen4exp", -1), ("muse-glimmer", 0), ("llama", 0)):
+            with patch("metalport.gguf.modes.architecture", return_value=arch), self.engine() as engine:
+                for mode, settings, want in (
+                    ("fast", dict(chats_mb=None), own), ("fast", dict(chats_mb=0), 0), ("fast", dict(chats_mb=300), 300),
+                    ("fast", dict(chats_mb=None, read_ahead=32), -1), ("fast", dict(chats_mb=None, chats_dir=Path("x")), -1),
+                    ("exact", dict(chats_mb=300), 0),
+                ):
+                    engine.mode, engine.read_ahead, engine.chats_dir = mode, 0, None
+                    for name, value in settings.items():
+                        setattr(engine, name, value)
+                    self.assertEqual(engine._chats_limit(), want, (arch, mode, settings))
+
     def test_no_worker_keeps_graphs_unless_asked(self):
         """Both modes, every chip. A user's own MP_M2_NO stays and GRAPHS joins it."""
         for chip in ("M1", "M2", "M4 Max", "M5"):

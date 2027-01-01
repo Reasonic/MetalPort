@@ -63,7 +63,7 @@ The loopback API implements text-only chat completions and `GET /v1/models`. It 
 
 **The model's own system prompt.** Muse's chat template puts about 150 tokens before the first user message, with today's date. In fast mode the server reads them when it has nothing to do, and again when the date changes. On an M4 Max a question of 190 tokens then starts after 0.35 instead of 0.70 s. Longer prompts gain nothing. Exact mode does it only where the score digests were shown to stay the same: Muse Glimmer Q4_K on an M4 Max and an M5. `--beginning off` turns it off.
 
-**Chats in memory.** In fast mode the next question of a chat reads only what is new, also when other chats came between. After an answer the chat is copied, and another one can use the engine. Chats with the same system prompt read it once. Measured on an M4 Max with Muse Glimmer and two chats in turns, about 120 new tokens each time:
+**Chats in memory.** On by default for Qwen4 in fast mode. **Off for Muse Glimmer** and other models: on Muse the speed below is measured, but not yet whether chats stay apart, what a chat remembers after it is put back, the memory of the whole Mac, and the accuracy on code and Thai. `--chats-mb 1024` turns it on. With it the next question of a chat reads only what is new, also when other chats came between. After an answer the chat is copied, and another one can use the engine. Chats with the same system prompt read it once. Measured on an M4 Max with Muse Glimmer and two chats in turns, about 120 new tokens each time:
 
 | Chat length | First text, read in full | First text, chat kept | Copy | Bring back | Memory for two chats |
 |---|---:|---:|---:|---:|---:|

@@ -243,8 +243,9 @@ class Engine:
     no more is used than the graphics chip has left. They stay in the worker's memory,
     never on disk, and reset() forgets them. Only fast mode does this, because the
     batches differ from those of a new chat. 0, the default here, reads every prompt in
-    full. None takes half of what the graphics chip has left, at most 1 GiB. When macOS
-    runs short of memory, the saved chats go first.
+    full. None keeps chats only for models where that was tested, see modes.keeps_chats, or
+    with chats_dir or read_ahead. It then takes half of what the graphics chip has left, at
+    most 1 GiB. When macOS runs short of memory, the saved chats go first.
 
     chats_dir is a folder for the same chats, so that they outlive the worker and that
     more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the
@@ -498,6 +499,14 @@ class Engine:
             self.close()
             raise
 
+    def _chats_limit(self):
+        """MiB for kept chats as the worker takes it, -1 for its own choice."""
+        if self.mode != "fast":
+            return 0
+        if self.chats_mb is not None:
+            return self.chats_mb
+        return -1 if self.chats_dir or self.read_ahead or modes.keeps_chats(self.model) else 0
+
     def _ask_beginning(self, ask):
         """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
         if not self.capabilities.get("beginning"):
@@ -626,7 +635,7 @@ class Engine:
             predictor=mode,
             cache_mb=self.cache_mb,
             shared_mb=self.shared_mb,
-            chats_mb=0 if self.mode != "fast" else -1 if self.chats_mb is None else self.chats_mb,
+            chats_mb=self._chats_limit(),
             read_ahead=self.read_ahead,
             rounded=self.mode == "fast",
             exact=self.mode == "exact",
