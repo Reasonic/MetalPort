@@ -1,4 +1,4 @@
-"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel. MP_M2_NO=GATEROWS turns it off. The engine does so on every chip but an M4 Max and an M5."""
+"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel. MP_M2_NO=STREAMGATE turns it off. The engine does so on every chip but an M4 Max and an M5."""
 from metalport.gguf.build_moe import replace_once
 from .build_prefill import CONTEXT, HOST
 
@@ -25,7 +25,7 @@ static ggml_metal_pipeline_with_params mp_check_gate_pipeline(ggml_metal_op_t ct
     return mp_late_pipeline(ctx, name.c_str());
 }
 static bool mp_check_gate_plan(ggml_metal_op_t ctx, int idx) {
-    static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "GATEROWS"); }();
+    static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "STREAMGATE"); }();
     const auto * mm = ctx->node(idx);
     if (!on || !ctx->use_fusion() || mm->op != GGML_OP_MUL_MAT || mm->src[0]->type != GGML_TYPE_Q6_K || mm->view_src || !ggml_is_matrix(mm)) return false;
     const auto * w = mm->src[0], * b = mm->src[1];

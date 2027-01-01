@@ -18,7 +18,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -173,8 +173,8 @@ def _pieces(root, env):
             if not own.is_dir():
                 more["MP_FIRST"] = env.get("MP_FIRST", "0")
             more["MP_FIRST_LEAST"] = env.get("MP_FIRST_LEAST", "350")       # models for short prompts: 450 tokens gain 24% there, 190 got slower
-        elif any(share.glob("read*-*.mlmodelc")):        # Qwen4's prompts too. They round, see docs/QWEN4_NEURAL_ENGINE.md
-            more["MP_READ_NE"] = env.get("MP_READ_NE", "1")
+        elif any(share.glob("read*-*.mlmodelc")):        # Qwen4's prompts too, if asked for, see docs/QWEN4_NEURAL_ENGINE.md
+            more["MP_READ_NE"] = env.get("MP_READ_NE", "0")
     return more
 
 
@@ -182,12 +182,22 @@ def _limits(metal, env):
     """Parts of the fast library and its drafting that are off on chips where nobody measured them, or where they did not gain.
     Their switches in the environment replace this choice. The exact library has none of them."""
     more = {}
-    if b"GATEROWS" in metal:
-        if not (_is_m4_max() or _is_m5()):
-            more["MP_M2_NO"] = "GATEROWS"       # Qwen4's gate of 2 to 4 rows in one kernel
-        if not _is_m4_max():
-            more["MP_DRAFT_REPEAT"] = "0"       # guesses copied from the prompt
+    if b"STREAMGATE" in metal and not (_is_m4_max() or _is_m5()):
+        more["MP_M2_NO"] = "STREAMGATE"     # Qwen4's gate of 2 to 4 rows in one kernel
+    if b"STREAMGATE" in metal and not _is_m4_max():
+        more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones showed no gain on an M5
+        more["MP_DRAFT_REPEAT"] = "0"       # guesses copied from the prompt
     return {k: v for k, v in more.items() if k not in env}
+
+
+def _without_graphs(env):
+    """Both modes build a graph again when the number of checked rows changes. Keeping one for each number, build_t_qwen4_graphs, saves that time,
+    but when one of them needs a larger buffer while drafted steps are queued, the old one goes too early and the request fails. Until that is solved
+    GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs, for trials."""
+    off = env.get("MP_M2_NO", "")
+    if env.get("MP_GRAPHS") == "1" or "GRAPHS" in off.split(","):
+        return {}
+    return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
 
 
 class Engine:
@@ -369,6 +379,7 @@ class Engine:
             env["MP_MTP_RETAIN_FIRST"] = "1"
         env.update(_limits(metal, env))
         env.update(_pieces(root, env))
+        env.update(_without_graphs(env))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH
