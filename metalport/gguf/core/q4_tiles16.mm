@@ -93,7 +93,7 @@ bool fits(const Tensor & t, const uint8_t * file) {
         uint8_t least;
         memcpy(&h, file + from, sizeof h);
         if (!pair_of(h, pair, least)) good = false;
-        rare += least >> 6 == 3;
+        if (least >> 6 == 3) ++rare;            // only then: all cores counting at every block makes this 100 times slower
     });
     return good && rare <= LIST;
 }
