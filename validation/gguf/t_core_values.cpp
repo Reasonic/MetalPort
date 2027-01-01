@@ -30,7 +30,10 @@ static bool watch(ggml_tensor * t, bool ask, void *) {
     if (!out) return !ask;
     std::string name = t->name;
     int layer = -1;
-    if (const auto at = name.rfind('-'); at != std::string::npos) { layer = atoi(name.c_str() + at + 1); name.resize(at); }
+    if (const auto at = name.rfind('-'); at != std::string::npos) {
+        if (name.find_first_not_of("0123456789", at + 1) != std::string::npos) return !ask;        // "l_last-2 (reshaped)" is another view of l_last-2, not more rows
+        layer = atoi(name.c_str() + at + 1); name.resize(at);
+    }
     bool wanted = false;
     for (const char * n : {"attn_norm", "attn_o_proj", "ffn_inp", "ffn_norm", "ffn_out", "l_out", "result_norm", "linear_attn_out", "attn_output", "l_last"}) wanted |= name == n;
     if (!wanted) return !ask;
