@@ -51,8 +51,7 @@ mp_engine * mp_open(const char * kernels, const char * model, const char * draft
         try {
             need(kernels && model && draft && context > 0, "the engine needs its kernels, a model, a draft and a number of tokens");
             auto e = std::make_unique<mp_engine>();
-            const std::string folder = kernels;
-            e->engine = std::make_unique<Engine>(std::vector<std::string>{folder, folder + "/muse", folder + "/muse_draft"});
+            e->engine = std::make_unique<Engine>(std::vector<std::string>{kernels});
             e->model = open_model(*e->engine, model, context, false);
             need(e->model->file.texts["general.architecture"] == "muse-glimmer", "only Muse Glimmer can write answers so far");
             e->writer = std::make_unique<muse_draft::Writer>(*e->engine, *e->model, draft);

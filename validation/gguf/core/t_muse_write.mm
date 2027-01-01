@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
-#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -68,10 +67,7 @@ static double median(std::vector<double> v) { std::sort(v.begin(), v.end()); ret
 
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 5) fail("usage: CORE_FOLDER TARGET DRAFT PROMPTS [TOKENS] [ROWS]");
-    const std::string folder = argv[1];
-    std::vector<std::string> folders = {folder};         // a copy made by build_core.sh has no folders inside
-    for (const char * f : {"/muse", "/muse_draft"}) if (std::filesystem::exists(folder + f)) folders.push_back(folder + f);
-    Engine engine(folders);
+    Engine engine({argv[1]});
     const int want = argc > 5 ? atoi(argv[5]) : 200, rows = argc > 6 ? atoi(argv[6]) : engine.chip.unit ? 16 : 8;
     std::vector<std::string> names; std::vector<std::vector<int32_t>> prompts;
     { std::ifstream f(argv[4]); std::string line; while (std::getline(f, line) && int(names.size()) < setting("TEXTS", 12)) { std::istringstream s(line); std::string n; s >> n; names.push_back(n); prompts.emplace_back(); for (int t; s >> t;) prompts.back().push_back(t); } }
