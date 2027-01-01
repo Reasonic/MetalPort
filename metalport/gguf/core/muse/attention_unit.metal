@@ -12,6 +12,16 @@ kernel void mu_unit_product(device const uchar * weights [[buffer(1)]], device c
     threadgroup_barrier(mem_flags::mem_threadgroup);
     for (int i = id; i < rows*32; i += 32*GROUPS) { float v = 0; EVERY (ushort g = 0; g < GROUPS; ++g) v += part[g*MOST + i]; out[i/32*o.to + tg*32 + i%32] = v*factor[i/32]; }
 }
+// The same for pieces of a prompt, 32 rows a thread group, or 16 for what is left, to rows of OUT. Groups: outputs/32 x pieces of that many rows, 256 each
+template<ushort HALVES, typename OUT> kernel void mu_unit_rows(device const uchar * weights [[buffer(1)]], device const half * x [[buffer(2)]], device const float * factor [[buffer(3)]], device OUT * out [[buffer(4)]], constant mu_size & o [[buffer(30)]],
+        uint2 at [[threadgroup_position_in_grid]], ushort id [[thread_index_in_threadgroup]], ushort group [[simdgroup_index_in_threadgroup]]) {
+    threadgroup float part[GROUPS*HALVES*MOST]; const int first = at.y*HALVES*16;
+    product_rows<HALVES, GROUPS>(weights + ulong(at.x)*(o.inputs/256*PLACE), x + first*o.inputs, o.inputs, part, group);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (int i = id; i < HALVES*MOST; i += 32*GROUPS) { float v = 0; EVERY (ushort g = 0; g < GROUPS; ++g) v += part[g*HALVES*MOST + i]; out[(first + i/32)*o.to + at.x*32 + i%32] = OUT(v*factor[first + i/32]); }
+}
+#define MU_ROWS(NAME, HALVES, OUT) template [[host_name(NAME)]] kernel decltype(mu_unit_rows<HALVES, OUT>) mu_unit_rows<HALVES, OUT>;
+MU_ROWS("mu_unit_rows_half_16", 1, half) MU_ROWS("mu_unit_rows_half_32", 2, half) MU_ROWS("mu_unit_rows_float_16", 1, float) MU_ROWS("mu_unit_rows_float_32", 2, float)
 // Values, straight to the store of the chat in Check. Groups: 8 of 256
 kernel void mu_unit_value(constant Check & a [[buffer(0)]], device const uchar * weights [[buffer(1)]], device const half * x [[buffer(2)]], device const float * factor [[buffer(3)]], device const mu_block * table [[buffer(4)]], constant mu_attend_args & o [[buffer(30)]], PLACES) {
     threadgroup float part[GROUPS*MOST]; device const uchar * w[1] = {weights + ulong(tg)*(26*PLACE)}; x += a.row*6656; factor += a.row;

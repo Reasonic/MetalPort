@@ -1,4 +1,5 @@
-// Products of the matrix unit (M5) with Q4_K weights in the order q4.rows32, for #include. For 1 to 16 rows, `rows` of core.metal.
+// Products of the matrix unit (M5) with Q4_K weights in the order q4.rows32, for #include. `product` is for 1 to 16 rows, `rows` of core.metal,
+// `product_rows` for pieces of a prompt.
 //
 // A thread group makes 32 outputs of all rows. Its SIMD groups take the inputs in turns, 64 each time, and the caller adds up their shares. The
 // 4-bit codes become FP16 weights by moving bits: a code as FP16 is 8 + code/2. Less 11.75 that is (code - 7.5)/2, still exact. The products are of FP16 numbers, the sums are FP32. The unit says which
@@ -52,4 +53,33 @@ inline void product(thread device const uchar * (& w)[WAYS], device const half *
     }
     keep += group*WAYS*MOST;
     EVERY (ushort i = 0; i < 16; ++i) { const auto at = c0.get_multidimensional_index(i); const int n = int(at[1])*32 + int(at[0]); keep[n] = c0[i]; if (WAYS > 1) keep[MOST + n] = c1[i]; }
+}
+
+// One matrix and HALVES times 16 rows, for pieces of a prompt: the weights are opened once for all of them, which is most of the work with few rows. x begins with the thread
+// group's first row. Rows that nobody asked for are calculated too, there is room for them. keep: [SIMD group][row][output]
+template<ushort HALVES, ushort GROUPS>
+inline void product_rows(device const uchar * w, device const half * x, int K, threadgroup float * keep, ushort group) {
+    Unit unit;
+    auto l = unit.get_left_input_cooperative_tensor<half, half, float>();
+    auto r = unit.get_right_input_cooperative_tensor<half, half, float>();
+    auto c0 = unit.get_destination_cooperative_tensor<decltype(l), decltype(r), float>(), c1 = unit.get_destination_cooperative_tensor<decltype(l), decltype(r), float>();
+    ushort column[2], out[4];
+    EVERY (ushort i = 0; i < 4; ++i) out[i] = r.get_multidimensional_index(ushort(4*i))[1];
+    EVERY (ushort i = 0; i < 2; ++i) column[i] = r.get_multidimensional_index(ushort(16*i))[0];
+    device const half * in[HALVES][4];
+    EVERY (ushort h = 0; h < HALVES; ++h) EVERY (ushort k = 0; k < 4; ++k) { const auto at = l.get_multidimensional_index(ushort(4*k)); in[h][k] = x + (16*h + int(at[1]))*K + int(at[0]); }
+    EVERY (ushort i = 0; i < 16; ++i) { c0[i] = 0; c1[i] = 0; }
+    for (int g = group; g < K/64; g += GROUPS) {
+        Weights v;
+        v.load(w, g, column, out);
+        EVERY (short side = 0; side < 2; ++side) {
+            EVERY (ushort i = 0; i < 8; ++i) { const half4 n = v.open(i, side); EVERY (ushort e = 0; e < 4; ++e) r[4*i + e] = n[e]; }
+            EVERY (ushort h = 0; h < HALVES; ++h) {
+                EVERY (ushort k = 0; k < 4; ++k) { const half4 n = *(device const half4 *) (in[h][k] + 64*g + 32*side); EVERY (ushort e = 0; e < 4; ++e) l[4*k + e] = n[e]; }
+                if (h) unit.run(l, r, c1); else unit.run(l, r, c0);
+            }
+        }
+    }
+    keep += group*HALVES*MOST;
+    EVERY (ushort i = 0; i < 16; ++i) { const auto at = c0.get_multidimensional_index(i); const int n = int(at[1])*32 + int(at[0]); keep[n] = c0[i]; if (HALVES > 1) keep[MOST + n] = c1[i]; }
 }
