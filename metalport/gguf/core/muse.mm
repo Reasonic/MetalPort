@@ -163,6 +163,28 @@ struct Glimmer : Model {
     // t_muse_nll, single places t_muse_behind. Answers inside chats, M4 Max: +0.07%
     // perplexity against stock in one go and +0.04% turn by turn, but in one go further from it than llama.cpp's fast mode (mean KL 8.8e-4 and 7.8e-4). CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
     bool can_together() const override { return !exact && Long::fits(layers[0], end); }
+    // How a prompt of more than 256 tokens is divided for the matrix unit: what a piece takes is no straight line (see TILES8). 340 tokens as 192 + 148 instead of 256 + 84.
+    // Milliseconds of a piece at the beginning of a chat, M5, 1 January 2027, from up to so many rows; each row less saves about 0.7. Other chips with a unit should have the same steps
+    int first_of(int left) const override {
+        static constexpr struct { int rows; double ms; } TIMES[] = {{16, 104}, {32, 127}, {48, 203}, {64, 223}, {80, 273}, {96, 285}, {128, 341}, {144, 401}, {160, 429}, {192, 482}, {208, 590}, {240, 609}, {256, 652}};
+        constexpr int FAR = 4*PIECE;
+        constexpr double EACH = 5;              // of a piece beside the chip's work
+        if (!engine.chip.unit || exact || most < PIECE || left > FAR) return most;
+        static const std::vector<int> first = [] {
+            std::vector<double> best(FAR + 1, 0); std::vector<int> first(FAR + 1, 0);
+            for (int n = 1; n <= FAR; ++n) {
+                best[size_t(n)] = 1e9;
+                for (const auto & t : TIMES) {
+                    const int take = std::min(n, t.rows);
+                    const double ms = t.ms - 0.7*(t.rows - take) + EACH + best[size_t(n - take)];
+                    if (ms <= best[size_t(n)]) { best[size_t(n)] = ms; first[size_t(n)] = take; }
+                    if (take == n) break;
+                }
+            }
+            return first;
+        }();
+        return first[size_t(left)];
+    }
     // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once and only to fewer tokens
     int together_from(int stored) const override { return whole && whole->works() ? wished(stored) : NEVER; }
     int wished(int stored) const {
