@@ -79,7 +79,7 @@ void mp_about(const mp_engine * e, mp_info * to) {
     snprintf(to->architecture, sizeof(to->architecture), "%s", e->model->file.texts.at("general.architecture").c_str());
     to->vocab = e->model->vocabulary();
     to->context = e->model->room;
-    to->piece = e->model->piece(e->model->room);
+    to->piece = e->model->piece(e->model->room, 0);
     to->rows = e->writer->rows();
     to->together = CHATS;
     to->ahead = Rounds::AHEAD;
@@ -153,10 +153,11 @@ static Wish wish_of(const mp_engine * e, const mp_choice & c) {
 }
 static void known(const mp_engine * e, int32_t token) { if (token < 0 || token >= e->model->vocabulary()) fail("there is no token %d", token); }
 
+int32_t mp_cut(const mp_engine * e, int32_t stored, int32_t left, int32_t guesses) { return stored < 0 || guesses < 0 || left <= guesses ? 0 : e->model->cut(stored, left, guesses); }
 int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t count, int32_t more, int32_t last, int32_t guesses, const mp_copy * copies, int32_t copied) {
     return guarded(e, [&] {
         need(!e->reading && !e->writer->rounds.under_way(), "a prompt can only be read when nothing is under way");
-        need(count > 0 && count <= e->model->piece(count) && more >= 0, "number of tokens in a piece");
+        need(count > 0 && count <= e->model->piece(count, p->stored) && more >= 0, "number of tokens in a piece");
         need(guesses >= 0 && guesses < MP_ROWS && guesses < count && (last || !guesses), "number of guesses behind a prompt");
         need(!guesses || p->left > 0, "an answer needs room for a token");
         look(e, *p, p->stored, count);

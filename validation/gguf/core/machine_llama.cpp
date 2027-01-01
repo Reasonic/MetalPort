@@ -113,6 +113,8 @@ struct mp_engine {
         look(table[k][i],"a table names a block that was given back");
         return reinterpret_cast<Row *>(table[k][i]+uint64_t(n%about.block)*BYTES[k]);
     }
+    // Every row that may be written needs its place, before anything is sent.
+    void places(const mp_part & p, int rows) const { for (int k = 0; k < KINDS; ++k) for (int n = p.stored; n < p.stored+rows; ++n) row(p.table,p.entries,k,n); }
     // The chat's text, from its blocks. Every row that the next one would see has to be the right one.
     Ids text(const mp_part & p) const {
         Ids ids;
@@ -204,6 +206,7 @@ struct mp_engine {
         need(more >= 0 && (!last || !more),"the last piece has more behind it");
         need(flights.empty() && count > 0 && count <= about.piece && p.stored+count <= about.context,"a piece behind other work, or too long");
         Flight f;
+        places(p,count);
         copy(copies,n,f.places);
         use(p,f.places);
         f.chats = {p.chat};
@@ -222,6 +225,7 @@ struct mp_engine {
         Flight f;
         for (int c = 0; c < count; ++c) f.chats.push_back(parts[c].chat);
         need(flights.empty() || flights.back().chats == f.chats,"another group while a round is under way");
+        for (int c = 0; c < count; ++c) places(parts[c],std::min(int(about.rows),MP_ROWS/count)*(int(flights.size())+1));
         copy(copies,n,f.places);
         const std::set<uint64_t> others(f.chats.begin(),f.chats.end());
         need(int(others.size()) == count,"a chat twice in a round");
@@ -349,6 +353,7 @@ int mp_give(mp_engine * e, const mp_piece * p) {
     if (r) { std::fprintf(stderr,"%s\n",e->error.c_str()); std::abort(); }        // nobody looks at this call's answer
     return r;
 }
+int32_t mp_cut(const mp_engine * e, int32_t, int32_t left, int32_t guesses) { return left <= e->about.piece ? left : std::min(e->about.piece,left-1-guesses); }
 int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t count, int32_t more, int32_t last, int32_t guesses, const mp_copy * c, int32_t n) { return guarded(e,[&] { e->read(*p,tokens,count,more,last != 0,guesses,c,n); }); }
 int mp_round(mp_engine * e, const mp_part * p, int32_t parts, const mp_copy * c, int32_t n) { return guarded(e,[&] { e->round(p,parts,c,n); }); }
 int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to) { e->stop = stop; e->self = self; return guarded(e,[&] { e->wait(*to); }); }

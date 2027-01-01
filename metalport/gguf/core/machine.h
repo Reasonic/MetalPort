@@ -93,6 +93,8 @@ struct Machine {
         }
         return all;
     }
+    // How many of these tokens, guesses included, the next piece should take.
+    int cut(const Chat & c, int left, int guesses = 0) const { return mp_cut(engine.at,c.length(),left,guesses); }
     size_t under_way() const { return flights.size(); }
 
 private:

@@ -67,7 +67,13 @@ struct Model {
     void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {}, int guesses = 0);
     virtual bool can_guess() const { return false; }            // a state that can't be taken back would keep wrong guesses
     const float * finish(const Stop & stop = nullptr);
-    int piece(int left) const { return std::min(left, left >= together_from() ? LONGEST : most); }      // tokens of the next piece, if so many are left
+    int piece(int left, int stored) const { return std::min(left, left >= long_from(stored) ? LONGEST : most); }        // tokens of the next piece behind so many stored ones, if so many are left
+    // The same for the whole rest of a prompt whose last tokens are guesses: they stay in one piece with the token in front of them
+    int cut(int stored, int left, int guesses) const { const int n = piece(left, stored), rest = left - n; return rest > 0 && rest <= guesses ? std::max(1, left - 1 - guesses) : n; }
+    // Tokens from which on a piece is read by all units of the chip together. -1: what is measured as best for this chip, or CORE_LONG
+    int together = -1;
+    int long_from(int stored) const { return together < 0 ? together_from(stored) : std::max(together, can_together() ? 1 : NEVER); }
+    static constexpr int NEVER = 1 << 30;
     static constexpr int LONGEST = 4096;            // a longer piece would only need more memory
     // A check as a part of somebody else's submission, for Rounds: `each` rows for every chat, whose numbers and lines are written later. tokens: the most that
     // each chat can have by then, with these rows. Its scores are at score_place()
@@ -91,8 +97,9 @@ protected:
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     const float * scores() const { return values(score_place()); }
-    // A long piece with all units of the chip, if the model has such a way: from so many tokens on. It doesn't count them. Null: stopped
-    virtual int together_from() const { return 1 << 30; }
+    // A long piece with all units of the chip, if the model has such a way, and from how many tokens on it is the better one behind so many stored ones. It doesn't count them. Null: stopped
+    virtual bool can_together() const { return false; }
+    virtual int together_from(int /*stored*/) const { return NEVER; }
     virtual const float * read_together(Chat &, const int32_t *, int, int /*scores*/, const Follow &, const Stop &) { return nullptr; }
     void behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow);      // sends the draft's steps for these rows of such a piece
     virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses

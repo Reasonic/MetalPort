@@ -48,7 +48,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         std::vector<float> last[2], behind[2]; std::vector<double> total[2], chip[2];
         auto read = [&](int way) -> const float * {        // 0: checks, 1: pieces
             model->most = way ? most : ROWS; double on = 0; const double began = now(); const float * s = nullptr;
-            for (int at = 0, n; at < fresh; at += n) { n = model->piece(fresh - at); model->start(*chat, text + stored + at, n); s = model->finish(); on += model->times.chip; }
+            for (int at = 0, n; at < fresh; at += n) { n = model->piece(fresh - at, chat->stored); model->start(*chat, text + stored + at, n); s = model->finish(); on += model->times.chip; }
             total[way].push_back(now() - began); chip[way].push_back(on);
             return s;
         };

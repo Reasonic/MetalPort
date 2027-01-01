@@ -1,6 +1,7 @@
 // The engine's own parts: the chip with its kernels, and the model's file. Kernels need core.h and the model's header only.
 #pragma once
 #include "core.h"
+#include "resident.h"
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
@@ -28,6 +29,8 @@ struct Engine {
     void report(int checks);                        // times by name, for each check
 
     std::string models;                             // CORE_MODELS: folder of the Core ML models for long prompts. Empty: without the Neural Engine
+
+    std::unique_ptr<Resident> ready;                // all weights, kept ready for the GPU while there is work
 
     std::vector<id<MTLLibrary>> libraries;
     std::unordered_map<std::string, size_t> where;  // function -> library

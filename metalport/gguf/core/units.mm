@@ -2,8 +2,12 @@
 #import <CoreML/CoreML.h>
 #import <CoreVideo/CoreVideo.h>
 #include <atomic>
+#include <cmath>
 #include <sys/sysctl.h>
 #include <unistd.h>
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 
 namespace core {
 
@@ -60,6 +64,36 @@ bool Neural::run(const Shared & x, const Shared & w, const Shared & y) const {
 static void each(int count, void (^job)(int)) {        // one matrix unit serves a cluster of cores, so more threads than four add little
     std::atomic<int> counter{0}, * next = &counter;
     dispatch_apply(4, dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^(size_t) { for (int i; (i = (*next)++) < count;) job(i); });
+}
+
+// A row has only 16 different weights for 256 inputs, so a table gives them. Rounded as in q4_rows32.metalh.
+void rows32_int8(const uint8_t * from, int K, int first, int rows, const float * scales, int8_t * to) {
+    const size_t blocks = size_t(K)/256;
+    each(rows/32, ^(int part) {
+        const size_t m = size_t(first/32 + part);
+        for (size_t r = 0; r < 32; ++r) {
+            int8_t * out = to + (size_t(part)*32 + r)*size_t(K);
+            const float to_codes = 256/scales[m*32 + r];
+            for (size_t b = 0; b < blocks; ++b, out += 256) {
+                const uint8_t * place = from + (m*blocks + b)*4224;
+                const auto * pair = (const __fp16 *) (place + 4096) + 2*r;
+                const float scale = pair[0], minimum = 7.5f*scale - float(pair[1]);
+                const auto a = uint16_t(std::rint(scale*to_codes)), z = uint16_t(std::rint(128*256 + 128 - minimum*to_codes));
+                int8_t table[16];
+                for (int q = 0; q < 16; ++q) table[q] = int8_t((uint16_t(q*a + z) >> 8) ^ 128);
+#if defined(__aarch64__)
+                const int8x16_t t = vld1q_s8(table);
+                for (size_t g = 0; g < 4; ++g) for (size_t h = 0; h < 2; ++h) {
+                    const uint8x16_t two = vld1q_u8(place + g*1024 + r*32 + h*16);
+                    vst1q_s8(out + g*64 + h*16, vqtbl1q_s8(t, vandq_u8(two, vdupq_n_u8(15))));
+                    vst1q_s8(out + g*64 + h*16 + 32, vqtbl1q_s8(t, vshrq_n_u8(two, 4)));
+                }
+#else
+                for (size_t i = 0; i < 256; ++i) { const uint8_t two = place[i/64*1024 + r*32 + i%32]; out[i] = table[i%64 < 32 ? two & 15 : two >> 4]; }
+#endif
+            }
+        }
+    });
 }
 
 void plain_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y) {

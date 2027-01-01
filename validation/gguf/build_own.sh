@@ -4,7 +4,7 @@
 setopt extendedglob
 core=${0:a:h:h:h}/metalport/gguf/core; out=${1:a}; llama=${2:a}; libs=${3:a}
 rm -rf $out; mkdir -p $out/o; cd $core || exit 1
-mac=-mmacosx-version-min=14.0; jobs=(); bad=0
+mac=-mmacosx-version-min=13.0; jobs=(); bad=0
 for f in **/*.mm~tests/*; do clang++ -std=c++20 -O2 -fobjc-arc $mac -Wall -I. -c $f -o $out/o/${f//\//_}.o & jobs+=($!); done
 clang++ -std=c++17 -O2 $mac -Wall -Wno-deprecated-declarations -Wno-unused-function -I. -I$llama/{include,common,vendor,vendor/sheredom,ggml/include} -c worker.cpp -o $out/o/worker.o & jobs+=($!)
 for j in $jobs; do wait $j || bad=1; done

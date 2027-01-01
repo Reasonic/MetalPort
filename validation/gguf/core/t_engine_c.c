@@ -1,5 +1,6 @@
 /* t_engine_c KERNELS TARGET.gguf DRAFT.gguf PROMPTS [TOKENS]: the engine through engine_c.h alone, in plain C. This program is the store: it owns the blocks.
-   DRAFT -: without a draft, one row a round.
+   DRAFT -: without a draft, one row a round. CORE_MODELS: folder of Core ML models. They load in the background, and the first prompt must not wait for them.
+   WAIT=SECONDS: then waits at most so long until they are there, and it is a fault if they are not. Otherwise the rest may be read by either way.
    PROMPTS: a line "name id id ..." for each (t_core_tokens), at least four. Greedy.
    Strict, token by token: a chat between whose rounds another prompt is read, a stopped piece, and a long chat whose unseen blocks were given back.
    Chats in turns begin anew each time, with other rows, and then a near tie can go the other way. There only the first 8 tokens have to be the same. */
@@ -55,8 +56,7 @@ static mp_part part(const Chat * c, int left) {
 }
 /* One piece of a prompt. 1: it was the last, and the first token of the answer is there */
 static int read_piece(Chat * c, const Prompt * p, const mp_copy * copies, int copied) {
-    int n = p->count - c->stored, more = 0;
-    if (n > info.piece) { more = n - info.piece; n = info.piece; }
+    const int left = p->count - c->stored, n = mp_cut(e, c->stored, left, 0), more = left - n;
     room(c, c->stored + n);
     const mp_part a = part(c, 1);
     mp_result r;
@@ -73,8 +73,7 @@ static void read_all(Chat * c, const Prompt * p) { while (!read_piece(c, p, NULL
 /* A whole prompt, and behind its last piece a guessed beginning of the answer. Gives what came true and the token behind it */
 static mp_gain read_guessed(Chat * c, const Prompt * p, const int32_t * guess, int guesses, int left, double temperature) {
     static int32_t ids[MOST];
-    while (p->count - c->stored + guesses > info.piece) {
-        const int n = p->count - c->stored - 1 < info.piece ? p->count - c->stored - 1 : info.piece;
+    for (int n; (n = mp_cut(e, c->stored, p->count - c->stored + guesses, guesses)) < p->count - c->stored + guesses;) {
         room(c, c->stored + n);
         const mp_part a = part(c, 1);
         mp_result r;
@@ -165,7 +164,7 @@ static void first_text(const Prompt * prompts, int known, int repeats) {
         double ms[2][64]; int token = -1, rounds = 0;
         for (int r = 0; r < (warm ? 4 : repeats) && r < 32; ++r) for (int half = 0; half < 2; ++half) {
             Chat * c = chat();
-            if (half && kept) { Prompt head = prompts[i]; head.count = kept; while (c->stored < kept) { const int n = kept - c->stored < info.piece ? kept - c->stored : info.piece; room(c, c->stored + n); const mp_part a = part(c, 1); mp_result x;
+            if (half && kept) { Prompt head = prompts[i]; head.count = kept; while (c->stored < kept) { const int n = mp_cut(e, c->stored, kept - c->stored, 0); room(c, c->stored + n); const mp_part a = part(c, 1); mp_result x;
                 must(mp_read(e, &a, head.ids + c->stored, n, 1, 0, 0, NULL, 0), "the beginning"); must(mp_wait(e, NULL, NULL, &x), "waiting for the beginning"); memcpy(c->text + c->stored, head.ids + c->stored, (size_t) n*4); c->stored += n; } }
             const double began = now();
             read_guessed(c, &prompts[i], guess, guesses, 64, 0);
@@ -212,7 +211,17 @@ int main(int argc, char ** argv) {
     if (info.context > MOST) return 1;
 
     if (getenv("FIRST")) { const int n = atoi(getenv("FIRST")); first_text(prompts, known, n < 1 ? 1 : n > 32 ? 32 : n); mp_close(e); return 0; }
-    leave(written(&prompts[0], 16, 0));          /* pipelines */
+    {
+        Chat * c = written(&prompts[0], 16, 0);  /* pipelines */
+        const double a = now();
+        leave(c);
+        leave(written(&prompts[1], 16, 1));
+        mp_about(e, &info);
+        printf("%.1f s after opening, pieces of %d\n", (now() - began)/1e3, info.piece);
+        const int first = info.piece, most = getenv("WAIT") ? atoi(getenv("WAIT")) : 0;
+        while (info.piece == first && first <= 256 && now() - a < most*1e3) { nanosleep(&(struct timespec) {0, 50000000}, NULL); mp_about(e, &info); }
+        if (most) { printf("%.1f s after opening, pieces of %d. ", (now() - began)/1e3, info.piece); check(info.piece > 256, "the Neural Engine is ready"); }
+    }
     Chat * a = written(&prompts[0], want, 1), * b = written(&prompts[1], want, 1);
 
     {   /* guessed beginnings of the answer behind the prompt: all right, wrong at once, wrong in the middle. Then the same answer as without */
@@ -280,6 +289,7 @@ int main(int argc, char ** argv) {
         refused(mp_read(e, &p, prompts[2].ids, 5, 0, 1, 0, NULL, 0), "no memory");
         room(c, 16);
         p = part(c, 1);
+        mp_about(e, &info);
         refused(mp_read(e, &p, prompts[2].ids, info.piece + 1, 0, 1, 0, NULL, 0), "too long a piece");
         refused(mp_read(e, &p, wrong, 2, 0, 1, 0, NULL, 0), "a token that doesn't exist");
         refused(mp_read(e, &p, prompts[2].ids, 5, 0, 1, 0, &odd, 1), "a copy between two sizes");

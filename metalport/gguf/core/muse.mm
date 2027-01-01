@@ -99,7 +99,7 @@ struct Glimmer : Model {
     Layer start, layers[LAYERS], end;
     const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
     Places first;                           // where a check starts
-    std::unique_ptr<Long> whole;            // long prompts with all units of the chip, made by the first one
+    std::unique_ptr<Long> whole;            // long prompts with all units of the chip
     Span streams;                           // what the draft reads of a long piece
     std::map<int, Span> taken;              // layers whose input (the stream before their attention) the draft reads, and its places for it [ROWS][WIDTH]
 
@@ -129,6 +129,7 @@ struct Glimmer : Model {
         const size_t n = size_t(most), row = WIDTH*F;
         plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
             {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+        if (wished(0) != NEVER || wished(1) != NEVER) together();      // now, or the first long prompt would pay for it
     }
     std::unique_ptr<Chat> chat(bool own) override {
         auto c = std::make_unique<Talk>(room);
@@ -143,17 +144,23 @@ struct Glimmer : Model {
         if (exact || !Long::fits(layers[0], end)) return nullptr;
         Split split;
         split.models = engine.models;
-        if (split.models.empty()) split.up = split.down = 0;
+        if (split.models.empty() || engine.chip.unit) split.up = split.down = 0;       // the M5's processor was the slowest of the three with any useful share
         if (const char * v = getenv("CORE_LONG_ROWS")) need(sscanf(v, "%d,%d,%d", &split.up, &split.down, &split.late) >= 2, "CORE_LONG_ROWS=up,down,late");
         whole = std::make_unique<Long>(engine, start, layers, LAYERS, end, split);
         return whole.get();
     }
-    // Tokens from which on a prompt is read by all units together. Measured on an M4 Max: 190 tokens take longer that way, 286 as long, 1,002 little more than half the time.
-    // The GPU alone gains nothing there. Chips with a matrix unit: not measured yet, so never. CORE_LONG=N sets it
-    int together_from() const override {
-        if (exact || !Long::fits(layers[0], end)) return 1 << 30;
-        if (const char * v = getenv("CORE_LONG")) return std::max(1, atoi(v));
-        return !engine.chip.unit && !engine.models.empty() && core::cores_ready() ? 300 : 1 << 30;
+    // Which way for which number of tokens, for each kind of chip: the one place where that is decided. Shorter pieces: the sizes of the parts' ways decide.
+    // Measured with t_muse_read. M4 Max, GPU pieces against all units: 120 tokens 560 and 505 ms, 140 668 and 625, 190 888 and 655, 1,000 4,606 and 1,929. Behind 2,000 stored
+    // tokens 100 506 and 533, 140 689 and 687, 190 918 and 696, 1,000 4,735 and 1,947: so 140 at the beginning of a chat and 190 behind stored tokens. There it is off until its
+    // accuracy is measured. CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
+    bool can_together() const override { return !exact && Long::fits(layers[0], end); }
+    // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once and only to fewer tokens
+    int together_from(int stored) const override { return whole && whole->works() ? wished(stored) : NEVER; }
+    int wished(int stored) const {
+        if (!can_together()) return NEVER;
+        int first = !engine.chip.unit && !engine.models.empty() && core::cores_ready() ? 140 : NEVER, behind = NEVER;
+        if (const char * v = getenv("CORE_LONG")) if (sscanf(v, "%d,%d", &first, &behind) == 1) behind = first;
+        return std::max(1, stored ? behind : first);
     }
     const float * read_together(Chat & chat, const int32_t * tokens, int n, int scores, const Follow & follow, const Stop & stop) override {
         need(together(), "this model has no long prompts");
@@ -230,5 +237,6 @@ struct Glimmer : Model {
 Known known({"muse-glimmer", [](Engine & e, const std::string & path, int room, bool exact) { return std::make_unique<Glimmer>(e, path, room, exact); }});
 
 }  // namespace
-Long * long_of(Model & model) { auto * m = dynamic_cast<Glimmer *>(&model); return m ? m->together() : nullptr; }
+// For tests. It waits for the Neural Engine's models: before they are there, the engine reads long prompts another way, and a test would measure that
+Long * long_of(Model & model) { auto * m = dynamic_cast<Glimmer *>(&model); Long * l = m ? m->together() : nullptr; if (l) l->settle(); return l; }
 }  // namespace muse

@@ -27,7 +27,7 @@ void Writer::start(Chat & chat, const int32_t * tokens, int count, int more, int
 const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
     text(chat, chat.stored, tokens, count);
     const float * scores = nullptr;
-    for (int at = 0, n; at < count; at += n) { n = target.piece(count - at); start(chat, tokens + at, n, count - at - n); scores = target.finish(); }
+    for (int at = 0, n; at < count; at += n) { n = target.piece(count - at, chat.stored); start(chat, tokens + at, n, count - at - n); scores = target.finish(); }
     return scores;
 }
 

@@ -42,6 +42,10 @@ class Ask(threading.Thread):
         gap = max((b - a for a, b in zip(self.times, self.times[1:])), default=0)
         return f"chat {self.n}: prompt {self.use and self.use['prompt_tokens']}, first text {self.wait:.2f} s, {n} tokens, {n/max(1e-6, self.end - (self.first or self.began)):.1f} tokens/s, longest pause {gap:.2f} s"
 
+def against(a, b):
+    at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
+    return "the same text as alone" if a == b else f"turns off at letter {at} of {len(a)}: {a[max(0, at-50):at+30]!r}, alone {b[at:at+30]!r}"
+
 def forget():
     urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chats", method="DELETE"), timeout=60).read()
 
@@ -64,14 +68,15 @@ try:
         tokens = sum(a.use["completion_tokens"] for a in every)
         print(f"== {many} at once: {tokens/(max(a.end for a in every) - min(a.first for a in every)):.1f} tokens/s in total", flush=True)
         for a in every:
-            at = next((i for i, (x, y) in enumerate(zip(a.text, alone[a.n].text)) if x != y), None)
-            print("  ", a.line(), "| the same text as alone" if a.text == alone[a.n].text else f"| turns off at letter {at} of {len(a.text)}", flush=True)
+            print("  ", a.line(), "|", against(a.text, alone[a.n].text), flush=True)
     for what, sentences, count, wait in (("a long answer", 0, 500, 2.5), ("a long prompt", 130, 60, 1)):
         forget(); long = Ask(5, body(5, sentences), count); time.sleep(wait); short = Ask(4, body(4, 0, "Say only the code word."), 60).done(); long.done()
         print(f"== a short question beside {what}\n  ", short.line(), "\n  ", long.line(), flush=True)
-    forget(); gone = Ask(1, body(1), 3000, hang=300); stay = Ask(0, body(0), 250); gone.join(); cut = time.time(); stay.done(); t = time.time(); forget()
-    print(f"== one of two hangs up after {cut - gone.began:.1f} s\n  ", stay.line(), f"\n   all quiet {time.time() - t:.2f} s after the other one's end, {'the same text as alone' if stay.text == alone[0].text else 'another text than alone'}", flush=True)
-    if time.time() - t > 2: faults.append("the one that hung up went on")
+    forget(); print("alone again:", against(Ask(0, body(0), 250).done().text, alone[0].text), flush=True)
+    for hang in (300, 300, 20):
+        forget(); gone = Ask(1, body(1), 3000, hang=hang); stay = Ask(0, body(0), 250); gone.join(); cut = time.time(); stay.done(); t = time.time(); forget(); t = time.time() - t
+        print(f"== one of two hangs up after {cut - gone.began:.1f} s\n  ", stay.line(), f"\n   all quiet {t:.2f} s after the other one's end;", against(stay.text, alone[0].text), flush=True)
+        if t > 2: faults.append("the one that hung up went on")
 finally:
     p.terminate()
     try: p.wait(20)
