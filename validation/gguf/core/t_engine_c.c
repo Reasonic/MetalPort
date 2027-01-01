@@ -187,6 +187,26 @@ static void stops(const Prompt * prompts, int known, int repeats) {
         if (high > 200) bad = 1;
     }
     leave(c);
+    /* an answer of one token, and a second round was already sent: that one has nothing to do */
+    double first_ms = 0, second = 0, whole = 0;
+    for (int i = 0; i <= repeats; ++i) {
+        mp_result r[2];
+        c = chat();
+        read_all(c, &prompts[0]);
+        for (int k = 0; k < 2; ++k) { room(c, c->stored + info.rows*(k + 1)); const mp_part p = part(c, 1); must(mp_round(e, &p, 1, NULL, 0), "a round"); }
+        for (int k = 0; k < 2; ++k) must(mp_wait(e, NULL, NULL, &r[k]), "waiting for a round");
+        if (r[0].part[0].over != MP_LIMIT || r[1].part[0].over != MP_LIMIT || r[0].part[0].count != 1 || r[1].part[0].count) { printf("an answer of one token did not end with it\n"); bad = 1; }
+        if (i) { first_ms += r[0].ms/repeats; second += r[1].ms/repeats; }
+        leave(c);
+    }
+    printf("an answer of one token: its round %.1f ms, the empty one behind it %.1f\n", first_ms, second);
+    c = chat();
+    read_all(c, &prompts[0]);
+    whole = now();
+    const int rounds = go_on(&c, 1, 128, ALL);
+    printf("an answer of %d tokens in %d rounds: %.2f ms a round\n", c->count, rounds, (now() - whole)/rounds);
+    leave(c);
+    if (second > first_ms/4 && !(getenv("CORE_GATE") && !atoi(getenv("CORE_GATE")))) bad = 1;
     printf(bad ? "FAILED\n" : "good\n");
 }
 

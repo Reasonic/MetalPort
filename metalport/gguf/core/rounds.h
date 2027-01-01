@@ -15,6 +15,7 @@ struct Rounds {
     using Part = std::function<void(Encoder &, const Trip &)>;
     struct Start { Wish wish; int left = 0; uint32_t token = 0, stored = 0; };      // token: the last one known. It is not stored yet
     static constexpr size_t RECORD = 256;       // from one chat's record to the next in Trip::records
+    static constexpr int STEPS = 1536;          // of a check, at most
     static constexpr int SLOTS = 3, AHEAD = 2;  // AHEAD: rounds that are sent and not read. States with two places (Qwen4) allow no more
 
     Rounds(Engine & engine, int words, Span scores, Part check, Part after);
@@ -36,6 +37,7 @@ private:
     Engine & engine;
     Span scores, wishes, chains, checks[SLOTS], lines[SLOTS], records[SLOTS];
     Part check, after;
+    Span gates;                                 // Encoder::Gate: [slot][wanted, real][step][3]. A round that was sent before its last answer ended calculates no check
     id<MTLSharedEvent> event;
     std::vector<id<MTLCommandBuffer>> buffers;  // by slot
     int chats = 0, each = 0;

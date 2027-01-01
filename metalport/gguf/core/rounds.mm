@@ -13,6 +13,7 @@ Rounds::Rounds(Engine & e, int words, Span s, Part c, Part a) : chooser(e, words
         const Span at = Span{b, CHATS*(WISH + CHAIN) + i*(2048 + CHATS*RECORD)};
         checks[i] = at; lines[i] = at + 1024; records[i] = at + 2048;
     }
+    gates = {e.room(size_t(SLOTS)*2*STEPS*12), 0};
     event = [e.chip.device newSharedEvent];
     buffers.resize(SLOTS);
 }
@@ -49,7 +50,16 @@ void Rounds::encode(Encoder & e, const Trip & pass, const std::function<void()> 
     e.counts[0] = chats*each;
     for (int i = 0; i < chats; ++i) e.counts[i + 1] = each;
     e.chat(-1);
+    static const bool gated = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE"));       // CORE_GATE=0: to compare
+    Encoder::Gate gate;
+    if (gated && !engine.trace) {
+        gate.wanted = gates + size_t(sent%SLOTS)*2*STEPS*12; gate.real = gate.wanted + STEPS*12; gate.most = STEPS;
+        e.step("round: gate", "round_gate", {gate.wanted, gate.real}, {STEPS/32, 1, 1}, {32, 1, 1}, uint32_t(chats));
+        e.wait();
+        e.gate = &gate;
+    }
     check(e, pass);
+    e.gate = nullptr;
     e.wait();
     open();
     for (int i = 0; i < chats; ++i) {
