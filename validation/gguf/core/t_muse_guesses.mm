@@ -40,7 +40,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     draft.copies = draft.skip = false;
     if (const char * from = getenv("SMALL")) {
         File f(from);
-        const auto & asks = f.tensors.at("small_asks"), & table = f.tensors.at("small_table");
+        const auto & asks = f.tensors.at("small_asks.weight"), & table = f.tensors.at("small_table.weight");
         std::vector<uint8_t> a(asks.bytes), b(table.bytes);
         f.read(asks, a.data()); f.read(table, b.data());
         printf("small table brought later: %s\n", draft.small(a, int(asks.ne[1]), b, int(table.ne[0])) ? "yes" : "no way for it");
