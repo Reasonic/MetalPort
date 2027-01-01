@@ -54,6 +54,17 @@ Engine::Engine(const std::vector<std::string> & folders) {
     queue = [device newCommandQueue];
     fence = [device newFence];
     trace = getenv("CORE_TRACE");
+    if (getenv("CORE_PARTS") && !trace) {
+        need([device supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary], "this chip has no time stamps");
+        for (id<MTLCounterSet> set in device.counterSets) if ([set.name isEqual:MTLCommonCounterSetTimestamp]) {
+            MTLCounterSampleBufferDescriptor * d = [MTLCounterSampleBufferDescriptor new];
+            d.counterSet = set; d.storageMode = MTLStorageModeShared; d.sampleCount = 2048;
+            NSError * error = nil;
+            stamps = [device newCounterSampleBufferWithDescriptor:d error:&error];
+            if (!stamps) fail("no time stamps: %s", error.localizedDescription.UTF8String);
+        }
+        need(stamps, "no time stamps");
+    }
     NSString * common = text_of(folders[0] + "/core.metal");
     NSRegularExpression * include = [NSRegularExpression regularExpressionWithPattern:@"^#include \"([^\"]+)\"$" options:NSRegularExpressionAnchorsMatchLines error:nil];
     for (const auto & folder : folders) {
@@ -100,10 +111,10 @@ id<MTLBuffer> Engine::room(size_t bytes) {
     return b;
 }
 
-void Engine::report() {
+void Engine::report(int checks) {
     double sum = 0;
-    for (const auto & [name, t] : times) { printf("  %-32s%6d x %8.1f us = %8.2f ms\n", name.c_str(), t.second, t.first/t.second*1e6, t.first*1e3); sum += t.first; }
-    if (!times.empty()) printf("  together %.2f ms, every step alone\n", sum*1e3);
+    for (const auto & [name, t] : times) { printf("  %-32s%7.1f x %8.1f us = %8.2f ms\n", name.c_str(), double(t.second)/checks, t.first/t.second*1e6, t.first*1e3/checks); sum += t.first; }
+    if (!times.empty()) printf("  together %.2f ms%s\n", sum*1e3/checks, trace ? ", every step alone" : "");
     times.clear();
 }
 

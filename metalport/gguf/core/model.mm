@@ -139,29 +139,52 @@ void Model::plan(std::vector<std::pair<Span *, size_t>> places) {
 void Model::Pass::begin() {
     if (model.engine.trace) return;
     buffer = [model.engine.queue commandBufferWithUnretainedReferences];
-    e.enc = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+    if (!model.engine.stamps) open(nullptr);
+}
+void Model::Pass::open(const char * name) {
+    if (name) {
+        MTLComputePassDescriptor * d = [MTLComputePassDescriptor computePassDescriptor];
+        d.dispatchType = MTLDispatchTypeConcurrent;
+        auto * a = d.sampleBufferAttachments[0];
+        a.sampleBuffer = model.engine.stamps;
+        a.startOfEncoderSampleIndex = 2*stamped.size(); a.endOfEncoderSampleIndex = 2*stamped.size() + 1;
+        stamped.push_back(name);
+        need(stamped.size() <= 1024, "too many parts for the time stamps");
+        e.enc = [buffer computeCommandEncoderWithDescriptor:d];
+    } else e.enc = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
     [e.enc waitForFence:model.engine.fence];
     if (!e.held.empty()) [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     e.open = e.bound = false;
 }
 void Model::Pass::finish() {
     if (model.engine.trace) return;
-    [e.enc updateFence:model.engine.fence];
-    [e.enc endEncoding]; [buffer commit];
+    if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
+    [buffer commit];
     model.times.sent = now() - began;
     [buffer waitUntilCompleted];
     if (buffer.error) fail("a check failed: %s", buffer.error.localizedDescription.UTF8String);
     model.times.chip += (buffer.GPUEndTime - buffer.GPUStartTime)*1e3;
+    if (stamped.empty()) return;
+    NSData * data = [model.engine.stamps resolveCounterRange:NSMakeRange(0, 2*stamped.size())];
+    const auto * s = (const MTLCounterResultTimestamp *) data.bytes;
+    for (size_t i = 0; i < stamped.size(); ++i) {
+        // from the end of the part before, so that the gaps between parts belong to somebody
+        auto & t = model.engine.times[stamped[i]];
+        t.first += double(s[2*i + 1].timestamp - (i ? s[2*i - 1].timestamp : s[0].timestamp))/1e9; ++t.second;
+    }
+    stamped.clear();
 }
 void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool last) {
     const int n = last ? wanted : rows;
     const Way * w = c->at[n];
     if (!w) fail("no way for %s with %d rows", c->part, n);
     e.round = w->round;
+    if (model.engine.stamps) open(w->name);
     if (last) { e.check = e.checks + (CHATS + 1)*sizeof(Check); e.rows = n; e.bound = false; }
     else e.chat(-1);
     w->encode(e, l, p, n);
     e.wait();
+    if (model.engine.stamps) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
     if (model.watch) { finish(); begin(); }
 }
 void Model::Pass::show(const char * name, int layer, Span v, int width) { if (model.watch) model.watch(name, layer, values(v), width); }

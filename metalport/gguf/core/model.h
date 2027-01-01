@@ -46,6 +46,8 @@ protected:
         void part(const Choice * c, const Layer & l, const Places & p, bool last = false);      // last: only the wanted rows. The places have to begin at them
         void show(const char * name, int layer, Span values, int width);        // only after a part
         void begin(); void finish();
+        std::vector<const char *> stamped;          // with CORE_PARTS: the parts in order
+        void open(const char * name);
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     virtual const float * scores() const = 0;
