@@ -66,32 +66,39 @@ Q8(experts_q8, false)
 Q8(experts_q8_glu, true)
 
 // ---------------------------------------------------------------- router, choice and the list of work
-// Router (FP32, 2048 -> 256). A thread group has 4 outputs, each of its 4 SIMD groups a quarter of the inputs, loaded once for all 4. The last group has the shared expert's gate, one output with its own weights.
-kernel void experts_router(device const float4 * w [[buffer(1)]], device const float4 * shared [[buffer(2)]], device const float4 * x [[buffer(3)]], device float * out [[buffer(4)]], device float * gate [[buffer(5)]],
+// Router (FP32, 2048 -> 256) in 8x8 tiles. A thread group has 8 outputs, each of its 8 SIMD groups an eighth of the inputs. The last group has the shared expert's gate, a single output. Inputs of rows that
+// nobody asked for are read too, their places are there.
+kernel void experts_router(device const float * w [[buffer(1)]], device const float * shared [[buffer(2)]], device const float * x [[buffer(3)]], device float * out [[buffer(4)]], device float * gate [[buffer(5)]],
         uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float part[4][32];
-    const bool last = g == 64; device const float4 * v = (last ? shared : w + g*4*512) + sg*128 + lane; const uint pitch = last ? 0 : 512;
-    float sum[4][8]; FOR_UNROLL (short o = 0; o < 4; ++o) FOR_UNROLL (short t = 0; t < 8; ++t) sum[o][t] = 0;
-    FOR_UNROLL (short k = 0; k < 4; ++k) {
-        float4 a[4]; FOR_UNROLL (short o = 0; o < 4; ++o) a[o] = v[o*pitch + k*32];
-        FOR_UNROLL (short t = 0; t < 8; ++t) if (t < rows) { const float4 y = x[t*512 + sg*128 + k*32 + lane]; FOR_UNROLL (short o = 0; o < 4; ++o) sum[o][t] += dot(a[o], y); }
+    threadgroup float part[8][64]; x += sg*256;
+    if (g == 32) {
+        shared += sg*256 + 4*lane;
+        for (short t = 0; t < rows; ++t) {
+            device const float * y = x + t*2048 + 4*lane;
+            const float s = simd_sum(dot(*(device const float4 *) shared, *(device const float4 *) y) + dot(*(device const float4 *) (shared + 128), *(device const float4 *) (y + 128))); if (!lane) part[sg][t] = s;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (sg || lane >= rows) return;
+        float s = 0; FOR_UNROLL (short k = 0; k < 8; ++k) s += part[k][lane];
+        gate[lane] = s; return;
     }
-    FOR_UNROLL (short o = 0; o < 4; ++o) FOR_UNROLL (short t = 0; t < 8; ++t) if (t < rows) { const float s = simd_sum(sum[o][t]); if (!lane) part[sg][o*8 + t] = s; }
+    w += g*8*2048 + sg*256; simdgroup_float8x8 m = make_filled_simdgroup_matrix<float, 8>(0.0f);
+    FOR_UNROLL (short i = 0; i < 256; i += 8) { simdgroup_float8x8 a, b; simdgroup_load(a, w + i, 2048); simdgroup_load(b, x + i, 2048, 0, true); simdgroup_multiply_accumulate(m, a, b, m); }
+    simdgroup_store(m, part[sg], 8);
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    const short o = lane/8, t = lane%8; if (sg || t >= rows) return;
-    const float s = part[0][lane] + part[1][lane] + part[2][lane] + part[3][lane];
-    if (!last) out[t*256 + g*4 + o] = s; else if (!o) gate[t] = s;
+    const short i = sg*32 + lane; if (i >= 64) return;
+    float s = 0; FOR_UNROLL (short k = 0; k < 8; ++k) s += part[k][i];
+    if (i%8 < rows) out[(i%8)*256 + g*8 + i/8] = s;
 }
 
-// A pass: an expert, and one or two places that use it. A place is one of the 8 experts of a row of text. Experts with more users have several passes, one behind the other, so that the later ones find
-// the weights in the cache.
+// A pass: an expert, and one or two places that use it. A place is one of the 8 experts of a row of text. Experts with more users have several passes.
 struct Pass { uint expert, n, at[2]; };
 struct List { uint count, unused[3]; Pass pass[64]; };
 
 // One thread group, a SIMD group for each row of text. First the 8 best of 256, best first, and their shares: softmax over all, then divided by the sum of the chosen ones, is the same as softmax over the
 // chosen ones. Then the list of passes, a thread for each place.
 kernel void experts_choice(device const float * logits [[buffer(1)]], device List & list [[buffer(2)]], device float * share [[buffer(3)]], ushort lane [[thread_index_in_simdgroup]], ushort t [[simdgroup_index_in_threadgroup]]) {
-    threadgroup uint ids[64]; threadgroup uchar first[64], start[64];      // start: whether a pass begins at this place
+    threadgroup uint ids[64]; threadgroup atomic_uint users[256][2], starts[2];      // bit masks of places: who uses an expert, and where passes begin
     if (t < rows) {
         float v[8], best[8]; FOR_UNROLL (short i = 0; i < 8; ++i) v[i] = logits[t*256 + i*32 + lane];
         FOR_UNROLL (short k = 0; k < 8; ++k) {
@@ -103,17 +110,21 @@ kernel void experts_choice(device const float * logits [[buffer(1)]], device Lis
         if (lane < 8) share[t*8 + lane] = exp(best[lane] - best[0])/sum;
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    const short places = 8*rows, p = t*32 + lane; short before = 0, next = 64, front = 64;
+    const uint places = 8*rows, p = t*32 + lane, e = p < places ? ids[p] : 0; if (p == 0) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&starts[i], 0, memory_order_relaxed);
+    if (p < places) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&users[e][i], 0, memory_order_relaxed);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (p < places) atomic_fetch_or_explicit(&users[e][p/32], 1u << p%32, memory_order_relaxed);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    const uint2 below = p < 32 ? uint2((1u << p) - 1, 0) : uint2(~0u, (1u << p%32) - 1); uint2 after = 0; bool start = false;      // a place begins a pass if an even number of its expert's users lies before it
     if (p < places) {
-        const uint own = ids[p];
-        for (short q = 0; q < places; ++q) if (ids[q] == own) { front = min(front, q); if (q < p) ++before; else if (q > p) next = min(next, q); }
-        first[p] = front; start[p] = before%2 == 0;
+        const uint2 all = uint2(atomic_load_explicit(&users[e][0], memory_order_relaxed), atomic_load_explicit(&users[e][1], memory_order_relaxed)), before = all & below;
+        after = all & ~below; after[p/32] &= ~(1u << p%32);
+        start = (popcount(before.x) + popcount(before.y))%2 == 0; if (start) atomic_fetch_or_explicit(&starts[p/32], 1u << p%32, memory_order_relaxed);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (p >= places) return;
-    short all = 0, mine = 0; for (short q = 0; q < places; ++q) if (start[q]) { ++all; if (first[q] < front || (first[q] == front && q < p)) ++mine; }
-    if (p == 0) list.count = all;
-    if (start[p]) list.pass[mine] = Pass{ids[p], next < 64 ? 2u : 1u, {uint(p), uint(next < 64 ? next : p)}};
+    const uint2 all = uint2(atomic_load_explicit(&starts[0], memory_order_relaxed), atomic_load_explicit(&starts[1], memory_order_relaxed)), before = all & below;
+    if (p == 0) list.count = popcount(all.x) + popcount(all.y);
+    if (start) { const bool two = after.x || after.y; list.pass[popcount(before.x) + popcount(before.y)] = Pass{e, two ? 2u : 1u, {p, !two ? p : after.x ? ctz(after.x) : 32 + ctz(after.y)}}; }
 }
 
 // ---------------------------------------------------------------- experts
@@ -153,18 +164,16 @@ template<short M, short R, typename X> inline void glu(device const uint2 * gate
     v *= 128*16.0f;
     if (lane < R*M) out[at[lane%M]*512 + row + lane/M] = half(clamp(silu(v.x)*v.y*(1/256.0f), -272.0f, 272.0f));      // 16 times this times a code of 15 still fits
 }
-// Groups: 512/R outputs x half of the places. So a group has one or two passes, and hardly any group has none.
+// Groups: 512/R outputs x places. Groups behind the end of the list have nothing to do. Giving a group two passes instead was slower (M4 Max, 2 rows: 55 us against 48).
 template<short R, typename X> kernel void experts_glu(device const char * gate [[buffer(1)]], device const char * up [[buffer(2)]], device const X * x [[buffer(3)]], device const List & list [[buffer(4)]], device half * out [[buffer(5)]],
-        uint2 g [[threadgroup_position_in_grid]], uint2 all [[threadgroups_per_grid]], ushort lane [[thread_index_in_simdgroup]]) {
-    for (uint i = g.y; i < list.count; i += all.y) {
-        const Pass m = list.pass[i]; const ulong skip = ulong(m.expert)*(512*1088); device const uint2 * a = (device const uint2 *) (gate + skip), * b = (device const uint2 *) (up + skip);
-        if (m.n == 1) glu<1, R>(a, b, x, out, m.at, g.x*R, lane); else glu<2, R>(a, b, x, out, m.at, g.x*R, lane);
-    }
+        uint2 g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    if (g.y >= list.count) return;
+    const Pass m = list.pass[g.y]; const ulong skip = ulong(m.expert)*(512*1088); device const uint2 * a = (device const uint2 *) (gate + skip), * b = (device const uint2 *) (up + skip);
+    if (m.n == 1) glu<1, R>(a, b, x, out, m.at, g.x*R, lane); else glu<2, R>(a, b, x, out, m.at, g.x*R, lane);
 }
 typedef decltype(experts_glu<4, float4>) glu_wide; typedef decltype(experts_glu<4, half4>) glu_half;
 template [[host_name("experts_glu_4")]] kernel glu_wide experts_glu<4, float4>;
 template [[host_name("experts_glu_4h")]] kernel glu_half experts_glu<4, half4>;
-template [[host_name("experts_glu_8h")]] kernel glu_half experts_glu<8, half4>;
 
 // Down (Q4_K, 512 -> 2048), 2*Q outputs for M rows of text: 16 lanes share Q outputs, each has 32 columns. A block of 256 columns is 9 times 128 bits: factors and scales, then the codes.
 template<short M, short Q> inline void down(device const uint4 * w, device const half4 * x, threadgroup float * out, thread const uint * at, uint row, ushort lane) {
@@ -206,5 +215,22 @@ template<short Q> kernel void experts_down(device const char * weights [[buffer(
 }
 typedef decltype(experts_down<4>) down_t;
 template [[host_name("experts_down_8")]] kernel down_t experts_down<4>;
-template [[host_name("experts_down_16")]] kernel down_t experts_down<8>;
 #undef WEIGHT_ROWS
+
+// PROBE, only for a measurement: reads the same words as the two products and calculates nothing
+kernel void experts_glu_read(device const char * gate [[buffer(1)]], device const char * up [[buffer(2)]], device const List & list [[buffer(3)]], device uint * out [[buffer(4)]], uint2 g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    if (g.y >= list.count) return;
+    const ulong skip = ulong(list.pass[g.y].expert)*(512*1088); device const uint2 * a = (device const uint2 *) (gate + skip), * b = (device const uint2 *) (up + skip);
+    const short j = (lane%16)/2, side = lane%2; uint block = (g.x*4*8 + lane/16)*17; uint2 sum = 0;
+    for (short i = 0; i < 4; ++i) { for (short r = 0; r < 4; ++r) { const uint f = block + r*136; sum ^= a[f] ^ a[f + 1 + 2*j + side] ^ b[f] ^ b[f + 1 + 2*j + side]; } block += 34; }
+    if (simd_xor(sum.x ^ sum.y) == 0x12345678) out[lane] = 1;
+}
+kernel void experts_down_read(device const char * weights [[buffer(1)]], device const List & list [[buffer(2)]], device uint * out [[buffer(3)]], uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]],
+        ushort sg [[simdgroup_index_in_threadgroup]], ushort simds [[simdgroups_per_threadgroup]]) {
+    const short l = lane%16; uint4 sum = 0;
+    for (uint i = sg; i < list.count; i += simds) {
+        device const uint4 * w = (device const uint4 *) (weights + ulong(list.pass[i].expert)*(2048*288)) + ((g*8 + lane/16*4)*2 + l/2/4)*9;
+        for (short r = 0; r < 4; ++r) sum ^= w[r*18] ^ w[r*18 + 1 + 2*(l/2%4) + l%2];
+    }
+    if (simd_xor(sum.x ^ sum.y ^ sum.z ^ sum.w) == 0x12345678) out[lane] = 1;
+}
