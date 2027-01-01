@@ -69,7 +69,7 @@ def arguments(parser):
         type=int,
         help="Memory in MiB for chats in fast mode, so that the next question of a chat reads only what is new. "
         "Chats stay in memory until newer ones need the place, macOS runs short of memory, the server ends or DELETE /v1/chats. "
-        "0 reads every prompt in full. Without this option: half of what the graphics chip has left, at most 4 GiB",
+        "0 reads every prompt in full. Without this option: half of what the graphics chip has left, at most 1 GiB",
     )
     serve.add_argument(
         "--read-ahead",
@@ -83,7 +83,8 @@ def arguments(parser):
         "--chats-dir",
         type=Path,
         metavar="FOLDER",
-        help="Also keep the chats in files there, so that they outlive the server. The text of the chats is then on the disk",
+        help="Also keep the chats in files there, so that they outlive the server. The text of the chats is then on the disk. "
+        "The files are not encrypted, and a backup of the folder contains the chats",
     )
     serve.add_argument("--chats-disk-mb", type=int, default=8192, help="The most MiB for these files. The oldest chats leave first. Default 8192")
     run = commands.add_parser("run", help="Generate a greedy response locally")

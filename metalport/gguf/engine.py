@@ -240,12 +240,13 @@ class Engine:
     no more is used than the graphics chip has left. They stay in the worker's memory,
     never on disk, and reset() forgets them. Only fast mode does this, because the
     batches differ from those of a new chat. 0, the default here, reads every prompt in
-    full. None takes half of what the graphics chip has left, at most 4 GiB. When macOS
+    full. None takes half of what the graphics chip has left, at most 1 GiB. When macOS
     runs short of memory, the saved chats go first.
 
     chats_dir is a folder for the same chats, so that they outlive the worker and that
     more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the
-    chats is then on the disk, readable for this user only. Files of another model or build are not loaded, but they
+    chats is then on the disk. The files are readable for this user only, but not encrypted,
+    and a backup of the folder contains the chats. Files of another model or build are not loaded, but they
     count for the limit. reset() deletes the files of all. read_ahead is for chats that come
     back without the reasoning of the last answer, so that it has to be read again. With a number the
     worker does that right after the answer, so many tokens at a time. Another chat waits for one

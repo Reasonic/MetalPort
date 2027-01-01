@@ -296,12 +296,16 @@ struct ChatFiles {
         list.clear();
         folder = path; most = limit; model = made;
         if (folder.empty()) return;
-        std::filesystem::create_directories(folder);
-        check(chmod(folder.c_str(),0700) == 0,"cannot use the folder for chats");
+        // A new folder is only for this user. One that was there keeps its rights, others may use it too. The files are always 0600.
+        if (folder.has_parent_path()) std::filesystem::create_directories(folder.parent_path());
+        check(mkdir(folder.c_str(),0700) == 0 || std::filesystem::is_directory(folder),"cannot use the folder for chats");
         std::vector<std::pair<std::filesystem::file_time_type,std::string>> names;
         for (const auto & e : std::filesystem::directory_iterator(folder)) {
             if (e.path().extension() == END && e.is_regular_file()) names.emplace_back(e.last_write_time(),e.path().filename());
-            else if (e.path().extension() == ".part") std::filesystem::remove(e.path());        // the engine was stopped while it wrote
+            else if (e.path().extension() == ".part" && e.path().stem().extension() == END) {        // the engine was stopped while it wrote. Other programs have .part files too
+                std::error_code ignored;
+                std::filesystem::remove(e.path(),ignored);
+            }
         }
         std::sort(names.rbegin(),names.rend());
         for (const auto & [when, name] : names) {

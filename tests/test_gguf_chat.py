@@ -556,7 +556,7 @@ def test_chats_in_files_outlive_the_engine(pairs, tmp_path, window, mode):
     with Chats(pairs, window) as w:
         start(w)
         ask(w, talks[0][:1], mode, chats_mb=64)
-        (folder / "x.part").write_bytes(b"half a file")
+        (folder / "x.mpchat.part").write_bytes(b"half a file")
     # Another model does not read them either, also if its file has the same name, size and date.
     for name in ("target.gguf", "draft.gguf"):
         a, b = (pairs / f"{n}/{name}" for n in (2048, 32))
@@ -569,7 +569,44 @@ def test_chats_in_files_outlive_the_engine(pairs, tmp_path, window, mode):
     with Chats(pairs, window) as w:
         assert start(w)[0] == 2
     with Chats(pairs, 32 if window == 2048 else 2048) as w:
-        assert start(w) == (2, 0) and not (folder / "x.part").exists()
+        assert start(w) == (2, 0) and not (folder / "x.mpchat.part").exists()
+
+
+@needs_libs
+def test_files_of_other_programs_stay_in_a_folder_for_chats(pairs, tmp_path):
+    """Say, the user's downloads. Only the engine's own unfinished files go."""
+    theirs = [tmp_path / name for name in ("film.part", "film.mp4.part", ".part", "mpchat.part")]
+    for f in theirs:
+        f.write_bytes(b"half a download")
+    (tmp_path / "mine.mpchat.part").write_bytes(b"half a chat")
+    with Chats(pairs) as w:
+        w.send(chats_folder=str(tmp_path), most_mb=64, rest_ms=20)
+        assert all(f.exists() for f in theirs) and not (tmp_path / "mine.mpchat.part").exists()
+        (tmp_path / "x.mpchat.part").mkdir()                # cannot be deleted like a file: no reason to fail
+        (tmp_path / "x.mpchat.part" / "full").write_bytes(b"")
+        assert w.send(chats_folder=str(tmp_path), most_mb=64, rest_ms=20)["chats_folder"] == 0
+        ask(w, [TALKS[0][0] * 3], chats_mb=64)
+        time.sleep(0.4)
+        assert len(list(tmp_path.glob("*.mpchat"))) == 1
+        w.reset()                                           # deletes the chats
+        assert not list(tmp_path.glob("*.mpchat"))
+    assert all(f.read_bytes() == b"half a download" for f in theirs) and (tmp_path / "x.mpchat.part" / "full").exists()
+
+
+@needs_libs
+def test_only_a_new_folder_for_chats_gets_rights(pairs, tmp_path):
+    """A folder that was there may be shared. What the engine creates is only for the user, and so is every file."""
+    old, new = tmp_path / "old", tmp_path / "a" / "b"
+    old.mkdir()
+    old.chmod(0o755)
+    with Chats(pairs) as w:
+        for folder, rights in ((old, 0o755), (new, 0o700)):
+            w.send(chats_folder=str(folder), most_mb=64, rest_ms=20)
+            ask(w, [TALKS[0][0] * 3], chats_mb=64)
+            time.sleep(0.4)
+            files = list(folder.iterdir())
+            assert folder.stat().st_mode & 0o777 == rights and files and all(f.stat().st_mode & 0o777 == 0o600 for f in files)
+            w.reset()
 
 
 @needs_libs
