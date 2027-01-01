@@ -1,12 +1,15 @@
-// t_piece CORE_FOLDER MODEL.gguf TOKENS [STORED+LENGTH ...]: Qwen4's long pieces of a prompt against the same tokens in checks of 16 rows. TOKENS: a text's tokens as numbers.
+// t_piece CORE_FOLDER MODEL.gguf TOKENS[,TOKENS ...] [STORED+LENGTH ...]: Qwen4's long pieces of a prompt against the same tokens in checks of 16 rows. TOKENS: a text's tokens as numbers.
 // Without a list: 300+17, 300+50, 300+190, 300+256, 1950+190 (crosses the 2,048 tokens from which on attention chooses) and 2100+64.
 //   1. In sets of 16 rows through every part, inside one submission (Model::in_sets): the scores, and those of the 8 tokens behind it, have to be the same bit for bit.
 //   2. With the ways that take the piece at once. Each part gets the right input: behind every part its values are compared and then replaced by the right ones. So every error belongs to one part, and
 //      the limit is that way's `error`. A row that took another expert is counted for itself, its output is another sum. Parts that still go in sets may only differ by what the mix before them has rounded. Then the 8 rows behind it, which see all that the piece left in the chat.
 //   3. The same freely, without replacing anything: the scores behind it, and the time, 5 times each, in turns with the sets.
 //   4. NOISE=N: is a large distance in 3 a fault, or does this place of the text turn any rounding into one? The piece N times with random noise behind every part, as large as 2 found that part's own error in
-//      that layer, against the piece without noise. At 9 places, the last token and the 8 behind it. If the pieces are right, they are farther from the checks than all N noises at 1 of N + 1 places. The rule,
-//      written before the first run: more than 3 times as many places (and more than 3) are a fault, and then the limit of 1e-2 stays. With NOISE that limit alone is no error.
+//      that layer, against the piece without noise. At 9 places, the last token and the 8 behind it.
+//      THE RULE, fixed on 1 January 2027 at 13:14, before the first run. The distance is no fault if both hold, otherwise it is one, or a rounding that always goes the same way, and the limit of 1e-2 stays:
+//        a. Count: if the pieces are right, they are farther from the checks than all N noises at 1 of N + 1 places. At most three times as many are allowed (and 3 always).
+//        b. Size: a case's distance is the geometric mean over its 9 places. That of the pieces, divided by the middle one of the N noises, has a median over all cases of at most 1.5.
+//      The places of a case depend on each other, so b counts cases. At least two texts have to be new to all tests of reading. With NOISE the limit of 1e-2 alone is no error.
 // CORE_ONLY=qwen4.mix.piece and the like: as in t_core, the way must really have run. CORE_PIECE: most rows of a piece, 256, or 512 for a longer one in the list.
 #include "../../../metalport/gguf/core/model.h"
 #include <chrono>
@@ -19,6 +22,7 @@
 #include <iterator>
 #include <random>
 #include <set>
+#include <sstream>
 
 using namespace core;
 constexpr int BEHIND = 8, TURNS = 5, OTHERS = 500;
@@ -65,7 +69,7 @@ static std::string part_of(const std::string & name) {
 
 int main(int argc, char ** argv) { @autoreleasepool {
     setvbuf(stdout, nullptr, _IOLBF, 0);
-    need(argc >= 4, "usage: t_piece CORE_FOLDER MODEL.gguf TOKENS [STORED+LENGTH ...]");
+    need(argc >= 4, "usage: t_piece CORE_FOLDER MODEL.gguf TOKENS[,TOKENS ...] [STORED+LENGTH ...]");
     struct Case { int stored, rows; };
     std::vector<Case> list;
     for (int a = 4; a < argc; ++a) { Case c; need(sscanf(argv[a], "%d+%d", &c.stored, &c.rows) == 2 && c.stored >= 0 && c.rows > ROWS && c.rows <= WIDEST, "STORED+LENGTH, of 17 to 512 rows"); list.push_back(c); }
@@ -73,22 +77,28 @@ int main(int argc, char ** argv) { @autoreleasepool {
     int longest = 0, room = 0;
     for (const auto & c : list) { longest = std::max(longest, c.rows); room = std::max(room, c.stored + c.rows + 2*BEHIND); }
     if (!getenv("CORE_PIECE")) setenv("CORE_PIECE", longest > PIECE ? "512" : "256", 1);
-    std::ifstream f(argv[3]);
-    const std::vector<int32_t> text((std::istream_iterator<int32_t>(f)), {});
-    need(int(text.size()) >= room, "the text is too short");
+    std::vector<std::vector<int32_t>> texts;
+    std::vector<std::string> names;
+    std::stringstream all_names(argv[3]);
+    for (std::string name; std::getline(all_names, name, ',');) {
+        std::ifstream f(name);
+        texts.emplace_back((std::istream_iterator<int32_t>(f)), std::istream_iterator<int32_t>());
+        need(int(texts.back().size()) >= room, "a text is too short");
+        names.push_back(name.substr(name.rfind('/') + 1));
+    }
     Engine engine({argv[1]});
     auto model = open_model(engine, argv[2], room, false);
     need(model->in_sets() && model->most >= longest, "this model takes no pieces of that length");
     model->list();
     const int most = model->most;
     const size_t words = size_t(model->vocabulary());
-    for (const int32_t t : text) need(t >= 0 && size_t(t) < words, "no such token");
+    for (const auto & text : texts) for (const int32_t t : text) need(t >= 0 && size_t(t) < words, "no such token");
     const auto take = [&](const float * s, int rows) { return std::vector<float>(s, s + size_t(rows)*words); };
     bool good = true;
     const int noises = getenv("NOISE") ? atoi(getenv("NOISE")) : 0;
     int places = 0, beyond = 0;                 // of 4: all, and those where the pieces are farther away than every noise
-    std::map<int, Kept> before;
-    for (const auto & c : list) { @autoreleasepool {
+    std::vector<double> sizes;                  // of 4: for each case how much farther
+    for (size_t t = 0; t < texts.size(); ++t) { const auto & text = texts[t]; std::map<int, Kept> before; printf("\n%s\n", names[t].c_str()); for (const auto & c : list) { @autoreleasepool {
         printf("\n%d tokens behind %d\n", c.rows, c.stored);
         const int32_t * piece = text.data() + c.stored, * next = piece + c.rows;
         const bool known = before.count(c.stored);
@@ -208,6 +218,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
         // 4. noise
         if (!noises) continue;
         std::vector<std::vector<double>> with(1 + BEHIND);
+        std::vector<double> means;
+        const auto log_of = [](double d) { return std::log(std::max(d, 1e-12)); };
         model->inside = true;
         for (int n = 0; n < noises; ++n) {
             auto chat = again(*model, kept, text);
@@ -230,7 +242,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
             const auto s = whole(*chat, false);
             model->watch = nullptr;
             const auto b = take(model->check({{chat.get(), next, BEHIND, true}}), BEHIND);
-            for (size_t r = 0; r <= BEHIND; ++r) with[r].push_back(distance(r ? &b[(r - 1)*words] : s.data(), &clean[r*words], words));
+            double mean = 0;
+            for (size_t r = 0; r <= BEHIND; ++r) { with[r].push_back(distance(r ? &b[(r - 1)*words] : s.data(), &clean[r*words], words)); mean += log_of(with[r].back())/(1 + BEHIND); }
+            means.push_back(mean);
         }
         model->inside = false;
         printf("  noise of each part's own size, %d times, KL at the last token and the %d behind it. The pieces | the noises' middle and largest:\n  ", noises, BEHIND);
@@ -240,12 +254,21 @@ int main(int argc, char ** argv) { @autoreleasepool {
             ++places; beyond += more;
             printf(" %.1e | %.1e %.1e%s%s", away[r], with[r][size_t(noises)/2], with[r].back(), more ? " (beyond)" : "", r < BEHIND ? "," : "\n");
         }
-    } }
+        double mine = 0;
+        for (const double d : away) mine += log_of(d)/(1 + BEHIND);
+        std::sort(means.begin(), means.end());
+        sizes.push_back(std::exp(mine - means[means.size()/2]));
+        printf("  geometric mean of the 9: pieces %.1e, noises %.1e (%.1e to %.1e), so %.2f times\n", std::exp(mine), std::exp(means[means.size()/2]), std::exp(means.front()), std::exp(means.back()), sizes.back());
+    } } }
     if (noises) {
         const double chance = double(places)/(noises + 1);
-        const bool fault = beyond > 3 && beyond > 3*chance;
-        printf("\nthe pieces are farther away than all %d noises at %d of %d places, by chance it would be %.1f: %s\n", noises, beyond, places, chance, fault ? "A FAULT" : "the distance is rounding, and the text makes it large");
-        good &= !fault;
+        std::sort(sizes.begin(), sizes.end());
+        const double size = sizes[sizes.size()/2];
+        const bool many = beyond > 3 && beyond > 3*chance, large = size > 1.5;
+        printf("\nthe pieces are farther away than all %d noises at %d of %d places, by chance it would be %.1f, allowed %.1f%s\n", noises, beyond, places, chance, std::max(3.0, 3*chance), many ? ": TOO MANY" : "");
+        printf("over %zu cases they are %.2f times as far as the middle noise (%.2f to %.2f), allowed 1.5%s\n", sizes.size(), size, sizes.front(), sizes.back(), large ? ": TOO MUCH" : "");
+        printf("%s\n", many || large ? "A FAULT, or a rounding that always goes the same way" : "the distance is rounding, and the text makes it large");
+        good &= !many && !large;
     }
     printf("%s\n", good ? "good" : "NOT GOOD");
     return good ? 0 : 1;
