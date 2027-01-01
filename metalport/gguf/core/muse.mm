@@ -70,6 +70,7 @@ Register r_feed({"muse.feed", "muse.feed.plain", false, 1, ROWS, false, {}, {"pl
 Register r_table({"muse.table", "muse.table.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_limit"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         product(e, "table", l["output"], p.input, WIDTH, p.scores, TOKENS, rows);
+        if (p.raw) return;
         e.wait();
         e.step("table.limit", "muse_plain_limit", {p.scores}, groups((TOKENS + 255)/256, rows), LANES);
     }), 1e-4});
@@ -93,7 +94,8 @@ struct Talk : Chat {
 struct Glimmer : Model {
     Layer start, layers[LAYERS], end;
     const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
-    Places first;                           // where a check starts. The swaps of a check are made on a copy
+    Places first;                           // where a check starts
+    std::map<int, Span> taken;              // layers whose input (the stream before their attention) the draft reads, and its places for it [ROWS][WIDTH]
 
     Glimmer(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
         expect("muse-glimmer.", {{"block_count", LAYERS}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED},
@@ -131,16 +133,18 @@ struct Glimmer : Model {
         p.chats = guests.chats; p.lines = guests.lines;
         const int rows = pass.rows;
         pass.part(embed, start, p);
-        auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm) {
+        auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm, Span to = {}) {
+            p.added = to.buffer ? to : p.stream.buffer == first.stream.buffer && p.stream.at == first.stream.at ? first.added : first.stream;
             p.post = post.data; p.norm = norm.data;
             p.input16.buffer = next->at[rows] && next->at[rows]->input16 ? first.input16.buffer : nil;
             pass.part(joined, l, p);
-            std::swap(p.stream, p.added);
+            p.stream = p.added;
         };
         for (int i = 0; i < LAYERS; ++i) {
             const auto & l = layers[i];
             p.second = false;
-            before(attention[i], join[i], l, layers[std::max(0, i - 1)]["post_ffw_norm"], l["attn_norm"]);
+            const auto wanted = taken.find(i);
+            before(attention[i], join[i], l, layers[std::max(0, i - 1)]["post_ffw_norm"], l["attn_norm"], wanted == taken.end() ? Span{} : wanted->second);
             if (i) pass.show("l_out", i - 1, p.stream, WIDTH);
             pass.show("attn_norm", i, p.input, WIDTH);
             for (size_t c = 0; c < parts.size(); ++c) p.keep[c] = static_cast<Talk *>(parts[c].chat)->keep(i);
