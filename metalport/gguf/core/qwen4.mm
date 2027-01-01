@@ -146,7 +146,7 @@ struct Exp : Model {
     };
     std::unique_ptr<Chat> chat() override { return std::make_unique<Talk>(*this); }
     int vocabulary() const override { return TOKENS; }
-    const float * scores() const override { return values(first.scores); }
+    Span score_place() const override { return first.scores; }
 
     void encode(Pass & pass, const std::vector<Part> & parts, const core::Places & guests) override {
         need(parts.size() == 1, "Qwen4 checks one chat at a time");

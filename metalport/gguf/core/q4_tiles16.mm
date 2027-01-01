@@ -2,11 +2,16 @@
 // minimum, like Muse's. A Q4_K block has room for eight of each: 144 bytes for 256 weights, here 133, and kernels read 132 of them.
 //
 //   codes     a tile is 16 outputs x 256 inputs, 2,048 bytes: for each 64 inputs 32 lanes x 16 bytes. Tiles go along the inputs first, then to the next 16 outputs
-//   pairs     for each tile 16 x (scale, minimum) as FP16: a weight is scale*code - minimum. The minimum is rounded, the scale is exact
+//   pairs     for each tile 16 x (scale, rest) as FP16: a weight is scale*code - minimum, and rest = 7.5*scale - minimum. The scale is exact, the rest is
+//             rounded. In Muse it is small, so its rounding costs a tenth of what rounding the minimum itself does (gap's idea)
 //   least     for each tile 16 bytes that no fast kernel reads: how to get the file's minimum back. It is a factor of 6 bits and an FP16 number, and
-//             the byte has the factor and two bits that say which FP16 number beside (rounded minimum)/factor it was
-// Why tiles: one SIMD group reads a tile in one stretch. On an M4 Max with 32 cores a product of 6656 x 19968 and 8 rows takes 197 us, in the file's order with the
-// same arithmetic 212, and only reading 192 (1 January 2027). 8, 32 and 64 outputs together were not better. With 1 row and with 16 no order matters.
+//             the byte has the factor and two bits that say which FP16 number beside (7.5*scale - rest)/factor it was: 0, 1, 2 for the one below, itself and
+//             the one above. 3: it stands in the list
+//   list      at the very end, room for 1,024 blocks with their minimum (qwen-m5's idea). In Muse about one block in a million needs it: its minimum is so
+//             much smaller than 7.5 scales that the rounded rest doesn't say enough about it
+// Why tiles: one SIMD group reads a tile in one stretch. M4 Max with 32 cores, 8 rows, 1 January 2027: a product of 6656 x 19968 takes 196 us, in the file's order with
+// the same arithmetic 211, and only reading 181. All products of a check of Muse: 39.6 ms instead of 42.5 (calculated from single products). With 1 row and with 16 no
+// order matters. 8, 32 or 64 outputs together and the pairs inside the tiles were not better.
 #include "core.h"
 #include <arm_neon.h>
 #include <atomic>
@@ -16,13 +21,15 @@
 namespace core {
 namespace {
 
-constexpr size_t BLOCK = 144, TILE = 2048, PAIRS = 64, LEAST = 16;
+constexpr size_t BLOCK = 144, TILE = 2048, PAIRS = 64, LEAST = 16, LIST = 1024;
 struct Head { __fp16 scale, minimum; uint8_t factors[12]; };
 static_assert(sizeof(Head) == 16);
+struct Rare { uint32_t block; uint16_t minimum, used; };        // block: its number in the file
 
 struct Places16 {       // in bytes
-    size_t blocks, tiles, pairs, least, all;
-    explicit Places16(const Tensor & t) : blocks(size_t(t.ne[0])/256), tiles(blocks*size_t(t.ne[1]*t.ne[2])/16), pairs(tiles*TILE), least(pairs + tiles*PAIRS), all(least + tiles*LEAST) {}
+    size_t blocks, tiles, pairs, least, list, all;
+    explicit Places16(const Tensor & t) : blocks(size_t(t.ne[0])/256), tiles(blocks*size_t(t.ne[1]*t.ne[2])/16), pairs(tiles*TILE), least(pairs + tiles*PAIRS),
+        list(least + tiles*LEAST), all(list + LIST*sizeof(Rare)) {}
 };
 int lane_of(int m, int n) { return ((m & 3) << 1) | ((m & 4) << 2) | ((n >> 1) & 1) | ((n & 4) << 1); }
 
@@ -32,21 +39,22 @@ void write_factors(int factor, uint8_t * to) {
 }
 int bits(__fp16 v) { uint16_t n; memcpy(&n, &v, 2); return n; }
 
-// Scale and minimum of a block, and the byte that gives the minimum back. False if it cannot have this order.
+double minimum_of(const __fp16 * pair) { return 7.5*double(pair[0]) - double(pair[1]); }
+// Scale and rest of a block, and the byte that gives the minimum back. False if it cannot have this order.
 bool pair_of(const Head & h, __fp16 * to, uint8_t & least) {
     const int factor = h.factors[4] & 63;
     uint8_t same[12];
     write_factors(factor, same);
     to[0] = h.scale;
-    to[1] = __fp16(float(h.minimum)*factor);
-    const int off = factor ? bits(h.minimum) - bits(__fp16(float(to[1])/factor)) : 0;
-    least = uint8_t(factor | (off + 1) << 6);
-    return !memcmp(same, h.factors, 12) && std::isfinite(float(to[1])) && off >= -1 && off <= 1 && (factor || !bits(h.minimum));
+    to[1] = __fp16(7.5*double(h.scale) - double(h.minimum)*factor);
+    const int off = factor ? bits(h.minimum) - bits(__fp16(minimum_of(to)/factor)) : 0;
+    least = uint8_t(factor | (off < -1 || off > 1 ? 3 : off + 1) << 6);
+    return !memcmp(same, h.factors, 12) && std::isfinite(float(to[1])) && (factor || !bits(h.minimum));
 }
 Head head_of(const __fp16 * pair, uint8_t least) {
     Head h;
     const int factor = least & 63;
-    const uint16_t v = uint16_t(factor ? bits(__fp16(float(pair[1])/factor)) + (least >> 6) - 1 : 0);
+    const uint16_t v = uint16_t(factor ? bits(__fp16(minimum_of(pair)/factor)) + (least >> 6) - 1 : 0);
     h.scale = pair[0];
     memcpy(&h.minimum, &v, 2);
     write_factors(factor, h.factors);
@@ -78,21 +86,28 @@ template<class F> void each(const Tensor & t, F f) {
 bool fits(const Tensor & t, const uint8_t * file) {
     if (t.type != "Q4_K" || t.ne[0] % 256 || t.ne[1]*t.ne[2] % 16) return false;
     std::atomic<bool> good{true};
+    std::atomic<size_t> rare{0};
     each(t, [&](size_t from, size_t, int) {
         Head h;
         __fp16 pair[2];
         uint8_t least;
         memcpy(&h, file + from, sizeof h);
         if (!pair_of(h, pair, least)) good = false;
+        rare += least >> 6 == 3;
     });
-    return good;
+    return good && rare <= LIST;
 }
 void make(const Chip &, const Tensor & t, const uint8_t * file, uint8_t * to) {
     const Places16 p(t);
+    Rare * list = (Rare *) (to + p.list);
+    memset(list, 0, LIST*sizeof(Rare));
+    std::atomic<size_t> rare{0};
     each(t, [&](size_t from, size_t tile, int r) {
         Head h;
         memcpy(&h, file + from, sizeof h);
-        pair_of(h, (__fp16 *) (to + p.pairs + tile*PAIRS) + 2*r, to[p.least + tile*LEAST + size_t(r)]);
+        uint8_t & least = to[p.least + tile*LEAST + size_t(r)];
+        pair_of(h, (__fp16 *) (to + p.pairs + tile*PAIRS) + 2*r, least);
+        if (least >> 6 == 3) { const size_t n = rare++; if (n < LIST) list[n] = {uint32_t(from/BLOCK), uint16_t(bits(h.minimum)), 1}; }
         for (int c = 0; c < 4; ++c) {
             uint32_t words[8];
             spread(file + from + 16 + 32*c, words);
@@ -103,8 +118,11 @@ void make(const Chip &, const Tensor & t, const uint8_t * file, uint8_t * to) {
 }
 void back(const Chip &, const Tensor & t, const uint8_t * from, uint8_t * file) {
     const Places16 p(t);
+    const Rare * list = (const Rare *) (from + p.list);
     each(t, [&](size_t to, size_t tile, int r) {
-        const Head h = head_of((const __fp16 *) (from + p.pairs + tile*PAIRS) + 2*r, from[p.least + tile*LEAST + size_t(r)]);
+        const uint8_t least = from[p.least + tile*LEAST + size_t(r)];
+        Head h = head_of((const __fp16 *) (from + p.pairs + tile*PAIRS) + 2*r, least);
+        if (least >> 6 == 3) for (size_t i = 0; i < LIST && list[i].used; ++i) if (list[i].block == to/BLOCK) memcpy(&h.minimum, &list[i].minimum, 2);
         memcpy(file + to, &h, sizeof h);
         for (int c = 0; c < 4; ++c) {
             uint32_t words[8];

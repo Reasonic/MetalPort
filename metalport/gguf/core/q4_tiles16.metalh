@@ -1,24 +1,77 @@
-// The order q4.tiles16 in kernels, for #include. q4_tiles16.mm makes it and describes it.
-//
-// For products: lane l of a SIMD group has the outputs fm_of(l) and 8 + fm_of(l) of a tile, and of every 32 inputs the eight from 4*fn_of(l) on. That is its
-// share of 8x8 matrices whose columns are the inputs j*4 + s: matrix s, column j = fn and fn + 1.
-constant int TILE = 2048;       // bytes of codes in a tile of 16 outputs x 256 inputs. For each 64 inputs, 32 lanes x uint4
+// The order q4.tiles16 in kernels, for #include: where things lie, and the product of a tile. q4_tiles16.mm makes the order and describes it.
+#define FOR_UNROLL(x) _Pragma("clang loop unroll(full)") for (x)
+constant int TILE = 2048;       // bytes of codes of 16 outputs x 256 inputs
+
+// What lane l of a SIMD group has of an 8x8 matrix: row fm, columns fn and fn + 1. And the lane that has a place.
 inline short fm_of(ushort l) { return ((l/4) & 4) + ((l/2) % 4); }
 inline short fn_of(ushort l) { return ((l/4) & 2)*2 + (l % 2)*2; }
 inline ushort lane_of(ushort m, ushort n) { return ((m & 3) << 1) | ((m & 4) << 2) | ((n >> 1) & 1) | ((n & 4) << 1); }
 
 struct Tiles16 {
     device const uchar * codes;
-    device const half2 * pairs;     // scale and minimum of each output and 256 inputs: weight = scale*code - minimum
-    uint blocks;                    // inputs/256
-    Tiles16(device const uchar * w, uint inputs, uint outputs) : codes(w), pairs((device const half2 *) (w + ulong(inputs/256)*(outputs/16)*TILE)), blocks(inputs/256) {}
-    // what lane l loads for 64 inputs (c: 0 to 3) of tile (outputs m*16 to m*16 + 15, inputs b*256 to b*256 + 255).
-    // Words: outputs 0 to 7 with the first 32 of the inputs, the same with the second 32, then outputs 8 to 15. In a word 4 bits each: inputs 4*fn to 4*fn + 7
-    device const uint4 * tile(uint m, uint b) const { return (device const uint4 *) (codes + ulong(m*blocks + b)*TILE); }
-    half2 pair(uint row, uint b) const { return pairs[(row/16*blocks + b)*16 + row%16]; }
-    // one weight's code
-    uint code(uint row, uint column) const {
-        const uint k = column%256, word = tile(row/16, column/256)[k/64*32 + lane_of(row%8, k%32/4)][row%16/8*2 + k%64/32];
+    device const half2 * pairs;
+    int blocks;                 // inputs/256
+    Tiles16(device const uchar * w, int inputs, int outputs) : codes(w), pairs((device const half2 *) (w + ulong(inputs/256)*(outputs/16)*TILE)), blocks(inputs/256) {}
+    // Tile u has outputs 16*(u/blocks) to + 15 and inputs 256*(u%blocks) to + 255. What lane l needs of it is [l], [l + 32], [l + 64] and [l + 96], for 64
+    // inputs each. Words x and y: output fm_of(l) with the first and the second 32 of these inputs. z and w: output 8 + fm_of(l). A word has 8 codes
+    // of 4 bits, for the inputs 4*fn_of(l) to + 7
+    device const uint4 * tile(int u) const { return (device const uint4 *) (codes + ulong(u)*TILE); }
+    // Scale and minimum of output i of tile u: a weight is scale*code - minimum. In memory 7.5*scale - minimum stands for the minimum, see q4_tiles16.mm
+    float2 scales(int u, int i) const { const float2 p = float2(pairs[u*16 + i]); return float2(p.x, 7.5f*p.x - p.y); }
+    // The same by the group of 16 outputs m, or by the output, and the block of 256 inputs b
+    device const uint4 * tile(uint m, uint b) const { return tile(int(m*blocks + b)); }
+    float2 pair(uint output, uint b) const { return scales(int(output/16*blocks + b), output%16); }
+    uint code(int output, int input) const {
+        const int k = input%256;
+        const uint word = tile(output/16*blocks + input/256)[k/64*32 + lane_of(output%8, k%32/4)][output%16/8*2 + k%64/32];
         return (word >> (k%8*4)) & 15;
     }
 };
+
+// 8*R rows of FP16 inputs as a lane sees them, and the sums of each 256. Rows beyond the last one repeat it.
+template<short R> struct Rows {
+    device const half4 * x[R][2];
+    device const float * sums[R][2];
+    Rows(device const half * inputs, device const float * all, int width, ushort lane) {
+        FOR_UNROLL (short r = 0; r < R; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) {
+            const int n = min(8*r + fn_of(lane) + e, rows - 1);
+            x[r][e] = (device const half4 *) (inputs + n*width) + fm_of(lane);
+            sums[r][e] = all + n*(width/256);
+        }
+    }
+};
+// What a lane has of the results: for 8 rows each, and outputs 0 to 7 and 8 to 15, rows fn and fn + 1 of output fm.
+template<short R> struct Results { float of[R][2][2]; };
+
+// Tile u times its 256 inputs of all rows, added to `to`. The codes become the FP16 numbers 8 + code/2 by moving bits, and the scales come once, at the end:
+//     sum(x*(scale*code - minimum)) = 2*scale*sum(x*(8 + code/2)) - (16*scale + minimum)*sum(x)
+template<short R> inline void multiply(thread Results<R> & to, thread const Tiles16 & w, int u, thread const Rows<R> & in, ushort lane) {
+    device const uint4 * codes = w.tile(u) + lane;
+    const int b = u%w.blocks;
+    simdgroup_float8x8 sum[2][R];
+    FOR_UNROLL (short t = 0; t < 2; ++t) FOR_UNROLL (short r = 0; r < R; ++r) sum[t][r] = make_filled_simdgroup_matrix<float, 8>(0.0f);
+    FOR_UNROLL (short c = 0; c < 4; ++c) {
+        const uint4 q = codes[32*c];
+        simdgroup_half8x8 x[R][8];
+        FOR_UNROLL (short r = 0; r < R; ++r) FOR_UNROLL (short h = 0; h < 2; ++h) FOR_UNROLL (short e = 0; e < 2; ++e) {
+            const half4 v = in.x[r][e][16*(4*b + c) + 8*h];
+            FOR_UNROLL (short s = 0; s < 4; ++s) x[r][4*h + s].thread_elements()[e] = v[s];
+        }
+        FOR_UNROLL (short t = 0; t < 2; ++t) FOR_UNROLL (short s = 0; s < 8; ++s) {
+            const uint word = q[2*t + s/4], bits = s%4 == 0 ? word << 6 : s%4 == 1 ? word << 2 : s%4 == 2 ? word >> 2 : word >> 6;
+            const half2 p = as_type<half2>((bits & 0x03c003c0u) | 0x48004800u);
+            simdgroup_half8x8 m;
+            m.thread_elements()[0] = p.x; m.thread_elements()[1] = p.y;
+            FOR_UNROLL (short r = 0; r < R; ++r) simdgroup_multiply_accumulate(sum[t][r], m, x[r][s], sum[t][r]);
+        }
+    }
+    FOR_UNROLL (short t = 0; t < 2; ++t) {
+        const float2 scale = w.scales(u, 8*t + fm_of(lane));
+        const float rest = -16*scale.x - scale.y;
+        FOR_UNROLL (short r = 0; r < R; ++r) FOR_UNROLL (short e = 0; e < 2; ++e)
+            to.of[r][t][e] = fma(2*scale.x, sum[t][r].thread_elements()[e], fma(rest, in.sums[r][e][b], to.of[r][t][e]));
+    }
+}
+// Results in thread-group memory, 128*R values: where a lane's own two of outputs 8*t to 8*t + 7 begin, and where (row, output) is.
+inline int place_of(short r, short t, ushort lane) { return (r*2 + t)*64 + 2*lane; }
+inline int place(short row, short output) { return (row/8*2 + output/8)*64 + 2*lane_of(output%8, row%8) + row%2; }

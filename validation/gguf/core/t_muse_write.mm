@@ -1,0 +1,101 @@
+// t_muse_write CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS [TOKENS] [ROWS]: Muse writes answers on the engine, with its draft, rounds sent ahead.
+// PROMPTS: a line "name id id ..." for each (t_core_tokens). Greedy. For every text: tokens, tokens a round, ms a round, tokens/s from the first token on.
+// PLAIN=3: the first three texts are also written row by row without a draft, and compared. PAIRS=1: then two chats at once, 8 rows each if ROWS is 16.
+// TEMPERATURE=70: in hundredths, with seed 1. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text.
+// TEXTS=n: only the first n. SHOW=1: the tokens of each answer
+#include "../../../metalport/gguf/core/muse_draft/writer.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+
+using namespace core;
+static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static int setting(const char * name, int other) { const char * v = getenv(name); return v ? atoi(v) : other; }
+static const std::vector<int> ENDS = {200001, 200008};
+
+struct Answer { std::vector<int> tokens; int rounds = 0; double first = 0, ms = 0; std::vector<double> gaps; };
+static std::vector<Answer> write(muse_draft::Writer & w, const std::vector<std::vector<int32_t>> & prompts, int want, int rows) {
+    std::vector<Answer> out(prompts.size());
+    std::vector<std::unique_ptr<Chat>> chats;
+    std::vector<muse_draft::Writer::Start> starts;
+    const Wish wish = core::wish(w.target.vocabulary(), setting("TEMPERATURE", 0)/100.0, 0, 1, 0, 1, ENDS);
+    for (size_t i = 0; i < prompts.size(); ++i) {
+        chats.push_back(w.chat());
+        const double began = now();
+        const float * s = w.read(*chats[i], prompts[i].data(), int(prompts[i].size()));
+        const int first = choose(s, wish, uint32_t(prompts[i].size()));
+        need(first >= 0, "the prompt's scores are no numbers");
+        out[i].first = now() - began;
+        out[i].tokens.push_back(first);
+        starts.push_back({chats[i].get(), wish, want - 1, uint32_t(first)});
+    }
+    const double began = now();
+    double before = began;
+    w.begin(starts, rows);
+    std::vector<bool> over(prompts.size(), false);
+    while (const Record * r = w.next()) {
+        const double at = now();
+        for (size_t i = 0; i < prompts.size(); ++i) {
+            if (over[i]) continue;
+            auto & a = out[i];
+            a.tokens.insert(a.tokens.end(), r[i].tokens, r[i].tokens + r[i].kept);
+            ++a.rounds; a.ms = at - began; a.gaps.push_back(at - before);
+            if ((over[i] = r[i].done) && r[i].done == ROUND_FAULT) printf("  a score was no number\n");
+        }
+        before = at;
+    }
+    return out;
+}
+static std::vector<int> plain(Model & m, const std::vector<int32_t> & prompt, int want) {
+    auto chat = m.chat();
+    const Wish wish = core::wish(m.vocabulary(), 0, 0, 1, 0, 1, ENDS);
+    std::vector<int> out = {choose(m.read(*chat, prompt.data(), int(prompt.size())), wish, 0)};
+    while (int(out.size()) < want && std::find(ENDS.begin(), ENDS.end(), out.back()) == ENDS.end()) { const int32_t t = out.back(); out.push_back(choose(m.check({{chat.get(), &t, 1, false}}), wish, 0)); }
+    return out;
+}
+static double median(std::vector<double> v) { std::sort(v.begin(), v.end()); return v.empty() ? 0 : v[v.size()/2]; }
+
+int main(int argc, char ** argv) { @autoreleasepool {
+    if (argc < 5) fail("usage: CORE_FOLDER TARGET DRAFT PROMPTS [TOKENS] [ROWS]");
+    const std::string folder = argv[1];
+    Engine engine({folder, folder + "/muse", folder + "/muse_draft"});
+    const int want = argc > 5 ? atoi(argv[5]) : 200, rows = argc > 6 ? atoi(argv[6]) : engine.chip.unit ? 16 : 8;
+    std::vector<std::string> names; std::vector<std::vector<int32_t>> prompts;
+    { std::ifstream f(argv[4]); std::string line; while (std::getline(f, line) && int(names.size()) < setting("TEXTS", 12)) { std::istringstream s(line); std::string n; s >> n; names.push_back(n); prompts.emplace_back(); for (int t; s >> t;) prompts.back().push_back(t); } }
+    need(!names.empty(), "no prompts");
+    double began = now();
+    auto target = open_model(engine, argv[2], 4096, false);
+    muse_draft::Writer writer(engine, *target, argv[3]);
+    writer.draft.copies = setting("COPIES", 1); writer.same_luck = setting("LUCK", 1);
+    printf("%s, %d rows, loaded in %.1f s\n", engine.chip.device.name.UTF8String, rows, (now() - began)/1e3);
+    target->list(); writer.draft.list();
+    std::vector<double> rates, gaps; int tokens = 0, rounds = 0, same = 0, compared = 0;
+    write(writer, {prompts[0]}, 24, rows);              // pipelines
+    for (size_t i = 0; i < names.size(); ++i) @autoreleasepool {
+        const auto a = write(writer, {prompts[i]}, want, rows)[0];
+        const double rate = double(a.tokens.size() - 1)/a.ms*1e3;
+        rates.push_back(rate); gaps.insert(gaps.end(), a.gaps.begin() + std::min<size_t>(a.gaps.size(), 2), a.gaps.end()); tokens += int(a.tokens.size()) - 1; rounds += a.rounds;
+        printf("%-8s prompt %3zu in %4.0f ms, %3zu tokens in %2d rounds: %.2f a round, %.1f ms a round, %.1f tokens/s", names[i].c_str(), prompts[i].size(), a.first, a.tokens.size(), a.rounds, double(a.tokens.size() - 1)/a.rounds, median(a.gaps), rate);
+        if (int(i) < setting("PLAIN", 0)) {
+            const auto b = plain(*target, prompts[i], want);
+            const auto n = size_t(std::mismatch(a.tokens.begin(), a.tokens.begin() + long(std::min(a.tokens.size(), b.size())), b.begin()).first - a.tokens.begin());
+            ++compared; same += n == a.tokens.size() && n == b.size();
+            if (n == a.tokens.size() && n == b.size()) printf(", same as row by row"); else printf(", other than row by row from token %zu", n);
+        }
+        printf("\n");
+        if (getenv("SHOW")) { for (int t : a.tokens) printf(" %d", t); printf("\n"); }
+        fflush(stdout);
+    }
+    printf("middle of %zu texts: %.1f tokens/s, %.2f tokens a round, %.1f ms a round", rates.size(), median(rates), double(tokens)/rounds, median(gaps));
+    if (compared) printf(", %d of %d the same as row by row", same, compared);
+    printf("\n");
+    if (getenv("PAIRS") && names.size() > 1) for (size_t i = 0; i + 1 < names.size() && i < 4; i += 2) {
+        const auto one = write(writer, {prompts[i]}, want, 8)[0], two = write(writer, {prompts[i + 1]}, want, 8)[0];
+        const auto both = write(writer, {prompts[i], prompts[i + 1]}, want, 8);
+        printf("%s and %s at once, 8 rows each: %.1f tokens/s together, alone %.1f and %.1f, same answers as alone: %s, %s\n", names[i].c_str(), names[i + 1].c_str(), double(both[0].tokens.size() + both[1].tokens.size() - 2)/std::max(both[0].ms, both[1].ms)*1e3,
+            double(one.tokens.size() - 1)/one.ms*1e3, double(two.tokens.size() - 1)/two.ms*1e3, one.tokens == both[0].tokens ? "yes" : "no", two.tokens == both[1].tokens ? "yes" : "no");
+    }
+    printf("finished\n");
+} }
