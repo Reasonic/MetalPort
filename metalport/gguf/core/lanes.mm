@@ -15,9 +15,9 @@ Lane::~Lane() {
     news.notify_all();
     thread.join();
 }
-uint64_t Lane::add(id<MTLSharedEvent> gate, uint64_t after, std::function<void()> work) {
+uint64_t Lane::add(id<MTLSharedEvent> gate, uint64_t after, std::string name, std::function<void()> work) {
     uint64_t number;
-    { std::lock_guard hold(lock); number = ++last; jobs.push_back({gate, after, number, std::move(work)}); }
+    { std::lock_guard hold(lock); number = ++last; jobs.push_back({gate, after, number, std::move(name), std::move(work)}); }
     news.notify_all();
     return number;
 }
@@ -37,13 +37,14 @@ void Lane::run() {
             jobs.pop_front();
         }
         // Being woken by the system takes longer than looking, so look for 0.2 ms first.
-        for (const double since = now(); job.gate.signaledValue < job.after;)
+        const double ready = now();
+        for (const double since = ready; job.gate.signaledValue < job.after;)
             if (now() - since > 2e-4) { while (![job.gate waitUntilSignaledValue:job.after timeoutMS:1000]) {} break; }
         const double from = now();
         job.work();
         const double to = now();
         count.signaledValue = job.number;
-        { std::lock_guard hold(lock); ended = job.number; times.push_back({from, to}); }
+        { std::lock_guard hold(lock); ended = job.number; times.push_back({from, to, std::move(job.name), ready}); }
         news.notify_all();
     }
 }
@@ -58,7 +59,7 @@ void Passes::settle() {
     [s.buffer waitUntilCompleted];
     if (s.buffer.error) fail("a submission failed: %s", s.buffer.error.localizedDescription.UTF8String);
     const double from = s.buffer.GPUStartTime, to = s.buffer.GPUEndTime;
-    if (to > from) times.push_back({from, to});
+    if (to > from) times.push_back({from, to, s.what});
     if (!s.name.empty()) { auto & t = steps[s.name]; t.first += to - from; ++t.second; }
 }
 void Passes::end(bool signal) {
@@ -66,15 +67,17 @@ void Passes::end(bool signal) {
     if (encoder) { [encoder updateFence:fence]; [encoder endEncoding]; }
     if (signal) [buffer encodeSignalEvent:count value:++value];
     [buffer commit];
-    sent.push_back({buffer, name});
+    sent.push_back({buffer, name, waits + first + (first == last ? "" : " to " + last)});
+    waits.clear(); first.clear(); last.clear();
     buffer = nil; encoder = nil; name.clear(); open = false;
     while (int(sent.size()) > ahead) settle();
 }
 uint64_t Passes::give() { end(true); return value; }
-void Passes::take(const Lane & lane, uint64_t number) {
+void Passes::take(const Lane & lane, uint64_t number, const char * name) {
     if (encoder) end(false);        // a command buffer can only wait before its steps
     begin();
     [buffer encodeWaitForEvent:lane.count value:number];
+    waits += std::string("after ") + name + ": ";
 }
 void Passes::finish() {
     if (buffer) end(false);
@@ -101,6 +104,8 @@ void Passes::step(const char * what, const char * function, std::initializer_lis
     [encoder setBytes:bytes length:size atIndex:30];
     [encoder dispatchThreadgroups:groups threadsPerThreadgroup:threads];
     open = true;
+    if (first.empty()) first = what;
+    last = what;
     if (trace) { name = what; end(false); }
 }
 

@@ -48,6 +48,7 @@ struct Long {
     std::map<std::string, std::pair<double, int>> steps;
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
     int neural_products = 0;
+    std::vector<core::Lane::Time> graphics_times;                       // of the last prompt's submissions. Those of the others: neural.times, cores.times
 private:
     struct Weight { Span data, scales; int K = 0, M = 0; bool rows32 = false; };        // rows32: in this order, else q4.tiles16
     struct Parts { Weight q, k, v, gate, out, feed_gate, feed_up, feed_down; Span attn_norm, attn_post, q_norm, k_norm, feed_norm, feed_post; bool window; };
@@ -79,7 +80,7 @@ private:
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart);
     void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span lines, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
     void ready_rows(core::Passes & p, const Kind & kind, const Weight & w, Rows & to);
-    void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, std::initializer_list<std::pair<const Weight *, Rows *>> products);
+    void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products);
     void take(core::Passes & p, const Slot & slot);
     void attention(core::Passes & p, int number, Piece & piece, const Keep & keep);
     void show(core::Passes & p, const char * name, int layer, Span values, size_t count, bool half);
@@ -98,6 +99,7 @@ private:
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes, apart[5];
     std::atomic<int> failed{0};
+public:
     core::Lane neural, cores;           // the last members: their jobs use the others
 };
 

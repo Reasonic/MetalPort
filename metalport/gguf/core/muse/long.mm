@@ -147,7 +147,7 @@ void Long::ready_rows(Passes & p, const Kind & kind, const Weight & w, Rows & to
 }
 
 // Gives products with the same inputs (in tiles) to all units. The GPU's own rows follow behind the cut.
-void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, std::initializer_list<std::pair<const Weight *, Rows *>> products) {
+void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std::initializer_list<std::pair<const Weight *, Rows *>> products) {
     s.n = n; s.size = nullptr; s.neural = s.cores = 0;
     for (const auto & size : kind.sizes) if (size.N >= n && !s.size) s.size = &size;
     const Size & size = *s.size;
@@ -162,19 +162,20 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, std::initializ
         const uint64_t ready = p.give();
         int i = 0;
         for (const auto & product : products) {
+            const std::string job = (&kind == &kinds[1] ? "down " : i ? "gate " : "up ") + std::to_string(piece);
             auto & sums = s.sums[i++];
             const Rows * w = product.second;
             if (size.neural) {
                 auto & y = sums.neural[size.N];
                 if (!y) { y = core::Shared::make(engine.chip.device, size.N, size.neural, false); need(bool(y), "shared memory"); }
-                s.neural = neural.add(p.count, ready, [this, &size, &codes, w, &y] { if (size.model.run(codes, w->lines, y)) ++neural_products; else ++failed; });
+                s.neural = neural.add(p.count, ready, job, [this, &size, &codes, w, &y] { if (size.model.run(codes, w->lines, y)) ++neural_products; else ++failed; });
             }
             if (kind.cores) {
                 once(sums.cores, N*size_t(kind.cores)*2);
                 const auto * from = (const int8_t *) s.panels.buffer.contents, * rows = (const int8_t *) w->panels.buffer.contents;
                 auto * to = (__fp16 *) sums.cores.buffer.contents;
                 const int count = kind.cores;
-                s.cores = cores.add(p.count, ready, [=] { core::cores_product(K, count, all, from, rows, to); });
+                s.cores = cores.add(p.count, ready, job, [=] { core::cores_product(K, count, all, from, rows, to); });
             }
         }
     }
@@ -190,8 +191,8 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, std::initializ
     }
 }
 void Long::take(Passes & p, const Slot & s) {
-    if (s.neural) p.take(neural, s.neural);
-    if (s.cores) p.take(cores, s.cores);
+    if (s.neural) p.take(neural, s.neural, "Neural Engine");
+    if (s.cores) p.take(cores, s.cores, "processor");
 }
 
 void Long::show(Passes & p, const char * name, int layer, Span values, size_t count, bool half) {
@@ -318,7 +319,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         if (own) { show(p, "up", number, s.sums[0].graphics, size_t(c.n)*size_t(own), false); show(p, "gate of up", number, s.sums[1].graphics, size_t(c.n)*size_t(own), false); }
         show(p, "SwiGLU", number, wide, size_t(whole(c.n))*INNER, true);
         Slot & to = closing[size_t(step%downs)];
-        give(p, kinds[1], to, wide, c.n, {{&l.feed_down, &set[2]}});
+        give(p, kinds[1], to, wide, c.n, step%count, {{&l.feed_down, &set[2]}});
         if (const int mine = to.size->graphics) {
             if (unit) { p.wait(); unit_product(p, "down", l.feed_down, to, kinds[1].most, to.codes.at(to.size->N).span, set[2].graphics, to.sums[0].apart_graphics, mine, c.n, c.owed, WIDTH); }
             else product(p, "down", INNER, mine, set[2].graphics, wide, c.n, c.owed, WIDTH);
@@ -332,7 +333,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         Slot & s = opened[size_t(step%ups)];
         auto & set = rows[number%2];
         if (step%count == 0) { ready_rows(p, kinds[0], l.feed_up, set[0]); ready_rows(p, kinds[0], l.feed_gate, set[1]); }
-        give(p, kinds[0], s, tiles, c.n, {{&l.feed_up, &set[0]}, {&l.feed_gate, &set[1]}});
+        give(p, kinds[0], s, tiles, c.n, step%count, {{&l.feed_up, &set[0]}, {&l.feed_gate, &set[1]}});
         if (unit) p.wait();
         if (const int own = s.size->graphics) for (int i = 0; i < 2; ++i) {
             auto & to = s.sums[i].graphics;
@@ -375,6 +376,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     total = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
     if (failed) core::fail("the Neural Engine failed in %d products", int(failed));
     const auto sum = [](const std::vector<core::Lane::Time> & all) { double s = 0; for (const auto & t : all) s += t.to - t.from; return s; };
+    graphics_times = p.times;
     chip = sum(p.times); neural_time = sum(neural.times); cores_time = sum(cores.times);
     steps = p.steps;
     return (const float *) scores.buffer.contents;

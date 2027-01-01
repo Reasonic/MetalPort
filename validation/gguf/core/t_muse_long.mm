@@ -1,12 +1,14 @@
 // Our engine's long Muse prompts against the values of stock llama.cpp, and their time.
-// t_muse_long MODEL KERNELS DUMP [both|time|trace|find]     DUMP comes from muse_dump.cpp: the tokens, and of 16 rows the stream after every layer and the scores
+// t_muse_long MODEL KERNELS DUMP [both|time|trace|waits|find]     DUMP comes from muse_dump.cpp: the tokens, and of 16 rows the stream after every layer and the scores
 // t_muse_long MODEL KERNELS PROMPTS.txt:NAME ...           without stock: this line "NAME id id ..." against our own pieces of up to 99 tokens
+//   waits: what each unit does and what it waits for before, by name, and everything in order for two layers in the middle
 //   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
 //   without a word: the largest and the mean error of each layer's stream, relative to the length of a row, and the scores' errors. Fails above the limit
 #include "../../../metalport/gguf/core/model.h"
 #include "../../../metalport/gguf/core/muse/long.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -37,6 +39,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
     core::Engine engine({argv[2]});
     setenv("CORE_LONG", f ? "1" : "100", 1);
     const auto whole = core::open_model(engine, argv[1], n, false);
+    const auto memory = [&] { return double(engine.chip.device.currentAllocatedSize)/1e6; };
+    const double before = memory();
     auto * made = muse::long_of(*whole);
     if (!made || layers != muse::LAYERS) { printf("this model has no long prompts here\n"); return 1; }
     muse::Long & model = *made;
@@ -78,6 +82,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (cut) whole->read(*chat, ids.data(), cut);
         return whole->read(*chat, ids.data() + cut, n - cut);
     };
+    const auto room = [&] { printf("long prompts take %.0f MB beside the model and its chat\n", memory() - before); };
     const auto units = [&] { printf("     GPU %.0f ms, Neural Engine %.0f ms in %d products, processor %.0f ms\n", model.chip*1e3, model.neural_time*1e3, model.neural_products, model.cores_time*1e3); };
     int last = 0;           // rows at the end of the prompt that the dump has
     while (last < rows && at[size_t(rows - 1 - last)] == n - 1 - last) ++last;
@@ -126,6 +131,25 @@ int main(int argc, char ** argv) { @autoreleasepool {
             printf("%s %d tokens: %.0f ms, %.0f tokens/s\n", i ? "  " : "first", n, model.total*1e3, n/model.total);
             units();
             if (model.trace && i == 1) break;
+        }
+        room();
+        if (what == "waits") {
+            struct Work { const char * unit; core::Lane::Time t; double gap; };
+            std::vector<Work> all;
+            const auto take = [&](const char * unit, const std::vector<core::Lane::Time> & times) {
+                double end = times.empty() ? 0 : times[0].from;
+                for (const auto & w : times) { all.push_back({unit, w, w.from - end}); end = std::max(end, w.to); }
+            };
+            take("GPU", model.graphics_times); take("Neural Engine", model.neural.times); take("processor", model.cores.times);
+            std::map<std::string, std::array<double, 3>> sums;
+            for (const auto & w : all) { auto & s = sums[std::string(w.unit) + "  " + w.t.name]; s[0] += 1; s[1] += w.t.to - w.t.from; s[2] += w.gap; }
+            printf("number, busy, and waiting before it:\n");
+            for (const auto & [name, s] : sums) printf("%5.0f %8.1f ms %8.1f ms  %s\n", s[0], s[1]*1e3, s[2]*1e3, name.c_str());
+            std::sort(all.begin(), all.end(), [](const auto & a, const auto & b) { return a.t.from < b.t.from; });
+            const double start = all.front().t.from, span = model.total/muse::LAYERS, from = start + 20*span;
+            printf("in order, from layer 20 on (ms from the prompt's start: from, to, waited):\n");
+            for (const auto & w : all) if (w.t.from >= from && w.t.from < from + 2*span)
+                printf("  %8.2f %8.2f %6.2f  %-14s %s\n", (w.t.from - start)*1e3, (w.t.to - start)*1e3, w.gap*1e3, w.unit, w.t.name.c_str());
         }
         std::vector<std::pair<double, std::string>> by;
         for (const auto & [name, t] : model.steps) by.push_back({t.first, name});
