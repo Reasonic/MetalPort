@@ -36,8 +36,9 @@ void Lane::run() {
             job = std::move(jobs.front());
             jobs.pop_front();
         }
-        // Being woken by the system takes longer than looking, so look for 0.2 ms first. CORE_LOOK=ms: another time, for trials
-        static const double look = getenv("CORE_LOOK") ? atof(getenv("CORE_LOOK"))*1e-3 : 2e-4;
+        // Look for 20 ms before sleeping: longer than any gap inside a prompt. With 0.2 ms the system slowed the processor down between the jobs, and the Neural Engine's
+        // and the processor's own work took 1.5 to 2 times as long: 190 tokens of Muse 820 to 1,090 ms instead of 610 (M4 Max). CORE_LOOK=ms: another time, for trials
+        static const double look = getenv("CORE_LOOK") ? atof(getenv("CORE_LOOK"))*1e-3 : 2e-2;
         const double ready = now();
         for (const double since = ready; job.gate.signaledValue < job.after;)
             if (now() - since > look) { while (![job.gate waitUntilSignaledValue:job.after timeoutMS:1000]) {} break; }
