@@ -698,3 +698,21 @@ def test_exact_mode_leaves_no_small_batch_after_the_beginning(pairs):
         _, stats = w(None, ids=ids[:70], opening=60, shared_mb=8)           # nothing worth saving is left
         assert stats["opening_n"] == 0
         assert w("a", shared_mb=8)[1]["cache_n"] == 0 < w("b?", shared_mb=8)[1]["cache_n"]      # short questions share as well
+
+
+def test_a_copy_of_a_hybrid_chat_keeps_only_its_newest_mark(tmp_path):
+    """Each mark of Qwen4 holds 80 MB. The one of a beginning that other chats share stays."""
+    text = (ROOT / "metalport/gguf/chat_memory.h").read_text()
+    body = text[text.index("    void last_mark_only() {"):]
+    body = body[:body.index("\n    }\n") + 7]
+    (tmp_path / "a.cpp").write_text("#include <cstdio>\n#include <vector>\nstruct M { int pos; bool fork; };\nstruct C { std::vector<M> marks;\n" + body + """};
+int main() {
+    for (C c : {C{{}}, C{{{9,false}}}, C{{{5,false},{9,false}}}, C{{{2,true},{5,false},{9,false}}}, C{{{5,false},{7,true},{9,false}}}, C{{{5,false},{9,false},{11,true}}}}) {
+        c.last_mark_only();
+        for (auto & m : c.marks) std::printf("%d%s ",m.pos,m.fork ? "f" : "");
+        std::puts("");
+    }
+}""")
+    subprocess.run(["clang++", "-std=c++17", "-Wall", "-Werror", "-fsanitize=address,undefined", tmp_path / "a.cpp", "-o", tmp_path / "a"], check=True)
+    assert [x.strip() for x in subprocess.check_output([tmp_path / "a"], text=True).splitlines()] == ["", "9", "9", "2f 9", "7f 9", "9 11f"]
+    assert "if (llama_model_is_hybrid(model) || llama_model_is_recurrent(model)) chat.last_mark_only();" in text

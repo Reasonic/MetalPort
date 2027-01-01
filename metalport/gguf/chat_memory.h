@@ -110,6 +110,18 @@ struct ChatMemory {
         marks.push_back(std::move(m));
     }
 
+    // For the copy of a hybrid model's chat: each mark holds a whole state, 80 MB for Qwen4. The next question needs only the newest one.
+    // Another answer to the last question is read in full then, if other chats came between.
+    void last_mark_only() {
+        bool newer = false;
+        for (auto i = marks.end(); i != marks.begin();) {
+            --i;
+            if (i->fork) continue;
+            if (newer) i = marks.erase(i);
+            newer = true;
+        }
+    }
+
     // Goes back or on to the last place from which this prompt can be read. Returns how many of its tokens the memory then holds.
     // 0: the memory may be in any state and has to be cleared.
     int resume(Context & target, ProposalSource * draft, bool hybrid, const Ids & input) {
@@ -184,7 +196,10 @@ struct SavedChats {
         const bool drafted = draft && now.drafted;
         if (drafted) draft->resume();
         lap("draft_rows");      // the draft still reads the last tokens
-        const size_t n = llama_state_seq_get_size(ctx,0), extra = drafted ? draft->checkpoint_size() : 0, need = n+extra+now.bytes();
+        ChatMemory chat = now;  // its marks are the same memory
+        const auto * model = llama_get_model(ctx);
+        if (llama_model_is_hybrid(model) || llama_model_is_recurrent(model)) chat.last_mark_only();
+        const size_t n = llama_state_seq_get_size(ctx,0), extra = drafted ? draft->checkpoint_size() : 0, need = n+extra+chat.bytes();
         now.saved = true;       // or too large: no need to try again
         if (!n || need > budget) return;
         trim(budget-need);
@@ -198,9 +213,10 @@ struct SavedChats {
         lap("draft_state");
         now.home = ++last;
         now.written = false;
-        c.chat = now;
+        chat.home = now.home; chat.written = false; chat.saved = true;
+        c.chat = std::move(chat);
         c.chat.drafted = drafted && extra;
-        const int window = llama_model_n_swa(llama_get_model(ctx));
+        const int window = llama_model_n_swa(model);
         if (window && int(now.ids.size()) > window) c.chat.low = ChatMemory::NOWHERE;      // older rows are not copied
         list.push_front(std::move(c));
         lap("list");
