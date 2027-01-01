@@ -9,7 +9,7 @@
 
 using namespace core;
 static_assert(MP_ROWS == ROWS && MP_CHATS == CHATS && sizeof(Record::tokens) == sizeof(mp_gain::tokens) && MP_ENDS <= sizeof(Wish::end)/4);
-static_assert(MP_GOES_ON == ROUND_GOES_ON && MP_END == ROUND_END && MP_LIMIT == ROUND_LIMIT && MP_HALT == ROUND_HALT && MP_FAULT == ROUND_FAULT);
+static_assert(int(MP_GOES_ON) == ROUND_GOES_ON && int(MP_END) == ROUND_END && int(MP_LIMIT) == ROUND_LIMIT && int(MP_HALT) == ROUND_HALT && int(MP_FAULT) == ROUND_FAULT);
 
 struct mp_engine {
     std::unique_ptr<Engine> engine;
