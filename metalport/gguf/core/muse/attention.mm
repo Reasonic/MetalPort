@@ -6,11 +6,11 @@ using namespace core;
 
 constexpr int ALL = HEADS*HEAD, FEW = SHARED*HEAD;
 #ifdef GAP_TEST
-int KEYS = 8, LOOK = 0, CUT = 0;        // LOOK 1: by hand, 2: the unit, 3: the unit with weights in FP32. CUT: parts of the text, WIDE: SIMD groups, COPY: they share a copy
-int WIDE = 0; bool COPY = true;
+int KEYS = 24, LOOK = 0, CUT = 0;        // LOOK 1: by hand, 2: the unit, 3: the unit with weights in FP32. CUT: parts of the text, WIDE: SIMD groups, COPY: they share a copy
+int WIDE = 0; bool COPY = false;
 #else
-constexpr int LOOK = 0, CUT = 0, WIDE = 0; constexpr bool COPY = true;
-constexpr int KEYS = 8;         // SIMD groups for a head of keys: 8, 16 or 24
+constexpr int LOOK = 0, CUT = 0, WIDE = 0; constexpr bool COPY = false;
+constexpr int KEYS = 24;        // SIMD groups for a head of keys: 8, 16 or 24. M4 Max, all four products of a layer: 87, 85, 83 us at 1 row, 102, 99, 93 at 8, 183, 183, 173 at 16
 #endif
 Way attention() {
     const char * q4 = "q4.tiles16";         // q4_tiles16.mm
@@ -37,12 +37,14 @@ Way attention() {
         }), 2e-3};
 }
 // Pieces of a prompt, always chains. Products in FP16 wait in places of their own, then keys and values are stored, then every row looks.
+// M4 Max, 1 January 2027, a layer: 256 rows after 2,000 tokens 4.5 ms against 5.4 in checks of 16, 64 rows 1.21 against 1.37. Only 17 rows over 8,000 tokens in a layer without a window are slower (0.83 against 0.69).
 Way pieces() {
     const char * q4 = "q4.tiles16"; std::vector<std::string> kernels = {"mu_prompt_store", "mu_prompt_attend", "mu_prompt_attend_copy", "mu_prompt_gate_sums"}; for (const char * n : {"mu_prompt_query_", "mu_prompt_output_"}) for (int i = 1; i <= 4; ++i) kernels.push_back(n + std::to_string(i));
     return {"muse.attention", "muse.attention.pieces", false, ROWS + 1, PIECE, true, {{"attn_q", q4}, {"attn_gate", q4}, {"attn_k", q4}, {"attn_v", q4}, {"attn_output", q4}}, kernels,
         [](const Chip & c, const core::Layer &) { return c.matrices && !c.unit; },
         steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
-            const int parts = CUT ? CUT : 1, width = WIDE ? WIDE : 32; const bool copy = COPY;
+            int stored = 0; for (int i = 0; i < p.chats; ++i) stored = std::max(stored, p.guests[i].tokens - p.guests[i].rows);
+            const int parts = CUT ? CUT : stored < 1000 ? 1 : 4, width = WIDE ? WIDE : 8; const bool copy = COPY;          // measured on an M4 Max, within 1% of the best for 32 to 256 rows
             const size_t room = size_t(rows + 31)/32*32; Span at = p.scratch; auto place = [&](size_t values, size_t bytes) { const Span s = at; at = at + (room*values*bytes + 255)/256*256; return s; };
             const Span q = place(ALL, 2), gate = place(ALL, 2), k = place(FEW, 2), v = place(FEW, 2), mid = place(ALL, 2), factor = place(1, 4), sums = place(ALL/256, 4), ends = place(size_t(HEADS)*parts, 4), out = place(size_t(ALL)*parts, 2);        // 15 MB with 4 parts
             auto product = [&](const char * name, const std::string & kernel, const char * weights, Span x, Span f, Span s, int inputs, Span to, int outputs, size_t bytes) {        // whole tiles of 32 rows, then one of 8 to 32 for the rest
