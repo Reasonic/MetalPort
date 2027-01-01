@@ -1,7 +1,10 @@
 """Cheaper experts for checks of 2 to 8 rows of Qwen4 in fast mode, measured on an M4 Max. MP_M2_NO=EXPERTS turns it off.
 
 The older kernels go through an expert's weights once for every row of text that chose it. Here two rows share a pass, and so the unpacking.
-Inputs and products are FP16, sums FP32, the values between gate/up and down FP16. The same weights are read, in the same order.
+The same weights are read, in the same order. Inputs, the values between gate/up and down, and products are FP16. FP32 adds them up after every 4
+products in gate/up and every 16 in down. Error of a layer's result on real text, calculated with real weights: 6.7e-4 (median). It was 1.4e-3
+with codes 0 to 15 in down, whose offset cancels most of a large sum, and sums of 16 in gate/up; the better order costs no time.
+Everything in FP32 took 0.3 ms more at 8 rows, 1.2 ms with FP32 values in between.
 What decided (M4 Max, kernels alone, experts chosen on real text, 8 rows: 9.9 -> 7.7 ms, reading alone 6.7):
 - Prices in FP32 multiply-adds: looking up 32 bits 5.5, a byte to FP16 0.5, to FP32 3.9. So one look gives two values, and Q4_K needs no table.
 - Three or four rows in a pass saved nothing more at the mix of real text. The loop over the rows of weights must not be unrolled.
@@ -59,15 +62,15 @@ template<short M> inline void mp_few_glu(device const uint2 * gate, device const
         }
         MP_FEW_ROWS {
             const uint first = block + r*136;
-            float2 scale; half2 part[M];
+            float2 scale, part[M];
             FOR_UNROLL (short g = 0; g < 2; ++g) {
                 device const uint2 * w = g ? up : gate;
                 const uint2 head = w[first], code = w[first + 1 + 2*j + side];
                 scale[g] = float(as_type<half2>(head.x).x)*float(short(((head.y >> low) & 15) | ((head.x >> high) & 48)) - 32);
                 const mp_few_values a = mp_few_take(code.x), c = mp_few_take(code.y);
-                FOR_UNROLL (short m = 0; m < M; ++m) part[m][g] = dot(a.low, y[m][0]) + dot(c.low, y[m][1]) + dot(a.high, y[m][2]) + dot(c.high, y[m][3]);
+                FOR_UNROLL (short m = 0; m < M; ++m) part[m][g] = float(dot(a.low, y[m][0])) + float(dot(c.low, y[m][1])) + float(dot(a.high, y[m][2])) + float(dot(c.high, y[m][3]));
             }
-            FOR_UNROLL (short m = 0; m < M; ++m) sum[r*M + m] = fma(scale, float2(part[m]), sum[r*M + m]);
+            FOR_UNROLL (short m = 0; m < M; ++m) sum[r*M + m] = fma(scale, part[m], sum[r*M + m]);
         }
         block += 34;
     }
@@ -89,9 +92,9 @@ template<short M> inline void mp_few_down(device const uint4 * w, device const h
     const short l = lane%16, part = l/2, side = l%2, part4 = part%4; const ushort shift = 16*(part4%2); const bool high = part4 > 1;
     half4 y[M][8]; float2 total[M];
     FOR_UNROLL (short m = 0; m < M; ++m) {
-        const uint from = at[m]*128 + part*16 + side*4; half4 a = 0, b = 0;
-        FOR_UNROLL (short i = 0; i < 4; ++i) { y[m][i] = x[from + i]; y[m][4 + i] = x[from + 8 + i]; a += y[m][i]; b += y[m][4 + i]; }
-        total[m] = float2(dot(a, half4(1)), dot(b, half4(1)));
+        const uint from = at[m]*128 + part*16 + side*4; float4 a = 0, b = 0;
+        FOR_UNROLL (short i = 0; i < 4; ++i) { y[m][i] = x[from + i]; y[m][4 + i] = x[from + 8 + i]; a += float4(y[m][i]); b += float4(y[m][4 + i]); }
+        total[m] = float2(dot(a, float4(1)), dot(b, float4(1)));
     }
     float sum[4*M]; const uint first = (row*2 + part/4)*9;
     MP_FEW_ROWS {
