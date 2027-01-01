@@ -41,7 +41,16 @@ struct Q6_K {
         return (half4(as_type<uchar4>(code)) - 32)*f[g][i][j];
     }
 };
-template<class Q, ushort SETS> inline void multiply_unit(threadgroup float * keep, device const uchar * w, int line, device const half * x, int far, int from, int step, int inputs) {
+struct BF16 {
+    enum { EACH = 1 };
+    half4 w[2][4];
+    void load(device const uchar * at, int line, int b, thread const Hands & have) {
+        EVERY (ushort i = 0; i < 4; ++i) EVERY (ushort j = 0; j < 2; ++j) w[j][i] = half4(as_type<float4>(uint4(ushort4(*(device const packed_ushort4 *) (at + have.out[i]*line + (32*b + have.column[j])*2))) << 16));
+    }
+    half4 open(short, ushort j, ushort i, thread const Hands &) const { return w[j][i]; }
+};
+// X: float if the inputs are FP32. They are still multiplied as FP16
+template<class Q, ushort SETS, class X> inline void multiply_unit(threadgroup float * keep, device const uchar * w, int line, device const X * x, int far, int from, int step, int inputs) {
     Unit unit;
     auto l = unit.get_left_input_cooperative_tensor<half, half, float>();
     auto r = unit.get_right_input_cooperative_tensor<half, half, float>();
@@ -54,7 +63,7 @@ template<class Q, ushort SETS> inline void multiply_unit(threadgroup float * kee
         EVERY (short g = 0; g < Q::EACH; ++g) {
             EVERY (ushort j = 0; j < 2; ++j) EVERY (ushort i = 0; i < 4; ++i) { const half4 v = q.open(g, j, i, have); EVERY (ushort e = 0; e < 4; ++e) r[16*j + 4*i + e] = v[e]; }
             EVERY (ushort s = 0; s < SETS; ++s) {
-                EVERY (ushort i = 0; i < 4; ++i) { const half4 v = *(device const half4 *) (x + (16*s + have.row[i])*far + 32*(n*Q::EACH + g) + have.from[i]); EVERY (ushort e = 0; e < 4; ++e) l[4*i + e] = v[e]; }
+                EVERY (ushort i = 0; i < 4; ++i) { const half4 v = half4(*(device const vec<X, 4> *) (x + (16*s + have.row[i])*far + 32*(n*Q::EACH + g) + have.from[i])); EVERY (ushort e = 0; e < 4; ++e) l[4*i + e] = v[e]; }
                 if (s) unit.run(l, r, c1); else unit.run(l, r, c0);
             }
         }

@@ -11,17 +11,18 @@
 inline simdgroup_half8x8 short_held(half a, half b) { simdgroup_half8x8 m; m.thread_elements()[0] = a; m.thread_elements()[1] = b; return m; }
 inline ushort lane_of(ushort m, ushort n) { return ((m & 3) << 1) | ((m & 4) << 2) | ((n >> 1) & 1) | ((n & 4) << 1); }
 
-template<short R> struct Rows {
-    device const half4 * x[R][2];
-    Rows(device const half * from, int line, ushort lane) { EVERY (short r = 0; r < R; ++r) EVERY (short e = 0; e < 2; ++e) x[r][e] = (device const half4 *) (from + (8*r + fn_of(lane) + e)*line) + fm_of(lane); }
+// X: float if the inputs are FP32. They are still multiplied as FP16
+template<short R, class X = half> struct Rows {
+    device const vec<X, 4> * x[R][2];
+    Rows(device const X * from, int line, ushort lane) { EVERY (short r = 0; r < R; ++r) EVERY (short e = 0; e < 2; ++e) x[r][e] = (device const vec<X, 4> *) (from + (8*r + fn_of(lane) + e)*line) + fm_of(lane); }
 };
 template<short T, short R> struct Sums {
     simdgroup_float8x8 of[T][R];
     Sums() { EVERY (short t = 0; t < T; ++t) EVERY (short r = 0; r < R; ++r) of[t][r] = zero(); }
     // 32 inputs, block b of them
-    void add(thread const half4 (& w)[T][2], thread const Rows<R> & in, int b) {
+    template<class X> void add(thread const half4 (& w)[T][2], thread const Rows<R, X> & in, int b) {
         half4 x[R][2];
-        EVERY (short r = 0; r < R; ++r) EVERY (short e = 0; e < 2; ++e) x[r][e] = in.x[r][e][8*b];
+        EVERY (short r = 0; r < R; ++r) EVERY (short e = 0; e < 2; ++e) x[r][e] = half4(in.x[r][e][8*b]);
         EVERY (short s = 0; s < 4; ++s) {
             simdgroup_half8x8 v[R];
             EVERY (short r = 0; r < R; ++r) v[r] = short_held(x[r][0][s], x[r][1][s]);
@@ -66,8 +67,19 @@ template<short T> struct Q6_K {
         }
     }
 };
+template<short T> struct BF16 {
+    enum { EACH = 1 };
+    half4 w[T][2];
+    void load(device const uchar * at, int line, int b, ushort lane) {
+        EVERY (short t = 0; t < T; ++t) {
+            device const packed_ushort4 * from = (device const packed_ushort4 *) (at + (8*t + fm_of(lane))*line + (32*b + 4*fn_of(lane))*2);
+            EVERY (short e = 0; e < 2; ++e) w[t][e] = half4(as_type<float4>(uint4(ushort4(from[e])) << 16));
+        }
+    }
+    void open(short, thread half4 (& to)[T][2]) const { EVERY (short t = 0; t < T; ++t) { to[t][0] = w[t][0]; to[t][1] = w[t][1]; } }
+};
 // The inputs `from`, from + step, ... of a line, counted in EACH*32
-template<template<short> class Q, short T, short R> inline void multiply(thread Sums<T, R> & sum, thread const Rows<R> & in, device const uchar * w, int line, int from, int step, int inputs, ushort lane) {
+template<template<short> class Q, short T, short R, class X> inline void multiply(thread Sums<T, R> & sum, thread const Rows<R, X> & in, device const uchar * w, int line, int from, int step, int inputs, ushort lane) {
     for (int n = from; n < inputs/(32*Q<T>::EACH); n += step) {
         Q<T> q;
         q.load(w, line, n*Q<T>::EACH, lane);

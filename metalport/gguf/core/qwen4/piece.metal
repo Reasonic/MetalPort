@@ -3,12 +3,12 @@
 #include "qwen4/piece.metalh"
 struct Product { int inputs, from, to, line; };         // from, to: values from one row to the next of inputs and results. line: bytes of an output's weights
 // Groups: outputs/16 x tiles of 8*R rows, 8 SIMD groups that take the inputs in turns
-template<template<short> class Q, short R> kernel void piece_product(device const uchar * w [[buffer(1)]], device const half * x [[buffer(2)]], device float * out [[buffer(3)]], constant Product & p [[buffer(30)]],
+template<template<short> class Q, short R, class X> kernel void piece_product(device const uchar * w [[buffer(1)]], device const X * x [[buffer(2)]], device float * out [[buffer(3)]], constant Product & p [[buffer(30)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     constexpr short T = 2, GROUPS = 8;
     threadgroup float2 parts[GROUPS][T*R][32];
     const int first = at.y*8*R, output = at.x*8*T;
-    const Rows<R> in(x + first*p.from, p.from, lane);
+    const Rows<R, X> in(x + first*p.from, p.from, lane);
     Sums<T, R> sum;
     multiply<Q>(sum, in, w + ulong(output)*p.line, p.line, sg, GROUPS, p.inputs, lane);
     share(sum, parts[sg], lane);
@@ -19,5 +19,6 @@ template<template<short> class Q, short R> kernel void piece_product(device cons
         to[0] = v.x; to[p.to] = v.y;
     }
 }
-NAMED("piece_Q8_0_8", piece_product, Q8_0, 1) NAMED("piece_Q8_0_16", piece_product, Q8_0, 2) NAMED("piece_Q8_0_24", piece_product, Q8_0, 3) NAMED("piece_Q8_0_32", piece_product, Q8_0, 4)
-NAMED("piece_Q6_K_8", piece_product, Q6_K, 1) NAMED("piece_Q6_K_16", piece_product, Q6_K, 2) NAMED("piece_Q6_K_24", piece_product, Q6_K, 3) NAMED("piece_Q6_K_32", piece_product, Q6_K, 4)
+NAMED("piece_Q8_0_8", piece_product, Q8_0, 1, half) NAMED("piece_Q8_0_16", piece_product, Q8_0, 2, half) NAMED("piece_Q8_0_24", piece_product, Q8_0, 3, half) NAMED("piece_Q8_0_32", piece_product, Q8_0, 4, half)
+NAMED("piece_Q6_K_8", piece_product, Q6_K, 1, half) NAMED("piece_Q6_K_16", piece_product, Q6_K, 2, half) NAMED("piece_Q6_K_24", piece_product, Q6_K, 3, half) NAMED("piece_Q6_K_32", piece_product, Q6_K, 4, half)
+NAMED("piece_wide_BF16_8", piece_product, BF16, 1, float) NAMED("piece_wide_BF16_16", piece_product, BF16, 2, float) NAMED("piece_wide_BF16_24", piece_product, BF16, 3, float) NAMED("piece_wide_BF16_32", piece_product, BF16, 4, float)
