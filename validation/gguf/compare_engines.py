@@ -16,6 +16,8 @@ Arms, each a complete server that is started, asked and stopped:
   metalport-m2     exact mode with the M2 kernels turned on (MP_M2_UNIT=1). Changes nothing on an M2 with macOS 15 or on a Mac with a matrix unit
   metalport-draft  metalport-m2 with drafting
   metalport-fast   fast mode with drafting, with the settings that MetalPort picks for this chip. Its texts may differ
+  metalport-dflash the same for Qwen4, but with the separate draft model DFlash2 instead of its own MTP layers. Only if named in --arms. It needs
+                   "draft" in the setup file: the GGUF that t_draft_convert.py makes. metalport-dflash@7 sets the most tokens of one draft
   splash, uzu      with their own drafting, as they come. Uzu uses its own weights
   splash-gpu       Splash without the Neural Engine, which it uses for the prompts of dense models. The difference is what the Neural Engine brings
 Times are those of whole HTTP requests. No request streams, because not every server reports token counts then. Reading is a request for one token.
@@ -53,11 +55,12 @@ EXAMPLE = {
         "muse": {"gguf": "/path/to/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", "draft": "/path/to/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
                  "splash_draft": "/path/to/Muse-Glimmer-1.5-30B-INT4-assistant", "uzu": "trymirai/Muse-Glimmer-30B-M", "uzu_downloaded": False},
         "qwen4": {"gguf": "/path/to/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf", "splash_draft": "/path/to/Qwen4-35B-A3B-DFlash2",
-                  "uzu": "trymirai/Qwen4-35B-A3B-M", "uzu_downloaded": False},
+                  "draft": "/path/to/dflash2-Qwen4-35B-A3B-Q8_0.gguf", "uzu": "trymirai/Qwen4-35B-A3B-M", "uzu_downloaded": False},
     },
 }
 ARMS = {"muse": ["llama", "llama-draft", "llama-draft@7", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "splash-gpu", "uzu"],
         "qwen4": ["llama", "llama-draft", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "uzu"]}
+MORE = {"muse": [], "qwen4": ["metalport-dflash"]}      # only if named
 WORDS = [800, 3200, 9600]       # the middle one is also the prompt of the whole request
 WRITE = dict(
     code="Write a complete Python class for an LRU cache with get, put, delete and a size limit. Include docstrings and six unit tests.",
@@ -147,7 +150,7 @@ def missing(setup, model, arm):
     if kind in ("splash", "splash-gpu"):
         return need or absent(setup, "splash", "the Splash folder") or absent(spec, "splash_draft", "Splash's draft model")
     need = need or absent(setup, "backend", "the MetalPort build")
-    if model == "muse" and kind in ("llama-draft", "metalport-draft", "metalport-fast"):
+    if kind == "metalport-dflash" or model == "muse" and kind in ("llama-draft", "metalport-draft", "metalport-fast"):
         need = need or absent(spec, "draft", "the DFlash2 GGUF file")
     return need
 
@@ -170,15 +173,17 @@ def command(setup, model, arm, home):
             cmd += ["--spec-type", "draft-mtp"] if model == "qwen4" else ["--spec-type", "draft-dflash2", "-md", path["draft"]]
             cmd += ["--spec-draft-n-max", depth or 3]
         return cmd, {}, None
-    if kind not in ("metalport", "metalport-m2", "metalport-draft", "metalport-fast"):
+    if kind not in ("metalport", "metalport-m2", "metalport-draft", "metalport-fast", "metalport-dflash"):
         raise ValueError("Unknown arm " + arm)
     cmd = [sys.executable, "-B", "-m", "metalport", "gguf", "serve", "--backend", path["backend"], "--model", path["gguf"], "--context", CONTEXT, "--port", "{port}"]
-    if kind in ("metalport-draft", "metalport-fast"):
-        cmd += ["--plugin", "qwen4-mtp", "--predictor", "mtp", "--replay"] if model == "qwen4" else ["--plugin", "dflash2", "--predictor", "draft", "--draft-model", path["draft"]]
+    if kind in ("metalport-draft", "metalport-fast", "metalport-dflash"):
+        cmd += ["--plugin", "qwen4-mtp", "--predictor", "mtp", "--replay"] if model == "qwen4" and kind != "metalport-dflash" else ["--plugin", "dflash2", "--predictor", "draft", "--draft-model", path["draft"]]
         if depth:
             cmd += ["--depth", depth]
-    if kind == "metalport-fast":
-        cmd += ["--mode", "fast"] + ["--allow-untested"]*(model != "qwen4")
+    fast = kind in ("metalport-fast", "metalport-dflash")
+    cmd += ["--mode", "fast" if fast else "exact"]      # named, so that the default does not matter
+    if fast:
+        cmd += ["--allow-untested"]*(model != "qwen4")
     return cmd, {"PYTHONPATH": str(ROOT), **({"MP_M2_UNIT": "1"} if kind in ("metalport-m2", "metalport-draft") else {})}, None
 
 
@@ -432,7 +437,7 @@ def main(argv=None):
     for model in models:
         plan[model] = []
         for arm in a.arms or ARMS[model]:
-            if arm.split("@")[0] not in {x.split("@")[0] for x in ARMS[model]}:
+            if arm.split("@")[0] not in {x.split("@")[0] for x in ARMS[model] + MORE[model]}:
                 p.error("Unknown arm " + arm)
             lack = missing(setup, model, arm)
             if lack:

@@ -29,6 +29,7 @@ from pathlib import Path
 from metalport.gguf import build_moe, engine
 from . import build_draft_gate as gate
 from . import build_replay_prune
+from . import build_t_decode_quick as quick
 from . import build_t_decode_release as release
 from . import build_t_exact_prompt as exact
 from .build_moe import build_variants, replace_once
@@ -486,9 +487,9 @@ def patch_sources(raw, mode):
     return trace(src) if clock else src
 
 
-def worker_sources():
-    """The release worker. It asks for estimated scores when a request only uses the best token."""
-    cpp, header = release.worker_sources()
+def worker_sources(source=None):
+    """The release worker. With the pinned source a request that drafts does not plan its memory again (build_t_decode_quick). It asks for estimated scores when a request only uses the best token."""
+    cpp, header = quick.worker_sources(Path(source).resolve()) if source else release.worker_sources()
     cpp = replace_once(cpp, "#include <unordered_map>\n", "#include <unordered_map>\n#include <dlfcn.h>\n")
     mark = '    const bool head = mode == "mtp";\n'
     start = '        send({{"protocol",2},'
@@ -502,7 +503,7 @@ def worker_sources():
 
 
 def build_worker(source, base, dest):
-    text, keep = worker_sources(), gate.sources
+    text, keep = worker_sources(source), gate.sources
     gate.sources = lambda _: text   # same compile and manifest steps
     try:
         gate.build(source, base, dest, "release")

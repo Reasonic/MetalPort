@@ -5,6 +5,7 @@ The draft model of Inco AI guesses better from the signal that the layer's atten
 the same scale, weighed by the layer's own gate, then averaged. The layer calculates it anyway. Only the guesses
 change. The target model still checks each token, so its choices stay its own.
 """
+from . import build_t_draft_words as words
 from .build_moe import replace_once
 
 GRAPH = "src/models/qwen4exp.cpp"
@@ -31,4 +32,4 @@ def graph(text):
 
 
 def sources():
-    return {GRAPH: graph}
+    return {GRAPH: graph, **words.sources()}

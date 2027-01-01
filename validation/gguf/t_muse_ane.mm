@@ -9,7 +9,7 @@
 //          INT8 weights and the results as half, which are the sums times 2^-15. Prints the milliseconds of each run.
 //          MP_PIECES cuts the columns into so many equal parts and adds their products inside the model, MP_TOKENS sets the tokens
 //   pack   compiles the model of build_t_muse_share for MP_SHAPE and MP_TOKENS and saves it as MP_KEEP, in blocks of 256 rows and 3,328 columns.
-//          MP_USE takes only the last rows of the weights
+//          MP_USE takes only the last rows of the weights, MP_PART sets the columns of a block
 // MP_CPU=1 keeps Core ML on the CPU, to test the model descriptions without the Neural Engine.
 // MP_SHAPE=K,M sets another size. MP_SHOW=1 prints the first results.
 // MP_STAGE=1..5 ends ffn4 early, to find a wrong operation: 1 gate, 2 up, 3 SiLU(gate), 4 the product, 5 the product rounded to 8 bits.
@@ -241,10 +241,10 @@ static MLPredictionOptions * into(MLMultiArray * y) { MLPredictionOptions * o = 
 // INT8 inputs and weights that come with the call, in blocks of 3,328 columns and 256 rows. Longer rows are slow, and with more than 512 rows
 // a product takes 1.4 times as long and moves several times the bytes, probably because its halves no longer fit into the memory of the Neural Engine.
 [[maybe_unused]] static Loaded share_model(const std::string & dir, int K, int M, int N, int use) {
-    const int across = K/3328, block = use % 256 ? use : 256; const Shape xs = {N, K}, ws = {M, K}, ys = {N, use}, part = {N, block}; Program p; std::vector<std::string> inputs; Msg all;
+    const int wide = getenv("MP_PART") ? atoi(getenv("MP_PART")) : 3328, across = K/wide, block = use % 256 ? use : 256; const Shape xs = {N, K}, ws = {M, K}, ys = {N, use}, part = {N, block}; Program p; std::vector<std::string> inputs; Msg all;
     auto cut = [&](const char * n, int skip, int rows, int at, half step) {
-        const std::string c = p.op("slice_by_size", {{"x", named(n)}, {"begin", of(ints({skip, at*3328}))}, {"size", of(ints({rows, 3328}))}}, I8, {rows, 3328});
-        return p.op("dequantize", {{"input", named(c)}, {"scale", of(f16(step))}, {"zero_point", of(zero8())}}, F16, {rows, 3328});
+        const std::string c = p.op("slice_by_size", {{"x", named(n)}, {"begin", of(ints({skip, at*wide}))}, {"size", of(ints({rows, wide}))}}, I8, {rows, wide});
+        return p.op("dequantize", {{"input", named(c)}, {"scale", of(f16(step))}, {"zero_point", of(zero8())}}, F16, {rows, wide});
     };
     for (int i = 0; i < across; ++i) inputs.push_back(cut("x", 0, N, i, 1/32.f));
     for (int row = 0; row < use; row += block) {

@@ -30,8 +30,8 @@ def worker_sources(source):
     cpp, header = release.worker_sources()
     cpp = replace_once(cpp, '#include "chat.h"\n', '#include "chat.h"\n' + OPEN.replace("@SOURCE@", str(source)))
     header = replace_once(header, "        llama_set_embeddings_nextn(target.ctx.get(),enabled,false);\n        rows =", """\
-        if (enabled && ready) {   // the row buffer and the draft's link to it are still there
-            rows = true;
+        if (enabled && ready) {   // the row buffer, if there is one, and the draft's link to it are still there
+            rows = device;
             select(false);
             pending = -1;
             draft.clear();
@@ -41,15 +41,18 @@ def worker_sources(source):
         ready = false;
         llama_set_embeddings_nextn(target.ctx.get(),enabled,false);
         rows =""")
-    header = replace_once(header, "            rows = false;\n        }\n        pending = -1;\n", "            rows = false;\n        }\n        ready = rows;\n        pending = -1;\n")
+    header = replace_once(header, "            rows = false;\n        }\n        pending = -1;\n", "            rows = false;\n        }\n        device = rows;\n        ready = enabled && quick_on();\n        pending = -1;\n")
     header = replace_once(header, "            llama_set_embeddings_nextn(ctx,true,true);\n", "            if (ready) select(true);\n            else llama_set_embeddings_nextn(ctx,true,true);\n")
+    header = replace_once(header, "        llama_set_embeddings_nextn(target.ctx.get(),true,true);\n", "        if (ready) select(true);\n        else llama_set_embeddings_nextn(target.ctx.get(),true,true);\n")
     header = replace_once(header, "    void reset(bool enabled) override {\n", """\
-    bool ready = false;   // the target writes its rows to the GPU buffer, and only the flags change from here on
-    // scored: hidden rows of scored tokens for the host. Otherwise of all tokens, into the GPU buffer.
+    bool ready = false;   // only the flags change from here on
+    bool device = false;  // the target writes the rows of a prompt to the GPU buffer
+    static bool quick_on() { static const char * off = std::getenv("MP_M2_NO"); return !off || !std::strstr(off,"QUICK"); }
+    // scored: hidden rows of scored tokens for the host. Otherwise of all tokens, into the GPU buffer if there is one.
     void select(bool scored) {
         auto & flags = mp_flags(*target.ctx);
         flags.embeddings_nextn_masked = scored;
-        flags.embeddings_nextn_dev = !scored;
+        flags.embeddings_nextn_dev = device && !scored;
     }
 
     void reset(bool enabled) override {

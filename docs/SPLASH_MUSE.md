@@ -222,6 +222,23 @@ A Q4_K block has room for eight scales and eight minimums. In the Muse file and 
 - **Code that does not know the layout** gets a copy of the matrix in the usual one, so it stays right and costs memory only. In all tests with Muse no copy was needed. [`t_compact_check`](../validation/gguf/t_compact_check.cpp) tries every row count, a view and a matrix with several scales.
 - It works only with files like this one. Others stay as they are. It is part of fast mode with `MP_M2_UNIT=1`, which the engine sets on an M4 Max for builds with `--pieces`. `MP_M2_NO=COMPACT` turns it off. The kernels use nothing that needs macOS 26. They were run on the M4 Max only.
 
+### Inputs in 16 bits for checks on the M4 Max
+
+A check of 16 rows needed two readings of the weights here, and its kernel shuffled the inputs and added them up again for every 16 rows of weights. [`build_t_m4_half`](../validation/gguf/build_t_m4_half.py) prepares the inputs once for each product: 16-bit numbers with a factor for every token, and their sums over 256 columns.
+
+| M4 Max with 32 GPU cores, one product alone, ms | 16 rows | 8 rows |
+|---|---:|---:|
+| 6656 x 19968 | 0.449 → 0.374 | 0.232 → 0.207 |
+| 19968 x 6656 | 0.489 → 0.378 | 0.240 → 0.210 |
+| 6656 x 4096 | 0.112 → 0.084 | 0.057 → 0.056 |
+
+- **Writing:** steps with mostly 8 rows take 61 instead of 64 ms. Checks of 16 rows pay off more often, and the engine finds that out by itself when it starts.
+- **Perplexity against llama.cpp**, 4 pieces of 4,096 tokens (limit 1%): documents +0.020% ± 0.018 with 8 rows at a time and +0.020% ± 0.018 with 16, code −0.002% ± 0.003 and −0.004% ± 0.003. The most likely token was the same in at least 99.94% of places.
+- Taking the norms and SwiGLU into the same pass, as on the M5, made steps 0.6 to 0.8 ms longer here. It stays off, `MP_HALF_ROWS=2` turns it on, and `MP_HALF_ROWS=0` turns all of it off.
+- Only fast mode has it, only for weights in the compact order, and only on Macs without a matrix unit where the M2 parts are on. The shaders compile for macOS 13 to 15, but they were run on macOS 26 only.
+
+**Tried on the M5 and left out: a small copy of the output matrix for the draft.** With 2 of the 4 bits of each weight ([`build_t_draft_copy`](../validation/gguf/build_t_draft_copy.py), 357 MB) the product alone took 3.8 instead of 5.0 ms. In the engine a draft took 21.5 instead of 21.4 ms, so nothing was gained.
+
 ### A tree of guesses
 
 A draft is often unsure between two words. A chain has to pick one, and if that is wrong, all later guesses are lost. A check of 8 rows costs the same whatever they hold, so [`build_t_tree`](../validation/gguf/build_t_tree.py) lets some rows hold the second choice. The rows of a branch see the text and their own ancestors only.
@@ -235,6 +252,16 @@ A draft is often unsure between two words. A chain has to pick one, and if that 
 - **The answers are the same.** All 12 had the same 256 tokens as with the chain. The model decides about every token as before, only the guesses differ. Rows sit in another order in the cache, so other answers can round differently, as fast mode does anyway.
 - **Which guesses:** the most likely ones first, counting the whole branch. A sure passage gives a chain, an unsure one more branches. Recorded drafts predicted 4.26 instead of 3.95 tokens per step for seven guesses.
 - **More than eight rows** need a second pass over the weights here, 98 instead of 53 ms, and pay off rarely.
+- **Flattening the draft's probabilities first is in the build, but off.** Muse's draft is too sure of itself: guesses it gave 83% were right in 68%. With flatter ones the tree puts some guesses less deep. In the merge check on the M5 it showed no gain: 0.05% more tokens kept for each step in the mean of four texts, and twelve texts 1.6% slower in one visit each, which is too few to call it a loss. `MP_DRAFT_TREE=2` turns it on.
+
+  | M5, 31 December 2026, two rounds in turns | Tokens per step | Tokens/s |
+  |---|---:|---:|
+  | Code | 5.10 → 5.31 | 37.8 → 38.8 |
+  | JSON | 6.38 → 6.54 | 47.2 → 47.6 |
+  | Story | 4.90 → 5.00 | 36.1 → 36.3 |
+  | Question about a long text | 4.64 → 4.81 | 31.7 → 33.0 |
+
+  All answers stayed the same. On an M4 Max it lost: 24 texts of 128 tokens, one round, were 0.9% slower on average, from −10.5% to +6.3%. In sure passages the lower numbers made checks shorter. So it is used only where a check of 16 rows costs about as much as one of 2. `MP_DRAFT_TREE=1` and `2` force the draft's own probabilities or the flatter ones.
 - `MP_DRAFT_TREE=0` gives the chain. Only fast mode built with `--pieces` has the tree, and only without `audit`. Other chips are not tested.
 
 ### Reading again: less waiting between products
@@ -309,6 +336,34 @@ The M5 loses more than the M4 Max, probably because its GPU part multiplies in I
 
 **Short questions on the M5.** The matrix unit works on 256 tokens at a time, and empty places cost as much as full ones. [`build_t_unit_share`](../validation/gguf/build_t_unit_share.py) now gives the last tokens a tile of 64, 128 or 192. The first token of a 190-token question comes after 0.63 s instead of 0.76, with 290 tokens after 0.99 s instead of 1.16. In the comparison below it was 0.60 s, and Splash needed 0.46. Starting the Neural Engine from 200 tokens made the M5 slower.
 
+**Short questions on the M4 Max.** The Neural Engine had no share of prompts below 430 tokens: its models were made for 640 and 1,024 tokens and take the same time however few they get. [`build_t_first`](../validation/gguf/build_t_first.py) adds models for up to 128, 256, 384 and 512 tokens with fewer rows, because loading the weights is most of the work there. Measured on 31 December 2026, the same build with these models off and on in turns, two rounds:
+
+| M4 Max, tokens | Off | On | Perplexity against llama.cpp, documents | Code |
+|---|---:|---:|---:|---:|
+| 60 | 345 ms | 345 ms | | |
+| 100 | 595 ms | 561 ms | +0.13% ± 0.10 | +0.02% ± 0.08 |
+| 190 | 864 ms | 718 ms | +0.06% ± 0.11 | −0.00% ± 0.09 |
+| 300 | 1,368 ms | 1,003 ms | +0.25% ± 0.12 | |
+| 400 | 1,766 ms | 1,234 ms | +0.22% ± 0.11 | −0.02% ± 0.09 |
+| 700 | 2,028 ms | 2,040 ms | | |
+
+At 250 tokens the change was +0.15% ± 0.10 for documents and +0.16% ± 0.08 for code. Perplexity is from two trial builds before the last one, with the same models, rows and kernels: two parts of 4,096 tokens, ± one standard error. In the documents runs every shared product ran on the Neural Engine. A chat question of 190 tokens has its first token after 693 ms instead of 868 (six requests each). Reading 3,969 tokens (5.5 s) and writing stay as they were. The models need 0.40 GB more memory once all are loaded. macOS compiles a model at its first use on a Mac, which made one prompt wait 3 seconds, so they are loaded in the background and a prompt whose model is not ready is read as before.
+
+On the M5 they make a short question slower: 190 tokens took 674 ms instead of 583 (medians of six runs). Longer prompts gain, so the engine uses them there from 350 tokens on (`MP_FIRST_LEAST`) and does not load the two smaller ones. Medians of three rounds on the M5, old and new in turns:
+
+| Prompt tokens | before | with models from 350 tokens |
+|---|---|---|
+| 190 | 580 ms | 580 ms |
+| 450 | 1,461 ms | 1,113 ms |
+| 1,115 | 2,165 ms | 2,184 ms |
+| 3,929 | 6,743 ms | 6,780 ms |
+
+The M5 has models of its own in the folder `share/m5` of a build (0.7 MB), with more rows for the Neural Engine than on the M4 Max (384 tokens: 11,264 and 3,584 rows, 512 tokens: 11,520 and 3,840). `build_t_first.both` makes both sets. Accuracy on the M5 at 450 tokens, against stock on the documents text (2 pieces of 4,096 tokens): perplexity +0.23 ± 0.14%, before +0.11 ± 0.14%, all products on the Neural Engine. The model for 350 to 384 tokens is not checked there on its own. `MP_FIRST=0` turns all of them off.
+
+Tried and dropped: products with the same input handed over together, and the attention's gate on the Neural Engine. Both together gave 725 ms for the question, against 686 for the plain version in another run.
+
+**The first visible text.** A Muse answer begins with markup that nobody sees, and checking it took a step of its own. In fast mode the engine now remembers the markup of the last two answers to the same kind of prompt. What both have in common goes behind the next prompt as a guess and is checked in the same pass. The model still chooses every token, and wrong guesses are removed. So nothing is written down for Muse, and the first answer after a start gets no guess. The first token also leaves before the draft model reads the prompt. With a 190-token question the first text came after 869 ms instead of about 945 on the M4 Max with the short models off, and after 579 instead of 717 on the M5 (three rounds in turns). On the M4 Max both together bring it from 946 to 693 ms (five rounds in turns), where Splash 1.9.3 took 850 in a separate test. `MP_GREET=0` turns the guesses off.
+
 ### Where we are faster than Splash, and where not
 
 Three rounds side by side on each Mac, 31 December 2026, median. Splash 1.9.2, the same model file:
@@ -336,6 +391,19 @@ We have not timed Splash's single layers, so this explains our speed and not its
 
 **Checked and not built: a shorter word list for the draft.** The output matrix has about 200,000 rows, and the draft could read the first ones only. With 131,072 rows 1 to 2% of the tokens of English, code and JSON could no longer be guessed, 12% in a small sample of Thai, French, Japanese and German. It would save about 2 of 133 ms.
 
+**Checked and not built: a small matrix for the target's own choice.** The target could look for its best word in a smaller copy of the output matrix and calculate exact scores for a few hundred words only. That needs a proof that no other word is better, because the answer may not change. The bound we tried keeps the copy in 2,048 learnt directions and limits the rest by the lengths of its two parts. In recorded texts 48 to 64% of the length of the last hidden state lies outside these directions. Even with 1,023 exact scores the proof worked in 1.5% of the rows. So the target always uses the whole matrix.
+
+**Checked and not built: checks of more than 16 rows on the M5.** The matrix unit takes 16 rows of tokens at a time, so 24 rows read the weights twice. A trial kernel unpacked them once for two times 16 rows. Its sums were right (compared with FP64), but it was slower everywhere:
+
+| M5, 31 December 2026, one product alone, two rounds | 8 to 16 rows | 24 rows |
+|---|---:|---:|
+| 6,656 × 19,968, today's kernel | 0.49 to 0.50 ms | |
+| The same, unpacked once | 0.57 to 0.58 ms | 0.67 ms |
+| 19,968 × 6,656, today's kernel | 0.51 to 0.52 ms | |
+| The same, unpacked once | 0.58 ms | 0.65 ms |
+
+On recorded drafts of 24 texts, 23 guesses instead of 15 kept 5% more tokens (4.82 instead of 4.59 per step). A third more time for these products costs far more than that. Today's kernel takes the same time for 8 and for 16 rows, so it waits for the memory, and every check on the M5 is full: 15 guesses, as many as the draft was trained to make.
+
 **Checked and not built: attention on the Neural Engine.** On the M5 the GPU is the slowest part of reading, and the Neural Engine is idle for about 30% of the time. It can take two products of the attention whole, the gate and the output (each 6,656 × 4,096), in 2.2 to 2.4 ms at 12 T products/s. The answers to the test prompts stayed the same, but reading 3,929 tokens became slower:
 
 | M5, 31 December 2026 | Tokens/s |
@@ -362,7 +430,7 @@ It was reserved for as long as the engine ran, also while it wrote. On an M5 wit
 
 1. **Shorter drafting steps on the M5.** 133 ms against about 124. The products already run near the speed of the memory, so the way there is to read less: the output matrix is read twice in each step.
 2. **Short questions on the M5**, 0.60 s against 0.46. The Neural Engine does not help there, and the GPU's products already run at the speed of the bare test.
-3. **On the M4 Max:** prompts of about 400 tokens could start the Neural Engine earlier (247 instead of 222 tokens/s in a trial).
+3. **On the M4 Max:** prompts of 641 to about 1,000 tokens still use pieces of 640 tokens. The smaller models could serve them too.
 4. **Attention on the Neural Engine** with four pieces at a time. Since the working memory shrank, this no longer makes an M5 with 32 GB swap, and it read 3,929 tokens at 598 tokens/s in a trial, against 567 to 584 without. It needs two more Neural Engine models and another order of the work.
 5. **Make `--pieces` part of a normal build**, after tests on more Macs. Today it is a build option and does nothing on other chips.
 

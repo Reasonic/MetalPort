@@ -22,7 +22,7 @@ fast: these on t_decode_release:fastTileChain, or on t_fast_streams:rows16 with 
   only with --pair, the CPU's matrix unit computes 17 to 23% of the rows of large products in prompts, beside the GPU. Tests on an M2 have to show
   that it is worth its CPU power. MP_M2_NO=PAIR turns it off.
   only with --pieces MODELS, long Muse prompts on Macs without a matrix unit and with macOS 26: t_muse_halves' pieces of 1,024 tokens, whose
-  feed-forward rows go mostly to the Neural Engine. MODELS holds its four Core ML models and becomes fast/share. The engine then turns the
+  feed-forward rows go mostly to the Neural Engine. MODELS holds its Core ML models, with those of the M5 in the folder m5, and becomes fast/share. The engine then turns the
   M2 parts on as well. MP_HALVES=0 keeps the prompt in one piece. Measured on an M4 Max with 32 GPU cores only, which the shares of the two chips are made for.
 Exact mode does not contain that code. MP_M2_UNIT=1 turns the M2 parts on elsewhere for a test. With a matrix unit (M5 and later) the prompt
 kernels and the few-row route of fast mode stay off even then. Both modes get the same worker and the same libllama.
@@ -47,6 +47,8 @@ from . import build_t_m4_checks as cheap_checks
 from . import build_t_m2_prompt as long_prompt
 from . import build_t_muse as muse
 from . import build_t_muse_prompt as long_pairs
+from . import build_t_mix_rows as mix_rows
+from . import build_t_chain_free as chain_free
 from . import build_t_muse_rows as wide_checks
 
 FAST = {"fastTileChain": release_build, "rows16": streams_build, "rows16Audit": streams_build}
@@ -61,7 +63,7 @@ def hashes(mode):
 
 def shared(src, pair=False):
     """What both modes get. It keeps every score bit. pair, for fast mode only: the CPU computes some rows of long prompts."""
-    return long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))
+    return chain_free.apply(mix_rows.apply(long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))))
 
 
 def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
@@ -72,22 +74,22 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
         raise ValueError(mode)
     if pieces:
         from . import build_t_muse_halves as halves         # it starts from this function
-        from . import build_t_draft_conv as draft_conv, build_t_m2_together as together, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_check as qwen4_check
+        from . import build_t_draft_conv as draft_conv, build_t_first as first, build_t_m2_together as together, build_t_m4_half as m4_half, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_check as qwen4_check, build_t_qwen4_experts as qwen4_experts, build_t_qwen4_read as qwen4_read, build_t_qwen4_pieces as qwen4_pieces
         src = draft_conv.apply(halves.patch_sources(raw, halves.MODE))
-        return qwen4_check.apply(together.apply(unit_norms.apply(unit_share.apply(unit_rows.apply(src)))))          # most of it is for the M5
+        return first.apply(qwen4_pieces.metal(qwen4_read.apply(qwen4_experts.apply(qwen4_check.apply(together.apply(unit_norms.apply(unit_share.apply(m4_half.apply(unit_rows.apply(src))))))))))          # most of it is for the M5
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
     return compact.apply(few_attention.apply(cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))))
 
 
 def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, pieces=None):
-    from . import build_t_muse_halves as halves, build_t_tree as tree, build_t_qwen4_draft as qwen4_draft, build_t_qwen4_graphs as qwen4_graphs
+    from . import build_t_first as first, build_t_muse_halves as halves, build_t_tree as tree, build_t_qwen4_draft as qwen4_draft, build_t_qwen4_graphs as qwen4_graphs, build_t_qwen4_pieces as qwen4_pieces
     source, release, out = (Path(p).resolve() for p in (source, release, out))
     if fast not in FAST or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a known fast build and a separate output directory")
     if pieces is not None:
         pieces = Path(pieces).resolve()
-        if fast != halves.BASE or ranked or pair or any(not (pieces / name).is_dir() for name in halves.NAMES):
-            raise ValueError("--pieces needs the four Core ML models and no other fast option")
+        if fast != halves.BASE or ranked or pair or not first.complete(pieces):
+            raise ValueError("--pieces needs all Core ML models, also those for short prompts and the M5, and no other fast option")
     backend.check_binary(release, stock=True)
     if out.exists():
         raise FileExistsError(out)
@@ -104,7 +106,7 @@ def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, 
             shutil.move(args.out / mode, bases[mode] / "packed")
             shutil.rmtree(args.out)
         # One libllama for both: draft updates without output. It is built on a folder with a changed Metal library.
-        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more={**(({**halves.sources(), **tree.sources(), **qwen4_draft.sources()}) if pieces else {}), **qwen4_graphs.sources()})
+        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more={**(qwen4_pieces.sources({**halves.sources(), **tree.sources(), **qwen4_draft.sources()}) if pieces else {}), **qwen4_graphs.sources()})
         made = {}
         for mode, base in bases.items():
             shutil.copy2(tmp / "replay/runtime" / build_replay_prune.LIB, base / "packed" / build_replay_prune.LIB)

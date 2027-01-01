@@ -3,7 +3,8 @@
 // Reads PROMPT tokens of TEXT, then checks the text's next tokens W rows at a time, 24 times for each width (MP_CHECKS), keeping all rows.
 // SCORES is a file of raw logits (the first 6 checks of each width, or MP_KEEP): it is written if it does not exist, otherwise compared.
 // "-" does neither. One width a run, and the same number of rows: then the file compares the same text checked in groups of another size.
-// MP_ROUTES=1 counts the different experts per layer instead (slow, no times).
+// MP_ROUTES=1 counts the different experts per layer instead (slow, no times). MP_ROUTES=FILE also writes each layer's choice: rows, then 8 experts a row.
+// MP_LOSSES=FILE writes the loss of each token.
 #include "llama.h"
 #include "ggml-cpu.h"
 #include "ggml-backend.h"
@@ -28,14 +29,44 @@ static double footprint() {                                     // MB
     return task_info(mach_task_self(), TASK_VM_INFO, (task_info_t) &v, &n) == KERN_SUCCESS ? v.phys_footprint/1e6 : 0;
 }
 static std::map<int, std::pair<double, int>> routes;            // rows -> different experts, layers
+static FILE * chosen = nullptr;
+static double largest[2];                                       // of the experts' inputs, and of the values between gate/up and down
+// What FP16 does to the values between gate/up and down when they are divided by a factor first: the error of each expert's 512 values relative to
+// their length. Factor 0 stands for one factor for each expert, from its largest value.
+static const int factors[] = {1, 16, 64, 128, 256, 1024, 0};
+static std::vector<float> errors[7];
+static double tiny[2], values;                                  // below 1/64, and below 1.5e-5: coarse and zero with a factor of 256
+static void note(const float * x) {
+    double length = 0, most = 0;
+    for (int i = 0; i < 512; ++i) { const double a = std::abs(double(x[i])); length += a*a; most = std::max(most, a); tiny[0] += a && a < 1/64.; tiny[1] += a && a < 1.5e-5; values++; }
+    if (length) for (int k = 0; k < 7; ++k) {
+        const float f = factors[k] ? float(factors[k]) : std::exp2(std::ceil(std::log2(float(most)/256)));
+        double off = 0;
+        for (int i = 0; i < 512; ++i) { const double d = double(float(__fp16(x[i]/f))*f) - x[i]; off += d*d; }
+        errors[k].push_back(float(std::sqrt(off/length)));
+    }
+}
 static bool watch(ggml_tensor * t, bool ask, void *) {
-    if (t->op != GGML_OP_MUL_MAT_ID || t->src[0]->ne[0] != 512) return ask ? false : true;
+    if (t->op != GGML_OP_MUL_MAT_ID) return ask ? false : true;
     if (ask) return true;
+    const bool down = t->src[0]->ne[0] == 512;
+    if (t->src[1]->type == GGML_TYPE_F32 && ggml_is_contiguous(t->src[1])) {
+        std::vector<float> x(ggml_nelements(t->src[1]));
+        ggml_backend_tensor_get(t->src[1], x.data(), 0, x.size()*4);
+        for (float v : x) largest[down] = std::max(largest[down], double(std::abs(v)));
+        if (down) for (size_t i = 0; i < x.size(); i += 512) note(x.data() + i);
+    }
+    if (!down) return true;
     const auto * ids = t->src[2];
     std::vector<int32_t> v(ggml_nbytes(ids)/4);
     ggml_backend_tensor_get(ids, v.data(), 0, ggml_nbytes(ids));
     std::set<int> seen;
     for (int r = 0; r < ids->ne[1]; ++r) for (int k = 0; k < ids->ne[0]; ++k) seen.insert(v[r*ids->nb[1]/4 + k]);
+    if (chosen && ids->ne[1] <= 8) {
+        fprintf(chosen, "%d", (int) ids->ne[1]);
+        for (int r = 0; r < ids->ne[1]; ++r) for (int k = 0; k < ids->ne[0]; ++k) fprintf(chosen, " %d", v[r*ids->nb[1]/4 + k]);
+        fprintf(chosen, "\n");
+    }
     auto & at = routes[(int) ids->ne[1]];
     at.first += seen.size(); at.second++;
     return true;
@@ -67,6 +98,7 @@ int main(int argc, char ** argv) {
     cp.n_outputs_max = cp.n_outputs_max_per_seq = std::max(most, 4);
     const bool count = getenv("MP_ROUTES");
     if (count) cp.cb_eval = watch;
+    if (count && std::string(getenv("MP_ROUTES")) != "1") { chosen = fopen(getenv("MP_ROUTES"), "w"); need(chosen, "cannot write the file of choices"); }
     auto * ctx = llama_init_from_model(model, cp);
     need(ctx, "context failed");
     auto * batch = llama_batch_ext_init(ctx);
@@ -85,6 +117,7 @@ int main(int argc, char ** argv) {
     const bool keep = scores != "-", have = keep && std::ifstream(scores).good();
     std::fstream io;
     if (keep) io.open(scores, std::ios::binary | (have ? std::ios::in : std::ios::out));
+    FILE * losses = getenv("MP_LOSSES") ? fopen(getenv("MP_LOSSES"), "w") : nullptr;      // the loss of each token, to compare builds token by token
     std::vector<std::vector<double>> total(widths.size()), sent(widths.size());
     std::vector<std::vector<float>> ref;
     int pos = prompt;
@@ -111,7 +144,9 @@ int main(int argc, char ** argv) {
             need(x, "no logits");
             double top = *std::max_element(x, x + n_vocab), sum = 0;
             for (int i = 0; i < n_vocab; ++i) sum += std::exp(double(x[i]) - top);
-            nll[w] -= double(x[ids[pos + r + 1]]) - top - std::log(sum); seen[w]++;
+            const double lost = top + std::log(sum) - double(x[ids[pos + r + 1]]);
+            nll[w] += lost; seen[w]++;
+            if (losses) fprintf(losses, "%.9g\n", lost);
             if (!keep || round >= kept) continue;
             if (!have) { io.write((const char *) x, n_vocab*4); continue; }
             std::vector<float> old(n_vocab);
@@ -140,7 +175,15 @@ int main(int argc, char ** argv) {
         if (count) printf(" | %.1f different experts per layer", routes[widths[w]].first/std::max(1, routes[widths[w]].second));
         printf("\n");
     }
+    if (count) printf("largest value: %.4g into the experts, %.4g between gate/up and down\n", largest[0], largest[1]);
+    if (count && values) {
+        printf("between gate/up and down: %.1f%% below 1/64, %.2f%% below 1.5e-5. FP16's error relative to an expert's values, half of them | 1 in 1000 | the worst:", 100*tiny[0]/values, 100*tiny[1]/values);
+        for (int k = 0; k < 7; ++k) { auto & e = errors[k]; std::sort(e.begin(), e.end()); printf("  /%s %.1e %.1e %.1e", factors[k] ? std::to_string(factors[k]).c_str() : "own", e[e.size()/2], e[e.size() - 1 - e.size()/1000], e.back()); }
+        printf("\n");
+    }
     printf("memory %.0f MB before the checks, %.0f MB after\n", before, footprint());
+    if (losses) fclose(losses);
+    if (chosen) fclose(chosen);
     llama_free(ctx); llama_model_free(model); llama_backend_free();
     return 0;
 }

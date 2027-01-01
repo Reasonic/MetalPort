@@ -98,13 +98,14 @@ metalport gguf serve --backend "$backend" --model "$model" --mode fast
 ```
 
 ```python
-with Engine(model, backend=backend, mode="fast") as engine:
+with Engine(model, backend=backend, mode="fast") as engine:     # or "auto"
     engine.generate("Summarize what a compiler does.")
     engine.set_mode("exact")     # reloads the model
 ```
 
 - `python -m validation.gguf.build_modes --source "$src" --release "$release" --out "$backend"` builds both modes from source. `install-modes` combines two builds you already have. `--stock` is only needed for `--verify`.
-- Fast mode only runs architectures that passed a quality test. That is Qwen4 (`qwen4exp`) today. For another model use exact mode, or accept the risk with `--allow-untested`.
+- `--mode auto` takes fast mode where its loss of quality was measured and is small, and exact mode everywhere else. It says at start which one it took and why. That is Muse Glimmer Q4_K and Qwen4 IQ4_XS on an M4 Max and an M5, and Qwen4 IQ4_XS on an M5 Max. An M2 stays exact, because fast mode gains nothing there. Other chips and files were not tested and stay exact too. With `--verify` it takes exact mode.
+- Fast mode only runs architectures that passed a quality test. Those are Qwen4 (`qwen4exp`) and Muse Glimmer (`muse-glimmer`) today. For another model use exact mode, or accept the risk with `--allow-untested`.
 - The two modes are separate libraries. Exact mode refuses a library labelled fast, and fast mode never falls back to exact silently. The label holds the hashes of the files it belongs to.
 - `set_mode` checks the new library first, then reloads the model and drops saved prompts and measured routes. The mode cannot change per request.
 - `--verify` and `calibrate` compare exact answers, so they refuse fast mode.
@@ -123,6 +124,15 @@ with Engine(model, backend=backend, mode="fast") as engine:
 ### Drafting with a second model
 
 `--plugin dflash2 --draft-model FILE --predictor draft` drafts with a DFlash2 GGUF, up to 7 tokens at a time in exact mode and 15 in fast mode.
+
+It works for Muse Glimmer and, since 31 December 2026, also for Qwen4 35B-A3B in fast mode, with up to 7 tokens at a time. Qwen4's default stays its own predictor (`--plugin qwen4-mtp`). Make the draft file with [`t_draft_convert`](../validation/gguf/t_draft_convert.py), then:
+
+```
+python -m metalport gguf serve --backend BUILD --model Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mode fast \
+  --plugin dflash2 --predictor draft --draft-model dflash2-Qwen4-35B-A3B-Q8_0.gguf
+```
+
+You need not set `--depth`. In every step the engine compares the draft's own chances with the time of a check, and checks only as many tokens as pay. The times are measured when the model loads and then follow the real requests, because they differ from chip to chip. [Results](DFLASH2.md#results).
 
 - **Exact mode** drafts only where equal scores are proven, and otherwise generates directly and says so. Proven: Qwen3.5 0.8B Q4_K_M on an M2, at depths 1, 3 and 7. Muse Glimmer Q4_K on the M5 stays direct until its digest test has run.
 - **Fast mode** can write a different text with drafting than without. A 2-bit Muse Glimmer did so from token 75 on one of six prompts.
@@ -158,6 +168,8 @@ Two more parts came with it on the evening of 30 December, first on the M4 Max:
 
 - **The processor's matrix unit** calculates some rows of Muse's prompts [beside the GPU and the Neural Engine](SPLASH_MUSE.md#the-processor-as-a-third-worker). It belongs to the Neural Engine part and is off with it, so before macOS 26 too. The performance cores are busy while a prompt is read. `--pieces` needs four Core ML models now instead of two.
 - **[A tree of guesses](SPLASH_MUSE.md#a-tree-of-guesses)** gives a drafting step second choices. It does not need the Neural Engine. `MP_DRAFT_TREE=0` turns it off.
+
+- **[Qwen4 prompts on the Neural Engine](QWEN4_NEURAL_ENGINE.md)**, 31 December, M4 Max with macOS 26 only, in fast mode. It rounds and changes the most likely next word in 4.7% of the positions on documents and 1.5% on code. 1,080 questions showed no loss of right answers. Off by default until longer tests have passed. `MP_READ_NE=1` turns it on.
 
 **On the M5** the same build works since 31 December: the GPU's matrix unit and the Neural Engine read long prompts, checks and the tree help with writing. The processor cores are left out, and Muse reads up to 2,048 tokens at once, because a Mac with 32 GB began to swap with 4,096. [Results for both chips](SPLASH_MUSE.md#where-we-are-faster-than-splash-and-where-not). Only the M5 with 10 GPU cores is tested.
 

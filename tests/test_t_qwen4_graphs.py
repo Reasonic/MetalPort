@@ -122,3 +122,12 @@ def test_a_limit_and_no_kept_graph_after_a_change():
     assert new.count("mp_graphs_drop();") == 4      # the end, a new reservation, a changed memory, a measuring graph
     reserve = new[new.index("void llama_context::sched_reserve() {"):]
     assert reserve.index("mp_graphs_drop();") < reserve.index("sched_new({")
+
+
+@pytest.mark.parametrize("env, want", [
+    ({}, "GRAPHS"), ({"MP_M2_NO": ""}, "GRAPHS"), ({"MP_M2_NO": "STREAMGATE"}, "STREAMGATE,GRAPHS"), ({"MP_M2_NO": "GRAPHS,ROWS"}, "GRAPHS,ROWS"),
+    ({"MP_GRAPHS": "1"}, None), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, "ROWS"), ({"MP_GRAPHS": "0"}, "GRAPHS")])
+def test_no_graph_is_kept_unless_asked_and_other_switches_stay(env, want):
+    from metalport.gguf import engine
+    assert {**env, **engine._without_graphs(env)}.get("MP_M2_NO") == want
+    assert "MP_GRAPHS" in engine.SWITCHES

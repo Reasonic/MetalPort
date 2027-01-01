@@ -8,17 +8,30 @@
 // Worker settings, all read once at load:
 //   MP_DRAFT_MODEL  path of the draft GGUF (required)
 //   MP_DRAFT_SURE   stop before the first token below this probability, 0 to 1 (default 0: depth rule only)
-//   MP_DRAFT_COSTS  "draft,feed,one row,two rows,...[,short draft]" in ms. Replaces the measurement at load, so a
-//                   run can be repeated with the same depths. The report of a request lists the values in use.
+//   MP_DRAFT_COSTS  "draft,feed,one row,two rows,...[,short draft]" in ms. Replaces the measurement at load, and then
+//                   requests do not correct the times either. So a run can be repeated with the same depths. The report
+//                   of a request lists the values in use.
 //   MP_DRAFT_FIXED  1: always check the full depth. For measurements only.
+//   MP_DRAFT_WORDS  0: always guess from the whole vocabulary. 1: always from its first part, if the build can.
 //   MP_DRAFT_BLOCK  rows of every draft pass, 2 to the trained block. Default: the rule picks BRIEF rows or the
 //                   trained block each time. Fewer rows are faster, but the draft was not trained on them.
 //   MP_DRAFT_STEADY 1: check all of up to 7 tokens from a short pass, 0: let the depth rule choose. Default: 1 on
 //                   the M2 family, where that was the fastest for six kinds of text, 0 elsewhere.
 //   MP_DRAFT_TREE   0: check a chain of guesses also where the engine allows branches. Default: 1.
+//   MP_DRAFT_REPEAT 0: never copy guesses from the prompt, see repeated_text.h. Only requests that allow branches do it. Default: 1.
 //   MP_DRAFT_TRACE  1: the report lists every draft as [position, tokens, probabilities]. For measurements only.
 #include "draft_depth.h"
+#include "repeated_text.h"
 #include <sys/sysctl.h>
+
+// Most tokens the draft in MP_DRAFT_MODEL guesses in one pass, or limit if that is less or the file does not say.
+inline int draft_block_depth(int limit) {
+    const char * path = std::getenv("MP_DRAFT_MODEL");
+    std::unique_ptr<gguf_context, decltype(&gguf_free)> file(path ? gguf_init_from_file(path,{true,nullptr}) : nullptr,gguf_free);
+    const auto key = file ? gguf_find_key(file.get(),"dflash.block_size") : -1;
+    if (key<0 || gguf_get_kv_type(file.get(),key)!=GGUF_TYPE_UINT32) return limit;
+    return std::clamp(int(gguf_get_val_u32(file.get(),key))-1,0,limit);
+}
 
 struct DFlash2 final : ProposalSource {
     static constexpr const char * name = "dflash2";
@@ -29,6 +42,7 @@ struct DFlash2 final : ProposalSource {
     llama_model_ptr model;                  // before the context that uses it
     Context draft;
     DraftDepth rule;
+    RepeatedText repeated;
     int dim, choices, block, mask, window;  // block: rows of one draft pass
     bool causal, fixed = false, steady = false;
     std::vector<int> layers;                // the draft reads the inputs of these target layers
@@ -38,6 +52,15 @@ struct DFlash2 final : ProposalSource {
     // Per position of a check, in this request: how often it was reached, and how often the guess was right.
     std::vector<int> reached, right;
     int asked = 0;
+    // The clock of a chain's check: from the end of propose() to commit(). Trees keep the times measured at load.
+    Clock::time_point sent;
+    bool learning = true, timed = false;
+    // The libllama of build_t_draft_words can leave out the end of the vocabulary.
+    void (*see)(int32_t) = reinterpret_cast<void (*)(int32_t)>(dlsym(RTLD_DEFAULT,"mp_draft_words"));
+    DraftWords words;
+    int all_words = -1, few_words = 0;      // the switch, and passes of this request with the first part only
+    std::vector<int> word_turns;            // where this request went to the first part, back to all of it, and so on
+    double spent[3] = {};                   // ms of this request: handing over the features, starting the pass, waiting for it
     bool tracing = false;
     bool trees = true, branching = false;
     std::vector<DraftDepth::Guess> tree;    // the guesses of the last pass, empty for a chain
@@ -111,7 +134,10 @@ struct DFlash2 final : ProposalSource {
         reached.assign(block,0); right.assign(block,0);
         if (const char * s = std::getenv("MP_DRAFT_SURE")) rule.sure = std::stod(s);
         if (const char * s = std::getenv("MP_DRAFT_FIXED")) fixed = std::atoi(s)!=0;
-        if (const char * s = std::getenv("MP_DRAFT_TREE")) trees = std::atoi(s)!=0;
+        // 0: chains only. 1: trees by the draft's own probabilities. 2: by flattened ones. Without it the chip decides.
+        if (const char * s = std::getenv("MP_DRAFT_TREE")) { trees = std::atoi(s)!=0; rule.soften = std::atoi(s)>1; }
+        if (const char * s = std::getenv("MP_DRAFT_WORDS")) all_words = std::atoi(s)!=0;
+        if (const char * s = std::getenv("MP_DRAFT_REPEAT")) repeated.on = std::atoi(s)!=0;
         steady = m2_family();
         if (const char * s = std::getenv("MP_DRAFT_STEADY")) steady = std::atoi(s)!=0;
         if (const char * s = std::getenv("MP_DRAFT_TRACE")) tracing = std::atoi(s)!=0;
@@ -128,6 +154,7 @@ struct DFlash2 final : ProposalSource {
         check(int(v.size())==most+2 || int(v.size())==most+3,"MP_DRAFT_COSTS needs two values and one per row");
         for (double x : v) check(std::isfinite(x) && x>=0,"invalid MP_DRAFT_COSTS");
         check(v[2]>0,"invalid MP_DRAFT_COSTS");
+        learning = false;
         rule.draft = v[0]; rule.feed = v[1];
         rule.check.assign(v.begin()+1,v.begin()+most+2);    // check[0] is unused
         if (int(v.size())==most+3 && block>BRIEF) { rule.brief = BRIEF-1; rule.brief_draft = v.back(); }
@@ -181,12 +208,18 @@ struct DFlash2 final : ProposalSource {
     void extract(bool on) {
         for (int layer : layers) llama_set_embeddings_layer_inp(target.ctx.get(),layer,on);
     }
+    void clear_ahead() override { draft.clear_ahead(); }
     void reset(bool enabled) override {
         extract(enabled);       // direct generation does not pay for the copies
         draft.clear();
         rows.clear();
         rows_at = waiting = 0;
+        timed = false;
+        std::fill(spent,spent+3,0.);
+        words = {}; few_words = 0; word_turns.clear();
+        if (learning) rule.follow();
         rule.reset();
+        repeated.reset();
         tree.clear(); above.clear();
         std::fill(reached.begin(),reached.end(),0); std::fill(right.begin(),right.end(),0);
         asked = 0;
@@ -227,7 +260,8 @@ struct DFlash2 final : ProposalSource {
     // The features sit before the last layer, so the prompt runs exactly as in direct generation.
     // The draft cannot look further back than its window, so older rows are not given to it.
     double prefill(const Ids & input,int pos,int end) override {
-        target.submit(input.data()+pos,pos,end-pos,end==int(input.size()));
+        target.submit_prompt(input,pos,end);
+        if (scored && end==int(input.size())) scored();
         const int from = window ? std::max(pos,int(input.size())-window) : pos;
         if (from>=end) return 0;
         // After a restored prefix the draft may end before its new window. Those rows are out of reach.
@@ -243,6 +277,10 @@ struct DFlash2 final : ProposalSource {
         return ms(t);
     }
 
+    // Kept rows behind the prompt, from the same batch of the target.
+    bool follows() const override { return true; }
+    void follow(int pos,int first,int count) override { collect(pos,first,count); }
+
     void run_block(llama_token last, int pos, int count) {
         auto * b = draft.batch.get();
         llama_batch_ext_clear(b);
@@ -255,17 +293,42 @@ struct DFlash2 final : ProposalSource {
     }
 
     Ids propose(const Ids & history,int pos,int depth) override {
+        const auto start = Clock::now();
+        const Ids guesses = guess(history,pos,depth);
+        timed = learning && !fixed && !tracing && !branching;
+        sent = Clock::now();
+        if (timed && !guesses.empty() && !rule.shorter) rule.observe(0,std::chrono::duration<double,std::milli>(sent-start).count());
+        return guesses;
+    }
+    Ids guess(const Ids & history,int pos,int depth) {
         asked = 0;
         tree.clear(); above.clear();
+        // The draft gets the rows of copied tokens before its next pass, many at a time.
+        if (branching) {
+            const int limit = std::min(depth,int(rule.check.size())-2);
+            const auto ends = [&](int id) { return llama_vocab_is_control(vocab,id) || llama_vocab_is_eog(vocab,id); };
+            if (Ids copy = repeated.propose(history,limit,rule.level() ? limit : BRIEF-1,ends); !copy.empty()) return copy;
+        }
         if (!fixed && !rule.wanted()) return {};
+        auto t = Clock::now();
+        const auto spend = [&](int part) { spent[part] += ms(t); t = Clock::now(); };
         flush();
+        spend(0);
         // Inside a non-causal block every position sees all others, so a cut at depth would change the guesses.
         rule.all = steady && depth<BRIEF;
         const int count = causal ? std::min(depth,block-1) : fixed ? block-1 : rule.size(block-1,depth);
+        if (see) {
+            const int some = words.choose(history,llama_vocab_n_tokens(vocab),[&](int id) { return !llama_vocab_is_control(vocab,id); });
+            see(all_words<0 ? some : all_words ? DraftWords::FIRST : 0);
+            if (words.few!=(word_turns.size()%2==1)) word_turns.push_back(pos);
+            few_words += words.few;
+        }
         run_block(history.back(),pos,count);
+        spend(1);
         // Row i holds the candidates for position i, then their scores after each candidate of position i-1.
         const float * lattice = llama_get_embeddings_nextn(draft.ctx.get());
         check(lattice,"missing draft scores");
+        spend(2);
         Ids guesses;
         if (branching) {
             tree = rule.grow([&](int d, int from) {
@@ -306,7 +369,12 @@ struct DFlash2 final : ProposalSource {
     }
 
     void commit(const llama_token *,int pos,int count) override {
-        if (!fixed) rule.learn(count);
+        if (timed) rule.observe(asked+1,ms(sent));
+        timed = false;
+        const int copied = repeated.offered;        // more than 0: the draft did not run
+        repeated.learn(count);
+        if (copied) { if (repeated.easy) rule.copied(count,copied); }
+        else if (!fixed) rule.learn(count);
         for (int i=0; i<asked && i<count; ++i) { ++reached[i]; right[i] += i+1<count; }
         asked = 0;
         collect(pos,0,count);
@@ -330,6 +398,7 @@ struct DFlash2 final : ProposalSource {
             collect(pos+int(j),kept[j],1);
         }
         rule.learn(int(kept.size()),int(tree.size()),tried,held);
+        repeated.learn(int(kept.size()));
         tree.clear(); above.clear();
         if (waiting>=CHUNK) flush();
     }
@@ -357,8 +426,9 @@ struct DFlash2 final : ProposalSource {
         Json costs = {rule.draft,rule.feed};
         for (size_t r=1; r<rule.check.size(); ++r) costs.push_back(rule.check[r]);
         if (rule.brief) costs.push_back(rule.brief_draft);
-        Json out = {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles},{"pauses",rule.rests},
-                {"sure",rule.sure},{"fixed",fixed},{"tree",branching},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
+        Json out = {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles+repeated.copies},{"pauses",rule.rests},
+                {"sure",rule.sure},{"fixed",fixed},{"tree",branching},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"few_words",few_words},{"word_turns",word_turns},{"feed_ms",spent[0]},{"start_ms",spent[1]},{"wait_ms",spent[2]},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
+        if (repeated.copies) out["copied"] = {{"steps",repeated.copies},{"guesses",repeated.guesses},{"kept",repeated.kept}};
         if (tracing) out["trace"] = trace;
         return out;
     }

@@ -24,7 +24,7 @@ def text(s):
     return struct.pack("<Q", len(s)) + s
 
 
-def gguf(path, arch=b"qwen4exp", version=3):
+def gguf(path, arch=b"qwen4exp", version=3, kind=None):
     """A header whose architecture comes after every kind of value."""
     pairs = [
         text(b"a.flag") + struct.pack("<IB", 7, 1),
@@ -35,6 +35,8 @@ def gguf(path, arch=b"qwen4exp", version=3):
     ]
     if arch:
         pairs.append(text(b"general.architecture") + struct.pack("<I", 8) + text(arch))
+    if kind is not None:
+        pairs.append(text(b"general.file_type") + struct.pack("<II", 4, kind))
     path.write_bytes(b"GGUF" + struct.pack("<IQQ", version, 0, len(pairs)) + b"".join(pairs))
     return path
 
@@ -119,6 +121,14 @@ class ModeTests(unittest.TestCase):
         with self.engine() as engine:
             self.assertEqual(engine.notices, [])
 
+    def test_no_worker_keeps_graphs_unless_asked(self):
+        """Both modes, every chip. A user's own MP_M2_NO stays and GRAPHS joins it."""
+        for chip in ("M1", "M2", "M4 Max", "M5"):
+            for mode in ("exact", "fast"):
+                for user, want in (({}, {"GRAPHS"}), ({"MP_M2_NO": "ROWS,STEP"}, {"ROWS", "STEP", "GRAPHS"}), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, {"ROWS"})):
+                    with patch.dict("os.environ", user), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine:
+                        self.assertEqual(set(engine._prepare(mode)[1]["MP_M2_NO"].split(",")) - {"STREAMGATE", "EXPERTS", "NET2"}, want)
+
     def test_defaults_for_a_separate_draft(self):
         """Depth and prompt batch follow the mode and the chip. A setting by the user wins."""
         with self.engine() as engine:
@@ -168,6 +178,31 @@ class ModeTests(unittest.TestCase):
             self.assertEqual(engine.mode, "fast")
         with self.engine() as engine:
             self.assertEqual(engine.mode, "exact")
+
+    def test_auto_is_fast_only_where_it_was_tested(self):
+        for chip, arch, kind, want in (
+            ("M4 Max", b"qwen4exp", 30, "fast"), ("M4 Max", b"muse-glimmer", 14, "fast"), ("M5", b"muse-glimmer", 14, "fast"), ("M5 Max", b"qwen4exp", 30, "fast"),
+            ("M5 Max", b"muse-glimmer", 14, "exact"), ("M5 Pro", b"qwen4exp", 30, "exact"), ("M4", b"qwen4exp", 30, "exact"), ("M2", b"qwen4exp", 30, "exact"), ("", b"qwen4exp", 30, "exact"),
+            ("M5", b"qwen4exp", 14, "exact"), ("M5", b"qwen4exp", None, "exact"), ("M5", b"other", 30, "exact"),
+        ):
+            gguf(self.model, arch, kind=kind)
+            with patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine(mode="auto") as engine:
+                self.assertEqual((engine.mode, engine.generate("x", max_tokens=1)), (want, want), (chip, arch, kind))
+                self.assertTrue(engine.notices[0].startswith(want.capitalize() + " mode"))
+                engine.set_mode("exact")
+                self.assertEqual(engine.notices, [])
+
+    def test_auto_without_a_fast_library_and_with_a_changed_one(self):
+        gguf(self.model, kind=30)
+        with patch("metalport.gguf.engine._chip", return_value=["Apple", "M5"]):
+            with self.assertRaisesRegex(ValueError, "fast mode only"):
+                self.engine(mode="auto", allow_untested=True)
+            (self.root / "fast/libggml-metal.1.dylib").write_text("changed")
+            with self.assertRaisesRegex(ValueError, "label"):
+                self.engine(mode="auto")
+            (self.root / "fast").rename(self.root / "away")
+            with self.engine(mode="auto") as engine:
+                self.assertEqual(engine.mode, "exact")
 
     def test_modes_are_never_mixed_up(self):
         for options in (
@@ -221,6 +256,13 @@ class ModeTests(unittest.TestCase):
         with patch("builtins.print") as out:
             cli.run(parser.parse_args((base + " --engine native --mode fast").split()))
         out.assert_called_with("fast")
+        gguf(self.model, kind=30)
+        with patch("metalport.gguf.engine._chip", return_value=["Apple", "M5"]), patch("builtins.print") as out:
+            cli.run(parser.parse_args((base + " --engine native --mode auto").split()))
+            out.assert_called_with("fast")
+            with patch.object(backend, "_complete", return_value=([1], [1], "exact")):      # a check against stock takes exact mode
+                cli.run(parser.parse_args((base + " --engine native --mode auto --verify").split()))
+            out.assert_called_with("exact")
         for extra in (" --mode fast", " --engine native --mode fast --verify", " --allow-untested"):
             with self.assertRaises(ValueError):
                 cli.run(parser.parse_args((base + extra).split()))
@@ -234,7 +276,7 @@ if __name__ == "__main__":
 
 
 @pytest.mark.parametrize("action", ["run", "serve"])
-@pytest.mark.parametrize("extra", [[], ["--mode", "exact"], ["--mode", "fast"]])
+@pytest.mark.parametrize("extra", [[], ["--mode", "exact"], ["--mode", "fast"], ["--mode", "auto"]])
 def test_the_real_command_line_reaches_the_gguf_command(monkeypatch, action, extra):
     """--mode once overwrote the variable that names the command, so run and serve crashed at start."""
     from metalport import __main__ as entry

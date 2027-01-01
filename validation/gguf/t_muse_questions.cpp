@@ -2,9 +2,10 @@
 // A text is read once. All its questions follow in one batch, each as a sequence of its own that shares the text, so a build
 // that rounds large prompt batches rounds the text, the questions and the answers. An answer is right if every one of its
 // tokens, and the line break behind it, is the model's first choice. That is what writing it word by word would give.
-// usage: t_muse_questions MODEL CASES tokens|shared|alone [GPU layers]
+// usage: t_muse_questions MODEL CASES tokens|shared|alone|restored [GPU layers]
 //   tokens  reads the vocabulary only and prints how many tokens everything has
 //   alone   reads the whole text again for each question: slow, to check shared
+//   restored  reads a text once and goes back to its end for each question, one after the other: for models with a recurrent state
 // CASES holds for each text a line "text BYTES" and the text, then for each question "ask BYTES BYTES", the question and the answer.
 // Output: one line for each question: text, question, answer tokens, right, log probability of the answer, its lowest margin
 // (score of the right token minus the best other one), digest of the scores, first choice at the first wrong token in hex.
@@ -25,9 +26,9 @@ struct Ask { Ids ids; int answer; };      // the last ids are the answer
 struct Text { Ids ids; std::vector<Ask> asks; };
 
 int main(int argc, char ** argv) {
-    need(argc >= 4, "usage: t_muse_questions MODEL CASES tokens|shared|alone [GPU layers]");
+    need(argc >= 4, "usage: t_muse_questions MODEL CASES tokens|shared|alone|restored [GPU layers]");
     const std::string how = argv[3];
-    need(how == "tokens" || how == "shared" || how == "alone", "unknown way");
+    need(how == "tokens" || how == "shared" || how == "alone" || how == "restored", "unknown way");
     llama_log_set([](ggml_log_level level, const char * s, void *) { if (level == GGML_LOG_LEVEL_ERROR) std::fputs(s, stderr); }, nullptr);
     llama_backend_init();
     auto mp = llama_model_default_params();
@@ -81,7 +82,7 @@ int main(int argc, char ** argv) {
     cp.n_ctx = uint32_t((longest + widest + 255)/256*256);
     cp.n_batch = uint32_t(std::max<size_t>(longest + widest, 2048));
     cp.n_ubatch = std::getenv("MP_SHARE") ? 4096 : 2048;       // as the engine reads Muse with and without the Neural Engine
-    cp.n_seq_max = uint32_t(most + 1);
+    cp.n_seq_max = how == "restored" ? 1 : uint32_t(most + 1);
     cp.kv_unified = true;
     cp.swa_full = true;      // the questions branch off behind the text, also in layers with a sliding window
     cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
@@ -144,6 +145,23 @@ int main(int argc, char ** argv) {
                 for (int i = 0; i < n; ++i) add(text.ids[i], i, 0, false);
                 put(q, 0);
                 need(llama_decode(ctx, batch) == 0, "the model stopped");
+                judge(q);
+            }
+        } else if (how == "restored") {
+            llama_memory_clear(memory, true);
+            batch.n_tokens = 0;
+            for (int i = 0; i < n; ++i) add(text.ids[i], i, 0, false);
+            need(llama_decode(ctx, batch) == 0, "the model stopped in a text");
+            std::vector<uint8_t> state(llama_state_seq_get_size(ctx, 0));
+            need(llama_state_seq_get_data(ctx, state.data(), state.size(), 0) == state.size(), "cannot keep the state");
+            for (size_t q = 0; q < text.asks.size(); ++q) {
+                if (q) {
+                    llama_memory_clear(memory, true);
+                    need(llama_state_seq_set_data(ctx, state.data(), state.size(), 0) > 0, "cannot go back to the end of the text");
+                }
+                batch.n_tokens = 0;
+                put(q, 0);
+                need(llama_decode(ctx, batch) == 0, "the model stopped in a question");
                 judge(q);
             }
         } else {

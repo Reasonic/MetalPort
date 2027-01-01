@@ -151,7 +151,7 @@ def test_the_matrix_before_the_delta_net_keeps_to_its_limits():
 
 def test_the_switches_do_not_turn_off_other_parts():
     """MP_M2_NO is searched as text: MP_M2_NO=PAIRROWS would also turn off PAIR and ROWS."""
-    others, mine = set(), {"STREAMGATE", "NET2"}
+    others, mine = set(), {"STREAMGATE", "NET2", "EXPERTS", "STREAMMIX"}
     for path in Path(check.__file__).parent.glob("build_*.py"):
         text = path.read_text()
         others |= set(re.findall(r'mp_m2_part\([^"\n]*"([A-Z0-9]+)"', text)) | set(re.findall(r'strstr\(\w+, \\?"([A-Z0-9]+)\\?"', text))
@@ -170,3 +170,26 @@ def test_rows_and_switch():
 def test_only_the_fast_library_has_the_kernels():
     for mode, there in (("fast", True), ("packed", False)):
         assert (b"kernel_mp_check_gate" in (Path(BACKEND) / mode / "libggml-metal.1.2.0.dylib").read_bytes()) == there
+
+
+@pytest.mark.parametrize("chip, env, want", [
+    ("M4 Max", {}, {}), ("M5", {}, {"MP_M2_NO": "EXPERTS,NET2", "MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"}), ("M5", {"MP_M2_NO": "", "MP_DRAFT_TREE": "2", "MP_DRAFT_REPEAT": "1"}, {}),
+    ("M5 Max", {}, {"MP_M2_NO": "STREAMGATE,EXPERTS,NET2", "MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"}), ("M2", {}, {"MP_M2_NO": "STREAMGATE,EXPERTS,NET2", "MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"}),
+    ("M2", {"MP_M2_NO": ""}, {"MP_DRAFT_TREE": "1", "MP_DRAFT_REPEAT": "0"})])
+def test_parts_of_fast_mode_run_only_on_the_chips_where_they_were_measured(monkeypatch, chip, env, want):
+    from metalport.gguf import engine
+    monkeypatch.setattr(engine, "_chip", lambda: ["Apple", *chip.split()])
+    assert engine._limits(b"..STREAMGATE..", env) == want and engine._limits(b"an exact library", env) == {}
+
+
+def test_our_own_settings_turn_off_nothing_that_an_m2_uses(monkeypatch):
+    """MP_M2_NO is searched as text. The gate's first name, GATEROWS, held ROWS, a part for one row that is on by itself on an M2 only."""
+    import re
+    from metalport.gguf import engine
+    parts = {name for path in Path(check.__file__).parent.glob("build_*.py") for name in re.findall(r'mp_m2_part\([^"\n]*"([A-Z0-9]{3,})"', path.read_text())}
+    assert {"ROWS", "STEP", "PAIR", "CHUNKS"} <= parts
+    for chip in ("M2", "M2 Pro", "M2 Max", "M2 Ultra"):
+        monkeypatch.setattr(engine, "_chip", lambda: ["Apple", *chip.split()])
+        env = engine._limits(b"..STREAMGATE..", {})
+        env.update(engine._without_graphs(env))
+        assert env["MP_M2_NO"] == "STREAMGATE,EXPERTS,NET2,GRAPHS" and not [name for name in parts if name in env["MP_M2_NO"]]

@@ -4,6 +4,7 @@ exact: the default. The library in <backend>/<variant> must reproduce the refere
 fast:  the library in <backend>/fast. Its arithmetic is rounded, so scores and sometimes text differ.
        A label next to it names the architectures whose quality was tested.
 The label binds the library by hash, and exact mode refuses any labelled library.
+auto:  fast where its loss of quality was measured on this chip with this model and is small, else exact.
 """
 
 import json
@@ -15,6 +16,14 @@ import tempfile
 from . import backend as gguf
 
 MODES = ("exact", "fast")
+AUTO = "auto"
+# Where fast mode is faster and its loss of quality was measured: chip, architecture, general.file_type (14 Q4_K, 30 IQ4_XS).
+# Limits: perplexity plus 2 standard errors less than 1% above llama.cpp. On an M2 fast mode gains nothing, other chips were not tested.
+TESTED = {
+    "M4 Max": {"muse-glimmer": 14, "qwen4exp": 30},
+    "M5": {"muse-glimmer": 14, "qwen4exp": 30},
+    "M5 Max": {"qwen4exp": 30},
+}
 FAST = "fast"
 LABEL = "metalport-mode.json"
 BOUND = ("libggml-metal.1.dylib", "libllama.1.dylib", "metalport-engine")
@@ -24,6 +33,12 @@ SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 
 def architecture(model):
     """Read general.architecture without loading the model."""
+    return header(model, ("general.architecture",))["general.architecture"]
+
+
+def header(model, names):
+    """Read some text and integer values of a model's header without loading it. Without an architecture it is an error."""
+    found = {}
     with Path(model).open("rb") as f:
 
         def take(n):
@@ -60,13 +75,18 @@ def architecture(model):
             raise ValueError("Expected a GGUF model")
         number()
         for _ in range(number()):
-            key, kind = text(), number("<I")
-            if key == b"general.architecture":
-                if kind != 8:
-                    raise ValueError("Invalid GGUF")
-                return text().decode()
-            skip(kind)
-    raise ValueError("GGUF model has no architecture")
+            key, kind = text().decode(errors="replace"), number("<I")
+            if key not in names:
+                skip(kind)
+                continue
+            if kind != (8 if key == "general.architecture" else 4):
+                raise ValueError("Invalid GGUF")
+            found[key] = text().decode() if kind == 8 else number("<I")
+            if len(found) == len(names):
+                break
+    if "general.architecture" not in found:
+        raise ValueError("GGUF model has no architecture")
+    return found
 
 
 def label(root):
@@ -83,6 +103,20 @@ def label(root):
     ):
         raise ValueError("Fast mode label does not match its libraries")
     return data
+
+
+def choose(backend, variant, model, chip):
+    """The mode for "auto" and a sentence that says why. chip is the name without "Apple", such as "M4 Max"."""
+    root = Path(backend).resolve() / FAST
+    if variant != "packed" or not root.is_dir():
+        return "exact", "Exact mode: this installation has no fast mode."
+    data = label(root)      # a changed library is an error here too
+    facts = header(model, ("general.architecture", "general.file_type"))
+    arch = facts["general.architecture"]
+    want = TESTED.get(chip, {}).get(arch)
+    if data is None or want is None or arch not in data["architectures"] or facts.get("general.file_type") != want:
+        return "exact", f"Exact mode: fast mode was not tested with this {arch} file on this chip ({chip or 'unknown'})."
+    return FAST, "Fast mode: it rounds numbers, so an answer can differ from exact mode. Its loss of quality was measured and is small. --mode exact turns it off."
 
 
 def resolve(backend, variant, mode, model, allow_untested=False):
@@ -112,7 +146,7 @@ def resolve(backend, variant, mode, model, allow_untested=False):
     return root / FAST
 
 
-def install(exact, fast, out, *, stock=None, architectures=("qwen4exp",)):
+def install(exact, fast, out, *, stock=None, architectures=("muse-glimmer", "qwen4exp")):
     """Copy two built workers into one backend. Links and hashes stay as they were."""
     from .engine import LIBS, WORKER
 

@@ -18,7 +18,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -130,6 +130,18 @@ def _is_m4_max():
     return _chip()[:3] == ["Apple", "M4", "Max"]
 
 
+# How Metal and llama.cpp report too little memory in the worker's log.
+OUT_OF_MEMORY = (b"kIOGPUCommandBufferCallbackErrorOutOfMemory", b"Insufficient Memory", b"failed to allocate")
+
+
+def _memory_left():
+    """Percent of this Mac's memory that macOS counts as free, 100 if it does not say."""
+    try:
+        return int(subprocess.run(["/usr/sbin/sysctl", "-n", "kern.memorystatus_level"], capture_output=True, text=True, check=True).stdout)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return 100
+
+
 def _is_m5():
     """The M5 itself. Neural Engine and processor are the same in an M5 Max, but its GPU is much faster."""
     return _chip() == ["Apple", "M5"]
@@ -153,11 +165,39 @@ def _pieces(root, env):
         return {}
     more = {} if unit else {"MP_M2_UNIT": env.get("MP_M2_UNIT", "1")}
     if _macos() >= 26:
-        more["MP_SHARE"] = str(share)
+        own = share / "m5"          # other shares of the work than on the M4 Max
+        more["MP_SHARE"] = str(own if unit and own.is_dir() else share)
         if unit:        # batches of 4,096 tokens need more memory and read no faster there
             more["MP_ENGINE_BATCH"] = env.get("MP_ENGINE_BATCH", "2048")
             more["MP_SHARE_CORES"] = env.get("MP_SHARE_CORES", "0,0")       # its fewer processor cores do not help beside the Neural Engine
+            if not own.is_dir():
+                more["MP_FIRST"] = env.get("MP_FIRST", "0")
+            more["MP_FIRST_LEAST"] = env.get("MP_FIRST_LEAST", "350")       # models for short prompts: 450 tokens gain 24% there, 190 got slower
+        elif any(share.glob("read*-*.mlmodelc")):        # Qwen4's prompts too, if asked for, see docs/QWEN4_NEURAL_ENGINE.md
+            more["MP_READ_NE"] = env.get("MP_READ_NE", "0")
     return more
+
+
+def _limits(metal, env):
+    """Parts of the fast library and its drafting that are off on chips where nobody measured them, or where they did not gain.
+    Their switches in the environment replace this choice. The exact library has none of them."""
+    more = {}
+    if b"STREAMGATE" in metal and not _is_m4_max():
+        # For Qwen4's checks of a few rows: the gate in one kernel (also measured on an M5), experts two rows at a time, and the matrix before the delta net for 2 and 3 rows.
+        more["MP_M2_NO"] = ",".join(["STREAMGATE"]*(not _is_m5()) + ["EXPERTS", "NET2"])
+        more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones showed no gain on an M5
+        more["MP_DRAFT_REPEAT"] = "0"       # guesses copied from the prompt
+    return {k: v for k, v in more.items() if k not in env}
+
+
+def _without_graphs(env):
+    """Both modes build a graph again when the number of checked rows changes. Keeping one for each number, build_t_qwen4_graphs, saves that time,
+    but when one of them needs a larger buffer while drafted steps are queued, the old one goes too early and the request fails. Until that is solved
+    GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs, for trials."""
+    off = env.get("MP_M2_NO", "")
+    if env.get("MP_GRAPHS") == "1" or "GRAPHS" in off.split(","):
+        return {}
+    return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
 
 
 class Engine:
@@ -167,6 +207,8 @@ class Engine:
     known to keep them, see drafting_off, and else generates directly
     and reports a "fallback" in the stats. mode="fast" uses rounded arithmetic,
     so answers can differ. It is limited to tested models unless allow_untested.
+    mode="auto" takes fast where its loss of quality was measured on this chip with
+    this model and is small, else exact. The attribute mode says which one runs.
 
     plugin="dflash2" with draft_model=PATH and predictor="draft" proposes tokens
     from a separate DFlash2 GGUF. draft_sure is an optional minimum probability.
@@ -186,6 +228,7 @@ class Engine:
     """
 
     mode = "exact"
+    _choice = None      # why mode="auto" took this mode
 
     _switches = ()
 
@@ -280,6 +323,10 @@ class Engine:
         self._lock = threading.Lock()
         self._proc = None
         self._allow_untested = allow_untested
+        if mode == modes.AUTO:
+            if allow_untested is not False:
+                raise ValueError("allow_untested applies to fast mode only")
+            mode, self._choice = modes.choose(backend, variant, path, " ".join(_chip()[1:]))
         self._start(mode, self._prepare(mode, allow_untested))
 
     def _prepare(self, mode, allow_untested=False):
@@ -330,7 +377,9 @@ class Engine:
             if b"MP_MTP_RETAIN_FIRST" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker to retain the first draft row")
             env["MP_MTP_RETAIN_FIRST"] = "1"
+        env.update(_limits(metal, env))
         env.update(_pieces(root, env))
+        env.update(_without_graphs(env))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH
@@ -376,6 +425,14 @@ class Engine:
             if self.capabilities.get("protocol") != 2:
                 raise RuntimeError("Incompatible native engine")
             self.capabilities["mode"] = mode
+            # Qwen4 leaves little room on a 32 GB Mac. Its own predictor needs no second model.
+            gpu = self.capabilities.get("gpu_memory")
+            if gpu and gpu["used"] >= gpu["most"] > 0 and self.plugin == "dflash2" and self.capabilities.get("hybrid"):
+                raise RuntimeError(
+                    f"This model with a separate draft model and a context of {self.context} tokens needs more than the "
+                    f"{gpu['most']:.0f} GB that macOS recommends for the graphics chip here. Use a smaller context, or the "
+                    "model's own predictor (--plugin qwen4-mtp --predictor mtp)."
+                )
         except BaseException:
             self.close()
             raise
@@ -395,12 +452,14 @@ class Engine:
             # surfacing unrelated log contents or retrying a partial stream.
             if data["error"] == "graph execution failed":
                 self._log.seek(0, os.SEEK_END)
-                self._log.seek(max(0, self._log.tell() - 8192))
-                if b"kIOGPUCommandBufferCallbackErrorOutOfMemory" in self._log.read():
-                    raise RuntimeError(
-                        "Metal ran out of unified memory during graph execution. "
-                        "Free memory before starting a new engine or use a smaller context."
-                    )
+                self._log.seek(max(0, self._log.tell() - (1 << 20)))
+                log = self._log.read()
+                advice = "Free memory before starting a new engine or use a smaller context."
+                if any(sign in log for sign in OUT_OF_MEMORY):
+                    raise RuntimeError("Metal ran out of unified memory during graph execution. " + advice)
+                left = _memory_left()
+                if left < 15:       # Metal does not always say why
+                    raise RuntimeError(f"Graph execution failed, probably for lack of memory: only {left}% is free. " + advice)
             raise RuntimeError(data["error"])
         return data
 
@@ -419,7 +478,7 @@ class Engine:
     def notices(self):
         """What a user should read at start: parts of this mode that are off here."""
         test = "Test switches are set: " + ", ".join(self._switches) if self._switches else None
-        return [n for n in (self.capabilities.get("notice"), self.drafting_off, test) if n]
+        return [n for n in (self._choice, self.capabilities.get("notice"), self.drafting_off, test) if n]
 
     def _exchange(self, req, result=None):
         if not self._lock.acquire(blocking=False):
@@ -636,6 +695,7 @@ class Engine:
                 self.close()
                 self._start(mode, prepared)
             self._allow_untested = allow_untested
+            self._choice = None     # the user's own choice now
         finally:
             self._lock.release()
 
