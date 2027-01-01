@@ -24,12 +24,12 @@ core::Way way(const char * name, bool full, double error) {
     steps([full, glu, down](Encoder & e, const Layer & l, const Places & p, int rows) {
         constexpr int SET = 8;
         const int all = std::min(rows, SET), places = all*CHOSEN;       // of a set
-        struct Set { Span input, same, owed, logits, gate, list, share, middle, both, shared; uint32_t from, rows; };
+        struct Set { Span input, same, owed, chosen, logits, gate, list, share, middle, both, shared; uint32_t from, rows; };
         std::vector<Set> sets;
         Pieces piece{p.scratch};
         for (int from = 0; from < rows; from += SET) {
             const size_t at = size_t(from)*WIDTH;
-            sets.push_back({p.input + at*4, full ? p.input + at*4 : p.input16 + at*2, p.owed + at*4, piece(all*EXPERTS), piece(all), piece(65*4), piece(places), piece(places*INNER), piece(2*SET*INNER), piece(all*WIDTH), uint32_t(from), uint32_t(std::min(rows - from, SET))});
+            sets.push_back({p.input + at*4, full ? p.input + at*4 : p.input16 + at*2, p.owed + at*4, p.chosen + size_t(from)*CHOSEN*4, piece(all*EXPERTS), piece(all), piece(65*4), piece(places), piece(places*INNER), piece(2*SET*INNER), piece(all*WIDTH), uint32_t(from), uint32_t(std::min(rows - from, SET))});
         }
         struct Q8 { uint32_t in, out, from, to; };
         struct Asked { uint32_t from, rows, chats; };
@@ -42,7 +42,7 @@ core::Way way(const char * name, bool full, double error) {
         }
         e.wait();
         for (const Set & s : sets) {
-            e.step("experts.choice", "experts_choice", {s.logits, s.list, s.share, e.checks}, groups(1), MTLSizeMake(size_t(32*all), 1, 1), Asked{s.from, s.rows, uint32_t(p.chats)});
+            e.step("experts.choice", "experts_choice", {s.logits, s.list, s.share, e.checks, s.chosen}, groups(1), MTLSizeMake(size_t(32*all), 1, 1), Asked{s.from, s.rows, uint32_t(p.chats)});
             q8("experts.shared_down", "experts_q8_glu", "ffn_down_shexp", s.both, s.shared, {INNER, WIDTH, INNER, WIDTH});
         }
         e.wait();

@@ -118,7 +118,7 @@ inline bool counts(device const Check * checks, constant Asked & a, uint t) {
     bool some = false; for (uint i = 1; i <= a.chats; ++i) some = some || (a.from + t >= checks[i].row && a.from + t < checks[i].row + checks[i].rows);
     return some;
 }
-kernel void experts_choice(device const float * logits [[buffer(1)]], device List & list [[buffer(2)]], device float * share [[buffer(3)]], device const Check * checks [[buffer(4)]], constant Asked & a [[buffer(30)]],
+kernel void experts_choice(device const float * logits [[buffer(1)]], device List & list [[buffer(2)]], device float * share [[buffer(3)]], device const Check * checks [[buffer(4)]], device uint * chosen [[buffer(5)]], constant Asked & a [[buffer(30)]],
         ushort lane [[thread_index_in_simdgroup]], ushort t [[simdgroup_index_in_threadgroup]]) {
     threadgroup uint ids[64]; threadgroup atomic_uint users[256][2], starts[2];      // bit masks of places: who uses an expert, and where passes begin
     if (!counts(checks, a, t)) { if (lane < 8 && t < 8) share[t*8 + lane] = -1; }
@@ -133,7 +133,7 @@ kernel void experts_choice(device const float * logits [[buffer(1)]], device Lis
         if (lane < 8) share[t*8 + lane] = exp(best[lane] - best[0])/sum;
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    const uint p = t*32 + lane; const bool mine = p < 64 && counts(checks, a, p/8); const uint e = mine ? ids[p] : 0; if (p == 0) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&starts[i], 0, memory_order_relaxed);
+    const uint p = t*32 + lane; const bool mine = p < 64 && counts(checks, a, p/8); const uint e = mine ? ids[p] : 0; if (mine) chosen[p] = e; if (p == 0) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&starts[i], 0, memory_order_relaxed);
     if (mine) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&users[e][i], 0, memory_order_relaxed);
     threadgroup_barrier(mem_flags::mem_threadgroup);
     if (mine) atomic_fetch_or_explicit(&users[e][p/32], 1u << p%32, memory_order_relaxed);
