@@ -26,7 +26,7 @@ def arguments(parser):
         help="Extracted b13044 macOS arm64 release",
     )
     build.add_argument("--out", type=Path, required=True, help="New build directory")
-    from .engine import PREDICTORS, PLUGINS, REASONING
+    from .engine import BEGINNINGS, PREDICTORS, PLUGINS, REASONING
 
     worker = commands.add_parser(
         "build-engine", help="Compile a persistent native worker in an existing backend"
@@ -57,6 +57,36 @@ def arguments(parser):
         help="Memory in MiB to keep the part before the first user message, which different chats share. "
         "Off by default. Only for a server that nobody else can reach. Not tested with Qwen4",
     )
+    serve.add_argument(
+        "--beginning",
+        choices=BEGINNINGS,
+        default="auto",
+        help="Read the system prompt that the model's own chat template adds while nothing else runs, so that no "
+        "question waits for it. auto: in fast mode, and in exact mode where the scores were shown to stay the same",
+    )
+    serve.add_argument(
+        "--chats-mb",
+        type=int,
+        help="Memory in MiB for chats in fast mode, so that the next question of a chat reads only what is new. "
+        "Chats stay in memory until newer ones need the place, macOS runs short of memory, the server ends or DELETE /v1/chats. "
+        "0 reads every prompt in full. Without this option: half of what the graphics chip has left, at most 1 GiB",
+    )
+    serve.add_argument(
+        "--read-ahead",
+        type=int,
+        default=0,
+        metavar="TOKENS",
+        help="Read the last answer again before the next question of its chat comes, so many tokens at a time. For programs that send "
+        "answers back without their reasoning. Another chat waits for one such piece at most. Off by default",
+    )
+    serve.add_argument(
+        "--chats-dir",
+        type=Path,
+        metavar="FOLDER",
+        help="Also keep the chats in files there, so that they outlive the server. The text of the chats is then on the disk. "
+        "The files are not encrypted, and a backup of the folder contains the chats",
+    )
+    serve.add_argument("--chats-disk-mb", type=int, default=8192, help="The most MiB for these files. The oldest chats leave first. Default 8192")
     run = commands.add_parser("run", help="Generate a greedy response locally")
     test = commands.add_parser(
         "benchmark",
@@ -175,6 +205,11 @@ def native(args):
         draft_sure=args.draft_sure,
         batch=args.batch,
         shared_mb=getattr(args, "shared_mb", 0),
+        beginning=getattr(args, "beginning", "off"),
+        chats_mb=getattr(args, "chats_mb", 0),
+        read_ahead=getattr(args, "read_ahead", 0),
+        chats_dir=getattr(args, "chats_dir", None),
+        chats_disk_mb=getattr(args, "chats_disk_mb", 8192),
         mode=getattr(args, "mode", "exact"),
         allow_untested=getattr(args, "allow_untested", False),
     )

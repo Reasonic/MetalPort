@@ -61,6 +61,23 @@ The loopback API implements text-only chat completions and `GET /v1/models`. It 
 
 **Shared beginnings.** `--shared-mb 64` lets chats with the same system prompt read it once. The number limits the memory for this. It is off by default, because equal score digests are shown only on an M2 with Qwen3.5 0.8B and a 2-bit Muse Glimmer. It only works on a server that nobody else can reach. 64 MiB hold one beginning of 365 tokens on Qwen3.5 9B (64.7 of 67.1 MB), so give larger models more. Not tested with Qwen4.
 
+**The model's own system prompt.** Muse's chat template puts about 150 tokens before the first user message, with today's date. In fast mode the server reads them when it has nothing to do, and again when the date changes. On an M4 Max a question of 190 tokens then starts after 0.35 instead of 0.70 s. Longer prompts gain nothing. Exact mode does it only where the score digests were shown to stay the same: Muse Glimmer Q4_K on an M4 Max and an M5. `--beginning off` turns it off.
+
+**Chats in memory.** In fast mode the next question of a chat reads only what is new, also when other chats came between. After an answer the chat is copied, and another one can use the engine. Chats with the same system prompt read it once. Measured on an M4 Max with Muse Glimmer and two chats in turns, about 120 new tokens each time:
+
+| Chat length | First text, read in full | First text, chat kept | Copy | Bring back | Memory for two chats |
+|---|---:|---:|---:|---:|---:|
+| 1,000 to 1,300 tokens | 2.1 to 2.2 s | 0.6 to 0.7 s | 2 to 6 ms | 7 to 31 ms | 0.2 GB |
+| 3,700 to 3,900 tokens | 5.2 to 5.5 s | 0.6 to 0.7 s | 5 to 17 ms | 11 to 37 ms | 0.5 to 0.7 GB |
+
+- The copies take half of the memory that the graphics chip has left after the model, at most 1 GiB. `--chats-mb` sets another limit, also a higher one, which also never goes beyond what is left. The oldest chats leave first. When macOS runs short of memory, all copies go, at the latest after 5 seconds. 0 reads every prompt in full.
+- Muse Glimmer's chats usually come back without the reasoning of the last answer, so that answer has to be read again. `--read-ahead 32` does it right after the answer, 32 tokens at a time, and stops when a request comes. Another chat then waits for one such piece at most. A program that sends the reasoning back for the first time in a chat gains nothing: that answer is read once more. Off by default, because it is not measured yet.
+- The batches differ from those of a new chat, so an answer can differ in fast mode's usual way. Exact mode does not keep chats.
+- Chats stay in the engine's memory and are not written to a file. `curl -X DELETE http://127.0.0.1:8080/v1/chats` forgets them, and so does the end of the server. Web pages cannot call it.
+- `--chats-dir FOLDER` also keeps the chats in files, so that they outlive the server and more of them fit. **The text of the chats is then on the disk, and the files are not encrypted.** Only your user can read them, but a backup of the folder, for example with Time Machine, contains the chats. A folder that the server creates is for your user only too. One that was there before keeps its rights. Files are written after five seconds without a request. They take at most 8 GiB, or `--chats-disk-mb`, and the oldest leave first. Files of another model or build are not loaded. They count for the limit too. `DELETE /v1/chats` deletes the files of every model in that folder.
+- Answer times show whether a text was read before. Programs that serve several people can send a `cache_salt` with each request: different salts share no chat. Only the model's own system prompt stays shared.
+- With `"stream_options": {"include_usage": true}` the last event of a stream has the token counts, with the kept ones as `cached_tokens`.
+
 **After a failure.** If the engine stops, for example because memory runs out, the running request gets an error. A broken stream ends with an `error` event and no `[DONE]`. The next request loads the model again. The reason appears in the terminal of the server and not in the answer, because it can hold local paths. A client that stays silent for 30 seconds is disconnected.
 
 ## Choosing a faster path

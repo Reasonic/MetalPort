@@ -124,13 +124,14 @@ def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
         assert rows[4095] == ([1024]*4 if size else [2048]*2)
 
 
-@pytest.mark.parametrize("rounded, cache, halves", [(True, 0, True), (True, 1, True), (False, 0, False), (True, 0, False)])
-def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache, halves):
-    """Compiles the loop of the shipped worker. Without halves, as for Muse and on an M5, every batch but the last is full."""
+@pytest.mark.parametrize("rounded, cache, halves, shared", [(True, 0, True, 0), (True, 1, True, 0), (False, 0, False, 0), (True, 0, False, 0), (True, 0, False, 1)])
+def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache, halves, shared):
+    """Kept chats and shared beginnings add no stop either: their state is saved where a batch ends anyway. Compiles the loop of the shipped worker. Without halves, as for Muse and on an M5, every batch but the last is full."""
     from validation.gguf import build_t_expert_worker as worker
     cpp, _ = worker.sources("safe4")
     loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
-    (tmp_path / "loop.cpp").write_text(f"#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() {{ const bool hybrid = true, rounded = {str(rounded).lower()}, halves = {str(halves).lower()}; const int keep = 4, cap = {cache}, shared_cap = 0; for (int n=1; n<=13000; ++n) {{\n"
+    assert "chats" not in loop
+    (tmp_path / "loop.cpp").write_text(f"#include <algorithm>\n#include <cstdio>\n#include <vector>\nint main() {{ const bool hybrid = true, rounded = {str(rounded).lower()}, halves = {str(halves).lower()}; const int keep = 4, cap = {cache}, shared_cap = {shared}; for (int n=1; n<=13000; ++n) {{\n"
                                        + loop + 'for (int e: ends) std::printf("%d ", e); std::puts(""); } }')
     subprocess.run(["clang++", "-std=c++17", "-O1", tmp_path / "loop.cpp", "-o", tmp_path / "loop"], check=True)
     rows = [list(map(int, line.split())) for line in subprocess.run([tmp_path / "loop"], capture_output=True, text=True, check=True).stdout.splitlines()]

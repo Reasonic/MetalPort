@@ -22,6 +22,8 @@ def fields(body, context):
             "max_tokens",
             "max_completion_tokens",
             "stream",
+            "stream_options",
+            "cache_salt",
             "temperature",
             "n",
         }
@@ -42,7 +44,27 @@ def fields(body, context):
     count = body.get("max_tokens", body.get("max_completion_tokens", 512))
     if not _positive(count, context - 1) or type(body.get("stream", False)) is not bool:
         raise ValueError("Invalid token limit or streaming option")
+    options = body.get("stream_options")
+    if options is not None and (
+        not body.get("stream")
+        or not isinstance(options, dict)
+        or set(options) != {"include_usage"}
+        or type(options["include_usage"]) is not bool
+    ):
+        raise ValueError("stream_options takes include_usage, for streams only")
+    if not isinstance(body.get("cache_salt", ""), str):
+        raise ValueError("cache_salt is a text")
     return _messages(body.get("messages")), count, body.get("stream", False)
+
+
+def usage(result):
+    n, m = len(result["input_ids"]), len(result["tokens"])
+    return dict(
+        prompt_tokens=n,
+        completion_tokens=m,
+        total_tokens=n + m,
+        prompt_tokens_details=dict(cached_tokens=result["stats"]["cache_n"]),
+    )
 
 
 class ChatHandler(BaseHTTPRequestHandler):
@@ -88,6 +110,20 @@ class ChatHandler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+    def do_DELETE(self):
+        """DELETE /v1/chats: forget the chats and prompts kept in memory. Only for programs on this computer, never for a web page:
+        browsers name the page's origin in every DELETE, and no answer here allows another one."""
+        if self.path != "/v1/chats":
+            self.send_error(404)
+        elif "Origin" in self.headers or not ipaddress.ip_address(self.client_address[0]).is_loopback:
+            self.send_error(403)
+        else:
+            try:
+                self.server.engine.reset()
+                self.reply(200, dict(object="chats", deleted=True))
+            except (RuntimeError, OSError) as exc:
+                self.failed(exc, 503, "The engine stopped")
+
     def do_POST(self):
         if self.path != "/v1/chat/completions":
             self.send_error(404)
@@ -103,9 +139,10 @@ class ChatHandler(BaseHTTPRequestHandler):
                 or self.headers.get_content_type() != "application/json"
             ):
                 raise ValueError("Expected JSON up to 8 MiB")
-            messages, count, stream = fields(
-                json.loads(self.rfile.read(size)), engine.context
-            )
+            body = json.loads(self.rfile.read(size))
+            messages, count, stream = fields(body, engine.context)
+            counted = (body.get("stream_options") or {}).get("include_usage", False)
+            salt = body.get("cache_salt")
         except (ValueError, TypeError) as exc:
             self.reply(
                 400, dict(error=dict(message=str(exc), type="invalid_request_error"))
@@ -123,16 +160,17 @@ class ChatHandler(BaseHTTPRequestHandler):
         started = False
         try:
             if stream:
-                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning)
+                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt)
                 first = next(pieces, None)
 
-                def send(delta, finish=None):
+                def event(choices, **more):
                     data = dict(
-                        **info,
-                        object="chat.completion.chunk",
-                        choices=[dict(index=0, delta=delta, finish_reason=finish)],
+                        **info, object="chat.completion.chunk", choices=choices, **more
                     )
                     self.wfile.write(("data: " + json.dumps(data) + "\n\n").encode())
+
+                def send(delta, finish=None):
+                    event([dict(index=0, delta=delta, finish_reason=finish)])
 
                 try:
                     started = True
@@ -146,16 +184,17 @@ class ChatHandler(BaseHTTPRequestHandler):
                     for piece in pieces:
                         send(dict([piece]))
                     send({}, engine.last_result["finish_reason"])
+                    if counted:
+                        event([], usage=usage(engine.last_result))
                     self.wfile.write(b"data: [DONE]\n\n")
                 finally:
                     # Keep framing aligned if a client disconnects mid-response.
                     for _ in pieces:
                         pass
             else:
-                text = engine.generate(messages, max_tokens=count, reasoning=reasoning)
+                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt)
                 result = engine.last_result
                 message = result.get("message", dict(content=text))
-                n, m = len(result["input_ids"]), len(result["tokens"])
                 self.reply(
                     200,
                     dict(
@@ -175,14 +214,7 @@ class ChatHandler(BaseHTTPRequestHandler):
                                 finish_reason=result["finish_reason"],
                             )
                         ],
-                        usage=dict(
-                            prompt_tokens=n,
-                            completion_tokens=m,
-                            total_tokens=n + m,
-                            prompt_tokens_details=dict(
-                                cached_tokens=result["stats"]["cache_n"]
-                            ),
-                        ),
+                        usage=usage(result),
                     ),
                 )
         except (BrokenPipeError, ConnectionResetError):
@@ -224,6 +256,13 @@ def make_server(engine, port, reasoning="auto"):
     if engine.shared_mb and not only_this_computer():
         # Answer times show whether somebody used the same system prompt before.
         raise ValueError("Share prompt beginnings only on a server for this computer")
+    if engine.beginning == "auto" and not only_this_computer():
+        engine.beginning = "off"
+        engine._ask_beginning(None)
+    if not only_this_computer():
+        if engine.chats_mb:     # for the same reason
+            raise ValueError("Keep chats only on a server for this computer")
+        engine.chats_mb = 0
     server = ChatServer((HOST, port), ChatHandler)
     server.engine = engine
     server.reasoning = reasoning

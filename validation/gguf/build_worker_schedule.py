@@ -58,7 +58,7 @@ def build(source,control,dest,mode):
         backend.check_binary(lib,stock=False)
         (root/"engine.cpp").write_text(cpp)
         (root/"qwen4_mtp.h").write_text(header)
-        for name in ("proposal_route.h", "engine_plugins.h"):
+        for name in ("proposal_route.h", "engine_plugins.h", "chat_memory.h"):
             shutil.copy2(Path(engine.__file__).with_name(name),root)
         planes = b"mp_prepare_q8" in (lib/"libggml-metal.1.dylib").read_bytes()
         subprocess.run(["clang++","-O3","-std=c++17","-Wno-deprecated-declarations",

@@ -19,6 +19,8 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
 SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_M2_TRY")
+# Whether the engine reads the chat template's own beginning while it has nothing to do, see Engine.
+BEGINNINGS = ("auto", "on", "off")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -225,6 +227,30 @@ class Engine:
     restored or not, so both ways compute the same scores. A model with a sliding
     window cannot restore a longer prefix than that window with the same last bits,
     so only fast mode keeps those.
+
+    beginning is about the text that the model's own chat template puts before the
+    first user message, such as Muse's standard system prompt. It is the same for all
+    chats. With "on" the worker reads it as soon as it has nothing to do, and again
+    when its date changes, so that no question has to. "auto" does that in fast
+    mode, and in exact mode where the scores were shown to stay the same. The server's
+    default is "auto", this class reads every prompt in full unless told otherwise.
+
+    chats_mb is memory in MiB for chats. With it the next question of a chat reads only
+    what is new, also when other chats came between. The oldest chats leave first, and
+    no more is used than the graphics chip has left. They stay in the worker's memory,
+    never on disk, and reset() forgets them. Only fast mode does this, because the
+    batches differ from those of a new chat. 0, the default here, reads every prompt in
+    full. None takes half of what the graphics chip has left, at most 1 GiB. When macOS
+    runs short of memory, the saved chats go first.
+
+    chats_dir is a folder for the same chats, so that they outlive the worker and that
+    more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the
+    chats is then on the disk. The files are readable for this user only, but not encrypted,
+    and a backup of the folder contains the chats. Files of another model or build are not loaded, but they
+    count for the limit. reset() deletes the files of all. read_ahead is for chats that come
+    back without the reasoning of the last answer, so that it has to be read again. With a number the
+    worker does that right after the answer, so many tokens at a time. Another chat waits for one
+    such piece at most. 0, the default, leaves it to the next question. Requests with different cache_salt share no chat.
     """
 
     mode = "exact"
@@ -243,6 +269,11 @@ class Engine:
         depth=None,
         cache_mb=0,
         shared_mb=0,
+        beginning="off",
+        chats_mb=0,
+        read_ahead=0,
+        chats_dir=None,
+        chats_disk_mb=8192,
         gpu_select=False,
         plugin="none",
         draft_rows=0,
@@ -276,6 +307,13 @@ class Engine:
             or not 0 <= cache_mb <= 1024
             or type(shared_mb) is not int
             or not 0 <= shared_mb <= 1024
+            or beginning not in BEGINNINGS
+            or not (chats_mb is None or (type(chats_mb) is int and 0 <= chats_mb <= 65536))
+            or type(read_ahead) is not int
+            or not 0 <= read_ahead <= 512
+            or (read_ahead and chats_mb == 0)
+            or not (_positive(chats_disk_mb, 1 << 20))
+            or (chats_dir is not None and chats_mb == 0)
             or type(draft_rows) is not int
             or draft_rows not in (0, 16384, 32768, 65536, 131072)
             or type(gpu_select) is not bool
@@ -301,6 +339,10 @@ class Engine:
             depth=depth,
             cache_mb=cache_mb,
             shared_mb=shared_mb,
+            beginning=beginning,
+            chats_mb=chats_mb,
+            read_ahead=read_ahead,
+            chats_dir=chats_dir,
             gpu_select=gpu_select,
             plugin=plugin,
             draft_rows=draft_rows,
@@ -317,6 +359,11 @@ class Engine:
         self.predictor = predictor
         self.cache_mb = cache_mb
         self.shared_mb = shared_mb
+        self.beginning = beginning
+        self.chats_mb = chats_mb
+        self.read_ahead = read_ahead
+        self.chats_dir = None if chats_dir is None else Path(chats_dir).expanduser().resolve()
+        self.chats_disk_mb = chats_disk_mb
         self._depth = depth  # as the user set it
         self.gpu_select = gpu_select
         self.last_result = None
@@ -433,9 +480,31 @@ class Engine:
                     f"{gpu['most']:.0f} GB that macOS recommends for the graphics chip here. Use a smaller context, or the "
                     "model's own predictor (--plugin qwen4-mtp --predictor mtp)."
                 )
+            if self.chats_dir and mode == "fast":
+                if not self.capabilities.get("chats_folder"):
+                    raise RuntimeError("Rebuild the worker to keep chats in files")
+                # The worker's manifest holds the hashes of all its libraries. Files of another build are not loaded.
+                build = gguf.sha(Path(root) / (WORKER + ".json"))
+                self._tell(dict(chats_folder=str(self.chats_dir), most_mb=self.chats_disk_mb, build=build))
+            if self.beginning == "on" or (
+                self.beginning == "auto" and (mode == "fast" or modes.keeps_scores_when_split(self.model, " ".join(_chip()[1:])))
+            ):
+                draft = self.predictor in ("mtp", "draft")
+                self._ask_beginning(dict(rounded=mode == "fast", predictor="mtp" if draft else "direct"))
         except BaseException:
             self.close()
             raise
+
+    def _ask_beginning(self, ask):
+        """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
+        if not self.capabilities.get("beginning"):
+            return  # an older worker
+        self._tell(dict(beginning=ask))
+
+    def _tell(self, setting):
+        self._proc.stdin.write(json.dumps(setting).encode() + b"\n")
+        self._proc.stdin.flush()
+        return self._read()
 
     def _read(self):
         line = self._proc.stdout.readline()
@@ -525,7 +594,7 @@ class Engine:
                 self._lock.release()
 
     def _request(
-        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None
+        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None
     ):
         mode = self.predictor if predictor is None else predictor
         if mode == "draft":
@@ -535,6 +604,7 @@ class Engine:
             or not _positive(max_tokens, self.context - 1)
             or (audit and self.gpu_select)
             or reasoning not in (None, *REASONING)
+            or not (cache_salt is None or isinstance(cache_salt, str))
         ):
             raise ValueError("Invalid generation settings or GPU score audit")
         if ids:
@@ -553,6 +623,8 @@ class Engine:
             predictor=mode,
             cache_mb=self.cache_mb,
             shared_mb=self.shared_mb,
+            chats_mb=0 if self.mode != "fast" else -1 if self.chats_mb is None else self.chats_mb,
+            read_ahead=self.read_ahead,
             rounded=self.mode == "fast",
             exact=self.mode == "exact",
             audit=audit,
@@ -576,12 +648,14 @@ class Engine:
         req["ids" if ids else "messages"] = prompt if ids else _messages(prompt)
         if reasoning:
             req["reasoning"] = reasoning
+        if cache_salt:
+            req["cache_salt"] = cache_salt
         return req
 
-    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None):
+    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
         """Return the raw text. With reasoning set, last_result["message"] may hold
         the reasoning and the answer apart, see stream."""
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning)
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
         result = {}
         list(self._exchange(req, result))
         return result["text"]
@@ -666,7 +740,7 @@ class Engine:
         """Measured proposal limits per workload. Absent routes use direct generation."""
         return self._route_depths.copy()
 
-    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None):
+    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
         """Yield pieces of the raw text.
 
         With reasoning set, yield ("reasoning_content" or "content", text) instead.
@@ -675,7 +749,7 @@ class Engine:
         other models with their chat format. "raw" never does. A worker built before
         this option existed returns raw text as content.
         """
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning)
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
         req["stream"] = True
         return self._exchange(req)
 
@@ -716,6 +790,7 @@ class Engine:
             self._lock.release()
 
     def reset(self):
+        """Forget saved prompts, chats and measured routes."""
         list(self._exchange({"reset": True}))
         self._routes = {}
         self._route_depths = {}

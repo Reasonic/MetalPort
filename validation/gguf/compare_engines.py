@@ -18,11 +18,14 @@ Arms, each a complete server that is started, asked and stopped:
   metalport-fast   fast mode with drafting, with the settings that MetalPort picks for this chip. Its texts may differ
   metalport-dflash the same for Qwen4, but with the separate draft model DFlash2 instead of its own MTP layers. Only if named in --arms. It needs
                    "draft" in the setup file: the GGUF that t_draft_convert.py makes. metalport-dflash@7 sets the most tokens of one draft
+  metalport-fast-fresh  the same without the text that MetalPort reads before the first question, see below. Only if named in --arms
   splash, uzu      with their own drafting, as they come. Uzu uses its own weights
   splash-gpu       Splash without the Neural Engine, which it uses for the prompts of dense models. The difference is what the Neural Engine brings
 Times are those of whole HTTP requests. No request streams, because not every server reports token counts then. Reading is a request for one token.
-Writing is n - 1 tokens over the extra time of a request for n. Every prompt starts with its own number, so saved prompts cannot help. All engines
-get the same prompts within a round.
+Writing is n - 1 tokens over the extra time of a request for n. Every question starts with its own number, so nothing saved of an earlier question
+helps. But the model's own chat template may put a fixed text before it: 149 tokens for Muse Glimmer, its standard system prompt, 16 for Qwen4. An
+engine may keep that. MetalPort's fast mode does for Muse, and metalport-fast-fresh shows the times without it. Splash can keep it too, but its
+logs said "cached 0" for these questions. It runs without its disk cache here. All engines get the same prompts within a round.
 The time to the first token is that of a request for one token. --first measures it as a chat shows it: the answer streams, and the clock stops at
 the first piece with visible text, whether reasoning or answer. Three short prompts and one of each length in --words, each new to the engine.
 The report holds no paths, prompts or answers. The servers' logs are in a folder beside it: they do hold paths, keep them private.
@@ -60,7 +63,7 @@ EXAMPLE = {
 }
 ARMS = {"muse": ["llama", "llama-draft", "llama-draft@7", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "splash-gpu", "uzu"],
         "qwen4": ["llama", "llama-draft", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "uzu"]}
-MORE = {"muse": [], "qwen4": ["metalport-dflash"]}      # only if named
+MORE = {"muse": ["metalport-fast-fresh"], "qwen4": ["metalport-dflash", "metalport-fast-fresh"]}      # only if named
 WORDS = [800, 3200, 9600]       # the middle one is also the prompt of the whole request
 WRITE = dict(
     code="Write a complete Python class for an LRU cache with get, put, delete and a size limit. Include docstrings and six unit tests.",
@@ -150,7 +153,7 @@ def missing(setup, model, arm):
     if kind in ("splash", "splash-gpu"):
         return need or absent(setup, "splash", "the Splash folder") or absent(spec, "splash_draft", "Splash's draft model")
     need = need or absent(setup, "backend", "the MetalPort build")
-    if kind == "metalport-dflash" or model == "muse" and kind in ("llama-draft", "metalport-draft", "metalport-fast"):
+    if kind == "metalport-dflash" or model == "muse" and kind in ("llama-draft", "metalport-draft", "metalport-fast", "metalport-fast-fresh"):
         need = need or absent(spec, "draft", "the DFlash2 GGUF file")
     return need
 
@@ -173,17 +176,18 @@ def command(setup, model, arm, home):
             cmd += ["--spec-type", "draft-mtp"] if model == "qwen4" else ["--spec-type", "draft-dflash2", "-md", path["draft"]]
             cmd += ["--spec-draft-n-max", depth or 3]
         return cmd, {}, None
-    if kind not in ("metalport", "metalport-m2", "metalport-draft", "metalport-fast", "metalport-dflash"):
+    if kind not in ("metalport", "metalport-m2", "metalport-draft", "metalport-fast", "metalport-fast-fresh", "metalport-dflash"):
         raise ValueError("Unknown arm " + arm)
     cmd = [sys.executable, "-B", "-m", "metalport", "gguf", "serve", "--backend", path["backend"], "--model", path["gguf"], "--context", CONTEXT, "--port", "{port}"]
-    if kind in ("metalport-draft", "metalport-fast", "metalport-dflash"):
+    if kind in ("metalport-draft", "metalport-fast", "metalport-fast-fresh", "metalport-dflash"):
         cmd += ["--plugin", "qwen4-mtp", "--predictor", "mtp", "--replay"] if model == "qwen4" and kind != "metalport-dflash" else ["--plugin", "dflash2", "--predictor", "draft", "--draft-model", path["draft"]]
         if depth:
             cmd += ["--depth", depth]
-    fast = kind in ("metalport-fast", "metalport-dflash")
+    fast = kind in ("metalport-fast", "metalport-fast-fresh", "metalport-dflash")
     cmd += ["--mode", "fast" if fast else "exact"]      # named, so that the default does not matter
     if fast:
-        cmd += ["--allow-untested"]*(model != "qwen4")
+        cmd += ["--allow-untested"]*(model != "qwen4") + ["--beginning", "off"]*(kind == "metalport-fast-fresh")
+        cmd += ["--chats-mb", "0"]      # the same questions come in every round, and each has to be read. compare_chats tests the chats
     return cmd, {"PYTHONPATH": str(ROOT), **({"MP_M2_UNIT": "1"} if kind in ("metalport-m2", "metalport-draft") else {})}, None
 
 

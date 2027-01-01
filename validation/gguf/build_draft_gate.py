@@ -77,7 +77,7 @@ def sources(mode):
 
 def headers(mode):
     """The combined worker, mode "release", can draft from a separate GGUF. engine_plugins.h leaves that out where dflash2.h is missing."""
-    return ("proposal_route.h", "engine_plugins.h") + (("dflash2.h", "draft_depth.h", "repeated_text.h") if mode == "release" else ())
+    return ("proposal_route.h", "engine_plugins.h", "chat_memory.h") + (("dflash2.h", "draft_depth.h", "repeated_text.h") if mode == "release" else ())
 
 
 def build(source, control, dest, mode):
