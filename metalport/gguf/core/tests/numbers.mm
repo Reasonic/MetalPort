@@ -5,7 +5,7 @@
 #include "round_numbers.metalh"
 #include <cstdio>
 using namespace core;
-// The earlier form, with a division by the loop's counter, and its steps one by one
+// The earlier form of the share, and its steps one by one: wrong on an M4 Max, because of the division of mulhi's result by 10, 9, 7, 6, 5 or 3
 static uint old_share(uint y, uint last) {
     uint sum = 0x80000000u;
     for (uint k = 10; k > last; --k) sum = 0x80000000u - mulhi(y, sum)/k;
