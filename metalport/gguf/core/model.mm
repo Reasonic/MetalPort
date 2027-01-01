@@ -316,7 +316,7 @@ void Model::ride(Encoder & e, const std::vector<Chat *> & chats, int each, const
     guests.lines = lines;
     pass.e.checks = checks;
     std::vector<Part> parts;
-    for (size_t i = 0; i < chats.size(); ++i) { parts.push_back({chats[i], nullptr, each, true}); guests.guests[i] = {int(i)*each, each, tokens[i], 1 - chats[i]->turn, true}; }
+    for (size_t i = 0; i < chats.size(); ++i) { parts.push_back({chats[i], nullptr, each, true}); guests.guests[i] = {int(i)*each, each, tokens[i], 1 - chats[i]->turn, trees()}; }
     std::vector<id<MTLResource>> held;
     hold(parts, held);
     if (!engine.trace) [e.enc useResources:held.data() count:held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
@@ -344,6 +344,7 @@ void Model::keep(Chat & chat, const std::vector<int> & path) {
     gather(pass.e, chat, {b, 1024});
     pass.commit();
     pass.finish();
+    stay(chat, int(before), path);
     chat.take_back(chat.kept - int(path.size()));
 }
 const float * Model::check(const std::vector<Part> & parts) {

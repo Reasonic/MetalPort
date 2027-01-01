@@ -242,7 +242,12 @@ struct Exp : Model {
             auto & text = static_cast<Talk *>(parts[c].chat)->text;
             const size_t old = size_t(parts[c].chat->stored), n = size_t(parts[c].count);
             this->text(*parts[c].chat, int(old), parts[c].tokens, int(n));
-            grams->rows(text.data(), old, n, values(p.grams) + size_t(p.guests[c].row)*WIDTH);
+            float * to = values(p.grams) + size_t(p.guests[c].row)*WIDTH;
+            const int * parents = parts[c].parents;
+            if (!parents) { grams->rows(text.data(), old, n, to); continue; }
+            // in a tree a row's older tokens are those on its path
+            const auto older = [&](int row, int back) { for (; back && row; --back) row = parents[row]; const int64_t at = int64_t(old) + row - back; return at < 0 ? int64_t(-1) : int64_t(text[size_t(at)]); };
+            for (int r = 0; r < int(n); ++r) grams->row(text[old + size_t(r)], older(r, 1), older(r, 2), to + size_t(r)*WIDTH);
         }
         Keep keep[CHATS];
         p.keep = keep;
@@ -271,6 +276,12 @@ struct Exp : Model {
     }
     bool asks() const override { return ngram; }
     bool states() const override { return true; }
+    bool trees() const override { return false; }
+    void stay(Chat & chat, int before, const std::vector<int> & path) override {
+        if (!ngram) return;
+        auto & text = static_cast<Talk &>(chat).text;
+        for (size_t i = 0; i < path.size(); ++i) text[size_t(before) + i] = text[size_t(before + path[i])];
+    }
     void text(Chat & chat, int at, const int32_t * tokens, int count) override {
         if (!ngram) return;
         auto & text = static_cast<Talk &>(chat).text;
