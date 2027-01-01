@@ -85,7 +85,7 @@ bool Rounds::send() {
         id<MTLCommandBuffer> cb = [engine.queue commandBuffer];
         Encoder e;
         e.engine = &engine;
-        static const int prompt = getenv("CORE_EARLY") ? atoi(getenv("CORE_EARLY")) : 2;
+        static const int prompt = getenv("CORE_EARLY") ? atoi(getenv("CORE_EARLY")) : 0;
         const bool soon = answer && early && prompt > 0 && !engine.trace;
         // One encoder for all, and another one behind the choice if the processor wants to hear of it. With CORE_PARTS each of the three parts has its own, with its time
         const auto open = [&](int part) {

@@ -178,12 +178,15 @@ Register r_table({"qwen4.table", "qwen4.table.plain", false, 1, ROWS, false, {},
 struct Exp;
 struct Talk : Chat {
     std::vector<Keep> keep;                 // by layer. Not the addresses in `tables`: they can be lent
-    id<MTLBuffer> states = nil;             // all states, both places
+    Span states;                            // of all layers: place 0, and place 1 behind it. Its own memory or lent
     Span moves[2];                          // for round_settle_rows: what the check with this turn keeps row by row
     int entries = 0;
+    size_t half;                            // bytes of a place
+    std::vector<std::pair<size_t, size_t>> order;       // for memory(), layer by layer with place 0 and 1, as in the files that tests have written: where each piece begins, and its bytes
     std::vector<int32_t> text;              // its tokens, for the n-gram layer
     Talk(Exp & model, bool own);
-    void forget() override { Chat::forget(); text.clear(); if (states) memset(states.contents, 0, size_t(moves[0].at)); }
+    void lie(const Exp & model, Span at);   // its states are there
+    void forget() override;
     std::vector<std::pair<char *, size_t>> memory() const override;
 };
 
@@ -233,7 +236,7 @@ struct Exp : Model {
     int vocabulary() const override { return TOKENS; }
     Span score_place() const override { return first.scores; }
     void hold(const std::vector<Part> & parts, std::vector<id<MTLResource>> & list) override {
-        for (const auto & p : parts) { list.insert(list.end(), p.chat->held.begin(), p.chat->held.end()); if (auto * s = static_cast<Talk *>(p.chat)->states) list.push_back(s); }
+        for (const auto & p : parts) { list.insert(list.end(), p.chat->held.begin(), p.chat->held.end()); if (auto * s = static_cast<Talk *>(p.chat)->states.buffer) list.push_back(s); }
     }
 
     void encode(Pass & pass, const std::vector<Part> & parts, const core::Places & guests) override {
@@ -351,6 +354,8 @@ struct Exp : Model {
         all.insert(all.end(), tokens, tokens + count);
         grams->soon(all.data(), old, size_t(count));
     }
+    void ahead(const int32_t * text, size_t from, size_t count) override { if (ngram && count) grams->soon(text, from, count); }
+    size_t place() const override;
     void answer(const std::vector<Question> & list) override {
         for (const auto & q : list) {
             auto & text = static_cast<Talk *>(q.chat)->text;            // in rounds: with the last token known, which is not stored yet
@@ -372,6 +377,7 @@ struct Exp : Model {
             grams->soon(text.data(), text.size() - 1, 1);
         }
     }
+    void lend_states(core::Chat & chat, Span states) override { static_cast<Talk &>(chat).lie(*this, states); }
     Lent lend() override { return {&start, &end, table, &taken}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);
@@ -381,41 +387,52 @@ struct Exp : Model {
     }
 };
 
-// The states of a chat lie behind each other: first all that has to be 0 for a new chat, then the lists for a round's accepted rows
-Talk::Talk(Exp & model, bool own) : Chat(model.room), keep(model.layers.size()) {
-    struct Piece { Span * to; size_t bytes; };
-    std::vector<Piece> pieces;
-    int whole = 0;
-    for (size_t i = 0; i < keep.size(); ++i) {
-        auto & k = keep[i];
-        if (model.layers[i].attention) { k.at = uint32_t(size_t(whole++)*SHARE); continue; }
-        for (int t = 0; t < 2; ++t) {
-            pieces.push_back({&k.state[t], VALUES*HEAD*HEAD*F}); pieces.push_back({&k.window[t], (WINDOW + ROWS)*CHANNELS*F}); pieces.push_back({&k.keys[t], ROWS*KEYS*HEAD*F});
-            pieces.push_back({&k.values[t], ROWS*VALUES*HEAD*F}); pieces.push_back({&k.gates[t], 2*ROWS*VALUES*F});
-            if (model.layers[i].grams) pieces.push_back({&k.grams[t], size_t(GRAMS + ROWS)*STREAMS*WIDTH*F});
-        }
-    }
+// What a layer keeps in one of the two places: f(where it goes, its bytes)
+template<class F> void kept_of(Keep & k, bool grams, int t, F f) {
+    const auto page = [](size_t values) { return (values*4 + 16383)/16384*16384; };
+    f(k.state[t], page(size_t(VALUES)*HEAD*HEAD)); f(k.window[t], page(size_t(WINDOW + ROWS)*CHANNELS)); f(k.keys[t], page(size_t(ROWS)*KEYS*HEAD)); f(k.values[t], page(size_t(ROWS)*VALUES*HEAD));
+    f(k.gates[t], page(size_t(2)*ROWS*VALUES));
+    if (grams) f(k.grams[t], page(size_t(GRAMS + ROWS)*STREAMS*WIDTH));
+}
+size_t Exp::place() const {
     size_t all = 0;
-    for (auto & p : pieces) { p.to->at = all; all += (p.bytes + 16383)/16384*16384; }
+    Keep k;
+    for (const auto & l : layers) if (!l.attention) kept_of(k, l.grams, 0, [&](Span &, size_t bytes) { all += bytes; });
+    return all;
+}
+void Talk::lie(const Exp & model, Span to) {
+    states = to;
+    for (int t = 0; t < 2; ++t) {
+        size_t at = to.at + size_t(t)*half;
+        for (size_t i = 0; i < keep.size(); ++i) if (!model.layers[i].attention) kept_of(keep[i], model.layers[i].grams, t, [&](Span & s, size_t bytes) { s = {to.buffer, at}; at += bytes; });
+    }
+}
+void Talk::forget() { Chat::forget(); text.clear(); if (states.buffer) memset((char *) states.buffer.contents + states.at, 0, 2*half); }
+
+// A chat with memory of its own also has lists for a tree's accepted rows, behind its states. Rounds of a chain don't need them
+Talk::Talk(Exp & model, bool own) : Chat(model.room), keep(model.layers.size()), half(model.place()) {
+    int whole = 0;
+    for (size_t i = 0; i < keep.size(); ++i) if (model.layers[i].attention) keep[i].at = uint32_t(size_t(whole++)*SHARE);
+    if (!own) return;
     struct Move { uint64_t at, bytes; };
     std::vector<Move> list[2];
-    if (!own) { moves[0].at = all; return; }
     Chat::own(model.engine, model.shelves);
     const size_t most = keep.size()*6*sizeof(Move);
-    states = model.engine.room(all + 2*most);
-    for (auto & p : pieces) p.to->buffer = states;
+    lie(model, {model.engine.room(2*half + 2*most), 0});
     for (size_t i = 0; i < keep.size(); ++i) for (int t = 0; t < 2 && !model.layers[i].attention; ++t) {
-        const auto & k = keep[i];
-        const auto add = [&](Span s, size_t row, size_t before) { list[t].push_back({states.gpuAddress + s.at + before*row, row}); };
+        auto & k = keep[i];
+        const auto add = [&](Span s, size_t row, size_t before) { list[t].push_back({s.buffer.gpuAddress + s.at + before*row, row}); };
         add(k.window[t], CHANNELS*F, WINDOW); add(k.keys[t], KEYS*HEAD*F, 0); add(k.values[t], VALUES*HEAD*F, 0); add(k.gates[t], VALUES*F, 0); add(k.gates[t] + ROWS*VALUES*F, VALUES*F, 0);
         if (model.layers[i].grams) add(k.grams[t], STREAMS*WIDTH*F, GRAMS);
+        kept_of(k, model.layers[i].grams, t, [&](Span & s, size_t bytes) { order.push_back({s.at, bytes}); });
     }
     entries = int(list[0].size());
-    for (int t = 0; t < 2; ++t) { moves[t] = {states, all + size_t(t)*most}; memcpy((char *) states.contents + moves[t].at, list[t].data(), list[t].size()*sizeof(Move)); }
+    for (int t = 0; t < 2; ++t) { moves[t] = {states.buffer, 2*half + size_t(t)*most}; memcpy((char *) states.buffer.contents + moves[t].at, list[t].data(), list[t].size()*sizeof(Move)); }
     forget();
 }
 std::vector<std::pair<char *, size_t>> Talk::memory() const {
-    std::vector<std::pair<char *, size_t>> list{{(char *) states.contents, moves[0].at}};
+    std::vector<std::pair<char *, size_t>> list;
+    for (const auto & [at, bytes] : order) list.push_back({(char *) states.buffer.contents + at, bytes});
     if (!held.empty()) {
         id<MTLBuffer> blocks = (id<MTLBuffer>) held[0];
         const size_t each = blocks.length/size_t((room + BLOCK - 1)/BLOCK);

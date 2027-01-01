@@ -93,8 +93,11 @@ struct Model {
     virtual void answer(const std::vector<Question> &) {}
     virtual void early(const std::vector<Question> &) {}        // the same question while the chip still makes the guesses: only `chosen` and check->stored are there. The model may prepare what belongs to these tokens
     virtual void soon(const Chat &, const int32_t * /*tokens*/, int /*count*/) {}              // these tokens will come behind what the chat has: the processor may fetch what belongs to them. Changes nothing but the time
+    virtual void ahead(const int32_t * /*text*/, size_t /*from*/, size_t /*count*/) {}         // the same for text[from] and following of any chat. Also while rounds are under way
     virtual void text(Chat &, int /*at*/, const int32_t * /*tokens*/, int /*count*/) {}         // tokens of the chat from place `at` on, if the model wants them. The same ones may come again
     virtual bool states() const { return false; }               // its chats keep states with two places (Check.turn)
+    virtual size_t place() const { return 0; }                  // bytes of one of these places, all layers together
+    virtual void lend_states(Chat &, Span) {}                       // a chat without memory of its own gets its states here, for the submissions that come: place 0, and place 1 behind it
     virtual bool trees() const { return true; }                 // guesses of a round may be a tree. Without, its parts take the faster way for chains in rounds, and the writer must not make one
     virtual void stay(Chat &, int /*before*/, const std::vector<int> & /*path*/) {}             // of a tree's rows, which began at place `before`, only this path stays (keep): what the processor has of them moves together
     virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
