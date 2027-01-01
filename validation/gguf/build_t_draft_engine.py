@@ -73,7 +73,7 @@ def library(source, out, jobs=10):
 
 def worker_sources():
     folder = Path(engine.__file__).parent
-    names = ("engine.cpp", "engine_plugins.h", "qwen4_mtp.h", "proposal_route.h")
+    names = ("engine.cpp", "engine_plugins.h", "qwen4_mtp.h", "proposal_route.h", "chat_memory.h")
     src = {n: (folder / n).read_text() for n in names}
     src["t_draft_plugin.h"] = Path(__file__).with_name("t_draft_plugin.h").read_text()
     # Native drafts can stop early too. T_MTP_FLOOR=0 or unset keeps the original path.

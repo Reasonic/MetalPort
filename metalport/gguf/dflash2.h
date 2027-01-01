@@ -224,11 +224,15 @@ struct DFlash2 final : ProposalSource {
         extracting = on;
     }
     void clear_ahead() override { draft.clear_ahead(); }
+    void wipe(bool on) override { draft.wipe(on); }
     void reset(bool enabled) override {
         extract(enabled);       // direct generation does not pay for the copies
         draft.clear();
         rows.clear();
         rows_at = waiting = 0;
+        restart();
+    }
+    void restart() {
         timed = false;
         std::fill(spent,spent+3,0.);
         words = {}; few_words = 0; word_turns.clear();
@@ -239,6 +243,15 @@ struct DFlash2 final : ProposalSource {
         std::fill(reached.begin(),reached.end(),0); std::fill(right.begin(),right.end(),0);
         asked = 0;
         trace = Json::array();
+    }
+
+    bool joins() const override { return true; }
+    void resume() override { flush(); restart(); }
+    // The rows that are left may miss the oldest ones of the window after a long answer: weaker drafts at first, same output.
+    bool go_back(const std::vector<uint8_t> &, int pos) override {
+        resume();
+        if (!llama_memory_seq_rm(draft.memory(),0,pos,-1) || llama_memory_seq_pos_max(draft.memory(),0) != pos-1) draft.clear();
+        return true;
     }
 
     // Keep rows [first, first+count) of the target's last batch. The first of them has position pos.

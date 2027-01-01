@@ -24,6 +24,9 @@ TESTED = {
     "M5": {"muse-glimmer": 14, "qwen4exp": 30},
     "M5 Max": {"qwen4exp": 30},
 }
+# Where exact mode gives the same score digests when a prompt is read in two parts, the first being the chat template's own beginning.
+# Shown with Muse Glimmer for 170, 190, 1,115 and 3,929 tokens (validation/gguf/t_shared_prompt.py).
+SPLIT_EQUAL = {"M4 Max": {"muse-glimmer": 14}, "M5": {"muse-glimmer": 14}}
 FAST = "fast"
 LABEL = "metalport-mode.json"
 BOUND = ("libggml-metal.1.dylib", "libllama.1.dylib", "metalport-engine")
@@ -103,6 +106,12 @@ def label(root):
     ):
         raise ValueError("Fast mode label does not match its libraries")
     return data
+
+
+def keeps_scores_when_split(model, chip):
+    """Whether exact mode may read the template's own beginning of a chat ahead."""
+    facts = header(model, ("general.architecture", "general.file_type"))
+    return SPLIT_EQUAL.get(chip, {}).get(facts["general.architecture"]) == facts.get("general.file_type", -1)
 
 
 def choose(backend, variant, model, chip):

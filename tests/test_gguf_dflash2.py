@@ -95,7 +95,7 @@ def build_worker(folder):
     threads = "cp.n_threads = cp.n_threads_batch = 4;"
     assert text.count(threads) == 1
     (folder / "engine.cpp").write_text(text.replace(threads, threads.replace("4", "1")))
-    for name in ("engine_plugins.h", "qwen4_mtp.h", "proposal_route.h", "dflash2.h", "draft_depth.h", "repeated_text.h"):
+    for name in ("engine_plugins.h", "qwen4_mtp.h", "proposal_route.h", "dflash2.h", "draft_depth.h", "repeated_text.h", "chat_memory.h"):
         (folder / name).write_bytes((FOLDER / name).read_bytes())
     include = [f"-I{PIN / d}" for d in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")]
     subprocess.run(["clang++", "-O1", "-std=c++17", "-Wno-deprecated-declarations", *include, folder / "engine.cpp", f"-L{LIBS}", "-lllama-common",

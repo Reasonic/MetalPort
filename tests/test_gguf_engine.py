@@ -34,6 +34,10 @@ def fake(*events):
     worker.gpu_select = False
     worker.cache_mb = 0
     worker.shared_mb = 0
+    worker.beginning = "off"
+    worker.chats_mb = 0
+    worker.read_ahead = 0
+    worker.chats_dir = None
     worker.predictor = "direct"
     worker.depth = 3
     worker._depth = None
