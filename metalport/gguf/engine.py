@@ -18,7 +18,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_DRAFT_TABLES", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_DRAFT_TABLES", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_CACHE_PAGE")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -351,6 +351,8 @@ class Engine:
             for k, v in os.environ.items()
             if k in SWITCHES or not k.startswith(("MP_", "LLAMA_"))
         }
+        if mode != "fast":
+            env.pop("MP_CACHE_PAGE", None)      # a longer row may be added up in another order, build_t_cache_page
         self._switches = [k + "=" + env[k] for k in SWITCHES if k in env]
         if opt["gpu_select"]:
             env["MP_ENGINE_GPU_SELECT"] = "1"

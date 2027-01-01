@@ -82,7 +82,7 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
 
 
 def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, pieces=None):
-    from . import build_t_first as first, build_t_muse_halves as halves, build_t_tree as tree, build_t_qwen4_draft as qwen4_draft, build_t_qwen4_graphs as qwen4_graphs, build_t_qwen4_pieces as qwen4_pieces
+    from . import build_t_first as first, build_t_muse_halves as halves, build_t_tree as tree, build_t_qwen4_draft as qwen4_draft, build_t_qwen4_graphs as qwen4_graphs, build_t_cache_page as cache_page, build_t_qwen4_pieces as qwen4_pieces
     source, release, out = (Path(p).resolve() for p in (source, release, out))
     if fast not in FAST or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a known fast build and a separate output directory")
@@ -106,7 +106,7 @@ def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, 
             shutil.move(args.out / mode, bases[mode] / "packed")
             shutil.rmtree(args.out)
         # One libllama for both: draft updates without output. It is built on a folder with a changed Metal library.
-        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more={**(qwen4_pieces.sources({**halves.sources(), **tree.sources(), **qwen4_draft.sources()}) if pieces else {}), **qwen4_graphs.sources()})
+        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more=cache_page.joined({**(qwen4_pieces.sources({**halves.sources(), **tree.sources(), **qwen4_draft.sources()}) if pieces else {}), **qwen4_graphs.sources()}))
         made = {}
         for mode, base in bases.items():
             shutil.copy2(tmp / "replay/runtime" / build_replay_prune.LIB, base / "packed" / build_replay_prune.LIB)
