@@ -27,6 +27,7 @@ struct Places {
     Span input16;           // [ROWS][WIDTH]           the same in FP16, only written if the block's way asks for it
     Span scratch;           // SCRATCH bytes for the part alone. Its content is lost when the part ends
     static constexpr size_t SCRATCH = 16 << 20;
+    bool second = false;    // for a mix: false before delta or attention (hc_attn_*), true before the experts (hc_ffn_*)
 };
 
 // What a layer keeps from check to check. The `kept` open rows are the first ones in place 1 - turn, and the rows before this check are then
