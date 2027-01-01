@@ -58,7 +58,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         return ms;
     } };
     for (const int size : SIZES) read(texts[0].data() + all, WARM, size);           // the kernels are ready, and the chip is awake
-    if (engine.stamps) {                            // CORE_PARTS=1: only where the time goes, by length
+    if (engine.stamps || engine.trace) {            // CORE_PARTS=1 or CORE_TRACE=1: only where the time goes, by length, for each part or each step
         for (const int n : lengths) {
             read(texts[0].data(), n, WIDEST);
             engine.times.clear();
