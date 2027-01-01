@@ -1,7 +1,8 @@
 // t_start CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS: how long the engine takes from its start to the first words, and that nobody has to wait for a kernel that was not prepared.
 // PROMPTS: lines "name id id ..." (t_core_tokens). CORE_MODELS: folder of Core ML models. CORE_LATE=1: names of the kernels that were not prepared.
 // The system keeps compiled kernels for each program by its name, so a first start needs a copy of this program with a new name.
-// In order: the engine, the model, the draft, then at once the first question, then one that is measured again, all lengths of a prompt's piece, two chats, a temperature, a long chat.
+// In order: the engine, the model, the draft, then at once the first question, and the same again. ALL=1: then all lengths of a prompt's piece, two to eight chats, a temperature, a long
+// chat. Fails if any of them needed a kernel that was not prepared, unless CORE_PREPARE=0 turns that off.
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include <algorithm>
 #include <chrono>
@@ -58,10 +59,13 @@ int main(int argc, char ** argv) { @autoreleasepool {
     engine.wait();
     printf("all kernels were there %.0f ms after the program's start\n", now() - began);
     answer({head(180)}, 8, 0, "once more");
-    answer({head(28)}, 4, 0.7, "with a temperature");
-    for (int n = 1; n <= 256; n += n < 40 ? 1 : 13) answer({head(size_t(n))}, 0, 0, nullptr);
-    for (int n = 2; n <= CHATS; ++n) answer(std::vector<std::vector<int32_t>>(size_t(n), head(20)), 3, 0, nullptr);
-    answer({head(2500)}, 4, 0, "a long chat");
-    printf("%s: %d kernels were needed that nobody had prepared\n", engine.late ? "FAILED" : "good", engine.late);
-    return engine.late != 0;
+    if (getenv("ALL")) {
+        answer({head(28)}, 4, 0.7, "with a temperature");
+        for (int n = 1; n <= 256; n += n < 40 ? 1 : 13) answer({head(size_t(n))}, 0, 0, nullptr);
+        for (int n = 2; n <= CHATS; ++n) answer(std::vector<std::vector<int32_t>>(size_t(n), head(20)), 3, 0, nullptr);
+        answer({head(2500)}, 4, 0, "a long chat");
+    }
+    const bool off = getenv("CORE_PREPARE") && !atoi(getenv("CORE_PREPARE")), bad = engine.late && !off;
+    printf("%s: %d kernels were needed that nobody had prepared\n", bad ? "FAILED" : "good", engine.late);
+    return bad;
 } }

@@ -131,6 +131,7 @@ void Engine::make(Coming & c) {
 }
 void Engine::prepare(const std::vector<Need> & more) {
     for (const auto & n : more) note(n.first.c_str(), n.second);
+    if (const char * v = getenv("CORE_PREPARE"); v && !atoi(v)) { wanted.clear(); return; }        // for comparisons: every kernel is made when it is first needed
     const auto list = std::make_shared<std::vector<std::shared_ptr<Coming>>>();
     for (const auto & n : wanted) {
         if (const auto it = made.find(n.second); it != made.end() && it->second.count(n.first)) continue;

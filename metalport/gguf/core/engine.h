@@ -32,7 +32,7 @@ struct Engine {
     id<MTLComputePipelineState> pipeline(std::string_view function, int rows);
 
     // Kernels are made before somebody waits for them: on all cores in the background, in the order in which they are wanted. Whoever needs one that isn't there yet makes it himself,
-    // or waits for that one alone. `walk` finds them: while f encodes, every step is only written down, and nothing reaches the GPU.
+    // or waits for that one alone (CORE_PREPARE=0: always himself). `walk` finds them: while f encodes, every step is only written down, and nothing reaches the GPU.
     using Need = std::pair<std::string, int>;       // function and rows
     template<class F> void walk(F f) { walking = true; try { f(); } catch (...) { walking = false; throw; } walking = false; prepare({}); }
     void prepare(const std::vector<Need> & more);   // these too
