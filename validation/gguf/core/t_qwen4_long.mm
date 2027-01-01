@@ -63,6 +63,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     const std::vector<int32_t> text((std::istream_iterator<int32_t>(f)), std::istream_iterator<int32_t>());
     const int longest = *std::max_element(lengths.begin(), lengths.end());
     need(int(text.size()) > longest + BEFORE + 1, "the text is too short");
+    setenv("CORE_LONG", "17", 0);              // the models are only loaded for this
     setenv("CORE_PIECE", std::to_string(WIDEST).c_str(), 1);
     Engine engine({argv[1]});
     auto model = open_model(engine, argv[2], longest + BEFORE + 64, false);

@@ -243,7 +243,8 @@ struct Exp : Model {
         for (auto & l : layers) load(l);
         load(end);
         // Only ways for long pieces know products of somebody else, and only from the M4 on the Neural Engine is fast enough
-        if (!exact && !engine.models.empty() && can_together() && cores_ready()) {
+        // As long as it's off by default, only CORE_LONG asks for it: otherwise every start would load the models for nothing
+        if (getenv("CORE_LONG") && !exact && !engine.models.empty() && can_together() && cores_ready()) {
             std::vector<const Tensor *> weights;
             bool all = true;
             for (const auto & l : layers) {
