@@ -157,16 +157,18 @@ struct Glimmer : Model {
     }
     // Which way for which number of tokens, for each kind of chip: the one place where that is decided. Shorter pieces: the sizes of the parts' ways decide.
     // Measured with t_muse_read. M4 Max, GPU pieces against all units: 120 tokens 560 and 505 ms, 140 668 and 625, 190 888 and 655, 1,000 4,606 and 1,929. Behind 2,000 stored
-    // tokens 120 559 and 533, 140 667 and 659, 160 741 and 684, 200 923 and 731, 1,000 4,612 and 1,936: but after 2 s of rest, as before most questions, 140 tokens take 803 and 848,
-    // 190 1,024 and 893. Calculated from that: both are level at 153 tokens, and at about 165 behind stored ones. So 160 and 180. Close enough to stock on plain text: perplexity
-    // t_muse_nll, single places t_muse_behind. Answers inside chats: not measured yet. CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
+    // tokens 120 559 and 533, 140 667 and 659, 160 741 and 684, 200 923 and 731, 1,000 4,612 and 1,936: but what counts is the
+    // time after a rest, as before most questions. After 5 s, weights asked for again meanwhile (resident.h): 130 tokens 659 and 690, 160 766 and 683, 200 943 and 717. Behind 2,000 stored tokens 684 and 728,
+    // 789 and 732, 978 and 748. Calculated from that: both are level at 138 tokens, and at 143 behind stored ones. So 140 and 145. Close enough to stock on plain text: perplexity
+    // t_muse_nll, single places t_muse_behind. Answers inside chats, M4 Max: +0.07%
+    // perplexity against stock in one go and +0.04% turn by turn, but in one go further from it than llama.cpp's fast mode (mean KL 8.8e-4 and 7.8e-4). CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
     bool can_together() const override { return !exact && Long::fits(layers[0], end); }
     // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once and only to fewer tokens
     int together_from(int stored) const override { return whole && whole->works() ? wished(stored) : NEVER; }
     int wished(int stored) const {
         if (!can_together()) return NEVER;
         const bool on = !engine.chip.unit && !engine.models.empty() && core::cores_ready();
-        int first = on ? 160 : NEVER, behind = on ? 180 : NEVER;
+        int first = on ? 140 : NEVER, behind = on ? 145 : NEVER;
         if (const char * v = getenv("CORE_LONG")) if (sscanf(v, "%d,%d", &first, &behind) == 1) behind = first;
         return std::max(1, stored ? behind : first);
     }
