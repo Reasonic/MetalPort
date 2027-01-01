@@ -51,6 +51,7 @@ struct Model {
     Times times;
     // For tests: values of all rows after a part, under the names that llama.cpp uses. The check then goes in pieces, so its times mean nothing
     std::function<void(const char * name, int layer, const float * values, int width)> watch;
+    int only = 0;                                   // for tests: so many of a chat's rows count, the others are only encoded, as in a round. 0: all
 
     Model(Engine & engine, const std::string & path, int room, bool exact) : engine(engine), file(path), exact(exact), room((room + 255)/256*256) {}
     virtual ~Model() = default;
