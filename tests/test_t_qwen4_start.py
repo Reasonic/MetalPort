@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from validation.gguf import build_modes, build_replay_prune, build_t_qwen4_start as start
+from validation.gguf import build_modes, build_t_qwen4_start as start
 
 ROOT = Path(__file__).parents[1]
 METAL = Path(os.environ.get("MP_TEST_METAL_SRC", ROOT / ".cache/qwen4-bench/iq4-60/llama.cpp-b13044/ggml/src/ggml-metal"))
@@ -51,13 +51,25 @@ int main() {
 @FIND@
         GGML_ASSERT(late_at == use);
         int covered = 0;
+        std::vector<int> borders[2];
+        ggml_tensor * const wanted = late;
+        for (int pass = 0; pass < 2; ++pass) {        // first without a late input
+        late = pass ? wanted : nullptr; covered = 0;
         for (int i0 = 0; i0 < gf->n_nodes; ) {
 @LOOP@
             GGML_ASSERT(i1 > i0 && i0 == covered);
             for (int i = i0; i < i1; i += groups[i]) GGML_ASSERT(i + groups[i] <= i1);              // no group is cut
-            if (use >= 0) GGML_ASSERT(i1 <= use ? value == 0 : value == 7);                         // written when it is needed, not sooner
-            if (use >= i0 && use < i1) GGML_ASSERT(i0 + groups[i0] > use || i0 == 0);               // what comes before was sent first
+            borders[pass].push_back(i1);
+            if (pass && use >= 0) GGML_ASSERT(i1 <= use ? value == 0 : value == 7);                         // written when it is needed, not sooner
+            if (pass && use >= i0 && use < i1) GGML_ASSERT(i0 + groups[i0] > use || i0 == 0);               // what comes before was sent first
             covered = i0 = i1;
+        }
+        }
+        // At most one border more, and no other one moves. Only a late input in or before the group of the first product (up to step 64) changes more.
+        if (use >= 64 + 5) {
+            std::vector<int> more;
+            for (int b : borders[1]) if (std::find(borders[0].begin(), borders[0].end(), b) == borders[0].end()) more.push_back(b);
+            GGML_ASSERT(more.size() <= 1 && borders[1].size() == borders[0].size() + more.size());
         }
         GGML_ASSERT(covered == n && writes == (use >= 0) && !mp_late.fill);
     }
@@ -92,7 +104,7 @@ def test_the_late_input_is_written_once_and_what_comes_before_is_sent_first(cont
 
 
 def test_the_way_with_one_large_buffer_writes_it_as_well(context):
-    at = context.index("        if (late) mp_late_write(late);\n")
+    at = context.index("        if (late && !now) mp_late_write(late);\n")
     assert context.index("            return GGML_STATUS_SUCCESS;\n        }\n") < at < context.index("            ctx->encode_async(n_cb);\n")
 
 
@@ -101,5 +113,3 @@ def test_llama_cpps_own_lookup_stays_for_prompts_and_as_the_way_back():
     text = start.graph((LLAMA / start.GRAPH).read_text())
     assert "ubatch.n_tokens <= 16 " in text and 'std::strstr(no, "EARLY")' in text
     assert "ggml_get_rows(ctx0, model.per_layer_tok_embd, rows)" in text and "inpL = build_inp_embd(model.tok_embd);" in text
-    context = start.context((LLAMA / start.LLAMA).read_text())
-    assert context.index("if (mp_same && cparams.embeddings_layer_inp[lid] == enable) return;") < context.index("cparams.embeddings_layer_inp[lid] = enable;\n\n")

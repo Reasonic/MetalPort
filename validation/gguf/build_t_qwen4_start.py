@@ -1,17 +1,15 @@
-"""The chip starts a check of Qwen4 sooner. Both modes, every score bit stays the same.
+"""The chip starts a check of Qwen4 sooner. Exact mode: every score bit stays the same, measured at 1, 2, 3, 4 and 8 rows.
+Fast mode is meant to keep them too. In a first version it did not from 2 rows on (KL up to 4e-4): the new border moved all later ones.
 
 Every token of Qwen4 needs a row of the word table and 16 rows of a table for word groups (11 GB, read from the disk when needed). llama.cpp looks them
 up on the processor, in a part of the graph of its own, and the graphics chip starts only when that is done. Up to 16 tokens at a time it goes another way
 here: the words' rows are a plain input, and the chip starts with the first layer while the processor still fetches the other rows, which are only used
 in the second one. The command buffer that reads them is sent after they are there, so nothing has to wait for a signal.
 Both take the same conversion function as llama.cpp's lookup. MP_M2_NO=EARLY turns it off.
-
-set_embeddings_layer_inp: a request with a draft model names again which layers the draft reads. llama.cpp then reserves its memory anew and forgets
-its graphs, also when nothing changed. Now only a change does that. MP_M2_NO=SAMEINPUT turns it off.
 """
 from metalport.gguf.build_moe import replace_once
 
-CONTEXT, GRAPH, LLAMA = "ggml-metal-context.m", "src/models/qwen4exp.cpp", "src/llama-context.cpp"
+CONTEXT, GRAPH = "ggml-metal-context.m", "src/models/qwen4exp.cpp"
 MOST = 16       # tokens. More of them are a prompt, where several threads look the rows up
 
 LATE = r"""
@@ -46,13 +44,15 @@ LATE_AT = "static void mp_chain_note("
 
 def metal(src):
     s = replace_once(src[CONTEXT], LATE_AT, LATE.lstrip("\n") + LATE_AT)
-    s = replace_once(s, "        ctx->gf = gf;\n\n", "        ctx->gf = gf;\n        struct ggml_tensor * late = NULL;\n        const int late_at = mp_late_find(gf, &late);\n\n")
+    s = replace_once(s, "        ctx->gf = gf;\n\n", "        ctx->gf = gf;\n        struct ggml_tensor * late = NULL;\n        const int late_at = mp_late_find(gf, &late);\n        // MP_LATE=now writes it before anything is sent, with the same borders: if that changes a score, a step has read too early\n        static int now = -1;\n        if (now < 0) { const char * when = getenv(\"MP_LATE\"); now = when && !strcmp(when, \"now\"); }\n        int kept = -1;      // where the piece began that the late input has cut in two\n        if (late && now) mp_late_write(late);\n\n")
     s = replace_once(s, """                    i1 += ggml_metal_fusion_max(gf, i1);
                     if (i0 == 0 && before < 64""", """                    i1 += ggml_metal_fusion_max(gf, i1);
-                    if (late && before > i0 && i1 > late_at) { i1 = before; break; }     // send what does not need the late input
+                    if (late && before > i0 && before <= late_at && i1 > late_at) { i1 = before; kept = i0; break; }     // send what does not need the late input
                     if (i0 == 0 && before < 64""")
-    s = replace_once(s, "                i1 = MIN(i1, gf->n_nodes);\n", "                i1 = MIN(i1, gf->n_nodes);\n                if (late && i1 > late_at) { mp_late_write(late); late = NULL; }\n")
-    return {**src, CONTEXT: replace_once(s, "        // the main thread commits the first few commands immediately\n", "        if (late) mp_late_write(late);\n\n        // the main thread commits the first few commands immediately\n")}
+    s = replace_once(s, "                i1 = MIN(i1, gf->n_nodes);\n", "                i1 = MIN(i1, gf->n_nodes);\n                if (late && i1 > late_at) { if (!now) mp_late_write(late); late = NULL; }\n")
+    # Kernels join steps only within a piece. So all other borders stay where they were, and the same steps are joined.
+    s = replace_once(s, "                while (i1 < MIN(i0 + n_nodes_chunk, gf->n_nodes)) {\n", "                const int end = MIN((kept < 0 ? i0 : kept) + n_nodes_chunk, gf->n_nodes);\n                kept = -1;\n                while (i1 < end) {\n")
+    return {**src, CONTEXT: replace_once(s, "        // the main thread commits the first few commands immediately\n", "        if (late && !now) mp_late_write(late);\n\n        // the main thread commits the first few commands immediately\n")}
 
 
 CODE = r"""
@@ -156,18 +156,7 @@ def graph(text):
 """)
 
 
-def context(text):
-    return replace_once(text, "    cparams.embeddings_layer_inp[lid] = enable;\n", """    static const bool mp_same = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "SAMEINPUT"); }();
-    if (mp_same && cparams.embeddings_layer_inp[lid] == enable) return;     // build_t_qwen4_start
-
-    cparams.embeddings_layer_inp[lid] = enable;
-""")
-
-
 def sources(before):
-    """The changed files of llama.cpp itself, on top of the changes that others make."""
-    after = dict(before)
-    for name, change in ((GRAPH, graph), (LLAMA, context)):
-        first = before.get(name, lambda text: text)
-        after[name] = lambda text, first=first, change=change: change(first(text))
-    return after
+    """The changed file of llama.cpp itself, on top of the changes that others make."""
+    first = before.get(GRAPH, lambda text: text)
+    return {**before, GRAPH: lambda text: graph(first(text))}
