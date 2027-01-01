@@ -148,12 +148,13 @@ struct Glimmer : Model {
         whole = std::make_unique<Long>(engine, start, layers, LAYERS, end, split);
         return whole.get();
     }
-    // Tokens from which on a prompt is read by all units together. Measured on an M4 Max: 190 tokens take longer that way, 286 as long, 1,002 little more than half the time.
-    // The GPU alone gains nothing there. Chips with a matrix unit: not measured yet, so never. CORE_LONG=N sets it
+    // Which way for which number of tokens, for each kind of chip: the one place where that is decided. Shorter pieces: the sizes of the parts' ways decide.
+    // Off everywhere until the crossings are measured with t_muse_read, and the memory of the whole process with them
+    bool can_together() const override { return !exact && Long::fits(layers[0], end); }
     int together_from() const override {
-        if (exact || !Long::fits(layers[0], end)) return 1 << 30;
+        if (!can_together()) return NEVER;
         if (const char * v = getenv("CORE_LONG")) return std::max(1, atoi(v));
-        return !engine.chip.unit && !engine.models.empty() && core::cores_ready() ? 300 : 1 << 30;
+        return NEVER;
     }
     const float * read_together(Chat & chat, const int32_t * tokens, int n, const Follow & follow, const Stop & stop) override {
         need(together(), "this model has no long prompts");

@@ -286,7 +286,7 @@ void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow) {
     need(reading.empty(), "a piece of a prompt is still under way");
     need(count > 0 && count <= piece(count), "number of tokens in a piece");
     need(chat.stored + count <= chat.room, "no room in the chat for this prompt");
-    if (count >= together_from()) { tokens.assign(ids, ids + count); ids = tokens.data(); later = std::move(follow); }
+    if (count >= long_from()) { tokens.assign(ids, ids + count); ids = tokens.data(); later = std::move(follow); }
     else send({{&chat, ids, count, false}}, 1, follow);
     reading = {{&chat, ids, count, false}};
 }
