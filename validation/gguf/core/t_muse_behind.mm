@@ -67,14 +67,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
             if (!o || fclose(o) || !written) { printf("could not write %s\n", to.c_str()); return 1; }
         }
         printf("cut %s, %ld products by the Neural Engine\n", argv[a], products);
+        const int limit = front ? front : 2000;         // in one go: the same places as with 2,000 in front
         for (const bool behind : {false, true}) {
             std::vector<Place> some;
-            for (const auto & p : all) if (!behind || p.token >= std::max(front, 2000)) some.push_back(p);     // the same places for every cut
+            for (const auto & p : all) if (!behind || p.token >= limit) some.push_back(p);
             if (some.empty()) continue;
             double sum = 0; size_t same = 0;
             for (const auto & p : some) { sum += p.kl; same += p.same; good = good && std::isfinite(p.kl); }
             std::sort(some.begin(), some.end(), [](const Place & x, const Place & y) { return x.kl > y.kl; });
-            printf("  %-17s %zu places: KL mean %.2e, middle %.2e, same best token %zu. Furthest:", behind ? "from 2,000 on," : "all,", some.size(), sum/double(some.size()), some[some.size()/2].kl, same);
+            printf("  %-17s %zu places: KL mean %.2e, middle %.2e, same best token %zu. Furthest:", behind ? ("from " + std::to_string(limit) + " on,").c_str() : "all,", some.size(), sum/double(some.size()), some[some.size()/2].kl, same);
             for (size_t i = 0; i < std::min<size_t>(4, some.size()); ++i) printf("  token %d (%d of a piece of %d) %.1e%s", some[i].token, some[i].inside, some[i].piece, some[i].kl, some[i].same ? "" : " OTHER");
             printf("\n");
         }
