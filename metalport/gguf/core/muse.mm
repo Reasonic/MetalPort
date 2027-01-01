@@ -129,7 +129,7 @@ struct Glimmer : Model {
         const size_t n = size_t(most), row = WIDTH*F;
         plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
             {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
-        if (together_from() != NEVER) together();       // now, or the first long prompt would pay for it
+        if (wished() != NEVER) together();      // now, or the first long prompt would pay for it
     }
     std::unique_ptr<Chat> chat(bool own) override {
         auto c = std::make_unique<Talk>(room);
@@ -153,7 +153,9 @@ struct Glimmer : Model {
     // Measured with t_muse_read. M4 Max, GPU pieces against all units: 100 tokens 489 and 496 ms, 140 667 and 629, 190 888 and 655, 1,000 4,666 and 1,944. Behind 2,000 stored
     // tokens 100 507 and 533, 190 917 and 697. The process then has 20.4 GB with the draft. Chips with a matrix unit: not measured yet, so never
     bool can_together() const override { return !exact && Long::fits(layers[0], end); }
-    int together_from() const override {
+    // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once and only to fewer tokens
+    int together_from() const override { return whole && whole->works() ? wished() : NEVER; }
+    int wished() const {
         if (!can_together()) return NEVER;
         if (const char * v = getenv("CORE_LONG")) return std::max(1, atoi(v));
         return !engine.chip.unit && !engine.models.empty() && core::cores_ready() ? 140 : NEVER;

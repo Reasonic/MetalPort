@@ -1,5 +1,6 @@
 /* t_engine_c KERNELS TARGET.gguf DRAFT.gguf PROMPTS [TOKENS]: the engine through engine_c.h alone, in plain C. This program is the store: it owns the blocks.
-   DRAFT -: without a draft, one row a round.
+   DRAFT -: without a draft, one row a round. CORE_MODELS: folder of Core ML models. They load in the background, and the first prompt must not wait for them.
+   WAIT=SECONDS: then waits at most so long until they are there, and it is a fault if they are not. Otherwise the rest may be read by either way.
    PROMPTS: a line "name id id ..." for each (t_core_tokens), at least four. Greedy.
    Strict, token by token: a chat between whose rounds another prompt is read, a stopped piece, and a long chat whose unseen blocks were given back.
    Chats in turns begin anew each time, with other rows, and then a near tie can go the other way. There only the first 8 tokens have to be the same. */
@@ -55,6 +56,7 @@ static mp_part part(const Chat * c, int left) {
 }
 /* One piece of a prompt. 1: it was the last, and the first token of the answer is there */
 static int read_piece(Chat * c, const Prompt * p, const mp_copy * copies, int copied) {
+    mp_about(e, &info);
     int n = p->count - c->stored, more = 0;
     if (n > info.piece) { more = n - info.piece; n = info.piece; }
     room(c, c->stored + n);
@@ -146,7 +148,17 @@ int main(int argc, char ** argv) {
     printf("\n");
     if (info.context > MOST) return 1;
 
-    leave(written(&prompts[0], 16, 0));          /* pipelines */
+    {
+        Chat * c = written(&prompts[0], 16, 0);  /* pipelines */
+        const double a = now();
+        leave(c);
+        leave(written(&prompts[1], 16, 1));
+        mp_about(e, &info);
+        printf("%.1f s after opening, pieces of %d\n", (now() - began)/1e3, info.piece);
+        const int first = info.piece, most = getenv("WAIT") ? atoi(getenv("WAIT")) : 0;
+        while (info.piece == first && first <= 256 && now() - a < most*1e3) { nanosleep(&(struct timespec) {0, 50000000}, NULL); mp_about(e, &info); }
+        if (most) { printf("%.1f s after opening, pieces of %d. ", (now() - began)/1e3, info.piece); check(info.piece > 256, "the Neural Engine is ready"); }
+    }
     Chat * a = written(&prompts[0], want, 1), * b = written(&prompts[1], want, 1);
 
     printf("wrong requests:\n");

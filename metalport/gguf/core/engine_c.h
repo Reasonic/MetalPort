@@ -24,7 +24,7 @@ typedef struct {
     char architecture[64];
     int32_t vocab;
     int32_t context;        /* most tokens of a chat */
-    int32_t piece;          /* most tokens of a prompt in one mp_read */
+    int32_t piece;          /* most tokens of a prompt in one mp_read. Grows once, some time after mp_open, when the Neural Engine is ready for long prompts: ask before each piece */
     int32_t rows;           /* most rows of a chat in a round, at most MP_ROWS */
     int32_t together;       /* most chats in a round, at most MP_CHATS */
     int32_t ahead;          /* most rounds under way */

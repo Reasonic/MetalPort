@@ -1,5 +1,6 @@
 // Our engine's long Muse prompts on texts, against stock's log probabilities from muse_nll.cpp: the change of perplexity and its error.
 // t_muse_nll MODEL KERNELS FILE ...     CORE_MODELS: folder of Core ML models. One line for each file, then one for each length over all its files.
+// STORED=N: the first N tokens of each piece are read on their own before, and only places behind them are counted.
 // The error is the standard error over the means of the pieces. Says "below 1%" if change + 2 errors is, but decides nothing else.
 #include "../../../metalport/gguf/core/model.h"
 #include "../../../metalport/gguf/core/muse/long.h"
@@ -27,6 +28,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     auto * model = muse::long_of(*whole);
     if (!model) { printf("this model has no long prompts here\n"); return 1; }
     const auto chat = whole->chat();
+    const int stored = getenv("STORED") ? atoi(getenv("STORED")) : 0;
     std::map<int, std::vector<double>> all;
     std::map<int, std::pair<int, int>> best;
     int products = 0, repeated = 0, replaced = 0;
@@ -35,26 +37,31 @@ int main(int argc, char ** argv) { @autoreleasepool {
         int head[3];
         const auto want = [&](void * v, size_t n) { if (!f || fread(v, 4, n, f) != n) { printf("%s is too short\n", argv[a]); exit(1); } };
         want(head, 3);
-        const int n = head[0], pieces = head[1], places = head[2];
+        const int n = head[0], pieces = head[1], written = head[2];
+        core::need(stored >= 0 && stored < n - 2, "STORED");
         std::vector<double> means;
         int same = 0;
         model->asked.clear();
-        for (int i = n/4; i < n - 1; i += 2) model->asked.push_back(i);
-        core::need(int(model->asked.size()) == places, "places of the file");
+        int skipped = 0;
+        for (int i = n/4; i < n - 1; i += 2) { if (i < stored) ++skipped; else model->asked.push_back(i - stored); }
+        const int places = int(model->asked.size());
+        core::need(places + skipped == written, "places of the file");
         for (int p = 0; p < pieces; ++p) @autoreleasepool {
             std::vector<int32_t> ids(size_t(n), 0);
             struct Place { float value; int best; };
-            std::vector<Place> stock(static_cast<size_t>(places));
+            std::vector<Place> stock(static_cast<size_t>(written));
             want(ids.data(), ids.size()); want(stock.data(), stock.size()*2);
             chat->forget();
-            whole->read(*chat, ids.data(), n);
+            if (stored) { const auto asked = std::move(model->asked); model->asked.clear(); whole->read(*chat, ids.data(), stored); model->asked = asked; products += model->neural_products; repeated += model->repeated; replaced += model->replaced; }
+            whole->read(*chat, ids.data() + stored, n - stored);
+            stock.erase(stock.begin(), stock.begin() + skipped);
             const auto * scores = (const float *) ((const char *) model->answers.buffer.contents + model->answers.at);
             std::vector<double> mine(static_cast<size_t>(places));
             auto * to = mine.data();
             std::vector<int> bests(static_cast<size_t>(places));
             auto * to_best = bests.data();
             const int * at = model->asked.data();
-            const int32_t * tokens = ids.data();
+            const int32_t * tokens = ids.data() + stored;
             dispatch_apply(size_t(places), DISPATCH_APPLY_AUTO, ^(size_t i) {
                 const float * l = scores + i*muse::TOKENS;
                 const auto top = int(std::max_element(l, l + muse::TOKENS) - l);

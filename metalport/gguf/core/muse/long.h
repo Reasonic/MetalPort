@@ -12,6 +12,9 @@
 #include "../lanes.h"
 #include "../muse.h"
 #include "../units.h"
+#include <atomic>
+#include <exception>
+#include <thread>
 
 namespace core { struct Model; }
 
@@ -37,6 +40,12 @@ struct Store {
 struct Long {
     // start: the embedding, end: the output's norm and table. They have to outlive this.
     Long(core::Engine & engine, const muse::Layer & start, const muse::Layer * layers, int count, const muse::Layer & end, const Split & split);
+    ~Long();
+    Long(const Long &) = delete;
+    // The models of the Neural Engine load in the background. loaded() never waits. Before that read() waits, and the GPU alone reads sooner. Also true if they are broken: settle() and read() say so.
+    bool loaded() const { return done; }
+    bool works() const { return done && !broken; }
+    void settle();              // waits for them
     static bool fits(const muse::Layer & layer, const muse::Layer & end);       // the large weights have an order that the kernels can read
     // Reads n tokens. Returns the scores of the last `rows` of them, at most 16. Null: stopped, and nothing is under way any more.
     const float * read(const Store & store, const int32_t * ids, int n, int rows);
@@ -44,6 +53,7 @@ struct Long {
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
     // for tests: what the steps of a layer leave, [count] FP32 or FP16. Everything is then waited for
     std::function<void(const char * name, int layer, const void * values, size_t count, bool half)> peek;
+    std::vector<int> cuts;      // for trials: the pieces of a prompt with just so many tokens. Multiples of 64 but for the last, at most PART
     std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
     Span answers;
     bool trace = false;
@@ -66,7 +76,7 @@ private:
     // A layer's INT8 weights for the Neural Engine and the processor. The GPU reads its rows as they are loaded.
     // With a matrix unit in the GPU the processor makes them, two layers' memory in turns: last is the Neural Engine's newest job with them, ready the processor's job that makes them.
     struct Rows { core::Shared lines; Span panels; uint64_t last = 0, ready = 0; };
-    struct Sums { std::map<int, core::Shared> neural; Span cores, apart_neural, apart_cores, apart_graphics, graphics; };
+    struct Sums { std::map<int, core::Shared> neural; Span cores, apart_neural, apart_cores, graphics; };
     struct Inputs { Span panels, sizes, classes, bits, list, large, steps; };      // of INT8 products: see long.metal
     struct Slot : Inputs {              // a product under way, from its inputs to its sums
         std::map<int, core::Shared> codes;   // by the model's tokens
@@ -80,9 +90,9 @@ private:
     Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
     void product(core::Passes & p, const char * name, const char * kernel, const Weight & w, Span x, Span factor, Span sums, int n, Span out, int bytes);       // on the GPU without a matrix unit: the whole weight
     void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels, Span sizes = {});
-    // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. `apart` is room for the large columns of the weights.
+    // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. The kernel picks the large columns' weights itself.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart, const char * whose = "large columns");
-    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
+    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, int rows, int n, Span out, int pitch, bool halves = false);
     // What the chips with a matrix unit do differently. M5, 1,024 tokens, in turns: ahead 2.12 -> 1.99 s (with a warm chip 2.13 -> 2.08), halves 15 ms less work for the GPU. wide, the widest
     // model for down too, makes the Neural Engine the limit: 2.12 -> 2.22 s. CORE_LONG_M5=ahead,wide,halves tries others
     struct { bool ahead = true, wide = false, halves = true; } m5;
@@ -103,11 +113,15 @@ private:
     std::vector<Slot> opened, closing;  // first two products under way, and last ones
     std::vector<Piece> pieces;
     void build();
+    void load(const std::string & models);
+    std::thread loader;
+    std::atomic<bool> done{false};
+    std::exception_ptr broken;
     Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
     int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     Inputs look, answer;                // of the attention's products
-    Span look_codes, answer_codes, apart[5];
+    Span look_codes, answer_codes;
 public:
     core::Lane neural, cores;           // the last members: their jobs use the others
 };
