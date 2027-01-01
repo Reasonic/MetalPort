@@ -1,0 +1,13 @@
+// A block of 256 weights of Q5_K: scale and minimum of all, 8 scales and 8 minimums in 6 bits each, the fifth bits, the low four bits. For #include.
+struct Q5 {
+    enum { BYTES = 176, HIGH = 16, LOW = 48 };      // the fifth bit of weight i of 32 in part k: byte HIGH + i, bit k. The low ones: byte LOW + k/2*32 + i, the upper half if k is odd
+    uint3 s; float2 d;
+    Q5() = default;
+    Q5(device const uchar * z) : s(*(device const packed_uint3 *) (z + 4)), d(*(device const half2 *) z) {}
+    float2 pair(short k) const {                    // weight = pair.x*code - pair.y
+        const uint i = k%4*8, one = s.x >> i, two = s.y >> i, three = s.z >> i;
+        return d*(k < 4 ? float2(one & 63, two & 63) : float2((three & 15) | (one >> 6 & 3) << 4, (three >> 4 & 15) | (two >> 6 & 3) << 4));
+    }
+    // low and high: the words with the codes of four neighbours
+    template<class T> static T codes(T low, T high, int k) { return (low >> k%2*4 & 0x0f0f0f0fu) | (high >> k & 0x01010101u) << 4; }
+};

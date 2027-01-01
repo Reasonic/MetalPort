@@ -1,0 +1,9 @@
+// A block of 256 weights of Q6_K, for #include: the low four bits, the high two bits, 16 scales, the scale of all. weight = d*scale*(code - 32). Part k of 32 weights: k/4 is its half of the
+// block. Of weight i in it the low bits are in byte LOW(k) + i and the high ones in byte HIGH(k) + i, its scale is number 2*k + i/16.
+struct Q6 {
+    enum { BYTES = 210, SCALES = 192, ALL = 208 };
+    static short low(short k) { return k/4*64 + k%2*32; }
+    static short high(short k) { return 128 + k/4*32; }
+    // the words with the codes of four neighbours
+    template<class T> static T codes(T low, T high, int k) { return (low >> k%4/2*4 & 0x0f0f0f0fu) | (high >> k%4*2 & 0x03030303u) << 4; }
+};
