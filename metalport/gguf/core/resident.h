@@ -10,7 +10,7 @@ namespace core {
 
 class Resident {
 public:
-    explicit Resident(id<MTLDevice> device, id<MTLCommandQueue> queue = nil);     // queue: CORE_QUEUE_SETS=1, for trials: its work names everything as used
+    explicit Resident(id<MTLDevice> device);
     ~Resident();
     Resident(const Resident &) = delete;
     // What is used together, in the order of its use: a layer's weights.
@@ -19,7 +19,8 @@ public:
     // Everything may go again after `keep` seconds without such a call.
     void touch();
     void wait();            // for tests: until what touch() asked for is done
-    // The system drops what is ready after a while without work, so it is asked for again twice a second until `keep` seconds have passed. False: asked for once, for trials (CORE_RENEW=0)
+    // The system drops what is ready 1 to 2 s after the last work, so it is asked for again twice a second until `keep` seconds have passed. Muse's prompt after 5 s of rest: 190 tokens 903 ms without,
+    // 700 with it, and 645 right behind another prompt (M4 Max, all units). 180 tokens 1,384, 1,258 and 1,258 (M5, the GPU alone). One call: 0.07 ms of the processor. False: asked for once, for trials (CORE_RENEW=0)
     void renew(bool on);
     struct Cost { uint64_t times, processor, whole; };       // of asking again: how often, ns of processor time and ns until it was done, all together
     Cost cost() const;
