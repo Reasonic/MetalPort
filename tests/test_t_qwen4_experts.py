@@ -84,26 +84,26 @@ int main() {
     for (int rows = 2; rows <= 8; ++rows) {
         const uint places = 8*rows; const uint2 dims = make<uint2>(places, stride);
         std::vector<int> ids(stride*rows, 1 << 20); std::vector<float4> x(512*rows); std::vector<half4> mid(128*places + 1, make<half4>(-77)), hidden(128*places); std::vector<float> out(2048*places + 1, -77);
-        // The kernels keep the values in between divided by 16.
+        // The kernels keep the values in between divided by KEEP.
         // Every number of rows per expert from 1 to all: expert 4 has one, and one place has none at all.
         int count[E] = {}; for (uint p = 0; p < places; ++p) { int & e = ids[p/8*stride + p%8]; e = p == 9 ? -1 : p == 3 ? 4 : std::countr_zero(uint(g()) | 8u); if (e >= 0) ++count[e]; } for (int c : count) users.insert(c);
         for (auto & v : x) v = make<float4>(n(g), n(g), n(g), n(g)); for (auto & v : hidden) v = make<half4>(n(g), n(g), n(g), n(g));
         for (uint p = 0; p < places; ++p) {
-            for (uint t : {0, 512/GLU_TILE - 1}) group([&](ushort lane) { kernel_mp_few_glu(dims, (char *) gate.data(), (char *) up.data(), x.data(), (half *) mid.data(), ids.data(), make<uint3>(t, p, 0), lane); });
-            for (uint t : {0, 2048/(2*DOWN_TILE) - 1}) group([&](ushort lane) { kernel_mp_few_down(dims, (char *) down.data(), hidden.data(), out.data(), ids.data(), make<uint3>(t, p, 0), lane); });
+            for (uint t : {0, 127}) group([&](ushort lane) { kernel_mp_few_glu(dims, (char *) gate.data(), (char *) up.data(), x.data(), (half *) mid.data(), ids.data(), make<uint3>(t, p, 0), lane); });
+            for (uint t : {0, 255}) group([&](ushort lane) { kernel_mp_few_down(dims, (char *) down.data(), hidden.data(), out.data(), ids.data(), make<uint3>(t, p, 0), lane); });
         }
         for (uint p = 0; p < places; ++p) {
             const int e = ids[p/8*stride + p%8]; const half * y = (const half *) mid.data() + p*512;
-            for (int i = 0; i < GLU_TILE; ++i) for (int r : {i, 511 - i}) {
+            for (int i = 0; i < 4; ++i) for (int r : {i, 511 - i}) {
                 const float * in = (const float *) x.data() + p/8*2048; double want = -77;
                 if (e >= 0) { const double a = iq4((char *) gate.data() + (e*512l + r)*1088, in), b = iq4((char *) up.data() + (e*512l + r)*1088, in); want = a/(1 + std::exp(-a))*b; }
-                if (e < 0 ? y[r] != -77 : false) { puts("a place without an expert was written"); return 1; } if (e >= 0) note(0, want, 16*y[r]);
+                if (e < 0 ? y[r] != -77 : false) { puts("a place without an expert was written"); return 1; } if (e >= 0) note(0, want, KEEP*y[r]);
             }
-            for (int i = 0; i < 2*DOWN_TILE; ++i) for (int r : {i, 2047 - i}) {
-                const double want = e < 0 ? -77 : q4((char *) down.data() + (e*2048l + r)*288, (half *) hidden.data() + p*512)*16;
+            for (int i = 0; i < 8; ++i) for (int r : {i, 2047 - i}) {
+                const double want = e < 0 ? -77 : q4((char *) down.data() + (e*2048l + r)*288, (half *) hidden.data() + p*512)*KEEP;
                 if (e < 0 ? out[p*2048 + r] != -77 : false) { puts("a place without an expert was written"); return 1; } if (e >= 0) note(1, want, out[p*2048 + r]);
             }
-            if (y[GLU_TILE] != -77 || out[p*2048 + 2*DOWN_TILE] != -77) { puts("wrote outside its rows"); return 1; }
+            if (y[4] != -77 || out[p*2048 + 8] != -77) { puts("wrote outside its rows"); return 1; }
         }
         if (((half *) mid.data())[places*512] != -77 || out[places*2048] != -77) { puts("wrote behind the end"); return 1; }
     }
@@ -116,8 +116,7 @@ int main() {
 @pytest.mark.skipif(not shutil.which("clang++"), reason="needs clang++")
 def test_the_kernels_equal_a_plain_calculation(tmp_path):
     text = re.sub(r" \[\[[a-z_]+(\(\d\))?\]\]", "", experts.shader()).replace("constant uint2 & dims", "const uint2 & dims")
-    source = SHIM.replace("@SHADER@", re.sub(r"(?<![\w<:])((?:float|half|uint|ushort|uchar|char)[234])\(", r"make<\1>(", text))
-    source = source.replace("GLU_TILE", str(experts.GLU_TILE)).replace("DOWN_TILE", str(experts.DOWN_TILE))
+    source = SHIM.replace("KEEP", str(experts.KEEP)).replace("@SHADER@", re.sub(r"(?<![\w<:])((?:float|half|uint|ushort|uchar|char)[234])\(", r"make<\1>(", text))
     (tmp_path / "few.cpp").write_text(source)
     done = subprocess.run(["clang++", "-std=c++20", "-O1", "-w", str(tmp_path / "few.cpp"), "-o", str(tmp_path / "few")], capture_output=True, text=True)
     assert not done.returncode, done.stderr[-4000:]
@@ -129,9 +128,7 @@ def test_the_kernels_equal_a_plain_calculation(tmp_path):
 
 def test_rows_and_switch():
     assert 'std::strstr(no, "EXPERTS")' in experts.PLAN and "props->has_tensor" in experts.PLAN and "ids->ne[1] < 2 || ids->ne[1] > 8" in experts.PLAN
-    assert all(experts.GLU_TILE % r == 0 and r*(m + 1) <= 32 for m, r in enumerate(experts.GLU_ROWS))
-    assert all(experts.DOWN_TILE % r == 0 and r*(m + 1) <= 16 for m, r in enumerate(experts.DOWN_ROWS))
-    assert "_TILE" not in experts.shader() and "USERS" not in experts.shader()
+    assert "@" not in experts.shader()
 
 
 @pytest.mark.skipif(not BACKEND, reason="needs a built backend")
