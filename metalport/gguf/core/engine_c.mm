@@ -201,7 +201,7 @@ int mp_round(mp_engine * e, const mp_part * parts, int32_t count, const mp_copy 
             look(e, p, p.stored, each*(ahead + 1));
             for (int k = 0; k < i; ++k) need(parts[k].chat != p.chat, "a chat can't be in a round twice");
             if (on) continue;
-            need(p.text || !p.stored || !w.drafts(), "the engine needs the chat's text");
+            need(p.text || !p.stored || !(w.drafts() || e->model->asks()), "the engine needs the chat's text");
             need(p.left > 0, "an answer needs room for a token");
             known(e, p.token);
             starts.push_back({e->seats[i].chat.get(), wish_of(e, p.choice), p.left, uint32_t(p.token)});
