@@ -2,7 +2,7 @@
 
 namespace core {
 
-static constexpr size_t WISH = 256, CHAIN = 256, RECORD = 256;
+static constexpr size_t WISH = 256, CHAIN = 256, RECORD = Rounds::RECORD;
 static_assert(sizeof(Wish) <= WISH && sizeof(Chain) <= CHAIN && sizeof(Record) <= RECORD && sizeof(Check)*(CHATS + 1) <= 1024 && sizeof(Line)*ROWS <= 1024);
 template<class T> static T * in(Span s) { return (T *) ((char *) s.buffer.contents + s.at); }
 
@@ -48,7 +48,7 @@ void Rounds::send() {
         e.checks = checks[slot];
         e.counts[0] = chats*each;
         for (int i = 0; i < chats; ++i) e.counts[i + 1] = each;
-        const Pass pass{checks[slot], lines[slot], records[slot], checks[then], lines[then]};
+        const Trip pass{checks[slot], lines[slot], records[slot], checks[then], lines[then]};
         e.chat(-1);
         check(e, pass);
         e.wait();

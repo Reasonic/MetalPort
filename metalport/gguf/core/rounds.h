@@ -7,13 +7,14 @@
 namespace core {
 
 // What a round reads and writes. Checks: the whole one, then one for each chat. Lines: those of all chats, `each` rows for a chat.
-struct Pass { Span checks, lines, records, next_checks, next_lines; };
+struct Trip { Span checks, lines, records, next_checks, next_lines; };
 
 struct Rounds {
     // check: leaves `scores`, with Encoder::checks set to the pass's. after: moves kept keys and values together, guesses, writes the next lines
     // behind each chat's first, and `rows` of its next Check, unless that is 0 (the answer is over). Both wait inside, not after their last step.
-    using Part = std::function<void(Encoder &, const Pass &)>;
+    using Part = std::function<void(Encoder &, const Trip &)>;
     struct Start { Wish wish; int left = 0; uint32_t token = 0, stored = 0; };      // token: the last one known. It is not stored yet
+    static constexpr size_t RECORD = 256;       // from one chat's record to the next in Trip::records
     static constexpr int SLOTS = 3, AHEAD = 2;  // AHEAD: rounds that are sent and not read. States with two places (Qwen4) allow no more
 
     Rounds(Engine & engine, int words, Span scores, Part check, Part after);

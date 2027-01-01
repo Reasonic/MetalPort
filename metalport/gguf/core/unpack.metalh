@@ -1,0 +1,73 @@
+// Weights as they are in the file, for #include.
+// Weights: 32 neighbours of a row, number n. A row starts at w.
+struct Q8_0 {
+    static uint bytes(uint n) { return n/32*34; }
+    static void get(device const uchar * w, uint n, thread float * v) {
+        w += n*34;
+        const float d = *(device const half *) w;
+        for (short i = 0; i < 32; ++i) v[i] = d*float(((device const char *) w)[2 + i]);
+    }
+};
+struct Q6_K {
+    static uint bytes(uint n) { return n/256*210; }
+    static void get(device const uchar * w, uint n, thread float * v) {
+        w += n/8*210;
+        const short k = n%8, part = k%4;
+        device const uchar * low = w + k/4*64 + part%2*32, * high = w + 128 + k/4*32;
+        device const char * s = (device const char *) w + 192 + 2*k;
+        const float d = *(device const half *) (w + 208);
+        for (short i = 0; i < 32; ++i) v[i] = d*float(s[i/16])*float(int((low[i] >> 4*(part/2)) & 15) + int((high[i] >> 2*part) & 3)*16 - 32);
+    }
+};
+static void scales(device const uchar * s, short k, thread float & scale, thread float & least) {      // 6 bits each, for Q4_K and Q5_K
+    if (k < 4) { scale = s[k] & 63; least = s[k + 4] & 63; }
+    else { scale = (s[k + 4] & 15) | (s[k - 4] >> 6) << 4; least = (s[k + 4] >> 4) | (s[k] >> 6) << 4; }
+}
+struct Q5_K {
+    static uint bytes(uint n) { return n/256*176; }
+    static void get(device const uchar * w, uint n, thread float * v) {
+        w += n/8*176;
+        const short k = n%8;
+        float scale, least; scales(w + 4, k, scale, least);
+        scale *= float(((device const half *) w)[0]); least *= float(((device const half *) w)[1]);
+        for (short i = 0; i < 32; ++i) v[i] = scale*float(((w[48 + k/2*32 + i] >> 4*(k & 1)) & 15) + ((w[16 + i] >> k) & 1)*16) - least;
+    }
+};
+struct Q4_K {
+    static uint bytes(uint n) { return n/256*144; }
+    static void get(device const uchar * w, uint n, thread float * v) {
+        w += n/8*144;
+        const short k = n%8;
+        float scale, least; scales(w + 4, k, scale, least);
+        scale *= float(((device const half *) w)[0]); least *= float(((device const half *) w)[1]);
+        for (short i = 0; i < 32; ++i) v[i] = scale*float((w[16 + k/2*32 + i] >> 4*(k & 1)) & 15) - least;
+    }
+};
+constant float levels[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
+struct IQ4_XS {
+    static uint bytes(uint n) { return n/256*136; }
+    static void get(device const uchar * w, uint n, thread float * v) {
+        w += n/8*136;
+        const short k = n%8;
+        const int s = ((w[4 + k/2] >> 4*(k & 1)) & 15) | ((*(device const ushort *) (w + 2) >> 2*k) & 3) << 4;
+        const float d = float(*(device const half *) w)*float(s - 32);
+        for (short i = 0; i < 32; ++i) v[i] = d*levels[(w[8 + k*16 + i%16] >> 4*(i/16)) & 15];
+    }
+};
+struct BF16 {
+    static uint bytes(uint n) { return n*2; }
+    static void get(device const uchar * w, uint n, thread float * v) { for (short i = 0; i < 32; ++i) v[i] = as_type<float>(uint(((device const ushort *) w)[n*32 + i]) << 16); }
+};
+struct F32 {
+    static uint bytes(uint n) { return n*4; }
+    static void get(device const uchar * w, uint n, thread float * v) { for (short i = 0; i < 32; ++i) v[i] = ((device const float *) w)[n*32 + i]; }
+};
+template<class T> static float product(device const uchar * w, device const float * x, uint inputs, ushort lane) {
+    float sum = 0;
+    for (uint n = lane; n < inputs/32; n += 32) {
+        float v[32];
+        T::get(w, n, v);
+        for (short i = 0; i < 32; ++i) sum += v[i]*x[n*32 + i];
+    }
+    return simd_sum(sum);
+}
