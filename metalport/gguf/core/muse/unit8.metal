@@ -77,21 +77,6 @@ template<short T, short GROUPS> kernel void muse_eight_open(device const uchar *
     scales8<GROUPS>(up + w, WIDTH, tops, scales, group, lane);
     product8<T, GROUPS>(up + w, x, large, list, WIDTH, 64, n, scales, codes, apart, id, Open8{kept, values, steps, scales, false});
 }
-// The same in two steps: gate alone, then up times silu(gate). Each needs less of the thread group's memory, so a core can hold more groups at once. Groups: INNER/32 x tiles of T rows
-struct Half8 {          // gates: nil, or what an output is multiplied with after silu
-    device const half * gates; device half * values; device const float2 * steps; threadgroup const float * scales; bool up;
-    void operator()(int r, int c, float sum, float apart) const {
-        float y = (sum*steps[r].x + apart*steps[r].y)*scales[c];
-        if (up) { const float g = gates[r*INNER + c]; y *= g/(1 + exp(-g)); }
-        values[r*INNER + c] = half(clamp(y, -65504.f, 65504.f));
-    }
-};
-template<short T, short GROUPS, bool UP> kernel void muse_eight_half_open(device const uchar * weights [[buffer(1)]], device char * x [[buffer(2)]], device half * large [[buffer(3)]], device const float2 * steps [[buffer(4)]], device const uint * list [[buffer(5)]], device half * gates [[buffer(6)]], device half * values [[buffer(7)]], TILE) {
-    threadgroup char4 codes[32*64]; threadgroup char apart[32*64]; threadgroup float tops[GROUPS][32], scales[32];
-    const int first = at.y*T, n = min(int(T), int(a.rows) - first); const ulong to = ulong(first)*INNER + at.x*32; weights += ulong(at.x)*(WIDTH/256*PLACE8);
-    scales8<GROUPS>(weights, WIDTH, tops, scales, group, lane);
-    product8<T, GROUPS>(weights, x + ulong(first)*WIDTH, large + first*64, list, WIDTH, 64, n, scales, codes, apart, id, Half8{gates + to, (UP ? values : gates) + to, steps + first, scales, UP});
-}
 // A product to rows of OUT: down, and attention's. MOST: columns apart. Groups: outputs/32 x tiles of T rows, GROUPS SIMD groups each
 template<short T, short GROUPS, short MOST, typename OUT> kernel void muse_eight_product(device const uchar * weights [[buffer(1)]], device char * x [[buffer(2)]], device half * large [[buffer(3)]], device const float2 * steps [[buffer(4)]], device const uint * list [[buffer(5)]], device OUT * out [[buffer(6)]], TILE) {
     threadgroup char4 codes[32*64]; threadgroup char apart[32*MOST]; threadgroup float tops[GROUPS][32], scales[32];
@@ -101,6 +86,5 @@ template<short T, short GROUPS, short MOST, typename OUT> kernel void muse_eight
 }
 #define OPEN(T, GROUPS) template [[host_name("muse_eight_open_" #T)]] kernel decltype(muse_eight_open<T, GROUPS>) muse_eight_open<T, GROUPS>;
 #define PRODUCT(NAME, T, GROUPS, MOST, OUT) template [[host_name(NAME #T)]] kernel decltype(muse_eight_product<T, GROUPS, MOST, OUT>) muse_eight_product<T, GROUPS, MOST, OUT>;
-#define HALF(NAME, T, GROUPS, UP) template [[host_name(NAME #T)]] kernel decltype(muse_eight_half_open<T, GROUPS, UP>) muse_eight_half_open<T, GROUPS, UP>;
-#define SIZE(T, GROUPS) OPEN(T, GROUPS) HALF("muse_eight_gate_", T, GROUPS, false) HALF("muse_eight_up_", T, GROUPS, true) PRODUCT("muse_eight_down_", T, GROUPS, 128, float) PRODUCT("muse_eight_half_", T, GROUPS, 64, half) PRODUCT("muse_eight_float_", T, GROUPS, 64, float)
+#define SIZE(T, GROUPS) OPEN(T, GROUPS) PRODUCT("muse_eight_down_", T, GROUPS, 128, float) PRODUCT("muse_eight_half_", T, GROUPS, 64, half) PRODUCT("muse_eight_float_", T, GROUPS, 64, float)
 SIZE(48, 3) SIZE(64, 4) SIZE(96, 4) SIZE(128, 4) SIZE(192, 4) SIZE(256, 4)

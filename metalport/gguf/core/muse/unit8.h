@@ -24,7 +24,7 @@ struct Inputs8 {
     // Takes its places from `at` on. group: 256 or 128
     Inputs8(Span & at, int K, int most, int group, bool scaled) : args{K, most, group, scaled, 0} {
         auto place = [&](size_t bytes) { const Span s = at; at = at + (bytes + 255)/256*256; return s; };
-        const size_t k = size_t(K), lists = size_t((core::PIECE + group - 1)/group), n = core::PIECE;
+        const size_t k = size_t(K), lists = size_t(core::PIECE/group), n = core::PIECE;
         sizes = place(n*4); classes = place(lists*k*2); bits = place(lists*k/8); list = place(lists*size_t(most)*4); codes = place(n*k); large = place(n*size_t(most)*2); steps = place(n*8);
     }
     // factor: of each row, or nil with `scaled` off. normed: the rows all have about the same length, so nobody has to measure it. Waits are inside, but not before or after.
