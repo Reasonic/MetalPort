@@ -9,7 +9,9 @@
 #include "turns.h"
 #include "log.h"
 #include <algorithm>
+#include <climits>
 #include <cmath>
+#include <deque>
 #include <filesystem>
 #include <mach-o/dyld.h>
 #include <map>
@@ -43,6 +45,10 @@ struct Told {
     int part;                   // tokens of a piece
 };
 
+// Text of one round that waits to be handed out, and how much the client had before it.
+struct Said { int tokens = 0; size_t text = 0, shown = 0, reasoning = 0, content = 0; };
+struct Aside { std::vector<Json> lines; Clock::time_point at = Clock::now(); Said before; bool visible = false; };
+
 struct Ask {
     Json id;
     Ids input, out;
@@ -65,8 +71,19 @@ struct Ask {
     uint64_t served = 0;        // when it was last chosen for the rounds of a slice
     bool stopped = false, left = false, done = false;
     bool told = false;          // the engine knows its tokens, settle()
+    Ids sent;                   // tokens of its piece under way, with guesses
+    bool how = false;           // a test wants to know how the text was read
+    std::vector<around::Chats::Step> repeat;        // and here it says how
+    int hungry = 0;             // how often it had its turn, but there was no memory for its next piece
     bool parked = false;        // it made room for the others and waits until one of them has ended
     Turn turn;
+    std::deque<Aside> aside;    // in order. Only while another prompt is read, never before the first visible text, and all of it goes out at the end
+    Said said;                  // with what is in aside
+    bool seen = false, begins = false, dropped = false;         // it has shown text. The next text begins a round. It was left while text waited
+    int unsent = 0;             // tokens of what waited then
+    int burst = 0;              // rounds ahead since the last large piece
+    double pace = TurnRule::show(), aside_ms = 0;               // from one text to the next, and the longest that one waited
+    Clock::time_point shown_at;
 
     Clock::time_point started = Clock::now(), first;
     int silent = 0;             // tokens of the answer before its first visible text
@@ -101,6 +118,13 @@ struct Worker {
     const Turn * last = nullptr;
     Clock::time_point slice = Clock::now(), chosen_at;
     double span = TurnRule::slice();            // ms, of this slice
+    static constexpr int HUNGRY = 3;
+    const bool NOTE = std::getenv("MP_NOTE_STEPS");         // chats remember how they were read: {"how":true} says it, {"repeat":[[at,[ids]],...]} reads in the same steps. Only for tests
+    Clock::time_point shared_at = Clock::now();
+    const bool HAND_OUT = !std::getenv("MP_HAND_OUT") || std::atoi(std::getenv("MP_HAND_OUT"));        // 0: no text ever waits
+    bool ahead = false;                         // these rounds are ahead: their text waits
+    double round_ms = 40;                       // of one round, about
+    double large_ms = 0, short_ms = 0;          // of the last large piece, and of the short ones behind it
     double read_ms = 0;                         // of what was read since the last round
     std::vector<Ask *> chosen;
     uint64_t served = 0;
@@ -228,6 +252,8 @@ struct Worker {
         for (int id : a->input) if (id < 0 || id >= info.vocab) return refuse("invalid input token");
         if (room) wanted = room < 0 ? CHATS_AUTO : size_t(room) << 20;
         asked = true;
+        a->how = req.value("how",false);
+        if (req.contains("repeat")) for (const auto & s : req.at("repeat")) a->repeat.push_back({s.at(0).get<int>(),s.at(1).get<Ids>()});
         a->turn.left = int(a->input.size());
         a->ahead = std::exchange(ahead_n,0);
         asks.push_back(std::move(a));
@@ -250,7 +276,7 @@ struct Worker {
         Json parts = Json::object();
         if (a.answer.active) {
             a.answer.add(words.vocab,id,piece);
-            if (!a.silent) a.answer.rested = {};            // the first visible text never waits for a later round
+            if (!a.silent || (ahead && last)) a.answer.rested = {};            // the first visible text never waits for a later round
             if (!a.silent || ((a.stream || !a.stops.list.empty()) && last)) parts = a.answer.read(false);
             if (!a.silent && !parts.empty()) learn(a);
             parts = through(a,parts,false);
@@ -261,9 +287,53 @@ struct Worker {
             Json event = {{"bytes",std::vector<uint8_t>(piece.begin(),piece.end())},{"id",id}};
             if (a.answer.active) event["parts"] = parts;
             if (!a.id.is_null()) event["request"] = a.id;
-            send(event);
+            tell(a,std::move(event),a.answer.active ? !parts.empty() : !piece.empty());
         }
         if (int(a.out.size()) >= a.limit) a.done = true;
+    }
+    void tell(Ask & a, Json event, bool visible) {
+        const Said before = a.said;
+        a.said = {int(a.out.size()),a.text.size(),a.shown.size(),a.answer.reasoning.size(),a.answer.content.size()};
+        if (ahead && a.seen && !a.done) {
+            if (a.aside.empty() || a.begins) { a.aside.push_back({}); a.aside.back().before = before; }
+            a.begins = false;
+            a.aside.back().visible |= visible;
+            a.aside.back().lines.push_back(std::move(event));
+            return;
+        }
+        hand_out(a,true);
+        send(event);
+        if (visible) { a.seen = true; a.shown_at = Clock::now(); }
+    }
+    // What is due of the text that waits, or all of it.
+    void hand_out(Ask & a, bool all = false) {
+        if (a.left) return;
+        while (!a.aside.empty() && (all || ms(a.shown_at) >= a.pace || ms(a.aside.front().at) >= TurnRule::held())) {
+            for (const auto & line : a.aside.front().lines) send(line);
+            a.aside_ms = std::max(a.aside_ms,ms(a.aside.front().at));
+            if (a.aside.front().visible) a.shown_at = Clock::now();
+            a.aside.pop_front();
+        }
+    }
+    void hand_out(bool all = false) { for (auto & a : asks) hand_out(*a,all); }
+    // Who left has nothing of the text that waited: the answer ends with what was sent. Its chat may have read on. The next question only takes what its text has in common with it.
+    void drop(Ask & a) {
+        if (a.aside.empty()) return;
+        const Said & s = a.aside.front().before;
+        a.text.resize(s.text);
+        a.shown.resize(s.shown);
+        a.answer.reasoning.resize(s.reasoning);
+        a.answer.content.resize(s.content);
+        a.counted = s.tokens;
+        a.dropped = true;
+        a.unsent = int(a.out.size())-s.tokens;
+        a.aside.clear();
+    }
+    static int texts(const Ask & a) { return int(std::count_if(a.aside.begin(),a.aside.end(),[](const Aside & s) { return s.visible; })); }
+    // Rounds ahead for a piece of so many tokens.
+    int wanted_texts(double cost) const { return int(std::ceil(1.1*cost/(TurnRule::show()-std::min(round_ms,TurnRule::show()/2)))); }
+    bool ready(const Ask & a, int want) const {
+        return !a.stream || a.left || texts(a) >= want || int(a.out.size())+a.flying >= a.limit || a.burst >= want+8;
     }
     // The part of an answer that stop texts let through. They look only at what comes behind the reasoning.
     Json through(Ask & a, Json parts, bool complete) {
@@ -285,7 +355,8 @@ struct Worker {
         head = now;
     }
     Json result(Ask & a) {
-        if (a.answer.active) {
+        if (a.dropped) {}
+        else if (a.answer.active) {
             const Json rest = through(a,a.answer.read(true),true);
             if (a.stream && !rest.empty()) {
                 Json event = {{"bytes",Json::array()},{"parts",rest}};
@@ -311,13 +382,14 @@ struct Worker {
             {"text",a.stops.list.empty() || a.answer.active ? a.text : a.shown},{"input_ids",a.input},{"tokens",Ids(a.out.begin(),a.out.begin()+made)},{"finish_reason",a.left ? "cancelled" : a.stopped ? "stop" : "length"},
             {"stats",{
                 {"predictor","own"},{"asked",a.mode},{"prompt_n",n},{"cache_n",a.held},{"held_n",a.held},{"ahead_n",a.ahead},{"from_file",a.filed > 0},{"file_n",a.filed},{"file_ms",a.file_ms},{"fresh_n",n-a.held},{"predicted_n",made},{"again_n",a.again},{"markup_n",a.guessed},
-                {"draft_n",a.rows-a.rounds},{"accepted_n",accepted},{"widths",widths},{"rounds",a.rounds},{"shared_rounds",a.shared},{"breaks",a.breaks},{"rests",a.rests},
+                {"draft_n",a.rows-a.rounds},{"accepted_n",accepted},{"widths",widths},{"rounds",a.rounds},{"shared_rounds",a.shared},{"breaks",a.breaks},{"rests",a.rests},{"aside_ms",a.aside_ms},{"unsent_n",a.unsent},
                 {"prompt_ms",a.prompt_ms},{"sent_ms",a.sent_ms},{"first_ms",a.first_ms},{"seen_ms",a.seen_ms},{"decode_ms",a.decode_ms},
                 {"prompt_tps",!a.held && a.prompt_ms > 0 ? Json(1000.0*n/a.prompt_ms) : Json()},
                 {"decode_tps",made > 1 && a.decode_ms > 0 ? Json(1000.0*(made-1)/a.decode_ms) : Json()},
                 {"files_n",files.list.size()},{"chats_n",store.resting()},{"chats_bytes",store.total+machine.state_bytes()},{"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(a.started)}
             }}
         };
+        if (a.how && a.chat) { auto & how = line["how"] = Json::array(); for (const auto & s : a.chat->steps) if (s.at < n) how.push_back(Json::array({s.at,s.ids})); }
         if (a.answer.active) line["message"] = {{"reasoning_content",a.answer.reasoning},{"content",a.stops.list.empty() ? a.answer.content : a.shown}};
         if (!a.id.is_null()) line["request"] = a.id;
         return line;
@@ -325,6 +397,7 @@ struct Worker {
     // The answer goes out at once. Its chat rests when nothing of it is under way any more.
     void finish(Ask & a) {
         a.done = true;
+        if (a.left) drop(a); else hand_out(a,true);
         if (!a.out.empty()) a.decode_ms = std::chrono::duration<double,std::milli>(Clock::now()-a.first).count();
         send(result(a));
         if (a.messages.is_null() || a.left || a.out.empty()) return;
@@ -368,6 +441,7 @@ struct Worker {
                 if (d.rows) { a.rows += d.rows-1; a.guessed = int(d.tokens.size())-1; }
                 if (d.stopped) { a.given = had; ++a.breaks; a.turn.left = a.whole()-a.given; continue; }
             }
+            if (!wrote && NOTE) a.chat->steps.push_back({had,a.sent});
             if (a.left) { if (!wrote) take(a,a.given-had); continue; }
             if (!wrote) {
                 take(a,a.given-had);
@@ -375,10 +449,12 @@ struct Worker {
                 if (a.out.empty() && a.given == int(a.input.size())) store.point(*a.chat);
                 else if (a.fork && a.chat->length() == a.fork) store.point(*a.chat,true);
             }
+            a.begins = true;
             for (size_t i = 0; i < d.tokens.size() && (!a.done || a.stops.found); ++i) emit(a,d.tokens[i],i+1 == d.tokens.size());
             if (d.tokens.empty()) { check(!wrote,"a round without a token"); continue; }
             a.given = a.whole();
             take(a,a.given-1-a.chat->length());       // all but the newest, which the next round begins with
+            if (wrote && NOTE) a.chat->steps.push_back({had,a.part(had,a.chat->length()-had)});
             if (a.done) finish(a);
         }
     }
@@ -407,6 +483,7 @@ struct Worker {
             for (auto & a : asks) a->parked = false;
         }
         for (auto & a : asks) {
+            if (a->chat && !a->done && !a->writes() && a->hungry >= HUNGRY) break;
             if (a->chat) continue;
             if (a->parked) break;                   // who came later waits behind it
             const Ids text = a->part(0,a->whole());
@@ -422,6 +499,7 @@ struct Worker {
     }
 
     bool refuse(Ask & a) {
+        hand_out(a,true);
         Json line = {{"invalid","this text needs more memory than all chats may have together"}};
         if (!a.id.is_null()) line["request"] = a.id;
         send(line);
@@ -434,8 +512,12 @@ struct Worker {
         struct Player { Turn * turn; Ask * reader; };
         std::vector<Player> players;
         std::vector<Ask *> writing;
+        bool held = false;              // somebody waits for memory too long already, so who came later reads nothing until then
         for (auto & a : asks) {
-            if (!a->chat || a->done || !machine.seat(*a->chat)) continue;
+            if (!a->chat || a->done) continue;
+            if (!a->writes() && held) continue;
+            held = held || a->hungry >= HUNGRY;
+            if (!machine.seat(*a->chat)) continue;
             if (!a->writes()) players.push_back({&a->turn,a.get()});
             else writing.push_back(a.get());
         }
@@ -447,29 +529,80 @@ struct Worker {
         for (const auto & p : players) turns.push_back(p.turn);
         int me = -1;
         for (size_t i = 0; i < turns.size(); ++i) if (turns[i] == last) me = int(i);
+        // What passed since the last step is a part of everybody's fair share
+        const double passed = ms(shared_at);
+        shared_at = Clock::now();
+        const auto there = std::count_if(asks.begin(),asks.end(),[](const auto & a) { return !a->done; });
+        int readers = 0;
+        bool hurry = false;
+        for (auto & a : asks) {
+            a->turn.hurry = false;
+            if (a->done || a->writes()) continue;
+            ++readers;
+            a->turn.share += std::min(passed,ms(a->started))/double(there);
+            const double alone = pieces.alone(a->whole()-a->held);
+            a->turn.hurry = a->whole()-a->held > TurnRule::SHORT && alone && a->turn.share > TurnRule::HURRY*alone;
+            hurry = hurry || a->turn.hurry;
+        }
+        hand_out(!readers);
         const bool over = ms(slice) >= span;
         int left = 0;                           // of the shortest question
         for (const Turn * t : turns) if (t->left && (!left || t->left < left)) left = t->left;
         const double cost = pieces.cost(left);
         const bool fits = left && left <= TurnRule::SHORT && cost && read_ms+cost <= TurnRule::pause();
-        int next = TurnRule::next(turns,me,over || me < 0,read_ms > 0 && !fits);
+        int next = TurnRule::next(turns,me,over || me < 0,read_ms > 0 && !fits,short_ms < large_ms);
+        auto go = writing;
+        const bool burst = HAND_OUT && !writing.empty() && players[next].reader && !players[next].reader->writes() && first_ahead(*players[next].reader,go);
+        if (burst) for (size_t i = 0; i < players.size(); ++i) if (joint ? !players[i].reader : players[i].reader == go.front()) { next = int(i); last = turns[i]; me = next; break; }
+        bool first = burst;
         for (size_t tries = 0; tries < players.size(); ++tries, next = (next+1)%int(players.size())) {
-            if (next != me || over) {
+            const int waited = turns[next]->waited;
+            if (!std::exchange(first,false) && (next != me || over)) {
                 if (players.size() > 1) TurnRule::pass(turns,next);
                 if (next != me) for (Ask * a : asks_of(me < 0 ? nullptr : last)) a->rests += a->chat && !a->done;
                 slice = Clock::now();
-                span = read_ms > 0 ? std::min(read_ms,TurnRule::slice()) : TurnRule::slice();      // as long as what was read before it
+                span = read_ms > 0 ? TurnRule::rest(read_ms,int(writing.size()),readers,hurry,HAND_OUT) : TurnRule::slice();
                 last = turns[next];
                 me = next;
             }
             const Player & p = players[next];
             const bool reads = p.reader && !p.reader->writes();
             const auto t = Clock::now();
-            if (!(reads ? piece(*p.reader,players.size() > 1,!writing.empty()) : round(p.reader ? std::vector<Ask *>{p.reader} : writing))) continue;
+            const bool large = reads && p.turn->left > TurnRule::SHORT;
+            ahead = burst && !reads;
+            const bool went = reads ? piece(*p.reader,players.size() > 1,!writing.empty()) : round(p.reader ? std::vector<Ask *>{p.reader} : burst ? go : writing);
+            if (ahead) for (Ask * a : go) ++a->burst;
+            ahead = false;
+            if (!went) {
+                turns[next]->waited = waited+1;         // it had nothing of this turn, so it isn't the last in the row now
+                if (reads) ++p.reader->hungry;
+                continue;
+            }
+            if (reads) p.reader->hungry = 0;
+            if (large) { large_ms = ms(t); short_ms = 0; }
+            else if (reads) short_ms += ms(t);
+            else round_ms = (3*round_ms+ms(t))/4;
             read_ms = reads ? read_ms+std::max(1e-3,ms(t)) : 0;
             return true;
         }
         return false;
+    }
+    // Whether those who write need more rounds before the next piece of this prompt. go: who takes part in the next one.
+    bool first_ahead(const Ask & a, std::vector<Ask *> & go) const {
+        const double cost = pieces.cost(std::min(a.whole()-a.given,largest(a,true,true)));
+        if (read_ms+cost <= TurnRule::pause()) return false;
+        const int want = wanted_texts(cost);
+        std::vector<Ask *> all;
+        for (Ask * w : go) if (!ready(*w,want)) all.push_back(w);
+        if (all.empty()) return false;
+        if (info.together <= 1 || int(go.size()) > info.together) go = all;
+        return true;
+    }
+    // Tokens of its next piece at most.
+    int largest(const Ask & a, bool others, bool written) const {
+        const bool lost = a.turn.lost > 0.3*pieces.alone(a.whole()-a.held) && a.breaks;
+        if (HAND_OUT) return written ? pieces.most(TurnRule::large()) : others || lost ? std::max(TurnRule::LARGE,pieces.most(TurnRule::large())) : INT_MAX;
+        return written ? pieces.most(TurnRule::pause()) : others && a.breaks ? pieces.most(lost ? TurnRule::slice() : 2*TurnRule::slice()) : INT_MAX;
     }
     std::vector<Ask *> asks_of(const Turn * turn) {
         std::vector<Ask *> found;
@@ -477,19 +610,51 @@ struct Worker {
         return found;
     }
 
-    // A short new question ends a long piece of another one. What that had done is lost, so as long as somebody waits, pieces are small.
+    // A short new question ends a long piece of another one. What that had done is lost, so that ends when it was much.
     bool pressed(const Ask & a, int count) const {
-        return count > pieces.most(TurnRule::slice()) && std::any_of(asks.begin(),asks.end(),[&](const auto & b) {
-            return b.get() != &a && !b->chat && !b->done && int(b->input.size()) <= TurnRule::SHORT && int(b->input.size()) < a.whole()-a.chat->length(); });
+        return count > pieces.most(TurnRule::slice()) && !(HAND_OUT && a.turn.lost > 0.3*pieces.alone(a.whole()-a.held)) && std::any_of(asks.begin(),asks.end(),[&](const auto & b) {
+            return b.get() != &a && !b->chat && !b->done && int(b->input.size()) < a.whole()-a.chat->length() && (int(b->input.size()) <= TurnRule::SHORT || 2*int(b->input.size()) <= a.whole()-a.chat->length()); });
+    }
+    // Reads the whole prompt in the steps that another request had. Only for tests, and nobody else may be there.
+    void same_way(Ask & a) {
+        const auto steps = std::exchange(a.repeat,{});
+        auto & c = *a.chat;
+        const auto back = [&](int n) { check(n <= c.length() && (n == c.length() || !info.state),"these steps can't be repeated"); if (n < c.length()) store.cut(c,n); };
+        back(0);
+        for (const auto & s : steps) {
+            const int n = int(s.ids.size());
+            const bool last = &s == &steps.back();
+            back(s.at);
+            check(machine.room(c,n) == Room::ready,"no room for these steps");
+            if (!last) {
+                machine.read(c,s.ids.data(),n,1,false,0,a.choice,a.limit);
+                machine.wait([] { return false; });
+                if (NOTE) c.steps.push_back(s);
+                store.accept(c,s.ids.data(),n);
+                continue;
+            }
+            a.held = s.at;
+            a.given = int(a.input.size());
+            a.sent = s.ids;
+            a.flying = 1;
+            flights.push_back({&a});
+            machine.read(c,s.ids.data(),n,0,true,s.at+n-a.given,a.choice,a.limit);
+            reading = true;
+            absorb();
+            reading = false;
+        }
     }
     bool piece(Ask & a, bool others, bool written) {
+        ahead = HAND_OUT && written;
         land();                 // the piece's time is measured, and stopping it must not wait for rounds behind it
+        ahead = false;
+        if (!a.repeat.empty()) { same_way(a); return true; }
         const bool waits = others || std::any_of(asks.begin(),asks.end(),[](const auto & b) { return !b->chat; });
         const int rest = a.whole()-a.given;
         int count = a.fork > a.given ? std::min(rest,a.fork-a.given) : rest, guesses = 0;
         if (count == rest && a.out.empty() && a.answer.active && GUESS) guesses = std::min(int(markup.size()),a.limit-1);
         int most = machine.cut(*a.chat,count+guesses,guesses);
-        if (waits) most = std::min(most,pieces.most(written ? TurnRule::pause() : TurnRule::slice()));
+        most = std::min(most,largest(a,waits,written));
         if (count+guesses > most) { count = std::min(count-(guesses > 0),most); guesses = 0; }      // the last piece keeps a token for them
         for (Room room; (room = machine.room(*a.chat,count+guesses)) != Room::ready; count = std::max(1,count/2), guesses = 0) {       // fewer may still fit
             if (room == Room::later) return false;
@@ -497,17 +662,27 @@ struct Worker {
         }
         Ids ids = a.part(a.given,count);
         ids.insert(ids.end(),markup.begin(),markup.begin()+guesses);
+        if (NOTE) a.sent = ids;
         a.given += count;
         a.flying = 1;
         flights.push_back({&a});
         const int broken = a.breaks;
+        if (const double cost = pieces.cost(count); HAND_OUT && written && cost > TurnRule::pause()) for (auto & w : asks) if (w->writes() && !w->done) {
+            w->burst = 0;
+            w->pace = std::min(TurnRule::show(),(ms(w->shown_at)+1.05*cost)/std::max(1,texts(*w)));
+        }
         const auto t = Clock::now();
         if (!a.sent_ms) a.sent_ms = ms(a.started);
         machine.read(*a.chat,ids.data(),int(ids.size()),a.whole()-a.given,a.given == a.whole(),guesses,a.choice,a.limit-int(a.out.size()));
         reading = true;
-        absorb([&] { listen(); return a.left || pressed(a,count); });
+        absorb([&] {
+            listen();
+            for (auto & w : asks) if (w->left && !w->done && !w->flying) finish(*w);        // at once, not behind the piece
+            hand_out();
+            return a.left || pressed(a,count);
+        });
         reading = false;
-        if (a.breaks == broken) pieces.took(count,ms(t));
+        if (a.breaks == broken) pieces.took(count,ms(t)); else a.turn.lost += ms(t);
         return true;
     }
     // Who shares the rounds of this slice. If not all fit, those who waited longest.
@@ -598,6 +773,7 @@ struct Worker {
             if (!(room = machine.room(chat,count) == Room::ready)) break;
             machine.read(chat,ids.data()+chat.length(),count,end-chat.length()-count,false,0,{},1);
             if (machine.wait([&] { return lines.waiting(0); }).front().stopped) break;
+            if (NOTE) chat.steps.push_back({chat.length(),Ids(ids.begin()+chat.length(),ids.begin()+chat.length()+count)});
             store.accept(chat,ids.data()+chat.length(),count);
             ahead_n += count;
         }
@@ -628,6 +804,7 @@ struct Worker {
             if (machine.room(chat,count) != Room::ready) { store.close(chat); return; }
             machine.read(chat,ids.data()+chat.length(),count,int(ids.size())-1-chat.length()-count,false,0,{},1);
             machine.wait([] { return false; });
+            if (NOTE) chat.steps.push_back({chat.length(),Ids(ids.begin()+chat.length(),ids.begin()+chat.length()+count)});
             store.accept(chat,ids.data()+chat.length(),count);
         }
         store.point(chat);
@@ -689,9 +866,7 @@ struct Worker {
 
 int main(int argc, char ** argv) try {
     if (argc < 3) return 2;
-    // engine.py copies what this program writes to stderr into the server's log, so no text of a chat may go there. llama.cpp's chat parser does
-    // that ("unparsed ... output: ..."). Its errors are thrown as well.
-    common_log_set_verbosity_thold(-1);
+    common_log_set_verbosity_thold(-1);         // its warnings may hold text of an answer, and the server logs what comes from here
     llama_log_set([](ggml_log_level level, const char * text, void *) { if (level == GGML_LOG_LEVEL_ERROR) std::fputs(text,stderr); },nullptr);
     llama_backend_init();
     {

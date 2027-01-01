@@ -117,6 +117,178 @@ def today(pairs):       # noqa: F811
         w.__exit__()
 
 
+@pytest.mark.parametrize("fixed", [0, 11])
+@pytest.mark.parametrize("together, room", [(4, 400), (4, 44), (4, 30), (1, 400), (1, 44)])
+def test_a_long_question_is_not_passed_over_for_ever(own, pairs, today, together, room, fixed):     # noqa: F811
+    """Five others are always there, and a new one comes for each that has ended: short and middle questions, short and longer answers. With much memory, and with so little that not all fit.
+    The long one may take 1.5 times what a fair share would give it: that is its time alone, divided at each moment by the number of requests that are there.
+    fixed: small pieces cost far more for each token, as with the real engine. That is what made it wait 73 s there instead of 31."""
+    chance, ids = random.Random(7), LONG[53:1953]
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TEST_AHEAD=2, MP_TEST_PLACES=8, MP_TEST_PIECE=2048, MP_TEST_FIXED=fixed, MP_TURN_MS=20) as w:
+        w.reset()
+        alone = w.ask(ids, 30, chats_mb=room)["stats"]["wall_ms"]/1e3
+        w.reset()
+        live, got, number, others, share, fair = {}, [], 1, 0, 0, None
+        began = ticked = time.monotonic()
+        while True:
+            while len(live) < 5:
+                number += 1
+                live[number] = at, count, length = chance.randrange(100), chance.choice((1, 20, 60)), chance.choice((40, 90, 200, 400, 700))
+                w.start(number, LONG[at:at + length], count, chats_mb=room)
+            if number == 6:
+                w.start(1, ids, 30, chats_mb=room)
+                number += 1
+            event, now = w.line(), time.monotonic()
+            share, ticked = share + (now - ticked)/(len(live) + 1), now
+            if fair is None and share >= alone: fair = now - began
+            assert fair is None or now - began < 1.5*fair, (f"{now - began:.2f} s, fair {fair:.2f} s, alone {alone:.2f} s, {others} others have ended")
+            if "stats" not in event: continue
+            if event["request"] == 1:
+                got.append((ids, 30, event["tokens"]))
+                break
+            at, count, length = live.pop(event["request"])
+            got.append((LONG[at:at + length], count, event["tokens"]))
+            others += 1
+        print(f"together {together}, {room} MB: {now - began:.2f} s, fair {fair or 0:.2f} s, alone {alone:.2f} s, {others} others have ended, rests {event['stats']['rests']}, again {event['stats']['again_n']}")
+        for n in live: w.put(cancel=n)
+        w.read(lambda r, _: len(r) == len(live))
+    for text, count, tokens in got: assert tokens == today(2048, text, count)
+
+
+AHEAD = dict(MP_TEST_AHEAD=2, MP_TEST_PLACES=8, MP_TEST_PIECE=2048, MP_TEST_FIXED=33, MP_TEST_ROUND=4, MP_TURN_MS=60)        # times as with the real engine, about eight times as fast
+
+
+def texts_of(w, number, until, others):
+    """The lines of one request as they come, each with its time, up to its result or until() is true. others: results of the other ones."""
+    got = []
+    while True:
+        event = w.line()
+        if event.get("request") != number:
+            if "stats" in event: others[event["request"]] = event
+            continue
+        got.append((time.monotonic(), event))
+        if "stats" in event or until(got): return got
+
+
+@pytest.mark.parametrize("on", [1, 0])
+@pytest.mark.parametrize("together", [1, 4])
+def test_an_answer_goes_on_evenly_while_a_long_question_is_read(own, pairs, today, together, on):       # noqa: F811
+    """The worker writes some rounds ahead and hands their text out while a large piece is read. No text waits for more than 2 s, which are four slices, and with a real engine's times no
+    pause is longer than half a second, one slice. Alone no text waits. MP_HAND_OUT=0: never."""
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_HAND_OUT=on, **AHEAD) as w:
+        w.reset()
+        alone = w.ask(LONG[:90], 400)
+        assert alone["stats"]["aside_ms"] == 0
+        w.ask(LONG[11:1911], 1)                         # it knows now what large pieces cost
+        w.reset()
+        w.start(1, LONG[:90], 400)
+        rest = {}
+        got = texts_of(w, 1, lambda g: len(g) == 9, rest)
+        w.start(2, LONG[53:1953], 1)
+        w.put(id=3, ids=LONG[37:1937], max_tokens=1, **REST)
+        got += texts_of(w, 1, lambda g: False, rest)
+        while len(rest) < 2:
+            if "stats" in (event := w.line()): rest[event["request"]] = event
+        said, stats = got[-1][1], got[-1][1]["stats"]
+        gaps = sorted(b[0] - a[0] for a, b in zip(got, got[1:]))
+        print(f"together {together}, on {on}: aside {stats['aside_ms']:.0f} ms, pauses {[round(1e3*g) for g in gaps[-4:]]} ms, long ones {[round(r['stats']['wall_ms']) for r in rest.values()]} ms")
+        assert said["tokens"] == alone["tokens"] == [e["id"] for _, e in got[:-1]] == today(2048, LONG[:90], 400)
+        assert b"".join(bytes(e["bytes"]) for _, e in got[:-1]).decode("utf-8", "replace") == said["text"] == alone["text"]
+        assert rest[2]["tokens"] == today(2048, LONG[53:1953], 1) and rest[3]["tokens"] == today(2048, LONG[37:1937], 1)
+        assert 60 < stats["aside_ms"] <= 4*60 + 10 if on else stats["aside_ms"] == 0
+        assert not on or gaps[-1] <= 0.06
+
+
+@pytest.mark.parametrize("state", [0])
+@pytest.mark.parametrize("together", [1, 4])
+def test_who_stops_while_text_waits_goes_on_from_what_was_sent(own, pairs, today, together, state):       # noqa: F811
+    """What waited is gone: no line of it comes, the result ends with what was sent, and the chat goes on from there, at once and beside the one that is still read."""
+    chance, unsent = random.Random(5), 0
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TEST_STATE=state, **AHEAD) as w:
+        for turn in range(16):
+            w.reset()
+            w.start(1, LONG[:90], 400)
+            results = {}
+            got = texts_of(w, 1, lambda g: len(g) == 9, results)
+            w.start(2, LONG[53:1953], 5)
+            until = time.monotonic() + chance.uniform(0.02, 0.45)
+            got += texts_of(w, 1, lambda g: time.monotonic() > until or (turn % 4 > 1 and g[-1][0] - g[max(0, len(g) - 2)][0] > 0.02), results)        # half of them behind a text that waited
+            if "stats" in got[-1][1]:
+                if 2 not in results: w.read(lambda r, _: 2 in r)
+                continue
+            w.put(cancel=1)
+            left = time.monotonic()
+            got += texts_of(w, 1, lambda g: False, results)
+            ids, said = [e["id"] for _, e in got[:-1]], got[-1][1]
+            assert said["finish_reason"] == "cancelled" and got[-1][0] - left < 0.06
+            assert said["tokens"] == ids and said["text"] == b"".join(bytes(e["bytes"]) for _, e in got[:-1]).decode("utf-8", "replace")
+            unsent += said["stats"]["unsent_n"] > 0
+            more = LONG[:90] + ids + LONG[200 + turn:230 + turn]
+            if turn % 2: w.start(3, more, 30)
+            want = {2, 3} if turn % 2 else {2}
+            if not want <= {*results}: results.update(w.read(lambda r, _: want <= {*r, *results})[0])
+            if turn % 2 == 0: results[3] = w.ask(more, 30)
+            assert results[2]["tokens"] == today(2048, LONG[53:1953], 5)
+            assert results[3]["tokens"] == today(2048, more, 30)
+            assert results[3]["stats"]["held_n"] >= 89
+        assert unsent >= 4, unsent
+
+
+@pytest.mark.parametrize("name", ["talks", "muse-long"])
+def test_an_answer_may_end_while_its_text_waits(own, folder, talks, name):        # noqa: F811
+    """At its limit, by a stop text, or when it goes from its reasoning to the answer. Everything comes, once and in order."""
+    chance, waited = random.Random(6), 0
+    with Side(own, None, model=folder / f"{name}.gguf", **AHEAD) as w:
+        long = dict(messages=[dict(role="user", content="hi there " * 400)], max_tokens=3, reasoning="auto", **REST)
+        for turn in range(24):
+            asked = dict(messages=HELLO, max_tokens=chance.randrange(100, 400), reasoning=("auto", "raw")[turn % 2], stream=True, **REST)
+            whole = w.whole(dict(asked, stream=False))
+            text = whole["message"]["content"] if "message" in whole else whole["text"]
+            if turn % 3 == 0 and len(text) > 30 and "\ufffd" not in (stop := text[-9:-4]):
+                asked["stop_texts"] = [stop]
+                whole = w.whole(dict(asked, stream=False))
+            w.put(id=1, **asked)
+            rest = {}
+            got = texts_of(w, 1, lambda g: len(g) == 4, rest)
+            long["messages"][0]["content"] = f"{turn} " + "hi there " * 400
+            w.put(id=2, **long)
+            got += texts_of(w, 1, lambda g: False, rest)
+            if 2 not in rest: w.read(lambda r, _: 2 in r)
+            said = got[-1][1]
+            waited += said["stats"]["aside_ms"] > 0
+            same = ("message", "finish_reason") if "stop_texts" in asked and "message" in whole else ("text", "tokens", "message", "finish_reason")       # behind a stop text a few tokens more or less are read, as always
+            assert [said.get(k) for k in same] == [whole.get(k) for k in same]
+            for kind in ("reasoning_content", "content"):
+                if "message" in said: assert "".join(e.get("parts", {}).get(kind, "") for _, e in got[:-1]) == said["message"][kind]
+            if "message" not in said: assert b"".join(bytes(e["bytes"]) for _, e in got[:-1]).decode("utf-8", "replace") == said["text"]
+        assert waited >= 8, waited
+
+
+@pytest.mark.parametrize("together", [1, 4])
+def test_a_text_can_be_read_again_in_the_same_steps(own, pairs, today, together):       # noqa: F811
+    """With MP_NOTE_STEPS the worker says how each text was read, also what it took from another chat, and reads a question again in exactly these steps. The stop test needs that:
+    the real engine rounds differently if a prompt is cut elsewhere."""
+    with Side(own, pairs, MP_TEST_TOGETHER=together, MP_TEST_AHEAD=2, MP_TEST_PLACES=8, MP_TURN_MS=2, MP_NOTE_STEPS=1) as w:
+        w.reset()
+        said = w.ask(LONG[:900], 40)["tokens"]
+        texts = {1: LONG[:900] + said + LONG[40:400], 2: LONG[:500] + LONG[7:900], 3: PROMPTS[1], 4: LONG[11:1500], 5: LONG[:30]}
+        for n, ids in texts.items():
+            w.start(n, ids, 40, how=True)
+            time.sleep(0.01)
+        results, _ = w.read(lambda r, _: len(r) == len(texts))
+        assert results[1]["stats"]["held_n"] >= 900 and max(len(r["how"]) for r in results.values()) >= 5
+        for n, ids in texts.items():
+            how = results[n]["how"]
+            assert how[0][0] == 0 and all(a < b <= a + len(x) for (a, x), (b, _) in zip(how, how[1:])) and how[-1][0] + len(how[-1][1]) >= len(ids)
+            row = []
+            for (at, x), (then, _) in zip(how, how[1:] + [[len(ids), 0]]):
+                row += x[:then - at]
+            assert row == ids
+            w.reset()
+            twice = w.ask(ids, 40, how=True, repeat=how)
+            assert twice["how"] == how and twice["tokens"] == results[n]["tokens"] == today(2048, ids, 40), n
+
+
 @pytest.mark.parametrize("window", [2048, 32])
 @pytest.mark.parametrize("together, ahead", [(1, 1), (1, 2), (4, 1), (4, 2)])
 def test_several_answers_at_once_are_those_of_today(own, pairs, today, window, together, ahead):     # noqa: F811
@@ -211,6 +383,13 @@ def test_a_model_with_a_state_of_fixed_size(own, pairs, today, together, ahead):
         for number, ids in many.items():
             assert results[number]["tokens"] == today(2048, ids, 60) and results[number]["stats"]["chats_bytes"] < 300 << 20, number
         assert w.ask(more, 120)["tokens"] == today(2048, more, 120)
+    with Side(own, pairs, 32, MP_TEST_STATE=1 << 20, MP_TEST_TOGETHER=together, MP_TEST_AHEAD=ahead, MP_TURN_MS=5) as w:      # a question comes while another is read in small pieces, when nobody may call the engine
+        for turn in range(8):
+            w.start(1, PROMPTS[1] + [turn], 20)
+            time.sleep(0.004 * turn)
+            w.start(2, PROMPTS[2], 20)
+            results, _ = w.read(lambda r, _: len(r) == 2)
+            assert results[1]["tokens"] == today(32, PROMPTS[1] + [turn], 20) and results[2]["tokens"] == today(32, PROMPTS[2], 20), turn
 
 
 def test_states_take_at_most_a_gigabyte(own, pairs, today):     # noqa: F811
