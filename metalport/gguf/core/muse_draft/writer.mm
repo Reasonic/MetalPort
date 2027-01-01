@@ -14,7 +14,7 @@ static Target borrow(Model & m) {
 Writer::Writer(Engine & engine, Model & t, const std::string & path) : target(t), draft(engine, path, t.room, borrow(t), t.most),
     rounds(engine, t.vocabulary(), t.score_place(),
         [this](Encoder & e, const Trip & trip) {
-            hold(e);
+            hold(e, memories);
             std::vector<int> tokens;
             for (const auto * c : chats) tokens.push_back(c->stored + each*(rounds.under_way() + 1));
             target.ride(e, chats, each, tokens, trip.checks, trip.lines);
@@ -26,29 +26,33 @@ Writer::Writer(Engine & engine, Model & t, const std::string & path) : target(t)
     for (int k = 0; k < TAKEN; ++k) (*t.lend().taken)[TAKEN_LAYERS[k]] = draft.taken[k];
 }
 
-std::unique_ptr<Chat> Writer::chat() {
-    auto c = target.chat();
-    c->extra = std::make_unique<Memory>(target.engine, target.room);
+std::unique_ptr<Chat> Writer::chat(bool own) {
+    auto c = target.chat(own);
+    c->extra = std::make_unique<Memory>(target.engine, target.room, own);
     return c;
 }
 
 // The draft's blocks are reached through addresses
-void Writer::hold(Encoder & e) {
-    for (const auto * m : memories) { if (!target.engine.trace) [e.enc useResource:m->blocks usage:MTLResourceUsageRead | MTLResourceUsageWrite]; e.held.push_back(m->blocks); }
+void Writer::hold(Encoder & e, const std::vector<Memory *> & list) {
+    for (const auto * m : list) {
+        if (!target.engine.trace) [e.enc useResources:m->held.data() count:m->held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+        e.held.insert(e.held.end(), m->held.begin(), m->held.end());
+    }
 }
 
-const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
+void Writer::start(Chat & chat, const int32_t * tokens, int count, int more) {
     need(!rounds.under_way(), "a prompt can't be read while rounds are under way");
-    memories = {static_cast<Memory *>(chat.extra.get())};
-    auto * text = (uint32_t *) ((char *) memories[0]->text.contents + sizeof(Copy));
-    std::copy(tokens, tokens + count, text + chat.stored);
-    const int useful = chat.stored + count - WINDOW + 1;            // nobody will look further back
-    target.then = [&](Encoder & e, const core::Places & check) {
-        hold(e);
-        draft.store(e, check, memories, std::max(0, useful - (check.guests[0].tokens - check.guests[0].rows)));
-    };
-    const float * scores = target.read(chat, tokens, count);
+    const std::vector<Memory *> one = {static_cast<Memory *>(chat.extra.get())};
+    const int useless = std::max(0, count + more - WINDOW + 1);     // nobody will look further back
+    target.then = [&](Encoder & e, const core::Places & check) { hold(e, one); draft.store(e, check, one, useless); };
+    target.start(chat, tokens, count);
     target.then = nullptr;
+}
+const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
+    auto * text = (uint32_t *) ((char *) static_cast<Memory *>(chat.extra.get())->text.contents + sizeof(Copy));
+    std::copy(tokens, tokens + count, text + chat.stored);
+    const float * scores = nullptr;
+    for (int at = 0; at < count; at += target.most) { const int n = std::min(target.most, count - at); start(chat, tokens + at, n, count - at - n); scores = target.finish(); }
     return scores;
 }
 
@@ -73,27 +77,23 @@ void Writer::begin(const std::vector<Start> & list, int rows) {
         e.engine = &engine;
         e.enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
         [e.enc waitForFence:engine.fence];
-        hold(e);
+        hold(e, memories);
         draft.aim(e, rounds.coming().checks, rounds.coming().lines, each, memories);
         [e.enc updateFence:engine.fence];
         [e.enc endEncoding];
         [cb commit];
     }
-    send();
 }
 
-void Writer::send() {
-    while (true) {
-        for (size_t i = 0; i < chats.size(); ++i) if (!over[i] && chats[i]->stored + each*(rounds.under_way() + 1) > chats[i]->room) return;
-        if (!rounds.send()) return;
-    }
+bool Writer::send() {
+    for (size_t i = 0; i < chats.size(); ++i) if (!over[i] && chats[i]->stored + each*(rounds.under_way() + 1) > chats[i]->room) return false;
+    return rounds.send();
 }
 
 const Record * Writer::next() {
     const Record * r = rounds.next();
     if (!r) return nullptr;
     for (size_t i = 0; i < chats.size(); ++i) { chats[i]->stored += int(r[i].kept); chats[i]->kept = 0; over[i] = r[i].done; }
-    send();
     return r;
 }
 

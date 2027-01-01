@@ -6,7 +6,6 @@
 #include "../../../metalport/gguf/core/muse_draft/draft.h"
 #include "../../../metalport/gguf/core/muse_draft/grow.h"
 #include <algorithm>
-#include <filesystem>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -20,7 +19,7 @@ namespace D = muse_draft;
 struct Few : Model {
     muse::Layer start, end; const Choice * table;
     Few(Engine & e, const std::string & path, int room) : Model(e, path, room, false) { fill({}, start, "token_embd"); fill({}, end, "output.weight"); load(start); table = choose("muse.table", end); load(end); }
-    std::unique_ptr<Chat> chat() override { return nullptr; }
+    std::unique_ptr<Chat> chat(bool) override { return nullptr; }
     int vocabulary() const override { return 0; }
     void encode(Pass &, const std::vector<Part> &, const Places &) override {}
     Span score_place() const override { return {}; }
@@ -68,7 +67,7 @@ struct Bench {
         in<Check>(2048)[0] = in<Check>(2048)[1] = {uint32_t(count), uint32_t(at), uint32_t(at), 0, 0, 1, 0, 0};
         in<Line>(3072)[0] = {uint32_t(token), 0, 0, 1};
         e.checks = span(2048); e.counts[0] = e.counts[1] = count;
-        p = draft.places; p.table[0] = {m.table, 0}; p.next = span(3072);
+        p = draft.places; p.table[0] = m.table; p.next = span(3072);
     }
     double pass(int at, int token, int count, D::Memory & m) { D::Places p; prepare(at, token, count, m, p); return run([&] { e.chat(0); draft.pass(e, count, p); }); }
 };
@@ -77,10 +76,7 @@ static double median(std::vector<double> v) { std::sort(v.begin(), v.end()); ret
 
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 2) fail("usage: CORE_FOLDER TARGET DRAFT REFERENCE [REPEATS]");
-    const std::string folder = argv[1];
-    std::vector<std::string> folders = {folder};         // a copy made by build_core.sh has no folders inside
-    for (const char * f : {"/muse", "/muse_draft"}) if (std::filesystem::exists(folder + f)) folders.push_back(folder + f);
-    Engine engine(folders);
+    Engine engine({argv[1]});
     printf("%s\n", engine.chip.device.name.UTF8String);
     if (argc < 5) {
         for (auto & w : ways()) if (!strncmp(w.part, "draft.", 6)) { if (!engine.has(w)) { const size_t n = strlen(w.name); if (engine.chip.unit || n < 5 || strcmp(w.name + n - 5, ".unit")) fail("%s lacks a kernel", w.name); continue; } for (int rows : {8, 16}) for (auto & f : w.functions) engine.pipeline(f, rows); printf("%s\n", w.name); }
@@ -95,9 +91,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
     D::Draft draft(engine, argv[3], room, {target.start, target.end, target.table});
     draft.list();
     printf("weights and places %.2f GB, %zu recorded passes\n", double(draft.resident)/1e9, passes.size());
-    D::Memory memory(engine, room), other(engine, room);
+    D::Memory memory(engine, room, true), other(engine, room, true);
     Bench b(engine, draft);
-    b.e.held = {memory.blocks, other.blocks};
+    b.e.held = {memory.held[0], other.held[0]};
     int bad = 0;
 
     struct Score { int places = 0, same = 0, chains = 0, equal = 0, guesses = 0, right = 0; double off = 0; };
@@ -111,7 +107,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             if (r == records.end()) { printf("no reference for the stored ones of layer %d\n", l); continue; }
             double d = 0, s = 0;
             for (int t = 0; t < at; ++t) for (int h = 0; h < D::SHARED; ++h) for (int i = 0; i < D::HEAD; ++i) {
-                const double want = r->second.x[(t*D::SHARED + h)*D::HEAD + i], got = ((const __fp16 *) memory.blocks.contents)[size_t(t/muse::BLOCK)*D::LAYERS*D::SHARE/2 + size_t((l*2*D::SHARED + (value ? D::SHARED : 0) + h)*muse::BLOCK + t%muse::BLOCK)*D::HEAD + size_t(i)];
+                const double want = r->second.x[(t*D::SHARED + h)*D::HEAD + i], got = ((const __fp16 *) ((id<MTLBuffer>) memory.held[0]).contents)[size_t(t/muse::BLOCK)*D::LAYERS*D::SHARE/2 + size_t((l*2*D::SHARED + (value ? D::SHARED : 0) + h)*muse::BLOCK + t%muse::BLOCK)*D::HEAD + size_t(i)];
                 d += (want - got)*(want - got); s += want*want;
             }
             printf("stored %s of layer %d: error %.1e\n", value ? "values" : "keys  ", l, std::sqrt(d/s));
@@ -187,7 +183,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             expected.insert(expected.end(), lines.begin(), lines.end());
         }
         // wipe what the round has to write again
-        for (int c = 0; c < chats; ++c) for (int t = from[c]; t < from[c] + kept[c]; ++t) for (int part = 0; part < D::LAYERS*2*D::SHARED; ++part) memset((char *) both[c]->blocks.contents + size_t(t/muse::BLOCK)*D::LAYERS*D::SHARE + size_t(part*muse::BLOCK + t%muse::BLOCK)*D::HEAD*2, 0x7e, D::HEAD*2);
+        for (int c = 0; c < chats; ++c) for (int t = from[c]; t < from[c] + kept[c]; ++t) for (int part = 0; part < D::LAYERS*2*D::SHARED; ++part) memset((char *) ((id<MTLBuffer>) both[c]->held[0]).contents + size_t(t/muse::BLOCK)*D::LAYERS*D::SHARE + size_t(part*muse::BLOCK + t%muse::BLOCK)*D::HEAD*2, 0x7e, D::HEAD*2);
         constexpr size_t CHECKS = 4096, LINES = 5120, RECORDS = 6144, NEXT = 9216, NEXT_LINES = 10240;
         for (int c = 0; c < chats; ++c) {
             b.in<Check>(CHECKS)[c + 1] = {uint32_t(each), uint32_t(from[c]), uint32_t(from[c]), 0, 0, 1, uint32_t(c*each), 0};

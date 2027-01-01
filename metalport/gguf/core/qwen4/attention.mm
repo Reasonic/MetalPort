@@ -2,7 +2,8 @@
 #include "../qwen4.h"
 #include <cstring>
 #include <dispatch/dispatch.h>
-namespace core { namespace {
+namespace qwen4 { namespace {
+using namespace core;
 
 // The row and the first column of an 8 x 8 matrix by the place in a tile, see gap_fetch: place = row*4 + column/2.
 // A tile: 8 outputs x 256 inputs of Q8_0. N tiles of the same inputs lie behind each other, then the next 256 inputs, then the next 8*N outputs. Not one bit changes, and the size stays.
@@ -25,9 +26,9 @@ struct Shape { int N = 2, B = 1, N2 = 2, B2 = 1, W = 4, parts = 8; };       // p
 Way attention(const char * name, Shape s) {
     auto fn = [](const char * what, int a, int b) { return std::string("gap_") + what + "_" + std::to_string(a) + (b ? "_" + std::to_string(b) : ""); };
     const std::string query = fn("query", s.N, s.B), value = fn("value", s.N, s.B), key = fn("key", s.N, 0), attend = fn("attend", s.W, 0), output = fn("output", s.N2, s.B2), order = "q8.tiles" + std::to_string(s.N), order2 = "q8.tiles" + std::to_string(s.N2);
-    return {"attention", name, false, 1, 8, false, {{"attn_q", order}, {"attn_k", order}, {"attn_v", order}, {"attn_output", order2}}, {query, value, key, "gap_index", "gap_block", attend, "gap_join", output},
-        [](const Chip & c, const Layer &) { return c.matrices && !c.unit; },
-        [=](Encoder & e, const Layer & l, const Places & p, int rows) {
+    return {"qwen4.attention", name, false, 1, 8, false, {{"attn_q", order}, {"attn_k", order}, {"attn_v", order}, {"attn_output", order2}}, {query, value, key, "gap_index", "gap_block", attend, "gap_join", output},
+        [](const Chip & c, const core::Layer &) { return c.matrices && !c.unit; },
+        steps([=](Encoder & e, const Layer & l, const Places & p, int rows) {
             const Span raw = p.scratch, parts = raw + 8*8192*4, joined = parts + QUERIES*16*(8*256 + 16)*4; struct Product { int outputs, store; };
             e.step("attn.k", key.c_str(), {l["attn_k"].data, p.input, l["attn_k_norm"].data, l.keep.k}, SHARED, 512);       // first, as its two groups take the longest
             e.step("attn.q", query.c_str(), {l["attn_q"].data, p.input, raw}, MTLSizeMake(8192/8/s.N, 1, 1), MTLSizeMake(256/s.B, 1, 1), Product{8192, 0});
@@ -40,10 +41,10 @@ Way attention(const char * name, Shape s) {
             e.step("attn.join", "gap_join", {parts, raw, joined}, MTLSizeMake(rows, QUERIES, 1), MTLSizeMake(64, 1, 1), s.parts);
             e.wait();
             e.step("attn.output", output.c_str(), {l["attn_output"].data, joined, p.owed}, MTLSizeMake(WIDTH/8/s.N2, 1, 1), MTLSizeMake(512/s.B2, 1, 1), Product{WIDTH, 0});
-        }, 2e-3};
+        }), 2e-3, 2048};          // does not choose blocks, so up to 2,048 tokens like the plain way
 }
 #ifndef GAP_TEST
 const bool made = (orders().push_back(order("q8.tiles2", 2)), true);
-const Register steps4(attention("attention.tiles", {}));
+const Register steps4(attention("qwen4.attention.tiles", {}));
 #endif
 } }

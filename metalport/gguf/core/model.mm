@@ -156,11 +156,14 @@ void Model::Pass::open(const char * name) {
     if (!e.held.empty()) [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
     e.open = e.bound = false;
 }
-void Model::Pass::finish() {
+void Model::Pass::commit() {
     if (model.engine.trace) return;
     if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
     [buffer commit];
     model.times.sent = now() - began;
+}
+void Model::Pass::finish() {
+    if (model.engine.trace) return;
     [buffer waitUntilCompleted];
     if (buffer.error) fail("a check failed: %s", buffer.error.localizedDescription.UTF8String);
     model.times.chip += (buffer.GPUEndTime - buffer.GPUStartTime)*1e3;
@@ -185,9 +188,21 @@ void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool
     w->encode(e, l, p, n);
     e.wait();
     if (model.engine.stamps && buffer) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
-    if (model.watch) { finish(); begin(); }
+    if (model.watch) { commit(); finish(); begin(); }
 }
 void Model::Pass::show(const char * name, int layer, Span v, int width) { if (model.watch) model.watch(name, layer, values(v), width); }
+
+void Chat::own(Engine & engine, const std::vector<Shelf> & shelves) {
+    const size_t count = size_t((room + BLOCK - 1)/BLOCK);
+    id<MTLBuffer> list = engine.room(shelves.size()*count*8);
+    auto * to = (uint64_t *) list.contents;
+    for (const auto & s : shelves) {
+        id<MTLBuffer> blocks = engine.room(count*s.bytes*BLOCK);
+        tables.push_back({list, tables.size()*count*8});
+        held.push_back(blocks);
+        for (size_t i = 0; i < count; ++i) *to++ = blocks.gpuAddress + i*s.bytes*BLOCK;
+    }
+}
 
 void Model::settle(std::initializer_list<const Choice *> last) {
     most = PIECE;
@@ -195,14 +210,16 @@ void Model::settle(std::initializer_list<const Choice *> last) {
 }
 
 // The buffer of the checks: the whole one, one for each guest, one for the wanted rows, then the lines.
-const float * Model::send(const std::vector<Part> & parts, int wanted) {
+void Model::send(const std::vector<Part> & parts, int wanted) {
     constexpr size_t LINES = 1024;
     static_assert((CHATS + 2)*sizeof(Check) <= LINES);
     need(!parts.empty() && parts.size() <= CHATS, "number of chats");
+    need(!going, "a piece of a prompt is still under way");
     const double began = now();
     times = {};
     if (!checks) checks = engine.room(LINES + PIECE*sizeof(Line));
-    Pass pass{*this, {}, 0, 0, began, nil, {}};
+    auto sending = std::make_unique<Pass>(Pass{*this, {}, 0, 0, began, nil, {}});
+    Pass & pass = *sending;
     Places guests;
     guests.chats = int(parts.size());
     guests.lines = {checks, LINES};
@@ -227,9 +244,14 @@ const float * Model::send(const std::vector<Part> & parts, int wanted) {
     pass.begin();
     encode(pass, parts, guests);
     if (then) { pass.e.chat(-1); then(pass.e, guests); }
-    pass.finish();
-    times.steps = pass.e.steps; times.waits = pass.e.waits;
-    times.total = now() - began;
+    pass.commit();
+    going = std::move(sending);
+}
+const float * Model::wait() {
+    const auto pass = std::move(going);
+    pass->finish();
+    times.steps = pass->e.steps; times.waits = pass->e.waits;
+    times.total = now() - pass->began;
     return scores();
 }
 void Model::ride(Encoder & e, const std::vector<Chat *> & chats, int each, const std::vector<int> & tokens, Span checks, Span lines) {
@@ -249,19 +271,23 @@ void Model::ride(Encoder & e, const std::vector<Chat *> & chats, int each, const
     e = pass.e;
 }
 void Model::count(const std::vector<Part> & parts) { for (const auto & p : parts) { p.chat->turn ^= 1; p.chat->stored += p.count; p.chat->kept = p.open ? p.count : 0; } }
-const float * Model::repeat(const std::vector<Part> & parts) { return send(parts, 0); }
+const float * Model::repeat(const std::vector<Part> & parts) { send(parts, 0); return wait(); }
 const float * Model::check(const std::vector<Part> & parts) {
-    const float * s = send(parts, 0);
+    const float * s = repeat(parts);
     count(parts);
+    return s;
+}
+void Model::start(Chat & chat, const int32_t * tokens, int count) { piece = {{&chat, tokens, count, false}}; send(piece, 1); }
+bool Model::ready() const { return !going || !going->buffer || going->buffer.status >= MTLCommandBufferStatusCompleted; }
+const float * Model::finish(bool counts) {
+    need(bool(going), "no piece of a prompt is under way");
+    const float * s = wait();
+    if (counts) count(piece);
     return s;
 }
 const float * Model::read(Chat & chat, const int32_t * tokens, int all) {
     const float * s = nullptr;
-    for (int at = 0; at < all; at += most) {
-        const std::vector<Part> piece = {{&chat, tokens + at, std::min(most, all - at), false}};
-        s = send(piece, 1);
-        count(piece);
-    }
+    for (int at = 0; at < all; at += most) { start(chat, tokens + at, std::min(most, all - at)); s = finish(); }
     return s;
 }
 

@@ -144,7 +144,7 @@ struct Exp : Model {
             for (auto & l : model.layers) if (!l.attention) for (const auto & s : l.keep.state) memset(s.buffer.contents, 0, s.buffer.length);
         }
     };
-    std::unique_ptr<Chat> chat() override { return std::make_unique<Talk>(*this); }
+    std::unique_ptr<Chat> chat(bool own) override { need(own, "Qwen4's chats have their own memory"); return std::make_unique<Talk>(*this); }
     int vocabulary() const override { return TOKENS; }
     Span score_place() const override { return first.scores; }
 

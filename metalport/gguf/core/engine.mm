@@ -9,9 +9,11 @@
 namespace core {
 
 void fail(const char * format, ...) {
+    char text[1024];
     va_list list;
-    va_start(list, format); vfprintf(stderr, format, list); va_end(list);
-    fputc('\n', stderr);
+    va_start(list, format); vsnprintf(text, sizeof(text), format, list); va_end(list);
+    if (fail_throws) throw Failure(text);
+    fprintf(stderr, "%s\n", text);
     exit(1);
 }
 
@@ -67,7 +69,17 @@ Engine::Engine(const std::vector<std::string> & folders) {
     }
     NSString * common = text_of(folders[0] + "/core.metal");
     NSRegularExpression * include = [NSRegularExpression regularExpressionWithPattern:@"^#include \"([^\"]+)\"$" options:NSRegularExpressionAnchorsMatchLines error:nil];
+    std::vector<std::string> all;
+    const auto add = [&](const std::string & f) { if (std::find(all.begin(), all.end(), f) == all.end()) all.push_back(f); };
     for (const auto & folder : folders) {
+        add(folder);
+        for (NSString * name in [[NSFileManager.defaultManager contentsOfDirectoryAtPath:@(folder.c_str()) error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
+            const std::string inner = folder + "/" + name.UTF8String;
+            BOOL is = NO;
+            if (![name isEqual:@"tests"] && [NSFileManager.defaultManager fileExistsAtPath:@(inner.c_str()) isDirectory:&is] && is) add(inner);
+        }
+    }
+    for (const auto & folder : all) {
         NSArray<NSString *> * names = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:@(folder.c_str()) error:nil] sortedArrayUsingSelector:@selector(compare:)];
         if (!names) fail("no folder %s", folder.c_str());
         for (NSString * name in names) {

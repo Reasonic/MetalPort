@@ -5,8 +5,12 @@
 
 namespace core {
 
-// temperature 0: always the best token. top_k 0, top_p 1 and min_p 0 are off. The temperature comes first, then top_k, top_p and min_p.
+// temperature 0: always the best token. top_k 0, top_p 1 and min_p 0 are off. The order is llama.cpp's: top_k, top_p, min_p, and then the temperature.
 Wish wish(int words, double temperature, int top_k, double top_p, double min_p, uint64_t seed, const std::vector<int> & ends);
+
+// The tokens that the filters leave, best first. Empty: a score is no number
+struct Allowed { uint token, gap, far; };       // gap: behind the best score, far: the same after the temperature, see round_numbers.metalh
+std::vector<Allowed> allowed(const float * scores, const Wish & wish);
 
 // The same choice on the processor, found another way: for the tests, and for answers that need the processor. -1: a score is no number.
 // place: position of the new token in the text
