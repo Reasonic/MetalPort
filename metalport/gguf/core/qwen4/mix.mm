@@ -24,7 +24,8 @@ const Register unit({"qwen4.mix", "qwen4.mix.unit", false, 1, ROWS, false, {}, {
         e.step("mix.join", "mix_join_unit", {parts, squares, w.norm, w.up, p.added, p.next, p.input, p.input16.buffer ? p.input16 : unused}, groups(WIDTH/32), MTLSizeMake(128, 1, 1), Join{1, uint32_t(p.input16.buffer != nil)});
     }), 2e-3});
 
-const Register tiles({"qwen4.mix", "qwen4.mix.tiles", false, 5, ROWS, false, {}, {"mix_tiles_norm", "mix_tiles_down", "mix_tiles_up"},
+// From one row on: the dot products below are faster for up to 4 rows, but they add up in another order, and then the number of rows can turn a word
+const Register tiles({"qwen4.mix", "qwen4.mix.tiles", false, 1, ROWS, false, {}, {"mix_tiles_norm", "mix_tiles_down", "mix_tiles_up"},
     [](const Chip & c, const core::Layer & l) { return c.matrices && as_in_the_file(l); },
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         const Weights w = weights(l, p);

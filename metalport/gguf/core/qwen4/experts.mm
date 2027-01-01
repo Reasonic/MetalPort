@@ -2,6 +2,7 @@
 #include "../qwen4.h"
 #include "../plain.h"
 #include <algorithm>
+#include <vector>
 
 namespace qwen4 { namespace {
 using namespace core;
@@ -13,23 +14,41 @@ bool as_in_the_file(const core::Layer & l) {
     return l["ffn_down_exps"].type == "Q4_K";
 }
 
-// Four steps in a row. The shared expert runs beside the router and the choice.
-const Register four({"qwen4.experts", "qwen4.experts.four", false, 1, 8, false, {}, {"experts_router", "experts_q8", "experts_q8_glu", "experts_choice", "experts_glu", "experts_down"},
+// Four steps in a row. The shared expert runs beside the router and the choice. 9 to 16 rows are two sets of 8 side by side.
+// Rows that were encoded but don't count (Check.rows of their chat) only get the shared expert.
+// full: the chosen experts in FP32, for its error. Otherwise inputs, products and the values between the two steps are FP16.
+core::Way way(const char * name, bool full, double error) {
+    const char * glu = full ? "experts_glu_full" : "experts_glu_half", * down = full ? "experts_down_full" : "experts_down_half";
+    return {"qwen4.experts", name, false, 1, ROWS, !full, {}, {"experts_router", "experts_q8", "experts_q8_glu", "experts_choice", glu, down},
     [](const Chip & c, const core::Layer & l) { return c.matrices && c.threadgroup >= 1024 && as_in_the_file(l); },
-    steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
+    steps([full, glu, down](Encoder & e, const Layer & l, const Places & p, int rows) {
+        constexpr int SET = 8;
+        const int all = std::min(rows, SET), places = all*CHOSEN;       // of a set
+        struct Set { Span input, same, owed, chosen, logits, gate, list, share, middle, both, shared; uint32_t from, rows; };
+        std::vector<Set> sets;
         Pieces piece{p.scratch};
-        const Span logits = piece(rows*EXPERTS), gate = piece(rows), ids = p.chosen, share = piece(rows*CHOSEN), middle = piece(rows*CHOSEN*INNER/2), both = piece(2*ROWS*INNER), shared = piece(rows*WIDTH);    // middle is FP16
+        for (int from = 0; from < rows; from += SET) {
+            const size_t at = size_t(from)*WIDTH;
+            sets.push_back({p.input + at*4, full ? p.input + at*4 : p.input16 + at*2, p.owed + at*4, p.chosen + size_t(from)*CHOSEN*4, piece(all*EXPERTS), piece(all), piece(65*4), piece(places), piece(places*INNER), piece(2*SET*INNER), piece(all*WIDTH), uint32_t(from), uint32_t(std::min(rows - from, SET))});
+        }
         struct Q8 { uint32_t in, out, from, to; };
+        struct Asked { uint32_t from, rows, chats; };
         const auto q8 = [&](const char * name, const char * function, const char * w, Span x, Span out, Q8 a) { e.step(name, function, {l[w].data, x, out}, groups(a.out/16), MTLSizeMake(256, 1, 1), a); };
-        e.step("experts.router", "experts_router", {l["ffn_gate_inp"].data, l["ffn_gate_inp_shexp"].data, p.input, logits, gate}, groups(EXPERTS/4 + 1), MTLSizeMake(128, 1, 1));
-        q8("experts.shared_gate", "experts_q8", "ffn_gate_shexp", p.input, both, {WIDTH, INNER, WIDTH, INNER});
-        q8("experts.shared_up", "experts_q8", "ffn_up_shexp", p.input, both + size_t(ROWS)*INNER*4, {WIDTH, INNER, WIDTH, INNER});
+        for (const Set & s : sets) {
+            e.step("experts.router", "experts_router", {l["ffn_gate_inp"].data, l["ffn_gate_inp_shexp"].data, s.input, s.logits, s.gate}, groups(EXPERTS/8 + 1), MTLSizeMake(256, 1, 1));
+            q8("experts.shared_gate", "experts_q8", "ffn_gate_shexp", s.input, s.both, {WIDTH, INNER, WIDTH, INNER});
+            q8("experts.shared_up", "experts_q8", "ffn_up_shexp", s.input, s.both + size_t(SET)*INNER*4, {WIDTH, INNER, WIDTH, INNER});
+        }
         e.wait();
-        e.step("experts.choice", "experts_choice", {logits, ids, share}, groups(rows), LANES);
-        q8("experts.shared_down", "experts_q8_glu", "ffn_down_shexp", both, shared, {INNER, WIDTH, INNER, WIDTH});
+        for (const Set & s : sets) {
+            e.step("experts.choice", "experts_choice", {s.logits, s.list, s.share, e.checks, s.chosen}, groups(1), MTLSizeMake(size_t(32*all), 1, 1), Asked{s.from, s.rows, uint32_t(p.chats)});
+            q8("experts.shared_down", "experts_q8_glu", "ffn_down_shexp", s.both, s.shared, {INNER, WIDTH, INNER, WIDTH});
+        }
         e.wait();
-        e.step("experts.glu", "experts_glu", {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, p.input, ids, middle}, groups(INNER/4, CHOSEN*rows), LANES);
+        for (const Set & s : sets) e.step("experts.glu", glu, {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, s.same, s.list, s.middle}, groups(INNER/4, places), LANES);
         e.wait();
-        e.step("experts.down", "experts_down", {l["ffn_down_exps"].data, middle, ids, share, shared, gate, p.owed}, groups(WIDTH/8), MTLSizeMake(size_t(32*std::min(32, CHOSEN*rows)), 1, 1));
-    }), 3e-3});
+        for (const Set & s : sets) e.step("experts.down", down, {l["ffn_down_exps"].data, s.middle, s.list, s.share, s.shared, s.gate, s.owed}, groups(WIDTH/8), MTLSizeMake(size_t(32*std::min(12, places)), 1, 1));
+    }), error};
+}
+const Register four(way("qwen4.experts.four", false, 3e-3)), full(way("qwen4.experts.full", true, 1e-4));
 } }

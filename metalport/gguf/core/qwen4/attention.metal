@@ -83,7 +83,7 @@ kernel void attention_groups(constant Check & c [[buffer(0)]], device const floa
 kernel void attention_choose(constant Check & c [[buffer(0)]], device const float4 * scout [[buffer(1)]], device const float4 * gamma_q [[buffer(2)]], device const float4 * gamma_k [[buffer(3)]], device const float4 * index [[buffer(4)]],
         device const Block * table [[buffer(5)]], device uint * scores [[buffer(6)]], device uint * list [[buffer(7)]], constant Share & p [[buffer(30)]],
         uint row [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort sgs [[simdgroups_per_threadgroup]]) {
-    threadgroup uint3 counts[32];
+    threadgroup uint3 counts[2][32];                // in turns, so that one barrier for each pass is enough
     const uint all = (c.stored + row + 1)/FOUR, settled = (c.stored - c.kept)/FOUR;
     list += row*LIST; scores += row*p.groups;
     if (all <= uint(TOP)) {
@@ -94,38 +94,46 @@ kernel void attention_choose(constant Check & c [[buffer(0)]], device const floa
     float4 q[SCOUTS];
     EVERY (short h = 0; h < SCOUTS; ++h) q[h] = turned(normed_head(scout[(row*SCOUTS + h)*HEAD/4 + lane], gamma_q, lane), lane, c.first + row);
     const uint each = (all + sgs - 1)/sgs, from = sg*each, to = min(from + each, all);
+    uint high = 0, low = ~0u;
     for (uint g = from; g < to; ++g) {
         float4 x;
         if (g < settled) x = float4(((device const half4 *) (table[g*FOUR/BLOCK].at + p.at + GROUPS_AT))[g%(BLOCK/FOUR)*HEAD/4 + lane]);
-        else { x = group_key(c, table, index, gamma_k, p.at, g, lane); if (g < c.stored/FOUR) x = float4(half4(x)); }
+        else x = float4(half4(group_key(c, table, index, gamma_k, p.at, g, lane)));         // rounded as it will be stored, so that a later row sees the same whether it comes in this check or the next one
         const float4 s = max(simd_sum(float4(dot(q[0], x), dot(q[1], x), dot(q[2], x), dot(q[3], x))), 0.0f);
-        if (lane == 0) scores[g] = as_type<uint>(abs((s.x + s.y + s.z + s.w)/sqrt(float(HEAD))));
+        const uint score = as_type<uint>(abs((s.x + s.y + s.z + s.w)/sqrt(float(HEAD))));
+        high = max(high, score); low = min(low, score);
+        if (lane == 0) scores[g] = score;
     }
-    threadgroup_barrier(mem_flags::mem_device);
-    // Scores are not negative, so their bits are in the same order as they are. Two bits at a time: the largest number that at least TOP groups reach
-    uint least = 0;
-    for (int bit = 30; bit >= 0; bit -= 2) {
+    if (lane == 0) counts[1][sg] = uint3(high, low, 0);
+    threadgroup_barrier(mem_flags::mem_device | mem_flags::mem_threadgroup);
+    for (short i = 0; i < sgs; ++i) { high = max(high, counts[1][i].x); low = min(low, counts[1][i].y); }
+    // Scores are not negative, so their bits are in the same order as they are. Two bits at a time, from the first one that is not the same in all: the largest number that at least TOP groups reach.
+    // A number that exactly TOP groups reach is as good
+    const int open = (33 - int(clz(high ^ low)))/2*2;
+    uint least = open >= 32 ? 0 : high >> open << open;
+    short turn = 0;
+    for (int bit = open - 2; bit >= 0; bit -= 2, turn ^= 1) {
         const uint3 mark = least + (uint3(1, 2, 3) << bit);
         uint3 n = 0;
         for (uint g = from + lane; g < to; g += 32) n += uint3(scores[g] >= mark);
         n = simd_sum(n);
-        if (lane == 0) counts[sg] = n;
+        if (lane == 0) counts[turn][sg] = n;
         threadgroup_barrier(mem_flags::mem_threadgroup);
         n = 0;
-        for (short i = 0; i < sgs; ++i) n += counts[i];
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+        for (short i = 0; i < sgs; ++i) n += counts[turn][i];
         least += uint(n.z >= uint(TOP) ? 3 : n.y >= uint(TOP) ? 2 : n.x >= uint(TOP) ? 1 : 0) << bit;
+        if (any(n == uint(TOP))) { turn ^= 1; break; }
     }
     // All above it, and the first ones of those that are equal to it
     uint3 n = 0;
     for (uint g = from + lane; g < to; g += 32) n += uint3(scores[g] > least, scores[g] == least, 0);
     n = simd_sum(n);
-    if (lane == 0) counts[sg] = n;
+    if (lane == 0) counts[turn][sg] = n;
     threadgroup_barrier(mem_flags::mem_threadgroup);
     uint above = 0, place = 0, equal = 0;
-    for (short i = 0; i < sgs; ++i) above += counts[i].x;
+    for (short i = 0; i < sgs; ++i) above += counts[turn][i].x;
     const uint room = TOP - above;
-    for (short i = 0; i < sg; ++i) { place += counts[i].x + min(counts[i].y, room - min(room, equal)); equal += counts[i].y; }
+    for (short i = 0; i < sg; ++i) { place += counts[turn][i].x + min(counts[turn][i].y, room - min(room, equal)); equal += counts[turn][i].y; }
     for (uint g = from; g < to; g += 32) {
         const uint mine = g + lane, score = mine < to ? scores[mine] : 0;
         const uint same = mine < to && score == least, before = equal + simd_prefix_exclusive_sum(same);
@@ -136,9 +144,9 @@ kernel void attention_choose(constant Check & c [[buffer(0)]], device const floa
     if (sg == 0 && lane == 0) list[TOP] = TOP;
 }
 
-// A head of a row: a lane has 8 of the 256 values of the query, of a key and of a value, and the SIMD groups take the groups of 4 tokens in turns. The largest score so far is taken out of the sums, and the
+// A head of a row: a lane has 8 of the 256 values of the query, of a key and of a value, and the SIMD groups take QUADS groups of 4 tokens at a time in turns. The largest score so far is taken out of the sums, and the
 // sums are made smaller whenever it grows. Groups: QUERIES x rows
-template<short GROUPS> kernel void attention_look(constant Check & c [[buffer(0)]], device const float4 * products [[buffer(1)]], device const float4 * gamma [[buffer(2)]], device const Block * table [[buffer(3)]],
+template<short GROUPS, short QUADS> kernel void attention_look(constant Check & c [[buffer(0)]], device const float4 * products [[buffer(1)]], device const float4 * gamma [[buffer(2)]], device const Block * table [[buffer(3)]],
         device const uint * list [[buffer(4)]], device float4 * out [[buffer(5)]], constant Share & p [[buffer(30)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     constexpr int TOKEN = SHARED*WIDE/4;            // from a token's key to the next one's
@@ -154,18 +162,28 @@ template<short GROUPS> kernel void attention_look(constant Check & c [[buffer(0)
     const uint side = head/(QUERIES/SHARED)*WIDE/4 + lane;
     float4 r0 = 0, r1 = 0;
     float top = NOTHING, sum = 0;
-    for (uint n = sg; n < quads; n += GROUPS) {
-        const uint g = n == count ? complete : p.groups ? list[n] : n;
-        device const half4 * key = (device const half4 *) (table[g*FOUR/BLOCK].at + p.at) + g%(BLOCK/FOUR)*FOUR*TOKEN + side, * value = key + VALUES_AT/8;
-        float4 s;
-        EVERY (short j = 0; j < FOUR; ++j) s[j] = dot(q0, float4(key[j*TOKEN])) + dot(q1, float4(key[j*TOKEN + 32]));
-        s = simd_sum(s);
-        if (n == count) s = select(float4(NOTHING), s, uint4(0, 1, 2, 3) < over);
-        const float most = max(max(s.x, s.y), max(s.z, s.w));
+    for (uint first = sg*QUADS; first < quads; first += GROUPS*QUADS) {
+        device const half4 * key[QUADS];
+        float4 s[QUADS];
+        EVERY (short i = 0; i < QUADS; ++i) {
+            const uint n = min(first + i, quads - 1), g = n == count ? complete : p.groups ? list[n] : n;
+            key[i] = (device const half4 *) (table[g*FOUR/BLOCK].at + p.at) + g%(BLOCK/FOUR)*FOUR*TOKEN + side;
+            EVERY (short j = 0; j < FOUR; ++j) s[i][j] = dot(q0, float4(key[i][j*TOKEN])) + dot(q1, float4(key[i][j*TOKEN + 32]));
+        }
+        EVERY (short i = 0; i < QUADS; ++i) {
+            s[i] = simd_sum(s[i]);
+            if (first + i >= count) s[i] = select(float4(NOTHING), s[i], uint4(0, 1, 2, 3) < (first + i == count ? over : 0));     // tokens behind the last complete group, or none
+        }
+        float4 m = s[0];
+        EVERY (short i = 1; i < QUADS; ++i) m = max(m, s[i]);
+        const float most = max(max(m.x, m.y), max(m.z, m.w));
         if (most > top) { const float less = exp(top - most); r0 *= less; r1 *= less; sum *= less; top = most; }
-        const float4 w = exp(s - top);
-        sum += w.x + w.y + w.z + w.w;
-        EVERY (short j = 0; j < FOUR; ++j) { r0 += w[j]*float4(value[j*TOKEN]); r1 += w[j]*float4(value[j*TOKEN + 32]); }
+        EVERY (short i = 0; i < QUADS; ++i) {
+            const float4 w = exp(s[i] - top);
+            sum += w.x + w.y + w.z + w.w;
+            device const half4 * value = key[i] + VALUES_AT/8;
+            EVERY (short j = 0; j < FOUR; ++j) { r0 += w[j]*float4(value[j*TOKEN]); r1 += w[j]*float4(value[j*TOKEN + 32]); }
+        }
     }
     parts[sg][lane] = r0; parts[sg][lane + 32] = r1;
     if (lane == 0) ends[sg] = float2(top, sum);
@@ -180,5 +198,6 @@ template<short GROUPS> kernel void attention_look(constant Check & c [[buffer(0)
 }
 #define NAMED(NAME, KERNEL, ...) template [[host_name(NAME)]] kernel decltype(KERNEL<__VA_ARGS__>) KERNEL<__VA_ARGS__>;
 NAMED("attention_query", attention_product, 2048, 8192, 2, 8) NAMED("attention_shared", attention_product, 2048, 512, 2, 8)
-NAMED("attention_output_16", attention_product, 4096, 2048, 1, 16) NAMED("attention_output_8", attention_product, 4096, 2048, 2, 8)
-NAMED("attention_look_4", attention_look, 4) NAMED("attention_look_8", attention_look, 8) NAMED("attention_look_16", attention_look, 16)
+NAMED("attention_output", attention_product, 4096, 2048, 1, 16)
+#define LOOK(GROUPS, QUADS) NAMED("attention_look_" #GROUPS "_" #QUADS, attention_look, GROUPS, QUADS)
+LOOK(4, 1) LOOK(8, 1) LOOK(16, 1) LOOK(4, 2) LOOK(8, 2) LOOK(16, 2) LOOK(4, 4) LOOK(8, 4)

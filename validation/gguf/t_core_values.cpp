@@ -7,6 +7,7 @@
 // ONE_BY_ONE=1: the rows of a check go in one at a time, in the same files. Against the files without it, that shows how much llama.cpp differs from itself
 // NO_FLASH=1: without the fast attention, which rounds its questions to FP16 the same way for any number of rows. With ONE_BY_ONE more precise
 // PIECE=1: the prompt goes in one token at a time. In larger pieces its products round their inputs to FP16, and the stored keys and values carry that
+// ROOM=12288: tokens that the chat has room for, 4,096 without it
 // With "-" for OUT it only takes the times of 20 checks of each width. In one of our fast builds (MP_M2_UNIT=1) that is today's engine, with its
 // smaller weights if it has them.
 #include "llama.h"
@@ -79,14 +80,15 @@ int main(int argc, char ** argv) {
     std::vector<llama_token> ids(text.size() + 8);
     const int n = llama_tokenize(vocab, text.c_str(), int(text.size()), ids.data(), int(ids.size()), true, false);
     auto cp = llama_context_default_params();
-    cp.n_ctx = 4096; cp.n_batch = 4096; cp.n_ubatch = getenv("PIECE") ? uint32_t(atoi(getenv("PIECE"))) : 512; cp.flash_attn_type = getenv("NO_FLASH") ? LLAMA_FLASH_ATTN_TYPE_DISABLED : LLAMA_FLASH_ATTN_TYPE_ENABLED; cp.kv_unified = false;
+    const int room = getenv("ROOM") ? atoi(getenv("ROOM")) : 4096;
+    cp.n_ctx = uint32_t(room); cp.n_batch = uint32_t(room); cp.n_ubatch = getenv("PIECE") ? uint32_t(atoi(getenv("PIECE"))) : 512; cp.flash_attn_type = getenv("NO_FLASH") ? LLAMA_FLASH_ATTN_TYPE_DISABLED : LLAMA_FLASH_ATTN_TYPE_ENABLED; cp.kv_unified = false;
     cp.n_outputs_max = cp.n_outputs_max_per_seq = 16;
     if (!times) cp.cb_eval = watch;
     auto * ctx = llama_init_from_model(model, cp);
     need(ctx, "context failed");
     auto * batch = llama_batch_ext_init(ctx);
     auto submit = [&](int from, int rows, bool all) {
-        need(from + rows < n && from + rows <= 4096, "text too short");
+        need(from + rows < n && from + rows <= room, "text too short");
         llama_batch_ext_clear(batch);
         for (int i = 0; i < rows; ++i) {
             llama_pos pos = from + i;
