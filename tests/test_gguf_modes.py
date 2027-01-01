@@ -121,6 +121,14 @@ class ModeTests(unittest.TestCase):
         with self.engine() as engine:
             self.assertEqual(engine.notices, [])
 
+    def test_no_worker_keeps_graphs_unless_asked(self):
+        """Both modes, every chip. A user's own MP_M2_NO stays and GRAPHS joins it."""
+        for chip in ("M1", "M2", "M4 Max", "M5"):
+            for mode in ("exact", "fast"):
+                for user, want in (({}, {"GRAPHS"}), ({"MP_M2_NO": "ROWS,STEP"}, {"ROWS", "STEP", "GRAPHS"}), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, {"ROWS"})):
+                    with patch.dict("os.environ", user), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine:
+                        self.assertEqual(set(engine._prepare(mode)[1]["MP_M2_NO"].split(",")) - {"GATEROWS"}, want)
+
     def test_defaults_for_a_separate_draft(self):
         """Depth and prompt batch follow the mode and the chip. A setting by the user wins."""
         with self.engine() as engine:

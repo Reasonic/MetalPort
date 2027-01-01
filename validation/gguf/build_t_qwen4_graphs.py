@@ -5,6 +5,8 @@ anew for another number of rows. For Qwen4 (7,283 nodes) that takes 4 ms of the 
 Here a context keeps a graph with its own small scheduler for each number of rows up to 16, at most KEEP of them: the one that waited longest goes
 first. llama.cpp's own check decides at every use whether a kept graph still fits, and what makes llama.cpp forget its last graph makes it forget
 these. MP_M2_NO=GRAPHS turns it off.
+The engine does so by default since 31 December 2026: requests of Qwen4 failed with Metal's Invalid Resource while graphs were kept and the Neural Engine
+read the prompt, and a kept graph that grows may free its buffer while drafted steps still use it. MP_GRAPHS=1 keeps the graphs.
 """
 from metalport.gguf.build_moe import replace_once
 

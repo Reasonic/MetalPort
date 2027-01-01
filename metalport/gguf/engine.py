@@ -18,7 +18,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -186,6 +186,16 @@ def _limits(metal, env):
         more["MP_M2_NO"] = "GATEROWS"       # Qwen4's gate of 2 to 4 rows in one kernel
         more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones showed no gain on an M5
     return {k: v for k, v in more.items() if k not in env}
+
+
+def _without_graphs(env):
+    """Both modes build a graph again when the number of checked rows changes. Keeping one for each number, build_t_qwen4_graphs, saves that time,
+    but one of them can need a larger buffer while drafted steps are queued, and then the old one may go too early. Until that is solved
+    GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs, for trials."""
+    off = env.get("MP_M2_NO", "")
+    if env.get("MP_GRAPHS") == "1" or "GRAPHS" in off.split(","):
+        return {}
+    return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
 
 
 class Engine:
@@ -367,6 +377,7 @@ class Engine:
             env["MP_MTP_RETAIN_FIRST"] = "1"
         env.update(_limits(metal, env))
         env.update(_pieces(root, env))
+        env.update(_without_graphs(env))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH
