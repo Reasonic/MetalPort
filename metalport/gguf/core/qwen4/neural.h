@@ -1,5 +1,6 @@
 // The input product of Qwen4's delta nets on the Neural Engine, while the GPU works on another piece of the prompt (long.mm). Fast mode: INT8 weights with one step for each output, inputs of 15 bits with one step for each token.
 #pragma once
+#include <vector>
 #include "../engine.h"
 #include "../lanes.h"
 #include "../units.h"
@@ -61,6 +62,7 @@ struct Trial {
     bool off = false;       // the pieces one after the other, as without models
     bool gpu = false;       // two pieces in turns, but all products by the GPU: has to give the same bits as `off`
     int widest = 0;         // most tokens of a piece. 0: as many as there is room for
+    std::vector<int> pieces;// this division of the prompt
 };
 inline Trial trial;
 Neural * neural_of(core::Model & model);    // null: this Mac or this file can't do it

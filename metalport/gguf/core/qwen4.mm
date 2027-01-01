@@ -384,21 +384,43 @@ struct Exp : Model {
     };
     bool can_together() const override { return !exact && most > ROWS && !engine.trace && !engine.stamps && !watch; }
     int together_from(int) const override { static const int from = getenv("CORE_LONG") ? atoi(getenv("CORE_LONG")) : NEVER; return can_together() && neural && neural->works() ? std::max(ROWS + 1, from) : NEVER; }
-    // Whole pieces and the rest, which gets some tokens of the one before it if it would be shorter than what one check can do
-    static std::vector<int> pieces_of(int n, int widest) {
+    // One after the other: whole pieces and the rest, which gets some tokens of the one before it if it would be shorter than what one check can do.
+    // Two in turns: an even number of equal pieces, as the Neural Engine only helps a piece that has another one beside it
+    static std::vector<int> pieces_of(int n, int widest, bool two) {
+        constexpr int LEAST = 128;
         std::vector<int> all;
+        if (two) {
+            int count = (n + widest - 1)/widest;
+            if (count%2 && n/(count + 1) >= LEAST) ++count;
+            for (int i = 0; i < count; ++i) all.push_back(n*(i + 1)/count - n*i/count);
+            return all;
+        }
         for (; n > 0; n -= widest) all.push_back(std::min(n, widest));
         if (all.size() > 1 && all.back() <= ROWS) { all[all.size() - 2] -= 2*ROWS; all.back() += 2*ROWS; }
         return all;
     }
+    // The product only helps where the delta nets take the whole piece at once, and not in sets
+    bool whole_deltas(const std::vector<int> & sizes) {
+        for (size_t i = 0; i < layers.size(); ++i) if (!layers[i].attention) for (const int n : sizes) if (n > ROWS && !blocks[i]->at[n]) return false;
+        return true;
+    }
     const float * read_together(Chat & chat, const int32_t * tokens, int n, int scores, const Follow & follow, const Stop &) override {
         need(can_together() && n > ROWS && scores == 1, "this model can't read this prompt with two pieces at once");
-        const bool unit = !trial.off && !trial.gpu && neural && neural->begin(), two = unit || trial.gpu;
+        const int room = trial.widest ? std::min(trial.widest, most) : most;
+        const auto divided = [&](bool two, int widest) { return trial.pieces.empty() ? pieces_of(n, widest, two) : trial.pieces; };
+        bool unit = false;
+        std::vector<int> sizes;
+        if (!trial.off && !trial.gpu && neural && neural->works()) {
+            sizes = divided(true, std::min(room, neural->most()));
+            unit = sizes.size() > 1 && *std::max_element(sizes.begin(), sizes.end()) <= neural->most() && whole_deltas(sizes) && neural->begin();
+        }
         struct End { Neural * n; ~End() { if (n) n->end(); } } end_of{unit ? neural.get() : nullptr};
-        int widest = trial.widest ? std::min(trial.widest, most) : most;
-        if (unit) { widest = std::min(widest, neural->most()); neural->wake(); }
-        const auto sizes = pieces_of(n, widest);
-        if (two && !second.streams.buffer) room_for_two();
+        const bool two = unit || trial.gpu;
+        if (unit) neural->wake(); else sizes = divided(two, room);
+        int sum = 0;
+        for (const int s : sizes) { sum += s; need(s > ROWS && s <= most, "size of a piece"); }
+        need(sum == n, "the pieces are not the whole prompt");
+        if (two) room_for_two(*std::max_element(sizes.begin(), sizes.end()));
         if (!reader) reader = std::make_unique<Lane>(engine.chip.device);
         if (!brought) brought = [engine.chip.device newSharedEvent];
         static_cast<Talk &>(chat).text.reserve(size_t(chat.stored + n));       // the reader looks at the front while later pieces write behind it
@@ -483,6 +505,8 @@ struct Exp : Model {
             for (auto * list : {&under[0], &under[1]}) if (*list) through.push_back(std::move(*list));
             for (auto & t : through) for (id<MTLCommandBuffer> b : t->pass->sent) [b waitUntilCompleted];
             reader->finish();
+            halts = rows;                                   // the next prompt must not take these for its own
+            chat.stored = stored; chat.turn = turn;         // as after any failed check. What the chat knew is lost if more than one piece was under way
             throw;
         }
         reader->finish();
@@ -492,8 +516,12 @@ struct Exp : Model {
         chat.stored = stored; chat.turn = turn ^ int(sizes.size()%2) ^ 1;
         return this->scores();
     }
-    void room_for_two() {
-        const size_t n = size_t(neural ? std::min(most, neural->most()) : most);
+    int second_rows = 0;                    // what the second places have room for
+    void room_for_two(int rows) {
+        if (rows <= second_rows) return;
+        need(!second_rows || trial.widest || !trial.pieces.empty(), "the room for the second piece has to be right at once");
+        second_rows = std::max(rows, neural ? std::min(most, neural->most()) : most);
+        const size_t n = size_t(second_rows);
         std::vector<std::pair<Span *, size_t>> list = {{&second.streams, n*STREAMS*WIDTH*F}, {&second.added, n*STREAMS*WIDTH*F}, {&second.owed, n*WIDTH*F}, {&second.amount, n*STREAMS*F}, {&second.next, n*STREAMS*F},
             {&second.input, n*WIDTH*F}, {&second.input16, n*WIDTH*F/2}, {&second.grams, n*WIDTH*F}, {&second.chosen, n*CHOSEN*F}};
         for (const auto & t : taken) list.push_back({&second_taken[t.first], n*WIDTH*F});

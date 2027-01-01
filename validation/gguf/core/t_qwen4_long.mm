@@ -2,7 +2,8 @@
 // PARTS, all without a list:
 //   bits    all products on the GPU, two pieces in turns: scores, everything that the chat keeps, and the next token's scores have to be the same bits as today's way gives. In new chats and behind 300 tokens
 //   time    with the Neural Engine: time in turns with the GPU alone, the last token's scores beside the GPU's, and how many products it did
-//   rest    the same after 5 s without work
+//   rest    the same after REST seconds without work, 5. After 10 the shared memory is gone, too
+//   divide  DIVIDE="300+300 512+88": the time of these divisions with the Neural Engine, beside the GPU alone as today. In turns
 //   faults  a product that fails once, one that fails twice, and a Mac short of memory (only the sign for it, not the shortage itself)
 // CORE_MODELS: folder of the models, needed for all but `bits`. DRAFT=FILE: the draft reads along. WIDE: most tokens of a piece, 512. Ends with 1 if something is wrong; a distance above LIMIT counts as wrong, too.
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
@@ -13,11 +14,13 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <sstream>
 #include <unistd.h>
 
 using namespace core;
 static const int TURNS = getenv("CORE_TURNS") ? atoi(getenv("CORE_TURNS")) : 3, WIDE = getenv("WIDE") ? atoi(getenv("WIDE")) : 512;
+static const double REST = getenv("REST") ? atof(getenv("REST")) : 5;
 constexpr double LIMIT = 2e-2;
 constexpr int BEFORE = 300;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -37,13 +40,14 @@ int main(int argc, char ** argv) { @autoreleasepool {
     need(argc >= 4, "usage: t_qwen4_long CORE_FOLDER MODEL.gguf TOKENS [LENGTH ...]");
     std::vector<int> lengths;
     for (int a = 4; a < argc; ++a) lengths.push_back(atoi(argv[a]));
-    if (lengths.empty()) lengths = {600, 1030, 1100, 2000, 3900};
+    if (lengths.empty()) lengths = {600, 1060, 2000, 3900};
     const std::string parts = getenv("PARTS") ? getenv("PARTS") : "bits,time,rest,faults";
     const auto wanted = [&](const char * name) { return ("," + parts + ",").find(std::string(",") + name + ",") != std::string::npos; };
     std::ifstream f(argv[3]);
     const std::vector<int32_t> text((std::istream_iterator<int32_t>(f)), std::istream_iterator<int32_t>());
     const int longest = *std::max_element(lengths.begin(), lengths.end());
     need(int(text.size()) > longest + BEFORE + 1, "the text is too short");
+    setenv("CORE_PIECE", std::to_string(WIDEST).c_str(), 1);
     Engine engine({argv[1]});
     auto model = open_model(engine, argv[2], longest + BEFORE + 64, false);
     need(model->most >= WIDE, "this model takes no pieces of this size");
@@ -60,14 +64,14 @@ int main(int argc, char ** argv) { @autoreleasepool {
 
     struct Read { double ms; std::vector<float> scores, next; std::vector<char> kept, draft; };
     // keep: also what the chat keeps, and the next token
-    const auto read = [&](How how, int before, int n, bool keep) { @autoreleasepool {
+    const auto read = [&](How how, int before, int n, bool keep, const std::vector<int> & pieces = {}) { @autoreleasepool {
         Read r;
         auto chat = writer ? writer->chat() : model->chat();
         const auto some = [&](const int32_t * ids, int count) { return writer ? writer->read(*chat, ids, count) : model->read(*chat, ids, count); };
         model->together = Model::NEVER;
         if (before) some(text.data(), before);
         model->together = how == TODAY ? Model::NEVER : 1;
-        qwen4::trial = {false, how == GPU, WIDE};
+        qwen4::trial = {false, how == GPU, WIDE, pieces};
         const double from = now();
         const float * s = some(text.data() + before, n);
         r.ms = now() - from;
@@ -87,7 +91,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (const How how : {TODAY, GPU, NEURAL}) if (how != NEURAL || works) read(how, 0, 1100, false);      // the kernels are ready, and the chip is awake
 
     if (wanted("bits")) for (const int before : {0, BEFORE}) for (const int n : lengths) {
-        const auto today = read(TODAY, before, n, true), two = read(GPU, before, n, true), again = read(GPU, before, n, true);
+        std::vector<int> pieces;                        // as today's way divides it
+        for (int left = n; left > 0; left -= WIDE) pieces.push_back(std::min(left, WIDE));
+        need(pieces.back() > ROWS, "the last piece of this length is too short for this test");
+        const auto today = read(TODAY, before, n, true), two = read(GPU, before, n, true, pieces), again = read(GPU, before, n, true, pieces);
         const bool all = same(today.scores, two.scores) && same(today.kept, two.kept) && same(today.next, two.next) && (!writer || same(today.draft, two.draft)) && same(two.scores, again.scores) && same(two.kept, again.kept);
         size_t off = 0;
         for (size_t i = 0; i < std::min(today.kept.size(), two.kept.size()); ++i) off += today.kept[i] != two.kept[i];
@@ -104,7 +111,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         for (int turn = 0; turn < TURNS; ++turn) for (int k = 0; k < 3; ++k) {
             const How how = How(turn%2 ? 2 - k : k);
             if (rest && how == GPU) continue;
-            if (rest) usleep(5000000);
+            if (rest) usleep(useconds_t(1e6*REST));
             auto r = read(how, 0, n, false);
             ms[how].push_back(r.ms);
             if (scores[how].empty()) scores[how] = r.scores;
@@ -112,11 +119,29 @@ int main(int argc, char ** argv) { @autoreleasepool {
             if (how == NEURAL) { products += neural->products; repeated += neural->repeated; replaced += neural->replaced; }
         }
         const double far = distance(scores[NEURAL], scores[TODAY]);
-        printf("%s: %4d tokens: GPU alone %8.1f ms", rest ? "after 5 s of rest" : "time", n, middle(ms[TODAY]));
+        printf("%s: %4d tokens: GPU alone %8.1f ms", rest ? "after a rest" : "time", n, middle(ms[TODAY]));
         if (!rest) printf(" | two in turns on the GPU %8.1f", middle(ms[GPU]));
         printf(" | with the Neural Engine %8.1f ms (%.1f to %.1f), %+.1f%%, KL %.1e%s, %d products, %d repeated, %d replaced\n", middle(ms[NEURAL]), *std::min_element(ms[NEURAL].begin(), ms[NEURAL].end()),
             *std::max_element(ms[NEURAL].begin(), ms[NEURAL].end()), 100*(middle(ms[NEURAL])/middle(ms[TODAY]) - 1), far, best(scores[NEURAL]) == best(scores[TODAY]) ? "" : ", ANOTHER BEST WORD", products/TURNS, repeated, replaced);
         if (far > LIMIT || (n > WIDE && !products)) good = false;
+    }
+    if (wanted("divide")) {
+        std::map<int, std::vector<std::vector<int>>> all;
+        std::stringstream list(getenv("DIVIDE") ? getenv("DIVIDE") : "300+300 512+88 320+280");
+        for (std::string word; list >> word;) {
+            std::stringstream parts(word);
+            std::vector<int> v;
+            int sum = 0;
+            for (std::string one; std::getline(parts, one, '+');) { v.push_back(atoi(one.c_str())); sum += v.back(); }
+            need(sum <= longest, "a division is longer than the lengths of this run");
+            all[sum].push_back(v);
+        }
+        for (const auto & [n, list] : all) {
+            std::vector<std::vector<double>> ms(list.size() + 1);
+            for (int turn = 0; turn < TURNS; ++turn) for (size_t i = 0; i <= list.size(); ++i) { const size_t k = turn%2 ? list.size() - i : i; ms[k].push_back(k ? read(NEURAL, 0, n, false, list[k - 1]).ms : read(TODAY, 0, n, false).ms); }
+            printf("divide: %4d tokens: GPU alone %8.1f ms\n", n, middle(ms[0]));
+            for (size_t i = 0; i < list.size(); ++i) { std::string name; for (const int p : list[i]) name += (name.empty() ? "" : "+") + std::to_string(p); printf("  %-40s %8.1f ms  %+.1f%%\n", name.c_str(), middle(ms[i + 1]), 100*(middle(ms[i + 1])/middle(ms[0]) - 1)); }
+        }
     }
     if (wanted("faults")) {
         const int n = lengths.back();
