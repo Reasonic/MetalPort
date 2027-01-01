@@ -173,8 +173,8 @@ def _pieces(root, env):
             if not own.is_dir():
                 more["MP_FIRST"] = env.get("MP_FIRST", "0")
             more["MP_FIRST_LEAST"] = env.get("MP_FIRST_LEAST", "350")       # models for short prompts: 450 tokens gain 24% there, 190 got slower
-        elif any(share.glob("read*-*.mlmodelc")):        # Qwen4's prompts too. They round, see docs/QWEN4_NEURAL_ENGINE.md
-            more["MP_READ_NE"] = env.get("MP_READ_NE", "1")
+        elif any(share.glob("read*-*.mlmodelc")):        # Qwen4's prompts too, if asked for: some requests failed with it, see docs/QWEN4_NEURAL_ENGINE.md
+            more["MP_READ_NE"] = env.get("MP_READ_NE", "0")
     return more
 
 
@@ -184,7 +184,7 @@ def _limits(metal, env):
     more = {}
     if b"GATEROWS" in metal and not _is_m4_max():
         more["MP_M2_NO"] = "GATEROWS"       # Qwen4's gate of 2 to 4 rows in one kernel
-        more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones wrote twelve texts 1.6% slower on an M5
+        more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones showed no gain on an M5
     return {k: v for k, v in more.items() if k not in env}
 
 

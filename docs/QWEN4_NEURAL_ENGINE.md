@@ -1,6 +1,12 @@
 # Qwen4 prompts on the Neural Engine
 
-**Fast mode on an M4 Max with macOS 26 reads Qwen4 prompts of about 4,000 tokens 36% faster when the Neural Engine helps. Not exact, and on by itself in fast mode on that chip. `MP_READ_NE=0` turns it off.** Exact mode does not contain this code. Measured on 31 December 2026 with Qwen4-35B-A3B (IQ4_XS) on an M4 Max with 32 GPU cores, 36 GB and macOS 26.5.1. Builder: [build_t_qwen4_pieces.py](../validation/gguf/build_t_qwen4_pieces.py).
+**Fast mode on an M4 Max with macOS 26 reads Qwen4 prompts of about 4,000 tokens 36% faster when the Neural Engine helps. Not exact, and off by default: some requests fail with it, see below. `MP_READ_NE=1` turns it on.** Exact mode does not contain this code. Measured on 31 December 2026 with Qwen4-35B-A3B (IQ4_XS) on an M4 Max with 32 GPU cores, 36 GB and macOS 26.5.1. Builder: [build_t_qwen4_pieces.py](../validation/gguf/build_t_qwen4_pieces.py).
+
+## Why it is off
+
+**A request can fail with it.** In the check before the merge, 31 December 2026, one worker got 23 prompts of 500 to 5,400 tokens after each other. In 3 of 5 such rows one request ended with "graph execution failed". Metal's error was Invalid Resource. Twice it was the prompt of 2,045 tokens, which worked alone and in the two other rows. Without the Neural Engine 3 of 3 rows went through. The cause is not known yet.
+
+**Short prompts get a little slower.** With drafting, the first visible text of prompts of about 65 tokens came after 205 instead of 198 ms, although they do not use the Neural Engine. The first prompt over 512 tokens in a new worker takes about 150 ms longer, because the models are loaded then.
 
 ## What it does
 
@@ -22,7 +28,18 @@ Median of three rounds, builds in turns in one job. "Before" is fast mode of `ba
 | 1,078 tokens | 1,213 tokens/s | **1,438** | 904 → 766 ms |
 | 3,994 tokens | 1,290 tokens/s | **1,759** | 3,111 → 2,284 ms |
 
-About 5% of the gain comes from other kernels that fast mode now shares with exact mode, and that do not round. Longer prompts are not measured yet. Peak memory was 22.1 GB with and without the Neural Engine, in one run each of an earlier version.
+About 5% of the gain comes from other kernels that fast mode now shares with exact mode, and that do not round. The time to the first visible text, with drafting, at exact lengths, medians of 3 visits without and 2 with the Neural Engine:
+
+| Prompt | Without | With | |
+|---|---:|---:|---:|
+| 500 to 720 tokens, but for the first one | | | -1 to +2% |
+| 820 tokens | 751 ms | 698 ms | -7% |
+| 1,070 tokens | 916 ms | 826 ms | -10% |
+| 2,045 tokens | 1,605 ms | 1,320 ms | -18% |
+| 4,090 tokens | 3,132 ms | 2,444 ms | -22% |
+| 5,400 tokens | 4,171 ms | 3,361 ms | -19% |
+
+Peak memory was 22.1 GB with and without the Neural Engine, in one run each of an earlier version.
 
 ## Does it cost right answers?
 
