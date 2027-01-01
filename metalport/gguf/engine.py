@@ -190,12 +190,13 @@ def _limits(metal, env):
     return {k: v for k, v in more.items() if k not in env}
 
 
-def _without_graphs(env):
-    """Both modes build a graph again when the number of checked rows changes. Keeping one for each number, build_t_qwen4_graphs, saves that time,
-    but when one of them needs a larger buffer while drafted steps are queued, the old one goes too early and the request fails. Until that is solved
-    GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs, for trials."""
+def _without_graphs(env, arch=None):
+    """llama.cpp builds a graph again when the number of checked rows changes. Qwen4 keeps one for each number, build_t_qwen4_graphs: about 14% more
+    tokens a second with DFlash2 on an M4 Max and 4% on an M5, for 200 to 250 MB. Other models do without, because nobody has measured the gain there:
+    GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs for every model, MP_GRAPHS=0 for none."""
     off = env.get("MP_M2_NO", "")
-    if env.get("MP_GRAPHS") == "1" or "GRAPHS" in off.split(","):
+    wish = env.get("MP_GRAPHS")
+    if "GRAPHS" in off.split(",") or wish == "1" or (wish is None and arch == "qwen4exp"):
         return {}
     return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
 
@@ -379,7 +380,11 @@ class Engine:
             env["MP_MTP_RETAIN_FIRST"] = "1"
         env.update(_limits(metal, env))
         env.update(_pieces(root, env))
-        env.update(_without_graphs(env))
+        try:
+            arch = modes.architecture(self.model)
+        except ValueError:      # the worker says what is wrong with the file
+            arch = None
+        env.update(_without_graphs(env, arch))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH

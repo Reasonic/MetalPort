@@ -5,8 +5,9 @@ anew for another number of rows. For Qwen4 (7,283 nodes) that takes 4 ms of the 
 Here a context keeps a graph with its own small scheduler for each number of rows up to 16, at most KEEP of them: the one that waited longest goes
 first. llama.cpp's own check decides at every use whether a kept graph still fits, and what makes llama.cpp forget its last graph makes it forget
 these. MP_M2_NO=GRAPHS turns it off.
-The engine does so by default since 31 December 2026: when drafted steps are queued across a multiple of 256 tokens, a kept graph
-gets a larger buffer, and its old one is freed while the graphics chip still uses it. Requests of Qwen4 failed with Metal's Invalid Resource. MP_GRAPHS=1 keeps the graphs.
+The engine keeps them for Qwen4 only. With DFlash2 that gives 14% more tokens a second on an M4 Max and 4% on an M5 (31 December 2026), for 200 to
+250 MB. A kept graph that needs a larger buffer gives its old one back only when the chip is done with it, see build_t_chain_free: before that, requests
+with drafted steps across a multiple of 256 tokens failed with Metal's Invalid Resource.
 """
 from metalport.gguf.build_moe import replace_once
 

@@ -121,13 +121,16 @@ class ModeTests(unittest.TestCase):
         with self.engine() as engine:
             self.assertEqual(engine.notices, [])
 
-    def test_no_worker_keeps_graphs_unless_asked(self):
-        """Both modes, every chip. A user's own MP_M2_NO stays and GRAPHS joins it."""
+    def test_only_qwen4_keeps_graphs_unless_told_otherwise(self):
+        """Both modes, every chip. A user's own MP_M2_NO stays, and GRAPHS joins it for other models."""
         for chip in ("M1", "M2", "M4 Max", "M5"):
             for mode in ("exact", "fast"):
-                for user, want in (({}, {"GRAPHS"}), ({"MP_M2_NO": "ROWS,STEP"}, {"ROWS", "STEP", "GRAPHS"}), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, {"ROWS"})):
-                    with patch.dict("os.environ", user), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine:
-                        self.assertEqual(set(engine._prepare(mode)[1]["MP_M2_NO"].split(",")) - {"STREAMGATE", "EXPERTS", "NET2"}, want)
+                for user, kept, want in (({}, "qwen4exp", set()), ({}, None, {"GRAPHS"}), ({"MP_GRAPHS": "0"}, "qwen4exp", {"GRAPHS"}), ({"MP_M2_NO": "ROWS,STEP"}, "qwen4exp", {"ROWS", "STEP"}),
+                                         ({"MP_M2_NO": "ROWS,STEP"}, "muse-glimmer", {"ROWS", "STEP", "GRAPHS"}), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, "muse-glimmer", {"ROWS"})):
+                    said = {"return_value": kept} if kept else {"side_effect": ValueError("GGUF model has no architecture")}
+                    with patch.dict("os.environ", user), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine, \
+                            patch("metalport.gguf.modes.resolve", return_value=engine._prepare(mode)[0]), patch("metalport.gguf.modes.architecture", **said):
+                        self.assertEqual(set(engine._prepare(mode)[1].get("MP_M2_NO", "").split(",")) - {"", "STREAMGATE", "EXPERTS", "NET2"}, want)
 
     def test_defaults_for_a_separate_draft(self):
         """Depth and prompt batch follow the mode and the chip. A setting by the user wins."""
