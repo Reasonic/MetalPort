@@ -43,6 +43,30 @@ Way eight(const char * name, int group) {
 }
 const Register eight_lists(eight("muse.feed.unit.int8", 128)), eight_one(eight("muse.feed.unit.int8.one", PIECE));
 
+// The same with gate and up behind each other, and with lists for down that leave few rows of a tile empty. group 0: one list up to 128 rows, two above, each for a whole tile
+Way halves(const char * name, int group) {
+    return {"muse.feed", name, /*exact*/ false, muse::EIGHT, PIECE, /*input16*/ true, {{"ffn_gate", ORDER}, {"ffn_up", ORDER}, {"ffn_down", ORDER}}, muse::kernels8({"muse_eight_gate_", "muse_eight_up_", "muse_eight_down_"}),
+        [](const Chip & c, const Layer & l) { return c.unit && large(l, "ffn_gate") && large(l, "ffn_up") && large(l, "ffn_down"); },
+        muse::steps([group](Encoder & e, const muse::Layer & l, const muse::Places & p, int rows) {
+            const int lists = group ? group : rows <= 128 ? 128 : muse::tile8((rows + 1)/2);
+            Span at = p.scratch;
+            const muse::Inputs8 in(at, muse::WIDTH, 64, PIECE, true), mid(at, muse::INNER, 128, lists, false);
+            const Span gate = at, values = gate + size_t(PIECE)*muse::INNER*2;      // [rows][INNER] in FP16 each. All places together: 29 MB
+            const int open = muse::tile8(rows); const MTLSize groups = MTLSizeMake(muse::INNER/32, 1, 1), threads = muse::threads8(open);
+            in.make(e, p.input16, p.factor, rows, true);
+            e.wait();
+            e.step("feed.gate", ("muse_eight_gate_" + std::to_string(open)).c_str(), {l["ffn_gate"].data, in.codes, in.large, in.steps, in.list, gate, gate}, groups, threads, in.args);
+            e.wait();
+            e.step("feed.up", ("muse_eight_up_" + std::to_string(open)).c_str(), {l["ffn_up"].data, in.codes, in.large, in.steps, in.list, gate, values}, groups, threads, in.args);
+            e.wait();
+            mid.make(e, values, {}, rows, false);
+            e.wait();
+            mid.product(e, "feed.down", "muse_eight_down_", l["ffn_down"].data, p.owed, muse::WIDTH, rows);
+        }),
+        /*error*/ 2e-2, /*tokens*/ 1 << 30, /*round*/ PIECE};
+}
+const Register halves_lists(halves("muse.feed.unit.int8.halves", 0)), halves_one(halves("muse.feed.unit.int8.halves.one", PIECE));
+
 // Pieces of a prompt: thread groups of 32 rows, and of 16 for the last 1 to 16. Made for 17 to 32 rows, a question in a chat that is kept: with the weights opened once a
 // layer takes 1.74 ms at 28 rows instead of 3.05 with the check's kernels twice (M5, Muse's weights, same error, 1 January 2027; there gate and up ran side by side, with
 // a step for silu(gate)*up behind them). From about 41 rows on INT8 is faster (the two above).
