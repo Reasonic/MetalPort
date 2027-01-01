@@ -161,6 +161,16 @@ int main(int argc, char ** argv) { @autoreleasepool {
         chat->take_back(8);
         model->repeat({{chat.get(), next + 3, 8, true}});
         same("8 rows after a check that did not count", take(model->check({{chat.get(), next, 8, true}}), 8), right.data());
+        for (const int some : {1, 3, 5}) {       // as in a round: 8 rows are encoded, but fewer count
+            chat->take_back(8);
+            const auto alone = take(model->repeat({{chat.get(), next, some, true}}), some);
+            model->only = some;
+            const auto among = take(model->check({{chat.get(), next, 8, true}}), some);
+            model->only = 0;
+            same((std::to_string(some) + " rows that count of 8, and a check of " + std::to_string(some)).c_str(), among, alone.data());
+        }
+        chat->take_back(8);
+        model->check({{chat.get(), next, 8, true}});
         chat->take_back(5);
         model->check({{chat.get(), next + 3, 2, true}});
         same("3 rows after 5 of 8 and then 2", take(model->check({{chat.get(), next + 5, 3, true}}), 3), right.data() + 5*words);
@@ -219,6 +229,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (int rows : {1, 2, 4, 8, 16}) if (std::find(sizes.begin(), sizes.end(), rows) == sizes.end()) sizes.push_back(rows);
     std::sort(sizes.begin(), sizes.end());
     const char * along = getenv("CORE_ALONG");
+    if (const char * n = getenv("CORE_COUNT")) model->only = atoi(n);       // so many of a chat's rows count, the others are only encoded
     if (along) { sizes.clear(); for (const char * c = along; *c; c += *c == ',') sizes.push_back(int(strtol(c, (char **) &c, 10))); }
     const int rest = getenv("CORE_REST") ? atoi(getenv("CORE_REST")) : 0;
     const size_t once = sizes.size();

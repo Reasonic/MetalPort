@@ -110,10 +110,19 @@ struct Pass { uint expert, n, at[2]; };
 struct List { uint count, unused[3]; Pass pass[64]; };
 
 // One thread group, a SIMD group for each row of text. First the 8 best of 256, best first, and their shares: softmax over all, then divided by the sum of the chosen ones, is the same as softmax over the
-// chosen ones. Then the list of passes, a thread for each place. asked: rows of this set that somebody asked for.
-kernel void experts_choice(device const float * logits [[buffer(1)]], device List & list [[buffer(2)]], device float * share [[buffer(3)]], constant uint & asked [[buffer(30)]], ushort lane [[thread_index_in_simdgroup]], ushort t [[simdgroup_index_in_threadgroup]]) {
+// chosen ones. Then the list of passes, a thread for each place.
+// Only rows that count get into the list: a round is encoded for as many rows as a chat can have, and each chat's Check says how many there are. The others get a share of -1 and cost nothing further on.
+struct Asked { uint from, rows, chats; };      // the set's first row, its rows, and the chats of the whole check
+inline bool counts(device const Check * checks, constant Asked & a, uint t) {
+    if (t >= a.rows) return false;
+    bool some = false; for (uint i = 1; i <= a.chats; ++i) some = some || (a.from + t >= checks[i].row && a.from + t < checks[i].row + checks[i].rows);
+    return some;
+}
+kernel void experts_choice(device const float * logits [[buffer(1)]], device List & list [[buffer(2)]], device float * share [[buffer(3)]], device const Check * checks [[buffer(4)]], constant Asked & a [[buffer(30)]],
+        ushort lane [[thread_index_in_simdgroup]], ushort t [[simdgroup_index_in_threadgroup]]) {
     threadgroup uint ids[64]; threadgroup atomic_uint users[256][2], starts[2];      // bit masks of places: who uses an expert, and where passes begin
-    if (t < asked) {
+    if (!counts(checks, a, t)) { if (lane < 8 && t < 8) share[t*8 + lane] = -1; }
+    else {
         float v[8], best[8]; FOR_UNROLL (short i = 0; i < 8; ++i) v[i] = logits[t*256 + i*32 + lane];
         FOR_UNROLL (short k = 0; k < 8; ++k) {
             float top = v[0]; short at = 0; FOR_UNROLL (short i = 1; i < 8; ++i) if (v[i] > top) { top = v[i]; at = i; }
@@ -124,13 +133,13 @@ kernel void experts_choice(device const float * logits [[buffer(1)]], device Lis
         if (lane < 8) share[t*8 + lane] = exp(best[lane] - best[0])/sum;
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    const uint places = 8*asked, p = t*32 + lane, e = p < places ? ids[p] : 0; if (p == 0) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&starts[i], 0, memory_order_relaxed);
-    if (p < places) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&users[e][i], 0, memory_order_relaxed);
+    const uint p = t*32 + lane; const bool mine = p < 64 && counts(checks, a, p/8); const uint e = mine ? ids[p] : 0; if (p == 0) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&starts[i], 0, memory_order_relaxed);
+    if (mine) FOR_UNROLL (short i = 0; i < 2; ++i) atomic_store_explicit(&users[e][i], 0, memory_order_relaxed);
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (p < places) atomic_fetch_or_explicit(&users[e][p/32], 1u << p%32, memory_order_relaxed);
+    if (mine) atomic_fetch_or_explicit(&users[e][p/32], 1u << p%32, memory_order_relaxed);
     threadgroup_barrier(mem_flags::mem_threadgroup);
     const uint2 below = p < 32 ? uint2((1u << p) - 1, 0) : uint2(~0u, (1u << p%32) - 1); uint2 after = 0; bool start = false;      // a place begins a pass if an even number of its expert's users lies before it
-    if (p < places) {
+    if (mine) {
         const uint2 all = uint2(atomic_load_explicit(&users[e][0], memory_order_relaxed), atomic_load_explicit(&users[e][1], memory_order_relaxed)), before = all & below;
         after = all & ~below; after[p/32] &= ~(1u << p%32);
         start = (popcount(before.x) + popcount(before.y))%2 == 0; if (start) atomic_fetch_or_explicit(&starts[p/32], 1u << p%32, memory_order_relaxed);
@@ -221,7 +230,7 @@ kernel void experts_down(device const char * weights [[buffer(1)]], device const
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
     const int i = sg*32 + lane, t = i/8, o = i%8; if (t >= W) return;
-    float sum = 0; FOR_UNROLL (short k = 0; k < 8; ++k) sum += by[t*8 + k]*part[(t*8 + k)*8 + o];
+    float sum = 0; if (by[t*8] >= 0) FOR_UNROLL (short k = 0; k < 8; ++k) sum += by[t*8 + k]*part[(t*8 + k)*8 + o];      // less than 0: a row that does not count
     out[t*2048 + g*8 + o] = sum + shared[t*2048 + g*8 + o]/(1.0f + exp(-gate[t]));
 }
 #undef WEIGHT_ROWS

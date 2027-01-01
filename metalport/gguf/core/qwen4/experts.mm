@@ -15,19 +15,21 @@ bool as_in_the_file(const core::Layer & l) {
 }
 
 // Four steps in a row. The shared expert runs beside the router and the choice. 9 to 16 rows are two sets of 8 side by side.
+// Rows that were encoded but don't count (Check.rows of their chat) only get the shared expert.
 const Register four({"qwen4.experts", "qwen4.experts.four", false, 1, ROWS, true, {}, {"experts_router_few", "experts_router_tiles", "experts_q8", "experts_q8_glu", "experts_choice", "experts_glu", "experts_down"},
     [](const Chip & c, const core::Layer & l) { return c.matrices && c.threadgroup >= 1024 && as_in_the_file(l); },
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         constexpr int SET = 8;
         const int all = std::min(rows, SET), places = all*CHOSEN;       // of a set
-        struct Set { Span input, input16, owed, logits, gate, list, share, middle, both, shared; uint32_t rows; };
+        struct Set { Span input, input16, owed, logits, gate, list, share, middle, both, shared; uint32_t from, rows; };
         std::vector<Set> sets;
         Pieces piece{p.scratch};
         for (int from = 0; from < rows; from += SET) {
             const size_t at = size_t(from)*WIDTH;
-            sets.push_back({p.input + at*4, p.input16 + at*2, p.owed + at*4, piece(all*EXPERTS), piece(all), piece(65*4), piece(places), piece(places*INNER/2), piece(2*SET*INNER), piece(all*WIDTH), uint32_t(std::min(rows - from, SET))});       // middle is FP16
+            sets.push_back({p.input + at*4, p.input16 + at*2, p.owed + at*4, piece(all*EXPERTS), piece(all), piece(65*4), piece(places), piece(places*INNER/2), piece(2*SET*INNER), piece(all*WIDTH), uint32_t(from), uint32_t(std::min(rows - from, SET))});       // middle is FP16
         }
         struct Q8 { uint32_t in, out, from, to; };
+        struct Asked { uint32_t from, rows, chats; };
         const auto q8 = [&](const char * name, const char * function, const char * w, Span x, Span out, Q8 a) { e.step(name, function, {l[w].data, x, out}, groups(a.out/16), MTLSizeMake(256, 1, 1), a); };
         for (const Set & s : sets) {
             const bool few = all <= 4;
@@ -37,7 +39,7 @@ const Register four({"qwen4.experts", "qwen4.experts.four", false, 1, ROWS, true
         }
         e.wait();
         for (const Set & s : sets) {
-            e.step("experts.choice", "experts_choice", {s.logits, s.list, s.share}, groups(1), MTLSizeMake(size_t(32*all), 1, 1), s.rows);
+            e.step("experts.choice", "experts_choice", {s.logits, s.list, s.share, e.checks}, groups(1), MTLSizeMake(size_t(32*all), 1, 1), Asked{s.from, s.rows, uint32_t(p.chats)});
             q8("experts.shared_down", "experts_q8_glu", "ffn_down_shexp", s.both, s.shared, {INNER, WIDTH, INNER, WIDTH});
         }
         e.wait();

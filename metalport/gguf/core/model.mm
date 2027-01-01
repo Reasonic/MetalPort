@@ -282,6 +282,7 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
             need(parent >= 0 && (parent < r || !r), "a row continues an earlier one");
             *line++ = !p.parents || !r ? Line{uint32_t(p.tokens[r]), uint32_t(r), uint32_t(parent), r < 31 ? (2u << r) - 1 : ~0u} : Line{uint32_t(p.tokens[r]), own[parent].depth + 1, uint32_t(parent), own[parent].sees | 1u << r};
         }
+        if (only) c[i + 1].rows = std::min(c[i + 1].rows, uint32_t(only));
         pass.e.counts[i + 1] = p.count;
         pass.rows += p.count;
     }
