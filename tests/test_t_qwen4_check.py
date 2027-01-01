@@ -144,14 +144,14 @@ def test_the_matrix_before_the_delta_net_equals_a_plain_calculation(tmp_path):
 
 def test_the_matrix_before_the_delta_net_keeps_to_its_limits():
     host, shader = check.NET_HOST, check.NET_SHADER
-    assert "T < 2 || T > 3" in host and "T != ctx->mp_verify_width" in host and 'std::strstr(no, "NET2")' in host and 'std::strstr(no, "NET8")' in check.AHEAD_HOST
+    assert "T < 2 || T > 3" in host and "T != ctx->mp_verify_width" in host and 'std::strstr(no, "NET2")' in host
     assert all(f'"kernel_mp_check_net_{m}"' in shader and f'"kernel_mp_check_net_{m}"' in host for m in check.NET_ROWS)
     assert "@" not in host + shader and "FOR_UNROLL (short i" not in shader and "FOR_UNROLL (short n" not in shader
 
 
 def test_the_switches_do_not_turn_off_other_parts():
     """MP_M2_NO is searched as text: MP_M2_NO=PAIRROWS would also turn off PAIR and ROWS."""
-    others, mine = set(), {"STREAMGATE", "NET2", "NET8"}
+    others, mine = set(), {"STREAMGATE", "NET2"}
     for path in Path(check.__file__).parent.glob("build_*.py"):
         text = path.read_text()
         others |= set(re.findall(r'mp_m2_part\([^"\n]*"([A-Z0-9]+)"', text)) | set(re.findall(r'strstr\(\w+, \\?"([A-Z0-9]+)\\?"', text))

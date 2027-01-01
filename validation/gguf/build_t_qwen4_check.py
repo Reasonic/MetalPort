@@ -1,4 +1,4 @@
-"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel (MP_M2_NO=STREAMGATE turns it off), and the matrix before the delta net (NET2, NET8)."""
+"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel (MP_M2_NO=STREAMGATE turns it off), and the matrix before the delta net for 2 and 3 rows (NET2)."""
 from metalport.gguf.build_moe import replace_once
 from .build_prefill import CONTEXT, HOST
 
@@ -182,29 +182,5 @@ def net(src):
     return {**src, HOST: s, MATVEC: src[MATVEC] + NET_SHADER}
 
 
-# The same matrix with up to 8 rows: stock's kernel without reading the next block ahead, which kept twice as many values alive. MP_M2_NO=NET8 turns it off.
-FEW, DEVICE = "kernels/mul_mv_mma.metal", "ggml-metal-device.cpp"
-AHEAD_HEAD = "template<short NT, short RT>\nkernel void kernel_mul_mv_mma_q5_K_f32("
-AHEAD_FROM = "    snprintf(base, 256, \"kernel_mul_mv_mma_%s_%s_nt%d_rt%d\", ggml_type_name(tsrc0), ggml_type_name(tsrc1), nt, rt);\n"
-AHEAD_HOST = """    static const bool mp_ahead_rows = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "NET8"); }();
-    if (mp_ahead_rows && tsrc0 == GGML_TYPE_Q5_K && tsrc1 == GGML_TYPE_F32 && rt == 1 && nt == 4) snprintf(base, 256, "kernel_mp_check_ahead_q5_K");
-"""
-
-
-def ahead_shader(text):
-    at = text.index(AHEAD_HEAD)
-    body = text[at:text.index("template [[host_name(", at)]
-    ahead = "        const int ipn = min(ip + NSG, np - 1);\n        load_q5_K_mma_a<NT>(x, ipn, tile.fn, an);\n        load_q5_K_mma_b<RT>(y, ipn, xn);\n"
-    first = "    const int ip0 = min((int) sgitg, np - 1);\n    load_q5_K_mma_a<NT>(x, ip0, tile.fn, an);\n    load_q5_K_mma_b<RT>(y, ip0, xn);\n"
-    for old, new in (("kernel_mul_mv_mma_q5_K_f32", "kernel_mp_check_ahead_q5_K"), (ahead, ""), (first, ""),
-                     ("        mul_mv_mma_q5_K_a ac[NT];\n", "        load_q5_K_mma_a<NT>(x, ip, tile.fn, an);\n        load_q5_K_mma_b<RT>(y, ip, xn);\n        mul_mv_mma_q5_K_a ac[NT];\n")):
-        body = replace_once(body, old, new)
-    return "\n" + body + 'template [[host_name("kernel_mp_check_ahead_q5_K")]] kernel mul_mv_mma_t kernel_mp_check_ahead_q5_K<4, 1>;\n'
-
-
-def ahead(src):
-    return {**src, DEVICE: replace_once(src[DEVICE], AHEAD_FROM, AHEAD_FROM + AHEAD_HOST), FEW: src[FEW] + ahead_shader(src[FEW])}
-
-
 def apply(src):
-    return ahead(net(gate(trace(src))))
+    return net(gate(trace(src)))
