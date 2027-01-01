@@ -160,24 +160,60 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const std::string which = getenv("LONG_SWITCH") ? getenv("LONG_SWITCH") : "hand";
         core::need(which == "hand" || which == "last" || which == "both" || which == "batch", "LONG_SWITCH");
         double took[3] = {};
+        // for each run what may explain a slow one: the units' times, memory from the disk, and the processor time of all other programs while it ran, and between the run before and it
+        const auto programs = [] {
+            std::map<std::string, double> all;      // number and name of a program -> its processor time in s
+            FILE * o = popen("/bin/ps -Ao pid=,time=,comm=", "r"); char line[2048];
+            while (o && fgets(line, sizeof line, o)) {
+                int id = 0, used = 0; char time[64]; if (sscanf(line, "%d %63s %n", &id, time, &used) != 2 || id == getpid()) continue;
+                double seconds = 0; std::istringstream parts(time); for (std::string one; std::getline(parts, one, ':');) seconds = seconds*60 + atof(one.c_str());      // m:s, or h:m:s
+                std::string name = line + used; while (!name.empty() && name.back() == '\n') name.pop_back();
+                name = name.substr(name.rfind('/') + 1); if (name != "ps") all[std::to_string(id) + " " + name] = seconds;
+            }
+            if (o) pclose(o);
+            return all; };
+        std::map<std::string, double> others; double others_at = 0; bool noting = false; std::string note;
+        const auto others_since = [&] {             // since the last call: cores that the others used, the model preparation and the kernels' compiler in them, and the three largest
+            auto all = programs(); const double at = now(), span = at - others_at; std::map<std::string, double> used; double sum = 0;
+            for (const auto & o : all) { const auto was = others.find(o.first); const double d = o.second - (was == others.end() ? 0 : was->second); if (d > 0) { used[o.first.substr(o.first.find(' ') + 1)] += d; sum += d; } }
+            others = std::move(all); others_at = at;
+            std::vector<std::pair<double, std::string>> most; for (const auto & u : used) most.push_back({u.second, u.first}); std::sort(most.rbegin(), most.rend());
+            char text[300]; snprintf(text, sizeof text, "%.0f%% of a core in %.1f s (ANECompilerService %.2f s, MTLCompilerService %.2f s; most:", 100*sum/span, span, used["ANECompilerService"], used["MTLCompilerService"]);
+            std::string out = text; for (size_t i = 0; i < std::min<size_t>(3, most.size()); ++i) { snprintf(text, sizeof text, " %s %.2f s", most[i].second.c_str(), most[i].first); out += text; }
+            return out + ")"; };
         const auto one = [&](int length, bool before) { if (which == "hand" || which == "both") model.by_hand = before; if (which == "last" || which == "both") model.all_last = before; if (which == "batch") model.look_rows = before ? 0 : 64; chat->forget();
+            std::string between; rusage u = {}; if (noting) { between = others_since(); getrusage(RUSAGE_SELF, &u); }
+            const long disk = u.ru_majflt;
             const float * s = whole->read(*chat, ids.data(), length); std::vector<float> all(s, s + muse::TOKENS);
             took[0] = model.total*1e3; took[1] = model.chip*1e3; took[2] = model.neural_time*1e3;
+            if (noting) {
+                const std::string during = others_since(); getrusage(RUSAGE_SELF, &u);
+                int pressure = 0; size_t size = sizeof pressure; sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &size, nullptr, 0);
+                double wait = 0; std::string where; for (const auto * times : {&model.graphics_times, &model.neural.times}) for (size_t i = 0; i < times->size(); ++i) if ((*times)[i].to - (*times)[i].from > wait) { wait = (*times)[i].to - (*times)[i].from; where = (*times)[i].name; }
+                char text[700]; snprintf(text, sizeof text, "     %-6s %.0f ms: GPU %.0f, Neural Engine %.0f in %d products (%d repeated, %d replaced), processor %.0f, longest job %.0f ms (%s). %ld pages from the disk, pressure %d, heat %d.", before ? "before" : "now", took[0], took[1], took[2],
+                    int(model.neural_products), int(model.repeated), int(model.replaced), model.cores_time*1e3, wait*1e3, where.substr(0, 60).c_str(), u.ru_majflt - disk, pressure, int(NSProcessInfo.processInfo.thermalState));
+                note += std::string(text) + " Others: " + during + "; before it: " + between + "\n";
+            }
             s = whole->read(*chat, ids.data(), 1); all.insert(all.end(), s, s + muse::TOKENS);          // and one token behind it, which needs every layer's keys and values
             return all; };
         const auto middle = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return (v[(v.size() - 1)/2] + v[v.size()/2])/2; };
         one(lengths[0], true); one(lengths[0], false);          // makes what is made once
+        const auto mean = [](const std::vector<double> & v) { double sum = 0; for (const double x : v) sum += x; return sum/double(v.size()); };
+        int written = 0;
         const auto all = [&] {
             for (const int length : lengths) {
+                note.clear(); noting = true; others_since();
                 std::vector<double> t[2], chip[2], neural[2]; std::vector<float> scores[2];
                 for (int i = 0; i < 4*turns; ++i) {
                     const bool before = i%4 == 0 || i%4 == 3;
                     auto s = one(length, before);
+                    if (const char * to = getenv("LONG_TIMES")) write_times(std::string(to) + "-" + std::to_string(length) + "-" + std::to_string(written++) + (before ? "-before" : "-now"));
                     auto & old = scores[before];
                     if (!old.empty() && old != s) printf("     the same way gave other bits\n");
                     old = std::move(s);
                     t[before].push_back(took[0]); chip[before].push_back(took[1]); neural[before].push_back(took[2]);
                 }
+                noting = false;
                 const auto & a = scores[0], & b = scores[1];
                 double za = 0, zb = 0, kl = 0;
                 const float ma = *std::max_element(a.begin(), a.begin() + muse::TOKENS), mb = *std::max_element(b.begin(), b.begin() + muse::TOKENS);
@@ -208,13 +244,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
                     printf(" the draft's three layers: %s.", sums[0] == sums[1] && sums[0] ? "same bits" : "OTHER BITS");
                 }
                 for (int i = 0; i < 2*turns; ++i) printf(" %.0f/%.0f", t[1][size_t(i)], t[0][size_t(i)]);
-                printf("\n");
+                printf("\n     mean %.0f ms before, %.0f now, %+.1f%%; slowest %.0f and %.0f\n%s", mean(t[1]), mean(t[0]), 100*(mean(t[0])/mean(t[1]) - 1), *std::max_element(t[1].begin(), t[1].end()), *std::max_element(t[0].begin(), t[0].end()), note.c_str());
             }
         };
         all();
         if (const int load = getenv("LONG_LOAD") ? atoi(getenv("LONG_LOAD")) : 0) {
             const double start = now(); int count = 0;
+            note.clear(); noting = true; others_since();
             for (; now() - start < load; ++count) one(n, count%2);
+            noting = false; printf("the load's own prompts:\n%s", note.c_str());
             printf("after %.0f s of load with %d prompts of %d tokens, heat %d:\n", now() - start, count, n, int(NSProcessInfo.processInfo.thermalState));
             all();
         }
