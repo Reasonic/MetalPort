@@ -5,8 +5,9 @@
 //   pairs     for each tile 16 x (scale, minimum) as FP16: a weight is scale*code - minimum. The minimum is rounded, the scale is exact
 //   least     for each tile 16 bytes that no fast kernel reads: how to get the file's minimum back. It is a factor of 6 bits and an FP16 number, and
 //             the byte has the factor and two bits that say which FP16 number beside (rounded minimum)/factor it was
-// Why tiles: one SIMD group reads a tile in one stretch. On an M4 Max with 32 cores a product of 6656 x 19968 and 8 rows takes 197 us, in the file's order with the
-// same arithmetic 212, and only reading 192 (1 January 2027). 8, 32 and 64 outputs together were not better. With 1 row and with 16 no order matters.
+// Why tiles: one SIMD group reads a tile in one stretch. M4 Max with 32 cores, 8 rows, 1 January 2027: a product of 6656 x 19968 takes 196 us, in the file's order with
+// the same arithmetic 211, and only reading 181. All products of a check of Muse: 39.6 ms instead of 42.5 (calculated from single products). With 1 row and with 16 no
+// order matters. 8, 32 or 64 outputs together and the pairs inside the tiles were not better.
 #include "core.h"
 #include <arm_neon.h>
 #include <atomic>
