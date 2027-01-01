@@ -42,6 +42,7 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     join[2*LAYERS] = choose("draft.join", end);
     words = choose("draft.words", end);
     pairs = choose("draft.pairs", end);
+    luck_way = choose("draft.luck", end);
     grow = choose("draft.grow", end);
     copy = choose("draft.copy", end);
     load(end);
@@ -136,6 +137,10 @@ void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vecto
         e.counts[i + 1] = count;
         e.chat(i);
         pass(e, count, p);
+        if (luck[i].cold) {
+            p.cold = luck[i].cold; std::copy(luck[i].seed, luck[i].seed + 2, p.seed);
+            part(e, luck_way, count, end, p);
+        }
         part(e, grow, count, end, p);
     }
     std::copy(counts.begin(), counts.end(), e.counts);

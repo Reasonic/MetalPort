@@ -100,6 +100,10 @@ Register pairs(plain("draft.pairs", "draft.pairs.plain", {"draft_pairs"}, steps(
     e.wait();
     e.step("draft.pairs", "draft_pairs", {p.ids, p.unary, gate, end["selector_predecessor"].data, end["selector_successor"].data, p.next, p.pairs}, groups(rows), MTLSizeMake(BEST*32, 1, 1));
 })));
+struct Luck { uint32_t cold, seed0, seed1; };
+Register luck(plain("draft.luck", "draft.luck.plain", {"draft_luck"}, steps([](Encoder & e, const Layer &, const Places & p, int rows) {
+    e.step("draft.luck", "draft_luck", {p.ids, p.pairs}, groups(rows), LANES, Luck{p.cold, p.seed[0], p.seed[1]});
+})));
 // The next Checks are buffer 0. p.next: the first line of chat 0
 struct CopyUse { uint32_t rows, control; };
 Register copy(plain("draft.copy", "draft.copy.plain", {"draft_copy"}, steps([](Encoder & e, const Layer &, const Places & p, int) {

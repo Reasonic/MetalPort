@@ -10,6 +10,7 @@ struct Writer {
     core::Rounds rounds;
 
     Writer(core::Engine & engine, core::Model & target, const std::string & draft_path);
+    bool same_luck = true;                              // the draft adds the target's noise, if an answer is not greedy
     std::unique_ptr<core::Chat> chat();                 // with memory for the draft
     const float * read(core::Chat & chat, const int32_t * tokens, int count);        // a prompt. Scores of its last token
 

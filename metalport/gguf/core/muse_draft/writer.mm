@@ -64,6 +64,7 @@ void Writer::begin(const std::vector<Start> & list, int rows) {
         ((uint32_t *) (copy + 1))[s.chat->stored] = s.token;
         starts.push_back({s.wish, s.left, s.token, uint32_t(s.chat->stored)});
     }
+    for (size_t i = 0; i < list.size(); ++i) draft.luck[i] = same_luck ? Draft::Luck{list[i].wish.cold, {list[i].wish.seed[0], list[i].wish.seed[1]}} : Draft::Luck{};
     rounds.begin(starts, each);
     @autoreleasepool {                                  // the first round gets guesses too
         auto & engine = target.engine;
