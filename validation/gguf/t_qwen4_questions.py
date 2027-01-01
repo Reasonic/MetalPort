@@ -5,7 +5,7 @@ cannot tell harmless rounding from harmful. Answers can. The plan is fixed befor
   pilot   as for Muse: 8 texts, stock only, picks the level of each kind of question
   main    TEXTS other texts, 3 questions for each kind, stock against
             ne     fast mode with MP_READ_NE=1
-            cpu    stock with its first part on the processor, for comparison: a change that llama.cpp itself makes
+            cpu    stock with its first two layers on the processor (40 of 42 on the GPU, the draft head and the output count), for comparison: a change that llama.cpp itself makes
   pass    ne loses less than 3 points of right answers with 95% confidence (one-sided, texts as the unit), for at least 600 questions
 A text is read once. Each question starts at its end, so the text is rounded, and the question (under 256 tokens) stays on the GPU.
 

@@ -32,7 +32,7 @@ About 5% of the gain comes from other kernels that fast mode now shares with exa
 |---|---:|---:|---:|---:|
 | llama.cpp | 643 (59.5%) | | | |
 | Fast mode with the Neural Engine | 650 (60.2%) | +0.65 points, -0.79 to +2.09 | 33 | 40 |
-| llama.cpp with one layer on the processor | 640 (59.3%) | -0.28 points, -1.76 to +1.20 | 44 | 41 |
+| llama.cpp with its first two layers on the processor | 640 (59.3%) | -0.28 points, -1.76 to +1.20 | 44 | 41 |
 
 The range counts texts, not questions, because questions about one text are not independent. The last row is for comparison: a change that llama.cpp makes itself when a model does not fit on the GPU.
 
@@ -53,7 +53,7 @@ Against llama.cpp, 5 pieces of 4,096 tokens from public documentation and source
 | Batches of 512 tokens instead of 2,048 | 100.0% | 0 | 100.0% | 0 |
 | The prompt in two halves, without the Neural Engine | 100.0% | 0 | not measured | |
 | One product of one layer rounded to 16-bit floats | 97.2% ± 0.2% | 0.010 | 99.2% ± 0.1% | 0.002 |
-| llama.cpp with one layer on the processor | 95.5% ± 0.2% | 0.029 | 98.7% ± 0.1% | 0.006 |
+| llama.cpp with its first two layers on the processor | 95.5% ± 0.2% | 0.029 | 98.7% ± 0.1% | 0.006 |
 | **Fast mode with the Neural Engine** | **95.3% ± 0.2%** | 0.029 | **98.5% ± 0.1%** | 0.006 |
 
 **So the most likely next word differs in 4.7% of the positions on documents and in 1.5% on code.** This model reacts strongly to any small change, and a single rounded product already moves 2.8%. That is why the first bar, the same top choice in 98.5% of the positions, was given up for documents and replaced by the questions.
