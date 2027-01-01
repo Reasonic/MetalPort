@@ -61,7 +61,8 @@ def hashes(mode):
 
 def shared(src, pair=False):
     """What both modes get. It keeps every score bit. pair, for fast mode only: the CPU computes some rows of long prompts."""
-    return long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))
+    from . import build_t_chain_free as chain_free
+    return chain_free.apply(long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair)))))
 
 
 def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
