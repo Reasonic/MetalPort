@@ -1,7 +1,7 @@
 """The mixing weights of Qwen4's four streams for checks of 5 to 8 rows: kernel_mp_few_mix4 with more columns, or twice side by side, so the weights are
 read once or twice instead of once for every row.
 
-Same order of sums, so the same bits. For both modes. MP_M2_NO=MIXROWS turns it off.
+Same order of sums, so the same bits. For both modes. MP_M2_NO=STREAMMIX turns it off.
 
 Measured in real checks of two texts, every row bit-equal with and without it, in fast and exact mode (build t-join-draft-11, slices off):
 M4 Max, fast mode, 5 / 6 / 7 / 8 rows: 20.8 / 22.3 / 24.4 / 26.2 -> 20.6 / 22.1 / 24.1 / 26.0 ms (second of two rounds). M5, 8 rows: 51.2 -> 49.5 ms.
@@ -12,7 +12,7 @@ from .build_prefill import HOST
 from .build_t_qwen4_check import MATVEC
 
 ROWS = (3, 5, 6)
-RUN = """    static const bool mp_mix_rows = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "MIXROWS"); }();
+RUN = """    static const bool mp_mix_rows = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "STREAMMIX"); }();
     if (mp_mix_rows && out->ne[1] >= 5 && out->ne[1] <= 8 && w->ne[1] % 2 == 0) {
         // 5 or 6 rows at once, 7 or 8 in two parts side by side
         for (int from = 0, rows = int(out->ne[1]); from < rows; from += 4) {

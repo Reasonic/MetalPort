@@ -18,3 +18,9 @@ def test_it_runs_before_the_four_row_branch_and_needs_it():
     assert out[HOST].index("kernel_mp_few_mix\"") < out[HOST].index("kernel_mp_few_mix4") and out[mix.MATVEC].startswith("x\n")
     with pytest.raises(ValueError):
         mix.apply({HOST: "", mix.MATVEC: ""})
+
+
+def test_its_switch_turns_off_nothing_else():
+    # MP_M2_NO is searched as text, so no other switch may be a part of this one
+    others = "PAIR PROMPT COMPACT CHECKS ATTN STEP ROWS READS GROUP GLU FEW CHUNKS RANK GRAPHS SLICES STREAMGATE NET2 NET8".split()
+    assert '"STREAMMIX"' in mix.RUN and not any(name in "STREAMMIX" or "STREAMMIX" in name for name in others)
