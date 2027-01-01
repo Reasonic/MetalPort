@@ -17,6 +17,9 @@ struct Tiles16 {
     // of 4 bits, for the inputs 4*fn_of(l) to + 7
     device const uint4 * tile(int u) const { return (device const uint4 *) (codes + ulong(u)*TILE); }
     device const half2 * pair(int u) const { return pairs + u*16; }             // of its 16 outputs: weight = pair.x*code - pair.y
+    // The same by the group of 16 outputs m, or by the output, and the block of 256 inputs b
+    device const uint4 * tile(uint m, uint b) const { return tile(int(m*blocks + b)); }
+    half2 pair(uint output, uint b) const { return pair(int(output/16*blocks + b))[output%16]; }
     uint code(int output, int input) const {
         const int k = input%256;
         const uint word = tile(output/16*blocks + input/256)[k/64*32 + lane_of(output%8, k%32/4)][output%16/8*2 + k%64/32];
