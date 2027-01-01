@@ -107,19 +107,24 @@ void Model::load(Layer & layer) {
     }
     id<MTLBuffer> b = engine.room(all);
     resident += all;
+    std::vector<std::pair<const std::string *, Tensor *>> ordered;
     for (auto & [name, t] : layer.weights) {
         t.data.buffer = b;
-        auto * to = (uint8_t *) b.contents + t.data.at;
-        if (t.order == "file") { file.read(place(layer, name), to); continue; }
-        const auto & from = bytes(layer, name);
-        const auto & o = order_of(t.order);
-        o.make(engine.chip, t, from.data(), to);
-        if (getenv("CORE_CHECK_ORDER")) {
-            std::vector<uint8_t> back(from.size());
-            o.back(engine.chip, t, to, back.data());
-            if (back != from) fail("order %s loses something of %s", t.order.c_str(), name.c_str());
-        }
+        if (t.order == "file") file.read(place(layer, name), (uint8_t *) b.contents + t.data.at);
+        else { bytes(layer, name); ordered.push_back({&name, &t}); }
     }
+    const bool test = getenv("CORE_CHECK_ORDER");
+    dispatch_apply(ordered.size(), DISPATCH_APPLY_AUTO, ^(size_t i) {
+        const auto & [name, t] = ordered[i];
+        const auto & from = read.at(*name);
+        const auto & o = order_of(t->order);
+        auto * to = (uint8_t *) b.contents + t->data.at;
+        o.make(engine.chip, *t, from.data(), to);
+        if (!test) return;
+        std::vector<uint8_t> back(from.size());
+        o.back(engine.chip, *t, to, back.data());
+        if (back != from) fail("order %s loses something of %s", t->order.c_str(), name->c_str());
+    });
     read.clear();
 }
 
