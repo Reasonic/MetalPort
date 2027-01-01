@@ -14,15 +14,19 @@ static uint likely(uint h) { return hash(h, 12345)%WORDS; }
 static std::mt19937 g(3);
 static uint below(uint n) { return uint(g()%n); }
 
+static std::vector<float> scores_of(const std::vector<uint> & text) {
+    std::vector<float> x(WORDS);
+    const size_t n = text.size();
+    const uint h = hash(hash(hash(text[n - 1], n > 1 ? text[n - 2] : 0), n > 2 ? text[n - 3] : 0), uint(n - 1));
+    for (uint i = 0; i < WORDS; ++i) x[i] = float(hash(h, i) >> 20)*(6.0f/4096) + (i == likely(h) ? 6 : 0);
+    return x;
+}
+
 // The answer, one token at a time. text: with the last known token
 static std::vector<uint> answer(std::vector<uint> text, const Wish & w, int left, uint & done) {
     std::vector<uint> out;
-    std::vector<float> x(WORDS);
     for (done = 0; !done;) {
-        const size_t n = text.size();
-        const uint h = hash(hash(hash(text[n - 1], n > 1 ? text[n - 2] : 0), n > 2 ? text[n - 3] : 0), uint(n - 1));
-        for (uint i = 0; i < WORDS; ++i) x[i] = float(hash(h, i) >> 20)*(6.0f/4096) + (i == likely(h) ? 6 : 0);
-        const uint t = uint(choose(x.data(), w, uint(n)));
+        const uint t = uint(choose(scores_of(text).data(), w, uint(text.size())));
         text.push_back(t); out.push_back(t);
         for (uint i = 0; i < w.ends; ++i) if (w.end[i] == t) done = ROUND_END;
         if (int(out.size()) == left && !done) done = ROUND_LIMIT;
@@ -67,6 +71,7 @@ static int check(Engine & e) {
     for (int turn = 0; turn < 120; ++turn) {
         chats = turn%3 ? 1 : 1 + int(below(4)); each = chats == 1 ? 1 + int(below(16)) : 1 + int(below(uint(ROWS/chats)));
         std::vector<Rounds::Start> starts;
+        std::vector<std::vector<uint>> texts;
         std::vector<std::vector<uint>> want, got(static_cast<size_t>(chats));
         std::vector<uint> done(static_cast<size_t>(chats)), ended(static_cast<size_t>(chats));
         const int stop = turn%5 == 4 ? int(below(6)) : -1;      // chat 0 is stopped from outside after so many rounds
@@ -79,6 +84,7 @@ static int check(Engine & e) {
             }
             const bool greedy = below(2);
             Rounds::Start s{wish(WORDS, greedy ? 0 : 0.8, greedy ? 0 : 40, greedy ? 1 : 0.95, 0, g(), {1, 2, 3, 4, 5, 6, 7, 8}), 1 + int(below(300)), text.back(), uint(text.size() - 1)};
+            texts.push_back(text);
             want.push_back(answer(text, s.wish, s.left, done[size_t(i)]));
             starts.push_back(s);
         }
@@ -107,6 +113,22 @@ static int check(Engine & e) {
             size_t same = 0;
             while (same < got[n].size() && same < want[n].size() && got[n][same] == want[n][same]) ++same;
             printf("DIFFERENT: turn %d, chat %d of %d, %d rows each: %zu of %zu tokens, the first %zu the same, end %u instead of %u\n", turn, i, chats, each, got[n].size(), want[n].size(), same, ended[n], done[n]);
+            if (same < got[n].size() && same < want[n].size()) {
+                // would the chip's token be right behind another text? How far is it from winning?
+                auto text = texts[n];
+                text.insert(text.end(), want[n].begin(), want[n].begin() + int(same));
+                const auto & w = starts[n].wish;
+                const auto x = scores_of(text);
+                const auto all = allowed(x.data(), w);
+                printf("    temperature %s, position %zu, %zu tokens allowed.", w.cold ? "0.8" : "0", text.size(), all.size());
+                for (const uint t : {got[n][same], want[n][same]}) {
+                    const int score = round_fixed(x[t]), best = round_fixed(x[all[0].token]);
+                    size_t place = 0;
+                    while (place < all.size() && all[place].token != t) ++place;
+                    printf(" %s %u: number %zu of the allowed, gap %.4f, luck %.6f.", t == got[n][same] ? "Chip" : "Processor", t, place + 1, round_gap(best, score)/1048576.0, round_luck(round_behind(round_gap(best, score), w.cold), t, uint(text.size()), w.seed[0], w.seed[1])/16777216.0);
+                }
+                puts("");
+            }
             ++bad;
         }
     }

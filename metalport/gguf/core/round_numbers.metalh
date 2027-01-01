@@ -16,6 +16,7 @@ template<class T, class F> inline T as_type(F f) { T t; static_assert(sizeof t =
 #endif
 
 #define ROUND_ONE (1 << 24)             // distances and noise: 24 bits behind the point
+#define ROUND_GAPS (1u << 30)            // gaps end here: 1,024 nats
 #define ROUND_FAR (31u << 24)           // a token this far behind the best one has a chance below 1e-13 of the best one's and is never chosen
 
 // A score as a whole number with the same order. 0 and -0 are equal. INT_MIN: not a number.
@@ -35,9 +36,18 @@ ROUND_INLINE int round_fixed(float score) {
     return bits >> 31 ? -int(n) : int(n);
 }
 
-// How far a token is behind the best one after the temperature, in nats. cold: 65,536/temperature.
-ROUND_INLINE uint round_behind(int best, int score, uint cold) {
-    const ulong far = ulong(uint(best - score))*cold >> 12;
+// A score that nobody can choose: minus infinity
+ROUND_INLINE bool round_never(float score) { return as_type<uint>(score) == 0xff800000; }
+
+// How far a token is behind the best one, with 20 bits behind the point. The filters (top_k, top_p, min_p) look at this, before any temperature.
+ROUND_INLINE uint round_gap(int best, int score) {
+    const uint gap = uint(best) - uint(score);
+    return gap < ROUND_GAPS ? gap : ROUND_GAPS - 1;
+}
+
+// The same after the temperature, with 24 bits. cold: 65,536/temperature.
+ROUND_INLINE uint round_behind(uint gap, uint cold) {
+    const ulong far = ulong(gap)*cold >> 12;
     return far < ROUND_FAR ? uint(far) : ROUND_FAR;
 }
 
