@@ -51,3 +51,15 @@ def test_worker_compiles(tmp_path, source):
     dirs = [f"-I{PIN / d}" for d in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")]
     r = subprocess.run(["clang++", "-fsyntax-only", "-std=c++17", "-Wno-deprecated-declarations", *dirs, tmp_path / "engine.cpp"], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
+
+
+def test_caches_are_cleared_after_the_answer(source):
+    """Not before the next question, and never skipped twice."""
+    cpp = source[0] if isinstance(source, tuple) else source
+    loop = cpp[cpp.rindex("while (std::getline(std::cin,line))"):]
+    sent = loop.index("send(runtime.run(req));")
+    assert sent < loop.index("runtime.target.clear_ahead();") < loop.index("runtime.plugin->clear_ahead();")
+    body = cpp[cpp.index("    void clear() {"):]
+    assert body.index("if (tidy) { tidy = false; return; }") < body.index("llama_memory_clear(memory(), true);")
+    made = cpp[cpp.index("ctx.reset(llama_init_from_model(model, params));"):]
+    assert made.index("tidy = false;") < made.index("context creation failed")

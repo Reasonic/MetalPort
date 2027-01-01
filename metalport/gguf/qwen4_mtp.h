@@ -26,6 +26,7 @@ struct Qwen4Mtp final : ProposalSource {
         llama_set_embeddings_nextn(draft.ctx.get(),true,true);
     }
 
+    void clear_ahead() override { draft.clear_ahead(); }
     void reset(bool enabled) override {
         llama_set_embeddings_nextn(target.ctx.get(),enabled,false);
         pending = -1;

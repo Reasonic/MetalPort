@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <iomanip>
 #include <iostream>
@@ -86,15 +87,23 @@ struct Context {
             params.n_samplers = 1;
         }
         ctx.reset(llama_init_from_model(model, params));
+        tidy = false;
         check(bool(ctx), "context creation failed");
         batch.reset(llama_batch_ext_init(ctx.get()));
         check(bool(batch), "batch allocation failed");
     }
 
     llama_memory_t memory() const { return llama_get_memory(ctx.get()); }
+    bool tidy = false;
     void clear() {
+        if (tidy) { tidy = false; return; }      // done after the last answer, and nothing has run since
         llama_synchronize(ctx.get());
         llama_memory_clear(memory(), true);
+    }
+    // Clear now what the next request would have to clear before its first token. Only for a context that is not used until then.
+    void clear_ahead() {
+        clear();
+        tidy = true;
     }
     void trim(int pos) {
         check(llama_memory_seq_rm(memory(), 0, pos, -1), "rollback unsupported");
@@ -154,6 +163,7 @@ struct Context {
 struct ProposalSource {
     virtual ~ProposalSource() = default;
     virtual void reset(bool enabled) = 0;
+    virtual void clear_ahead() {}      // after an answer, see Context::clear_ahead
     // Stateful plugins opt in by providing a complete, worker-local checkpoint.
     virtual size_t checkpoint_size() { return 0; }
     virtual bool save_checkpoint(std::vector<uint8_t> &) { return false; }
@@ -946,6 +956,12 @@ int main(int argc, char ** argv) try {
                 continue;
             }
             send(runtime.run(req));
+            // The answer is out. A request that is already waiting waits no longer than it did when clearing came first.
+            // Switch it off with MP_M2_NO=TIDY.
+            static const char * off = std::getenv("MP_M2_NO");
+            if (off && std::strstr(off,"TIDY")) continue;
+            runtime.target.clear_ahead();
+            if (runtime.plugin) runtime.plugin->clear_ahead();
         }
     }
     llama_backend_free();
