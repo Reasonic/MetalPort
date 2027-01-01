@@ -1,0 +1,48 @@
+// Muse's draft as the engine uses it: loads its weights, and adds its steps to somebody else's submission.
+#pragma once
+#include "../model.h"
+#include "../muse_draft.h"
+#include "../rounds.h"
+
+namespace muse_draft {
+
+// What the draft uses of the target: its embedding, and its output table with the way that was chosen for it
+struct Target { const muse::Layer & start, & end; const core::Choice * table; };
+
+// What a chat keeps for the draft
+struct Memory : core::Chat::Extra { id<MTLBuffer> blocks = nil, table = nil, text = nil; Memory(core::Engine & engine, int room); };        // text: see Places::history
+
+struct Draft : core::Model {
+    Span taken[TAKEN];                          // places for the target's joins, in layers TAKEN_LAYERS. Room for `rows` rows each
+
+    Draft(core::Engine & engine, const std::string & path, int room, Target target, int rows = ROWS);      // rows: the most of a check
+
+    // All of them go into the caller's encoder, behind a target's check that has filled `taken`. They wait inside and behind their last step.
+    // A check of text that nobody guessed: its rows go to the chats' memory, 16 at a time. Encoder::checks as in the check. skip: so many of each chat's first rows aren't needed
+    void store(core::Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip = 0);
+    // A round, after the tokens were chosen: the rows that stay go to memory, and each chat gets its next guesses, up to `each` rows with the next token.
+    // Leaves Encoder::checks at the next checks
+    void guess(core::Encoder & e, const core::Trip & trip, int each, const std::vector<Memory *> & chats);
+    // Only the guesses: for the first round after a prompt
+    void aim(core::Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats);
+
+    struct Luck { uint32_t cold = 0, seed[2] = {0, 0}; } luck[core::CHATS];        // of each chat's Wish. cold 0: greedy
+    bool copies = true;                         // guess from the text too
+    Places places;                              // for tests
+    std::function<void(const char * name, int layer, Span values)> seen;        // for tests: after the step that made them, which is not finished yet
+    void pass(core::Encoder & e, int count, const Places & p);                  // one chat's pass with so many places. Encoder::chat is set
+
+private:
+    Layer layers[LAYERS], end;
+    Target target;
+    const core::Choice * fuse, * keys[LAYERS], * take, * start, * join[2*LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * words, * pairs, * luck_way, * grow, * copy;
+    void part(core::Encoder & e, const core::Choice * c, int rows, const core::Layer & l, const Places & p);
+    void fresh(core::Encoder & e, int rows, const Places & p);
+
+    std::unique_ptr<core::Chat> chat() override { core::fail("a draft has no chats of its own"); }
+    int vocabulary() const override { return TOKENS; }
+    void encode(Pass &, const std::vector<core::Part> &, const core::Places &) override { core::fail("a draft has no check of its own"); }
+    Span score_place() const override { return places.scores; }
+};
+
+}  // namespace muse_draft

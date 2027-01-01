@@ -1,0 +1,192 @@
+#include "draft.h"
+#include "copy.h"
+#include <algorithm>
+#include <cstddef>
+
+namespace muse_draft {
+using namespace core;
+
+Memory::Memory(Engine & engine, int room) {
+    const size_t count = (size_t(room) + muse::BLOCK - 1)/muse::BLOCK, block = LAYERS*SHARE;
+    blocks = engine.room(count*block);
+    table = engine.room(count*8);
+    text = engine.room(sizeof(Copy) + (size_t(room) + 2*ROWS)*4);
+    for (size_t i = 0; i < count; ++i) ((uint64_t *) table.contents)[i] = blocks.gpuAddress + i*block;
+}
+
+Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int rows) : Model(engine, path, room, false), target(t) {
+    expect("dflash.", {{"block_count", LAYERS}, {"block_size", PLACES}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED}, {"attention.key_length", HEAD},
+        {"attention.value_length", HEAD}, {"attention.sliding_window", WINDOW}, {"attention.layer_norm_rms_epsilon", EPS}, {"attention.causal", 0}, {"rope.freq_base", ROPE}, {"conv_group_size", GROUP}, {"conv_kernel_size", 2},
+        {"selector_rank", RANK}, {"selector_top_k", BEST}});
+    need(file.numbers["tokenizer.ggml.mask_token_id"] == MASK, "the draft has another mask token");
+    need(t.start["token_embd"].order == "file", "the draft reads the embedding in the order of the file");
+    std::vector<core::Layer *> all;
+    for (auto & l : layers) all.push_back(&l);
+    fill(all, end, "");
+    for (int i = 0; i < LAYERS; ++i) {
+        auto & l = layers[i];
+        keys[i] = choose("draft.keys", l);
+        join[2*i] = choose("draft.join", l);
+        attention[i] = choose("draft.attention", l);
+        join[2*i + 1] = choose("draft.join", l);
+        for (const char * w : {"attn_k", "attn_v"}) {           // both parts read them
+            auto order = [&](const Choice * c) { for (int rows : {8, 4, 2, 1}) if (c->at[rows]) { auto it = c->at[rows]->orders.find(w); return it == c->at[rows]->orders.end() ? std::string("file") : it->second; } return std::string(); };
+            need(order(keys[i]) == order(attention[i]), "draft.keys and draft.attention want another order of the same weights");
+        }
+        feed[i] = choose("muse.feed", l);
+        load(l);
+    }
+    fuse = choose("draft.fuse", end);
+    take = choose("draft.take", end);
+    start = choose("draft.start", end);
+    join[2*LAYERS] = choose("draft.join", end);
+    words = choose("draft.words", end);
+    pairs = choose("draft.pairs", end);
+    luck_way = choose("draft.luck", end);
+    grow = choose("draft.grow", end);
+    copy = choose("draft.copy", end);
+    load(end);
+    constexpr size_t ROW = size_t(WIDTH)*4;
+    auto & p = places;
+    std::vector<std::pair<Span *, size_t>> list = {{&p.stream, PLACES*ROW}, {&p.added, PLACES*ROW}, {&p.owed, PLACES*ROW}, {&p.input, PLACES*ROW}, {&p.input16, PLACES*ROW/2}, {&p.factor, PLACES*4}, {&p.sums, PLACES*ROW/256},
+        {&p.scores, size_t(PLACES)*TOKENS*4}, {&p.scratch, Places::SCRATCH}, {&p.sum, ROWS*ROW}, {&p.fresh, size_t(LAYERS)*2*SHARED*ROWS*HEAD*2}, {&p.mix, size_t(2)*PLACES*4*GROUPS*4}, {&p.ids, PLACES*BEST*4}, {&p.unary, PLACES*BEST*4}, {&p.pairs, PLACES*BEST*BEST*4}};
+    for (auto & s : taken) list.push_back({&s, size_t(rows)*ROW});
+    plan(list);
+    for (int k = 0; k < TAKEN; ++k) p.taken[k] = taken[k];
+    p.soften = engine.chip.unit;
+    p.raw = true;
+}
+
+void Draft::part(Encoder & e, const Choice * c, int rows, const core::Layer & l, const Places & p) {
+    const Way * w = c->at[rows];
+    if (!w) fail("no way for %s with %d rows", c->part, rows);
+    e.round = w->round;
+    w->encode(e, l, p, rows);
+    e.round = 1;
+    e.wait();
+}
+
+void Draft::fresh(Encoder & e, int rows, const Places & given) {
+    Places p = given;
+    p.input16.buffer = keys[0]->at[rows] && keys[0]->at[rows]->input16 ? given.input16.buffer : nil;
+    e.chat(-1);
+    part(e, fuse, rows, end, p);
+    for (int i = 0; i < LAYERS; ++i) part(e, keys[i], rows, layers[i], p);
+}
+
+void Draft::store(Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip) {
+    const std::vector<int> counts(e.counts, e.counts + CHATS + 1);
+    for (int i = 0; i < check.chats; ++i) for (int from = skip; from < check.guests[i].rows; from += ROWS) {
+        const int n = std::min(ROWS, check.guests[i].rows - from);
+        const size_t row = size_t(check.guests[i].row + from);
+        // for the parts this is a check of one chat and n rows
+        const Span all = e.checks;
+        Places p = places;
+        p.chats = 1;
+        p.guests[0].rows = n;
+        p.lines = check.lines + row*sizeof(Line);
+        p.table[0] = {chats[size_t(i)]->table, 0};
+        for (auto & t : p.taken) t = t + row*WIDTH*4;
+        p.text = true;
+        p.from = from;
+        e.checks = all + size_t(i)*sizeof(Check);           // so its Check is number 0, and that of chat 0 is the same
+        e.counts[0] = e.counts[1] = n;
+        fresh(e, n, p);
+        part(e, take, n, end, p);
+        e.checks = all;
+    }
+    std::copy(counts.begin(), counts.end(), e.counts);
+    e.chat(-1);
+}
+
+void Draft::guess(Encoder & e, const Trip & trip, int each, const std::vector<Memory *> & chats) {
+    Places p = places;
+    p.lines = trip.lines;
+    p.chats = int(chats.size());
+    for (int i = 0; i < p.chats; ++i) {
+        p.guests[i].row = i*each; p.guests[i].rows = each;
+        p.table[i] = {chats[size_t(i)]->table, 0};
+        p.path[i] = trip.records + size_t(i)*Rounds::RECORD + offsetof(Record, path);
+    }
+    if (copies) {                                   // beside the first steps of `fresh`: they have nothing to do with each other
+        for (int i = 0; i < p.chats; ++i) { p.record[i] = trip.records + size_t(i)*Rounds::RECORD; p.history[i] = {chats[size_t(i)]->text, 0}; }
+        p.next = trip.next_lines;
+        p.guesses = each;
+        e.checks = trip.next_checks;
+        e.chat(-1);
+        copy->at[each]->encode(e, end, p, each);
+    }
+    e.checks = trip.checks;
+    fresh(e, p.chats*each, p);
+    e.checks = trip.next_checks;
+    e.chat(-1);
+    part(e, take, p.chats*each, end, p);
+    aim(e, trip.next_checks, trip.next_lines, each, chats);
+}
+
+void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats) {
+    Places p = places;
+    p.guesses = each;
+    const int count = each > 8 ? 16 : 8;            // a shorter tree never goes deeper than the pass
+    const std::vector<int> counts(e.counts, e.counts + CHATS + 1);
+    e.checks = checks;
+    for (int i = 0; i < int(chats.size()); ++i) {
+        p.chat = i;
+        p.table[i] = {chats[size_t(i)]->table, 0};
+        p.next = lines + size_t(i)*size_t(each)*sizeof(Line);
+        e.counts[i + 1] = count;
+        e.chat(i);
+        pass(e, count, p);
+        if (luck[i].cold) {
+            p.cold = luck[i].cold; std::copy(luck[i].seed, luck[i].seed + 2, p.seed);
+            part(e, luck_way, count, end, p);
+        }
+        part(e, grow, count, end, p);
+    }
+    std::copy(counts.begin(), counts.end(), e.counts);
+    e.chat(-1);
+}
+
+void Draft::pass(Encoder & e, int count, const Places & given) {
+    Places p = given;
+    const auto show = [&](const char * name, int layer, Span values) { if (seen) seen(name, layer, values); };
+    p.join = Places::FIRST;
+    const auto before = [&](const Choice * joined, const Choice * next, const Layer & l, const char * norm) {
+        p.norm = l[norm].data;
+        p.input16.buffer = next->at[count] && next->at[count]->input16 ? given.input16.buffer : nil;
+        part(e, joined, count, l, p);
+        std::swap(p.stream, p.added);
+        p.turn = 1 - p.turn;
+        p.join = Places::MIDDLE;
+        p.before = &l;
+    };
+    part(e, start, count, target.start, p);
+    show("inp_noise_embd", -1, p.stream);
+    for (int i = 0; i < LAYERS; ++i) {
+        const auto & l = layers[i];
+        p.second = false;
+        before(join[2*i], attention[i], l, "attn_norm");
+        if (i) show("l_out", i - 1, p.stream);
+        show("attn_conv_in", i, p.input);
+        part(e, attention[i], count, l, p);
+        p.second = true;
+        before(join[2*i + 1], feed[i], l, "ffn_norm");
+        show("ffn_conv_in", i, p.input);
+        part(e, feed[i], count, l, p);
+        show("ffn_out", i, p.owed);
+    }
+    p.second = false;
+    p.join = Places::LAST;
+    p.norm = end["output_norm"].data;
+    p.table_way = target.table->at[count];
+    p.table_layer = &target.end;
+    need(p.table_way, "the target's table has no way for the draft's places");
+    p.input16.buffer = p.table_way->input16 || words->at[count]->input16 ? given.input16.buffer : nil;
+    part(e, join[2*LAYERS], count, end, p);
+    show("l_out", LAYERS - 1, p.added);
+    show("result_norm", -1, p.input);
+    part(e, words, count, end, p);
+    part(e, pairs, count, end, p);
+}
+
+}  // namespace muse_draft

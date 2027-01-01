@@ -1,0 +1,101 @@
+// The numbers of round.metal: scores as whole numbers, shares, and a token's own noise. Metal and C++ calculate the same. For #include, also by a draft that adds
+// the same noise to its scores.
+#ifndef __METAL_VERSION__
+#pragma once
+#include <cstdint>
+#include <cstring>
+namespace core {
+using uint = uint32_t; using ulong = uint64_t;
+struct uint4 { uint x, y, z, w; uint operator[](uint i) const { return (&x)[i]; } };
+inline uint mulhi(uint a, uint b) { return uint(ulong(a)*b >> 32); }
+inline uint clz(uint a) { return a ? uint(__builtin_clz(a)) : 32; }
+template<class T, class F> inline T as_type(F f) { T t; static_assert(sizeof t == sizeof f); memcpy(&t, &f, sizeof t); return t; }
+#define ROUND_INLINE inline
+#else
+#define ROUND_INLINE static inline
+#endif
+
+#define ROUND_ONE (1 << 24)             // distances and noise: 24 bits behind the point
+#define ROUND_FAR (31u << 24)           // a token this far behind the best one has a chance below 1e-13 of the best one's and is never chosen
+
+// A score as a whole number with the same order. 0 and -0 are equal. INT_MIN: not a number.
+ROUND_INLINE int round_order(float score) {
+    const int bits = as_type<int>(score);
+    if ((bits & 0x7fffffff) > 0x7f800000) return int(0x80000000);
+    return bits >= 0 ? bits : -(bits & 0x7fffffff);
+}
+
+// A score with 20 bits behind the point, cut off. Exact for scores of at least 8, like FP32 itself. Beyond 2,000 it stays there.
+ROUND_INLINE int round_fixed(float score) {
+    const uint bits = as_type<uint>(score), most = 2000u << 20;
+    const int shift = int(bits >> 23 & 255) - 127 - 23 + 20;
+    const uint digits = (bits & 0x7fffff) | 0x800000;
+    uint n = shift >= 8 ? most : shift >= 0 ? digits << shift : shift > -24 ? digits >> -shift : 0;
+    if (n > most) n = most;
+    return bits >> 31 ? -int(n) : int(n);
+}
+
+// How far a token is behind the best one after the temperature, in nats. cold: 65,536/temperature.
+ROUND_INLINE uint round_behind(int best, int score, uint cold) {
+    const ulong far = ulong(uint(best - score))*cold >> 12;
+    return far < ROUND_FAR ? uint(far) : ROUND_FAR;
+}
+
+// 2^30 * e^-far: a token's share beside the best one's 2^30.
+ROUND_INLINE uint round_share(uint far) {
+    const ulong bits = ulong(far)*3098164009u;              // in powers of two, 2^31/ln 2. 55 bits behind the point
+    const uint whole = uint(bits >> 55);
+    if (whole > 30) return 0;
+    const uint y = mulhi(uint(bits >> 23), 2977044472u);    // the rest in nats, 2^32*ln 2. 32 bits behind the point
+    uint sum = 0x80000000u;
+    for (uint k = 10; k; --k) sum = 0x80000000u - mulhi(y, sum)/k;
+    return sum >> 1 >> whole;
+}
+
+// log2(a), 26 bits behind the point, bit by bit. a > 0
+ROUND_INLINE uint round_log2(uint a) {
+    const uint zeros = clz(a);
+    uint m = a << zeros, log = 31 - zeros;
+    for (int i = 0; i < 26; ++i) {
+        m = mulhi(m, m);                                    // from [1, 2) to [1, 4), with 30 bits behind the point
+        const uint high = m >> 31;
+        log = log << 1 | high;
+        if (!high) m <<= 1;
+    }
+    return log;
+}
+
+// -ln(-ln(u)) for the random number u = 1 - (r + 1/2)/2^32
+ROUND_INLINE int round_noise(uint r) {
+    // -ln(u), for small numbers by its series, which keeps all their digits. 33 bits behind the point, rising with r
+    ulong e;
+    if (r < 1u << 24) { const ulong square = ulong(r)*r >> 32; e = 2*ulong(r) + 1 + square + (square*r >> 31)/3; }
+    else {
+        const uint rest = 0u - r;                           // 2^32*u + 1/2
+        const uint down = rest >> 31 ? (32u << 26) - round_log2(rest) : (33u << 26) - round_log2(2*rest - 1);
+        e = ulong(down)*2977044472u >> 25;
+    }
+    const uint high = uint(e >> 32), up = high ? 32 - clz(high) : 0;
+    const uint log = round_log2(uint(e >> up)) + (up << 26);        // log2(-ln(u)) + 33, 26 bits
+    const int behind = (33 << 25) - int(log >> 1);          // -log2(-ln(u)), 25 bits
+    const ulong size = ulong(uint(behind < 0 ? -behind : behind))*2977044472u >> 33;
+    return behind < 0 ? -int(size) : int(size);
+}
+
+// Philox 4x32-10 (Salmon and others, 2011): four random numbers from a counter and a key.
+ROUND_INLINE uint4 round_random(uint4 c, uint key0, uint key1) {
+    for (int i = 0; i < 10; ++i) {
+        const uint a = mulhi(0xD2511F53u, c.x), b = 0xD2511F53u*c.x, d = mulhi(0xCD9E8D57u, c.z), e = 0xCD9E8D57u*c.z;
+        c = uint4{d ^ c.y ^ key0, e, a ^ c.w ^ key1, b};
+        key0 += 0x9E3779B9u; key1 += 0xBB67AE85u;
+    }
+    return c;
+}
+
+// What a token gets in the contest at a place of the text. The largest wins, the lowest number among equals.
+ROUND_INLINE int round_luck(uint far, uint token, uint place, uint seed0, uint seed1) {
+    return round_noise(round_random(uint4{token >> 2, place, 0, 0}, seed0, seed1)[token & 3]) - int(far);
+}
+#ifndef __METAL_VERSION__
+}  // namespace core
+#endif
