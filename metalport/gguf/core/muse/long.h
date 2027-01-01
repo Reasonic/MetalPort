@@ -44,7 +44,7 @@ struct Long {
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
     // for tests: what the steps of a layer leave, [count] FP32 or FP16. Everything is then waited for
     std::function<void(const char * name, int layer, const void * values, size_t count, bool half)> peek;
-    std::vector<int> asked;             // for tests, with `watch`: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
+    std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
     Span answers;
     bool trace = false;
     std::map<std::string, std::pair<double, int>> steps;
