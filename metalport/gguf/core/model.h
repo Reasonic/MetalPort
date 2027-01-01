@@ -104,7 +104,7 @@ struct Model {
     virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants
-    int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many. CORE_PIECE=N: another number, for a model that can go in sets
+    int most = ROWS;                                // rows there is room for: WIDEST or PIECE if every part has a way for so many. CORE_PIECE=N: another number, for a model that can go in sets
     // A piece of more than ROWS rows goes through a part that has no way for so many in sets of at most ROWS, one behind the other inside the same submission. Each set is a small piece of its own, with a Check
     // and lines of its own. Chats that keep states change the place with every set (Check.turn), so the number of sets is odd: then the last one leaves its state where the whole piece would
     virtual bool in_sets() const { return false; }

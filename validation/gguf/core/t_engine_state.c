@@ -14,7 +14,7 @@
 enum { MOST = 2048, ENTRIES = MOST/256 + 1, ALL = 1 << 30 };
 static mp_engine * e;
 static mp_info info;
-static int bad, want = 64;
+static int bad, want = 64, most = ALL;          /* most: tokens in a piece of a prompt, if the engine would take more */
 typedef struct { uint64_t number; int stored, count; int32_t text[MOST + 1]; uint64_t table[MP_KINDS][ENTRIES]; mp_piece state; } Chat;     /* text[stored] is the newest token, count: tokens of the answer */
 typedef struct { int count; int32_t ids[MOST]; char name[32]; } Prompt;
 static Prompt prompts[8];
@@ -48,7 +48,7 @@ static double read_all(Chat * c, const int32_t * ids, int count) {
     memcpy(c->text + c->stored, ids, (size_t) count*4);
     must(mp_soon(e, c->text, c->stored, c->stored + count), "tokens that come soon");
     for (int left = count; left;) {
-        const int n = mp_cut(e, c->stored, left, 0);
+        const int cut = mp_cut(e, c->stored, left, 0), n = cut < most ? cut : most;
         room(c, c->stored + n);
         const mp_part p = part(c, 1);
         mp_result r;
@@ -187,6 +187,24 @@ int main(int argc, char ** argv) {
         used = leave(c, 1);
     }
     must(mp_give(e, &used), "giving a state back");
+
+    /* A long prompt in the pieces that the engine likes best, and in shorter ones. The draft has to know all of it too, so also as many rounds */
+    {
+        static int32_t ids[700];
+        for (int i = 0, k = 0, at = 0; i < 700; ++i) { ids[i] = prompts[k].ids[at++]; if (at == prompts[k].count) { at = 0; k = (k + 1)%known; } }
+        Chat * two[2];
+        double ms[2]; int rounds[2];
+        for (int i = 0; i < 2; ++i) {
+            most = i ? 256 : ALL;
+            two[i] = chat();
+            ms[i] = read_all(two[i], ids, 700);
+            rounds[i] = go_on(&two[i], 1, want, ALL, NULL, 0);
+        }
+        most = ALL;
+        printf("700 tokens in %.1f ms, pieces of at most 256: %.1f ms. %d and %d rounds\n", ms[0], ms[1], rounds[0], rounds[1]);
+        check(alike(two[0], two[1], 700 + want) && rounds[0] == rounds[1], "a long prompt: the same answer and as many rounds for both sizes of pieces");
+        leave(two[0], 0); leave(two[1], 0);
+    }
 
     /* A second question, first without any other chat, then two chats in turns */
     const int first = 24;

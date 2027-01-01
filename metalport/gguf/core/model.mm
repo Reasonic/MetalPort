@@ -280,8 +280,12 @@ void Chat::own(Engine & engine, const std::vector<Shelf> & shelves) {
 
 void Model::settle(std::initializer_list<const Choice *> last) {
     if (const char * v = getenv("CORE_PIECE"); v && in_sets()) { most = atoi(v); need(most >= ROWS && most <= WIDEST, "CORE_PIECE is a number of rows"); return; }
-    most = PIECE;
-    for (const auto & c : choices) if (std::find(last.begin(), last.end(), c.get()) == last.end()) for (int rows = 1; rows <= PIECE; ++rows) if (!c->at[rows]) { most = ROWS; return; }
+    // the most that every part can do in one
+    const auto all_can = [&](int upto) {
+        for (const auto & c : choices) if (std::find(last.begin(), last.end(), c.get()) == last.end()) for (int rows = 1; rows <= upto; ++rows) if (!c->at[rows]) return false;
+        return true;
+    };
+    most = all_can(WIDEST) ? WIDEST : all_can(PIECE) ? PIECE : ROWS;
 }
 
 void Model::walk() {
