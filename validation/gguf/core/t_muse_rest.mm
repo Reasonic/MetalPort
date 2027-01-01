@@ -132,6 +132,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const double to = now();
         if (r < 0) continue;            // the first round makes the memory
         arm.ms.push_back((to - from)*1e3);
+        printf("  run %d %s %.0f ms\n", r + 1, arm.name.c_str(), arm.ms.back());       // what is known stays known if something fails later
         if (pieces) continue;
         const auto & g = model->graphics_times;
         if (g.empty()) { printf("no times\n"); return 1; }
