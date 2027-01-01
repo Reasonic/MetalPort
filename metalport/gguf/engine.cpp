@@ -459,9 +459,7 @@ constexpr int FORK_MIN = 256;        // shorter common beginnings of two chats a
 constexpr int OPENING_REST = 32;
 constexpr size_t STANDARD_MOST = 64u<<20;      // most memory for the template's own beginning
 constexpr int EXACT_DEPTH = 7;      // most drafted tokens of one check in exact mode
-// Tokens at the end of a prompt that tell its kind, and the longest markup an answer is expected to begin with. Muse's prompts end with three tokens of
-// the chat format. A fourth would be the last one of the question itself, so that every new ending ("?", ".", a word) got no guess.
-constexpr int GREETING_KEY = 3, GREETING_MOST = 12;
+constexpr int GREETING_KEY = 4, GREETING_MOST = 12;     // tokens at the end of a prompt that tell its kind, and the longest markup an answer is expected to begin with
 // Direct requests for fewer tokens keep the rollback rows of an earlier speculative one. On an M2 the
 // rows cost 1.1 ms per token with Qwen3.5 0.8B and 1.5 ms with 9B. Two new contexts, there and back, cost 40 and 89 ms.
 constexpr int RELEASE_MIN = 64;

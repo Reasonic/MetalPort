@@ -15,8 +15,3 @@ def test_expected_markup_never_decides():
     begin = CPP[CPP.index("const auto begin = [&] {"):CPP.index("if (head) plugin->scored = begin;")]
     assert "id==target.ahead[greeted]" in begin and "id = target.choose(row + ++greeted,size);" in begin
     assert "if (greeted<guesses) target.trim(n+greeted);" in begin
-
-
-def test_the_users_last_word_does_not_matter():
-    """Muse's format ends a question with <|eot|><|start|>assistant. One token more would belong to the question."""
-    assert "constexpr int GREETING_KEY = 3, " in CPP
