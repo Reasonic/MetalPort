@@ -70,7 +70,9 @@ struct Model {
     void start(Chat & chat, const int32_t * tokens, int count, Follow follow = {}, int guesses = 0);
     virtual bool can_guess() const { return false; }            // a state that can't be taken back would keep wrong guesses
     const float * finish(const Stop & stop = nullptr);
-    int piece(int left, int stored) const { return std::min(left, left >= long_from(stored) ? LONGEST : most); }        // tokens of the next piece behind so many stored ones, if so many are left
+    int piece(int left, int stored) const { return left >= long_from(stored) ? std::min(left, LONGEST) : left <= most ? left : first_of(left); }       // tokens of the next piece behind so many stored ones, if so many are left
+    virtual int first_of(int) const { return most; }            // the same for more than `most` tokens that the GPU reads alone
+    int largest(int left, int stored) const { return std::min(left, left >= long_from(stored) ? LONGEST : most); }       // most tokens of any piece
     // The same for the whole rest of a prompt whose last tokens are guesses: they stay in one piece with the token in front of them
     int cut(int stored, int left, int guesses) const { const int n = piece(left, stored), rest = left - n; return rest > 0 && rest <= guesses ? std::max(1, left - 1 - guesses) : n; }
     // Tokens from which on a piece is read by all units of the chip together. -1: what is measured as best for this chip, or CORE_LONG
