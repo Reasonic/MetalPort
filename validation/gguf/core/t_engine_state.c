@@ -237,6 +237,7 @@ static void faults(char ** argv) {
         mp_part p = part(c, 1);
         mp_result r;
         int result = mp_read(e, &p, c->text, n, 0, 1, 0, NULL, 0);
+        if (!k && result == MP_OK) result = mp_wait(e, NULL, NULL, &r);        /* a piece that the engine reads in several parts only begins there */
         if (k) {
             must(result, "a piece");
             must(mp_wait(e, NULL, NULL, &r), "waiting for a piece");
