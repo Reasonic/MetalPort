@@ -54,6 +54,7 @@ Engine::Engine(const std::vector<std::string> & folders) {
     queue = [device newCommandQueue];
     fence = [device newFence];
     trace = getenv("CORE_TRACE");
+    if (const char * v = getenv("CORE_MODELS")) models = v;
     if (getenv("CORE_PARTS") && !trace) {
         need([device supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary], "this chip has no time stamps");
         for (id<MTLCounterSet> set in device.counterSets) if ([set.name isEqual:MTLCommonCounterSetTimestamp]) {

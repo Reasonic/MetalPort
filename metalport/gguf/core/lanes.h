@@ -35,11 +35,11 @@ private:
     std::thread thread;                         // the last member: it uses all others
 };
 
-// The GPU's submissions of one prompt, in order. Memory that later submissions read has to be tracked by Metal (the default), as they may overlap.
+// The GPU's submissions of one prompt, in order. Each one waits for the engine's fence and updates it, so they don't overlap and no memory has to be tracked.
 struct Passes {
     using Find = std::function<id<MTLComputePipelineState>(std::string_view)>;
-    Passes(id<MTLCommandQueue> queue, Find pipeline, int ahead);
-    // Buffers: 1 to n the spans in this order, 30 the bytes, as in core.h's Encoder. There is no Check in buffer 0.
+    Passes(id<MTLCommandQueue> queue, id<MTLFence> fence, Find pipeline, int ahead);
+    // Buffers: 0 is `check`, if there is one, 1 to n the spans in this order, 30 the bytes, as in core.h's Encoder.
     void step(const char * name, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const void * bytes, size_t size);
     template<class A> void step(const char * name, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const A & a) { step(name, function, spans, groups, threads, &a, sizeof(a)); }
     void wait();                                // later steps of this submission see everything written before
@@ -50,12 +50,15 @@ struct Passes {
     std::vector<Lane::Time> times;              // of each submission, after finish()
     std::map<std::string, std::pair<double, int>> steps;    // with `trace`: seconds and number by name. Every step then is a submission of its own
     bool trace = false;
+    Span check;
+    std::vector<id<MTLResource>> held;          // what kernels reach through addresses. To be set before the first step
 private:
     void begin();
     void end(bool signal);
     void settle();
     struct Sent { id<MTLCommandBuffer> buffer; std::string name; };
     id<MTLCommandQueue> queue;
+    id<MTLFence> fence;
     Find pipeline;
     int ahead;                                  // submissions that may be under way. A stop waits for no more than these
     id<MTLCommandBuffer> buffer = nil;

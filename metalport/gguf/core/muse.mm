@@ -1,6 +1,7 @@
 // Muse Glimmer on the engine: its plain ways, what a chat keeps, and the list of parts.
 #include "muse.h"
 #include "model.h"
+#include "muse/long.h"
 #include "plain.h"
 
 namespace muse {
@@ -104,6 +105,7 @@ struct Glimmer : Model {
     Layer start, layers[LAYERS], end;
     const Choice * embed, * join[LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * table;
     Places first;                           // where a check starts
+    std::unique_ptr<Long> whole;            // long prompts with all units of the chip, made by the first one
     std::map<int, Span> taken;              // layers whose input (the stream before their attention) the draft reads, and its places for it [ROWS][WIDTH]
 
     Glimmer(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
@@ -135,6 +137,25 @@ struct Glimmer : Model {
     std::unique_ptr<Chat> chat() override { return std::make_unique<Talk>(engine, room); }
     int vocabulary() const override { return TOKENS; }
     Span score_place() const override { return first.scores; }
+    // CORE_LONG: tokens from which on a prompt is read by all units together. Without it never, until the best number is measured
+    // CORE_LONG_ROWS=up,down,late: see Split in muse/long.h
+    Long * together() {
+        if (whole) return whole.get();
+        if (exact || !Long::fits(layers[0], end)) return nullptr;
+        Split split;
+        split.models = engine.models;
+        if (split.models.empty()) split.up = split.down = 0;
+        if (const char * v = getenv("CORE_LONG_ROWS")) need(sscanf(v, "%d,%d,%d", &split.up, &split.down, &split.late) >= 2, "CORE_LONG_ROWS=up,down,late");
+        whole = std::make_unique<Long>(engine, start, layers, LAYERS, end, split);
+        return whole.get();
+    }
+    const float * read_whole(Chat & chat, const int32_t * tokens, int n) override {
+        static const int from = getenv("CORE_LONG") ? atoi(getenv("CORE_LONG")) : 1 << 30;
+        if (n < from || !taken.empty() || !together()) return nullptr;
+        need(chat.stored + n <= chat.room, "no room in the chat for this prompt");
+        const auto & talk = static_cast<const Talk &>(chat);
+        return whole->read({[&](int layer) { return talk.keep(layer); }, {talk.blocks}, chat.stored}, tokens, n, 1);
+    }
     Lent lend() override { return {&start, &end, table, &taken}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);
@@ -187,4 +208,5 @@ struct Glimmer : Model {
 Known known({"muse-glimmer", [](Engine & e, const std::string & path, int room, bool exact) { return std::make_unique<Glimmer>(e, path, room, exact); }});
 
 }  // namespace
+Long * long_of(Model & model) { auto * m = dynamic_cast<Glimmer *>(&model); return m ? m->together() : nullptr; }
 }  // namespace muse

@@ -6,7 +6,7 @@ using mpp::tensor_ops::matmul2d;
 using mpp::tensor_ops::matmul2d_descriptor;
 #define UNROLL _Pragma("clang loop unroll(full)") for
 
-struct Unit { int K, M, N, most, group, row, pitch, lines; };       // M rows from `row` of scales and out on, N tokens, `group` tokens with one list of columns. lines: groups of rows side by side
+struct Unit { int K, M, N, most, group, row, pitch, halves; };      // M rows from `row` of scales and out on, N tokens, `group` tokens with one list of columns. halves: the result in FP16
 
 // T tokens x R rows for S SIMD groups. T is at most `group`. Neighbouring threadgroups share the weights, or the tokens if TOKENS_FIRST.
 template<int T, int R, int S, bool TOKENS_FIRST>
@@ -18,7 +18,7 @@ kernel void long_unit(constant Unit & a [[buffer(30)]], device char * w [[buffer
     const int row = int(TOKENS_FIRST ? slot%down : slot/across)*R, token = int(TOKENS_FIRST ? slot/down : slot%across)*T, some = min(T, a.N - token);
     w += ulong(row)*a.K; x += ulong(token)*a.K;
     apart += (ulong(token/a.group)*a.M + row)*a.most; large += ulong(token)*a.most;
-    steps += token; scales += a.row + row; out += ulong(token)*a.pitch + a.row + row;
+    steps += token; scales += a.row + row;
     const array<int, 2> wide = {1, a.K}, narrow = {1, a.most};
     const auto shape = dextents<int, 2>(C, some);
     matmul2d<matmul2d_descriptor(T, R, C, false, true, true, matmul2d_descriptor::mode::multiply_accumulate), execution_simdgroups<S>> product;
@@ -46,7 +46,9 @@ kernel void long_unit(constant Unit & a [[buffer(30)]], device char * w [[buffer
         if (!sum.is_valid_element(i)) continue;
         const auto at = sum.get_multidimensional_index(i), same = add.get_multidimensional_index(i);
         if (int(at[1]) >= some) continue;
-        out[ulong(at[1])*a.pitch + at[0]] = at[0] == same[0] && at[1] == same[1] ? (float(sum[i])*steps[at[1]].x + add[i]*steps[at[1]].y)*scales[at[0]] : NAN;
+        const float y = at[0] == same[0] && at[1] == same[1] ? (float(sum[i])*steps[at[1]].x + add[i]*steps[at[1]].y)*scales[at[0]] : NAN;
+        const ulong to = ulong(token + at[1])*a.pitch + a.row + row + at[0];
+        if (a.halves) ((device half *) out)[to] = half(y); else out[to] = y;
     }
 }
 #define SIZE(T, R, S) \

@@ -47,8 +47,8 @@ void Lane::run() {
     }
 }
 
-Passes::Passes(id<MTLCommandQueue> queue, Find pipeline, int ahead)
-    : count([queue.device newSharedEvent]), queue(queue), pipeline(std::move(pipeline)), ahead(ahead) {}
+Passes::Passes(id<MTLCommandQueue> queue, id<MTLFence> fence, Find pipeline, int ahead)
+    : count([queue.device newSharedEvent]), queue(queue), fence(fence), pipeline(std::move(pipeline)), ahead(ahead) {}
 
 void Passes::begin() { if (!buffer) buffer = [queue commandBuffer]; }
 void Passes::settle() {
@@ -62,7 +62,7 @@ void Passes::settle() {
 }
 void Passes::end(bool signal) {
     begin();
-    if (encoder) [encoder endEncoding];
+    if (encoder) { [encoder updateFence:fence]; [encoder endEncoding]; }
     if (signal) [buffer encodeSignalEvent:count value:++value];
     [buffer commit];
     sent.push_back({buffer, name});
@@ -86,10 +86,15 @@ void Passes::wait() {
 void Passes::step(const char * what, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const void * bytes, size_t size) {
     if (!groups.width || !groups.height || !groups.depth) return;
     begin();
-    if (!encoder) encoder = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+    if (!encoder) {
+        encoder = [buffer computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+        [encoder waitForFence:fence];
+        if (!held.empty()) [encoder useResources:held.data() count:held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+    }
     id<MTLComputePipelineState> p = pipeline(function);
     if (p.maxTotalThreadsPerThreadgroup < threads.width*threads.height*threads.depth) { fprintf(stderr, "%s: too many threads in a group\n", function); exit(1); }
     [encoder setComputePipelineState:p];
+    if (check.buffer) [encoder setBuffer:check.buffer offset:check.at atIndex:0];
     NSUInteger i = 1;
     for (const auto & s : spans) { if (s.buffer) [encoder setBuffer:s.buffer offset:s.at atIndex:i]; ++i; }
     [encoder setBytes:bytes length:size atIndex:30];

@@ -256,7 +256,8 @@ const float * Model::check(const std::vector<Part> & parts) {
     return s;
 }
 const float * Model::read(Chat & chat, const int32_t * tokens, int all) {
-    const float * s = nullptr;
+    const float * s = all > 0 && !then ? read_whole(chat, tokens, all) : nullptr;
+    if (s) { count({{&chat, tokens, all, false}}); return s; }
     for (int at = 0; at < all; at += most) {
         const std::vector<Part> piece = {{&chat, tokens + at, std::min(most, all - at), false}};
         s = send(piece, 1);

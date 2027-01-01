@@ -1,5 +1,5 @@
 // Muse's prompts from about 65 tokens on, read by all units of the chip together: the GPU, the Neural Engine and the processor's matrix unit share the rows
-// of the feed-forward products. Fast mode only. Still to come: blocks for keys and values in place of one long stretch, the M5's GPU steps.
+// of the feed-forward products. Fast mode only. muse.mm gives it the loaded layers and the chat's blocks.
 //
 // A prompt goes through the layers in pieces of up to 1,024 tokens, one step for each piece and layer. So that the other units always have work while the
 // GPU does something else, a piece's feed-forward part is spread over later steps. In step i, with piece k and layer l:
@@ -13,6 +13,8 @@
 #include "../muse.h"
 #include "../units.h"
 
+namespace core { struct Model; }
+
 namespace muse {
 
 // How the rows of the two kinds of products are divided: the feed-forward gate and input (19,968 rows each), and the last one (6,656). The GPU has the rest.
@@ -22,10 +24,19 @@ struct Split {
     int late = -1;                      // steps between open and middle. -1: two from three pieces on, one for two, none for one
 };
 
+// Where a chat keeps its keys and values.
+struct Store {
+    std::function<Keep(int layer)> keep;
+    std::vector<id<MTLResource>> blocks;    // what the tables' addresses lie in
+    int stored = 0;                         // tokens in it. The prompt goes behind them
+};
+
 struct Long {
-    Long(core::Engine & engine, const std::string & path, int layers, int room, const Split & split);
-    // Reads n tokens from position 0 on. Returns the scores of the last `rows` of them, at most 16.
-    const float * read(const int32_t * ids, int n, int rows);
+    // start: the embedding, end: the output's norm and table. They have to outlive this.
+    Long(core::Engine & engine, const muse::Layer & start, const muse::Layer * layers, int count, const muse::Layer & end, const Split & split);
+    static bool fits(const muse::Layer & layer, const muse::Layer & end);       // the large weights have an order that the kernels can read
+    // Reads n tokens. Returns the scores of the last `rows` of them, at most 16.
+    const float * read(const Store & store, const int32_t * ids, int n, int rows);
 
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
     bool trace = false;
@@ -33,8 +44,8 @@ struct Long {
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
     int neural_products = 0;
 private:
-    struct Weight { Span data, scales; int K = 0, M = 0; };
-    struct Layer { Weight q, k, v, gate, out, feed_gate, feed_up, feed_down; Span attn_norm, attn_post, q_norm, k_norm, feed_norm, feed_post, store; };
+    struct Weight { Span data, scales; int K = 0, M = 0; bool rows32 = false; };        // rows32: in this order, else q4.tiles16
+    struct Parts { Weight q, k, v, gate, out, feed_gate, feed_up, feed_down; Span attn_norm, attn_post, q_norm, k_norm, feed_norm, feed_post; bool window; };
     struct Piece { int first, n; Span stream, owed; };
     // One size of a product on the Neural Engine, and the rows that each unit has with it.
     struct Size { core::Neural model; int N = 0, neural = 0, graphics = 0; };
@@ -54,36 +65,36 @@ private:
         int n = 0;
         uint64_t neural = 0, cores = 0;
     };
-    Weight load(const std::string & name, const char * order = "q4.tiles16");
-    Span plain(const std::string & name);
-    Span room_for(size_t bytes);
-    void product(core::Passes & p, const char * name, int K, int rows, Span half, Span x, int n, Span out, int pitch);
+    Weight weight(const core::Tensor & t);
+    Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
+    void product(core::Passes & p, const char * name, int K, int rows, Span half, Span x, int n, Span out, int pitch, bool halves = false);
     void unpack(core::Passes & p, const Weight & w, int rows, Span to);                  // for the GPU's own products: the first rows, in the form that it multiplies
     void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels);
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. `apart` is room for the large columns of the weights.
     void columns(core::Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart);
-    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span lines, Span apart, int rows, int n, Span out, int pitch);
+    void unit_product(core::Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span lines, Span apart, int rows, int n, Span out, int pitch, bool halves = false);
     void ready_rows(core::Passes & p, const Kind & kind, const Weight & w, Rows & to);
     void give(core::Passes & p, Kind & kind, Slot & slot, Span inputs, int n, std::initializer_list<std::pair<const Weight *, Rows *>> products);
     void take(core::Passes & p, const Slot & slot);
-    void attention(core::Passes & p, int number, Piece & piece);
+    void attention(core::Passes & p, int number, Piece & piece, const Keep & keep);
 
     core::Engine & engine;
-    core::File file;
-    std::vector<Layer> layers;
-    Weight table, output;
-    Span output_norm;
-    int room, late;                     // most tokens, and Split's late
+    std::vector<Parts> layers;
+    Weight output;
+    Span table, output_norm;
+    int late;                           // Split's
     Kind kinds[2];
     Rows rows[2][3];                    // for even and odd layers: up, gate, down
     std::vector<Slot> opened, closing;  // first two products under way, and last ones
     std::vector<Piece> pieces;
-    Span scores, tiles, q, k, v, gate, queries, seen, wide, own_q, own_k, own_v, own_gate, own_out;
+    Span checks, scores, tiles, q, k, v, gate, seen, ends, wide, own_q, own_k, own_v, own_gate, own_out;
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes, apart[5];
     std::atomic<int> failed{0};
     core::Lane neural, cores;           // the last members: their jobs use the others
 };
+
+Long * long_of(core::Model & model);     // for tests: nullptr if the model has none
 
 }  // namespace muse
