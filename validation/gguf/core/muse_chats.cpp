@@ -46,6 +46,7 @@ int main(int c, char ** v) {
     const auto * words = llama_model_get_vocab(m);
     const int all = llama_vocab_n_tokens(words);
     llama_batch b = llama_batch_init(4096, 0, 1);
+    const auto finish = [&] { llama_batch_free(b); llama_free(x); llama_model_free(m); llama_backend_free(); };       // or the program ends with an abort
     printf("%s\n", own ? "our fast build" : "stock llama.cpp");
 
     if (what == "write") {
@@ -100,7 +101,9 @@ int main(int c, char ** v) {
                 printf("%s, turn %d: %zu tokens%s\n", name.c_str(), ++turn, answer.size(), ended ? "" : ", cut off");
             }
         }
-        return ferror(o) | fclose(o);
+        const bool bad = ferror(o) | fclose(o);
+        finish();
+        return bad;
     }
 
     const auto texts = chats::read(v[3]);
@@ -141,6 +144,6 @@ int main(int c, char ** v) {
         printf("%s: %d tokens, %zu places\n", chat.name.c_str(), n, chat.places.size());
     }
     const bool bad = ferror(o) | fclose(o);
-    llama_batch_free(b); llama_free(x); llama_model_free(m); llama_backend_free();
+    finish();
     return bad;
 }
