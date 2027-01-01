@@ -1,11 +1,14 @@
 // The engine's own parts: the chip with its kernels, and the model's file. Kernels need core.h and the model's header only.
 #pragma once
 #include "core.h"
+#include <stdexcept>
 #include <string_view>
 #include <unordered_map>
 
 namespace core {
 
+struct Failure : std::runtime_error { using std::runtime_error::runtime_error; };
+inline bool fail_throws = false;        // for engine_c.mm. Otherwise a program ends with the message and 1
 [[noreturn]] void fail(const char * format, ...);
 inline void need(bool ok, const char * what) { if (!ok) fail("%s", what); }
 

@@ -9,9 +9,11 @@
 namespace core {
 
 void fail(const char * format, ...) {
+    char text[1024];
     va_list list;
-    va_start(list, format); vfprintf(stderr, format, list); va_end(list);
-    fputc('\n', stderr);
+    va_start(list, format); vsnprintf(text, sizeof(text), format, list); va_end(list);
+    if (fail_throws) throw Failure(text);
+    fprintf(stderr, "%s\n", text);
     exit(1);
 }
 

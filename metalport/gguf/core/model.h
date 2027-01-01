@@ -7,11 +7,19 @@ namespace core {
 
 struct Times { double total = 0, sent = 0, chip = 0; int steps = 0, waits = 0; };       // ms, of the last check
 
-// What belongs to a chat. A model adds its memory. The last open rows can be taken back: the next check overwrites them.
+// A chat's memory for keys and values lies in blocks of BLOCK tokens, one shelf of blocks for each kind of layer.
+struct Shelf { size_t bytes; int window; };         // bytes of a token. window: how many rows a row sees, itself included. 0: all before it
+
+// What belongs to a chat. A model adds what else it keeps. The last open rows can be taken back: the next check overwrites them.
 struct Chat {
     const int room;                                 // most tokens
     int stored = 0, kept = 0, turn = 0;             // after the last whole check: tokens that count, its open rows that count, its place
+    // For each shelf the addresses of its blocks, 0 where no row looks any more, and the blocks themselves. They are the chat's own, or lent for one
+    // submission (engine_c.mm): the chip reads the table when it runs, so a submission under way needs a table of its own
+    std::vector<Span> tables;
+    std::vector<id<MTLResource>> held;
     explicit Chat(int room) : room(room) {}
+    void own(Engine & engine, const std::vector<Shelf> & shelves);      // memory for all its tokens, one long stretch for each shelf
     virtual ~Chat() = default;
     virtual void forget() { stored = kept = turn = 0; }
     struct Extra { virtual ~Extra() = default; };
@@ -36,11 +44,17 @@ struct Model {
 
     Model(Engine & engine, const std::string & path, int room, bool exact) : engine(engine), file(path), exact(exact), room((room + 255)/256*256) {}
     virtual ~Model() = default;
-    virtual std::unique_ptr<Chat> chat() = 0;
+    virtual std::unique_ptr<Chat> chat(bool own = true) = 0;            // own: with memory
+    std::vector<Shelf> shelves;
     virtual int vocabulary() const = 0;
     const float * check(const std::vector<Part> & parts);       // scores [rows][vocabulary], valid until the next check
     const float * repeat(const std::vector<Part> & parts);      // the same without counting it
     const float * read(Chat & chat, const int32_t * tokens, int count);         // a prompt, in pieces of `most` rows. Scores of its last token [vocabulary]
+    // A piece of a prompt, at most `most` rows, without waiting for it. Nothing else may be sent before `finish`, which waits, gives the scores of the last
+    // token, and counts the piece unless nobody wants it any more
+    void start(Chat & chat, const int32_t * tokens, int count);
+    bool ready() const;
+    const float * finish(bool counts = true);
     // A check as a part of somebody else's submission, for Rounds: `each` rows for every chat, whose numbers and lines are written later. tokens: the most that
     // each chat can have by then, with these rows. Its scores are at score_place()
     void ride(Encoder & e, const std::vector<Chat *> & chats, int each, const std::vector<int> & tokens, Span checks, Span lines);
@@ -58,7 +72,7 @@ protected:
         Model & model; Encoder e; int rows = 0, wanted = 0; double began = 0; id<MTLCommandBuffer> buffer = nil;       // wanted: the last rows whose scores are wanted
         void part(const Choice * c, const Layer & l, const Places & p, bool last = false);      // last: only the wanted rows. The places have to begin at them
         void show(const char * name, int layer, Span values, int width);        // only after a part
-        void begin(); void finish();
+        void begin(); void commit(); void finish();
         std::vector<const char *> stamped;          // with CORE_PARTS: the parts in order
         void open(const char * name);
     };
@@ -77,7 +91,10 @@ private:
     std::vector<std::unique_ptr<Choice>> choices;
     std::map<std::string, std::vector<uint8_t>> raw;            // bytes of the layer that is being loaded
     id<MTLBuffer> checks = nil;
-    const float * send(const std::vector<Part> & parts, int wanted);
+    std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it
+    std::vector<Part> piece;
+    void send(const std::vector<Part> & parts, int wanted);
+    const float * wait();
     void count(const std::vector<Part> & parts);
     const std::vector<uint8_t> & bytes(const Layer & layer, const std::string & name);
     const File::Place & place(const Layer & layer, const std::string & name) const;
