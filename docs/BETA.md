@@ -82,7 +82,7 @@ python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out
 - **Drafting** turns itself off in exact mode where equal scores are not proven.
 - **Qwen4's fast mode on an M5** loses a little accuracy inside chats, 0.75% in perplexity. With prompts above 2,048 tokens more than 1% cannot be excluded. [Measured values](NATIVE_ENGINE.md#accuracy-in-chats)
 - **Programs that send all earlier reasoning back** are covered by no accuracy check yet.
-- **Chats are kept in memory** by default only for Qwen4 in fast mode. For Muse Glimmer that stays off until its checks are complete.
+- **Chats are kept in memory** by default in fast mode for Qwen4, and for Muse Glimmer on an M4 Max. On other chips that stays off for Muse Glimmer until its checks are complete there.
 - **Texts that the engine has not read before** take longer to the first word with Qwen4, because parts of its lookup table come from the SSD first: about 0.02 s at 190 tokens, 0.3 s (M5) to 1 s (M4 Max) at 3,900. [Details](NATIVE_ENGINE.md#new-texts)
 
 ## Go back or remove it

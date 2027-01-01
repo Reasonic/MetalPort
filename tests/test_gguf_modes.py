@@ -122,9 +122,12 @@ class ModeTests(unittest.TestCase):
             self.assertEqual(engine.notices, [])
 
     def test_chats_are_kept_by_default_only_for_models_that_passed_the_tests(self):
-        """Fast mode with Qwen4. Muse and others keep them when the user names a limit, a folder or reading ahead. Exact mode never does."""
-        for arch, own in (("qwen4exp", -1), ("muse-glimmer", 0), ("llama", 0)):
-            with patch("metalport.gguf.modes.architecture", return_value=arch), self.engine() as engine:
+        """Fast mode with Qwen4, and with Muse Glimmer on an M4 Max. Others keep them when the user names a limit, a folder or reading ahead. Exact mode never does."""
+        for chip, arch, own in (
+            ("M4 Max", "qwen4exp", -1), ("M5", "qwen4exp", -1), ("M2", "qwen4exp", -1), ("M4 Max", "muse-glimmer", -1), ("M5", "muse-glimmer", 0),
+            ("M4", "muse-glimmer", 0), ("M5 Max", "muse-glimmer", 0), ("", "muse-glimmer", 0), ("M4 Max", "llama", 0),
+        ):
+            with patch("metalport.gguf.modes.architecture", return_value=arch), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine:
                 for mode, settings, want in (
                     ("fast", dict(chats_mb=None), own), ("fast", dict(chats_mb=0), 0), ("fast", dict(chats_mb=300), 300),
                     ("fast", dict(chats_mb=None, read_ahead=32), -1), ("fast", dict(chats_mb=None, chats_dir=Path("x")), -1),
@@ -133,7 +136,7 @@ class ModeTests(unittest.TestCase):
                     engine.mode, engine.read_ahead, engine.chats_dir = mode, 0, None
                     for name, value in settings.items():
                         setattr(engine, name, value)
-                    self.assertEqual(engine._chats_limit(), want, (arch, mode, settings))
+                    self.assertEqual(engine._chats_limit(), want, (chip, arch, mode, settings))
 
     def test_everyone_names_the_same_limit_for_kept_chats(self):
         """The worker sets it, the option, the class and the page for users describe it."""

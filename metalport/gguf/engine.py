@@ -505,7 +505,7 @@ class Engine:
             return 0
         if self.chats_mb is not None:
             return self.chats_mb
-        return -1 if self.chats_dir or self.read_ahead or modes.keeps_chats(self.model) else 0
+        return -1 if self.chats_dir or self.read_ahead or modes.keeps_chats(self.model, " ".join(_chip()[1:])) else 0
 
     def _ask_beginning(self, ask):
         """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
