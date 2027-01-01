@@ -41,7 +41,9 @@ Way eight(const char * name, int group) {
         }),
         /*error*/ 2e-2, /*tokens*/ 1 << 30, /*round*/ PIECE};
 }
-const Register eight_lists(eight("muse.feed.unit.int8", 128)), eight_one(eight("muse.feed.unit.int8.one", PIECE));
+// One list first: 180 rows take 502 ms to the first visible text instead of 555, and texts cut into pieces of 33 to 256 rows keep their perplexity: -0.06% +- 0.14 against llama.cpp,
+// code, documents, German and Thai each below +1% with two errors (M5, 1 January 2027).
+const Register eight_one(eight("muse.feed.unit.int8.one", PIECE)), eight_lists(eight("muse.feed.unit.int8", 128));
 
 // The same with gate and up behind each other, and with lists for down that leave few rows of a tile empty. group 0: one list up to 128 rows, two above, each for a whole tile
 Way halves(const char * name, int group) {
