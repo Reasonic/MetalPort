@@ -13,7 +13,7 @@
 #include <unistd.h>
 
 using namespace core;
-constexpr int MOST = 512, W = qwen4::WIDTH, C = qwen4::CHOSEN;
+constexpr int MOST = WIDEST, W = qwen4::WIDTH, C = qwen4::CHOSEN;
 struct Caught { const core::Layer * layer = nullptr; Span in, out, chosen; };
 static std::map<int, Caught> caught;
 static Engine * the_engine;
@@ -28,7 +28,7 @@ static const Register catcher{{"qwen4.experts", "qwen4.experts.caught", false, 1
         const auto & p = static_cast<const qwen4::Places &>(places);
         auto & c = caught[l.number];
         if (!c.layer) c = {&l, {the_engine->room(size_t(MOST)*W*4)}, {the_engine->room(size_t(MOST)*W*4)}, {the_engine->room(size_t(MOST)*C*4)}};
-        const size_t at = size_t(p.guests[0].tokens);
+        const size_t at = size_t(p.guests[0].tokens - rows);        // tokens: with these rows
         if (at + size_t(rows) > MOST) return way("qwen4.experts.plain")->encode(e, l, places, rows);           // kernels are also prepared for chats that don't exist
         copy(e, p.input, c.in + at*W*4, rows*W);
         way("qwen4.experts.plain")->encode(e, l, places, rows);
@@ -52,7 +52,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
     { std::ifstream f(argv[3], std::ios::binary | std::ios::ate); need(bool(f), "the file of tokens is missing"); tokens.resize(size_t(f.tellg())/4); f.seekg(0); f.read((char *) tokens.data(), std::streamsize(tokens.size()*4)); }
     const int32_t * text = tokens.data() + 2 + tokens[1];
     need(tokens.size() >= size_t(2 + tokens[1] + MOST), "the text is too short");
-    auto model = open_model(engine, argv[2], 1024, false);
+    auto model = open_model(engine, argv[2], 2*MOST, false);
+    model->watch = [](const char *, int, const float *, int) {};           // or the last layer would only see the rows whose scores are wanted
     auto chat = model->chat();
     model->read(*chat, text, MOST);
     need(!caught.empty() && chat->stored == MOST, "nothing was kept");
@@ -62,14 +63,14 @@ int main(int argc, char ** argv) { @autoreleasepool {
 
     std::vector<int> sizes;
     if (argc > 4) for (const char * c = argv[4]; *c; c += *c == ',') sizes.push_back(int(strtol(c, (char **) &c, 10)));
-    else sizes = {17, 32, 50, 64, 128, 190, 256, 512};
+    else sizes = {17, 32, 50, 64, 128, 190, 256, 512, 1024};
     std::map<int, Span> half;
     for (auto & [number, c] : caught) {
         need(lengthy->fits(engine.chip, *c.layer), "the long way doesn't fit this layer");
         half[number] = {engine.room(size_t(MOST)*W*2)};
         for (size_t i = 0; i < size_t(MOST)*W; ++i) of<__fp16>(half[number])[i] = __fp16(of<float>(c.in)[i]);
     }
-    const Span scratch = {engine.room(64 << 20)}, out = {engine.room(size_t(MOST)*W*4*caught.size())}, chosen = {engine.room(size_t(MOST)*C*4*caught.size())}, checks = {engine.room(size_t(MOST/ROWS + 2)*2*sizeof(Check))};
+    const Span scratch = {engine.room(128 << 20)}, out = {engine.room(size_t(MOST)*W*4*caught.size())}, chosen = {engine.room(size_t(MOST)*C*4*caught.size())}, checks = {engine.room(size_t(MOST/ROWS + 2)*2*sizeof(Check))};
     // one submission with all layers: the long way with n rows, or today's in sets of 16
     const auto run = [&](const Way & w, int n) { @autoreleasepool {
         id<MTLCommandBuffer> cb = [engine.queue commandBuffer];
@@ -83,7 +84,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 auto * check = of<Check>(checks) + 2*i;
                 check[0] = check[1] = Check{uint32_t(rows), uint32_t(from), uint32_t(from), 0, 0, 0, 0, 0};
                 qwen4::Places p;
-                p.scratch = scratch; p.chats = 1; p.guests[0] = {0, rows, from, 0, false};
+                p.scratch = scratch; p.chats = 1; p.guests[0] = {0, rows, from + rows, 0, false};
                 p.input = c.in + size_t(from)*W*4; p.input16 = half[number] + size_t(from)*W*2; p.owed = out + (layer*MOST + size_t(from))*W*4; p.chosen = chosen + (layer*MOST + size_t(from))*C*4;
                 e.checks = e.check = checks + size_t(2*i)*sizeof(Check);
                 e.rows = rows; e.round = w.round; e.bound = false;
@@ -101,7 +102,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     bool good = true;
     printf("rows   us a layer: long, best   today, best   a row: long   today     furthest row, mean     rows with other experts   the same bits again\n");
     for (int n : sizes) {
-        need(n > ROWS && n <= MOST, "a piece has 17 to 512 rows");
+        need(n > ROWS && n <= MOST, "a piece has 17 to 1,024 rows");
         engine.ready->touch();
         const size_t values = size_t(MOST)*W*caught.size();
         std::fill(of<float>(out), of<float>(out) + values, NAN); std::fill(of<int32_t>(chosen), of<int32_t>(chosen) + size_t(MOST)*C*caught.size(), -1);

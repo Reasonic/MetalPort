@@ -36,8 +36,8 @@ const Register longer{{
     "qwen4.experts", "qwen4.experts.long", /*exact*/ false, /*from*/ ROWS + 1, /*to*/ WIDEST, /*input16*/ true, {}, kernels(),
     [](const Chip & c, const core::Layer & l) { return c.matrices && !c.unit && c.threadgroup >= 32768 && as_in_the_file(l); },
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
-        static const uint32_t sizes = [] { const char * s = getenv("CORE_LONG_TILES"); return uint32_t(s ? atoi(s) : 30) | 16; }();       // for trials: bit 0 for tiles of 1 or 2 rows, bit i for 8*i
-        static const std::array<uint32_t, 2> wide = [] { const char * s = getenv("CORE_LONG_OUT"); std::array<uint32_t, 2> w = {16, 32};          // outputs of a tile, for trials: glu 16 or 8, down 32, 16 or 8
+        static const uint32_t sizes = [] { const char * s = getenv("CORE_LONG_TILES"); return uint32_t(s ? atoi(s) : 31) | 16; }();       // for trials: bit 0 for tiles of 1 or 2 rows, bit i for 8*i
+        static const std::array<uint32_t, 2> wide = [] { const char * s = getenv("CORE_LONG_OUT"); std::array<uint32_t, 2> w = {8, 32};          // outputs of a tile, for trials: glu 16 or 8, down 32, 16 or 8
             if (s && (sscanf(s, "%u %u", &w[0], &w[1]) != 2 || (w[0] != 8 && w[0] != 16) || (w[1] != 8 && w[1] != 16 && w[1] != 32))) fail("CORE_LONG_OUT: 16 or 8, and 32, 16 or 8"); return w; }();
         static const std::string glu = "glu" + std::to_string(wide[0]), narrow = "down" + std::to_string(wide[1]);
         static const int ROWS_OF[5] = {8, 16, 24, 32, 2};
