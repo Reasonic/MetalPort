@@ -65,6 +65,7 @@ struct mp_engine {
     int32_t (*stop)(void *) = nullptr;
     void * self = nullptr;
     Clock::time_point asked;
+    bool asking = false;                        // stop is being asked, and it may not call the engine
 
     mp_engine(const char * path, int context) {
         auto mp = llama_model_default_params();
@@ -105,7 +106,10 @@ struct mp_engine {
     bool stopped() {
         if (!stop || Clock::now()-asked < std::chrono::milliseconds(1)) return false;
         asked = Clock::now();
-        return stop(self) != 0;
+        asking = true;
+        const bool end = stop(self) != 0;
+        asking = false;
+        return end;
     }
 
     // ---- blocks
@@ -203,6 +207,7 @@ struct mp_engine {
         for (int i = 0; i < about.vocab; ++i) if (s[i] >= least) { const double v = s[i]/w.temperature+noise(w.seed,place,i); if (v > most) { most = v; best = i; } }
         return best;
     }
+    static void settings(const mp_choice & w) { need(w.temperature >= 0 && w.top_k >= 0 && w.top_p > 0 && w.top_p <= 1 && w.min_p >= 0 && w.min_p <= 1 && w.ends_count >= 0 && w.ends_count <= MP_ENDS,"sampling settings"); }
     // A sequence with exactly this text.
     Seq & hold(uint64_t chat, const Ids & text, const std::set<uint64_t> & others) {
         Seq * s = nullptr;
@@ -231,6 +236,7 @@ struct mp_engine {
     void read(const mp_part & p, const int32_t * tokens, int count, int more, bool last, int guesses, const mp_copy * copies, int n) {
         need(guesses >= 0 && guesses < MP_ROWS && guesses < count && (last || !guesses) && (!guesses || p.left > 0),"guesses without a prompt's last token");
         need(more >= 0 && (!last || !more),"the last piece has more behind it");
+        if (last) settings(p.choice);
         need(flights.empty() && count > 0 && count <= about.piece && p.stored+count <= about.context,"a piece behind other work, or too long");
         Flight f;
         places(p,count);
@@ -253,7 +259,7 @@ struct mp_engine {
         need(count > 0 && count <= about.together && int(flights.size()) < about.ahead && !piece.is,"too much at once");
         for (int c = 0; c < count; ++c) need(parts[c].stored+about.rows*(int(flights.size())+1) <= about.context,"no room for the rows at the end of the context");
         Flight f;
-        for (int c = 0; c < count; ++c) f.chats.push_back(parts[c].chat);
+        for (int c = 0; c < count; ++c) { settings(parts[c].choice); f.chats.push_back(parts[c].chat); }
         need(flights.empty() || flights.back().chats == f.chats,"another group while a round is under way");
         for (int c = 0; c < count; ++c) places(parts[c],std::min(int(about.rows),MP_ROWS/count)*(int(flights.size())+1));
         copy(copies,n,f.places);
@@ -353,6 +359,10 @@ struct mp_engine {
         flights.pop_front();
     }
     void take(uint64_t bytes, mp_piece & to) {
+        if (about.state && bytes == about.state && std::count_if(blocks.begin(),blocks.end(),[&](const auto & b) { return b.second == bytes; }) >= std::min<int64_t>(about.together,std::max<int64_t>(1,(int64_t(1) << 30)/int64_t(bytes)))) {
+            std::fprintf(stderr,"more states than chats in a round, or more than 1 GB of them\n");        // nobody would notice the refusal
+            std::abort();
+        }
         to.at = std::malloc(bytes);
         need(to.at,"no memory");
         std::memset(to.at,0xee,bytes);
@@ -370,7 +380,7 @@ struct mp_engine {
 
 namespace {
 template<class F> int guarded(mp_engine * e, F f) {
-    try { f(); return MP_OK; } catch (const std::exception & x) { e->error = x.what(); return MP_FAILED; }
+    try { need(!e->asking,"a call from inside stop"); f(); return MP_OK; } catch (const std::exception & x) { e->error = x.what(); return MP_FAILED; }
 }
 }
 

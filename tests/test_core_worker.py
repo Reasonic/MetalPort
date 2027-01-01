@@ -204,7 +204,24 @@ def test_a_model_with_a_state_of_fixed_size(own, pairs, today, together, ahead):
                 whole = today(2048, ids, 200)
                 got = results[number]["tokens"]
                 assert got == (whole[:len(got)] if number in left else whole), (turn, number)
+        many = {n: LONG[n:n + 150 + 40*n] for n in range(11)}               # more than may have a state
+        for number, ids in many.items():
+            w.start(number, ids, 60)
+        results, _ = w.read(lambda r, _: len(r) == len(many))
+        for number, ids in many.items():
+            assert results[number]["tokens"] == today(2048, ids, 60) and results[number]["stats"]["chats_bytes"] < 300 << 20, number
         assert w.ask(more, 120)["tokens"] == today(2048, more, 120)
+
+
+def test_states_take_at_most_a_gigabyte(own, pairs, today):     # noqa: F811
+    """Two of these fit. Everybody else waits, and every answer is whole. The stand-in ends the worker if there is a third."""
+    with Side(own, pairs, MP_TEST_STATE=400 << 20, MP_TEST_TOGETHER=4, MP_TURN_MS=5) as w:
+        many = {n: LONG[n:n + 150 + 40*n] for n in range(7)}
+        for number, ids in many.items():
+            w.start(number, ids, 60)
+        results, _ = w.read(lambda r, _: len(r) == len(many))
+        for number, ids in many.items():
+            assert results[number]["tokens"] == today(2048, ids, 60), number
 
 
 @pytest.mark.parametrize("window", [2048, 32])
@@ -353,6 +370,15 @@ def test_when_the_limit_falls_no_block_goes_while_the_chip_has_it(own, pairs, to
         results, _ = w.read(lambda r, _: len(r) == 3)
         for number, count in ((1, 300), (4, 300), (2, 5)):
             assert results[number]["tokens"] == today(32, PROMPTS[number], count), number
+    with Side(own, pairs, 32, MP_TEST_TOGETHER=together, MP_TEST_BLOCK=16, MP_TURN_MS=5) as w:      # and while a prompt is read, when nobody may call the engine
+        for turn in range(6):
+            for number in (1, 4):
+                assert w.ask(PROMPTS[number], 20, number)["tokens"] == today(32, PROMPTS[number], 20)
+            w.start(3, PROMPTS[3][:900] + [turn], 5, chats_mb=64)
+            time.sleep(0.004 * turn)
+            w.start(2, PROMPTS[2], 5, chats_mb=5)
+            results, _ = w.read(lambda r, _: len(r) == 2)
+            assert results[3]["tokens"] == today(32, PROMPTS[3][:900] + [turn], 5) and results[2]["tokens"] == today(32, PROMPTS[2], 5), turn
 
 
 def test_settings_and_requests_without_a_number_wait(own, pairs, today):     # noqa: F811

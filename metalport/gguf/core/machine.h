@@ -71,9 +71,16 @@ struct Machine {
     // These tokens will be read soon. The engine may fetch what it needs for them from the disk. Changes only the time.
     void soon(const std::vector<int32_t> & ids, int known) { engine.need(mp_soon(engine.at,ids.data(),known,int(ids.size()))); }
 
+    // Whether this chat has a state or may take one. Not more chats than share a round have one, and together they take at most STATES. The others wait
+    // until one of those ends. A single one always works.
+    static constexpr uint64_t STATES = uint64_t(1) << 30;
+    int seats() const { return std::min<int>(info.together,int(std::max<uint64_t>(1,STATES/info.state))); }
+    bool seat(const Chat & c) const { return !info.state || states.count(&c) || int(states.size()) < seats(); }
+
     // Before each piece and round: room for these rows behind all that is under way.
     Room room(Chat & c, int rows) {
         if (info.state && !states.count(&c)) {
+            if (!seat(c)) return Room::later;
             mp_piece fresh{};
             if (idle.empty() && mp_take(engine.at,info.state,&fresh) != MP_OK) return states.empty() ? Room::never : Room::later;
             if (idle.empty()) idle.push_back(fresh);

@@ -63,6 +63,7 @@ struct Ask {
     int flying = 0;             // pieces and rounds of this chat that are under way
     uint64_t served = 0;        // when it was last chosen for the rounds of a slice
     bool stopped = false, left = false, done = false;
+    bool told = false;          // the engine knows its tokens, settle()
     bool parked = false;        // it made room for the others and waits until one of them has ended
     Turn turn;
 
@@ -110,6 +111,7 @@ struct Worker {
     int write_ms = 5000;                        // so long no line must come before chats are written to files
     std::list<Told> told;                       // newest first
     int ahead_n = 0;
+    size_t wanted = 0;                          // another limit for all chats, 0: none. See settle()
     bool asked = false;                         // before the first request the beginning is read at once: that request would read it anyway
     uint64_t single = 0;                        // requests that go on from no chat
 
@@ -129,7 +131,9 @@ struct Worker {
         Chat & chat = *store.open(ids,std::string(1,0)).chat;
         const int count = std::min(machine.cut(chat,int(ids.size())),int(ids.size()));
         if (machine.room(chat,count) == Room::ready) {
-            machine.read(chat,ids.data(),count,int(ids.size())-count,count == int(ids.size()),0,{},1);
+            mp_choice best{};                   // always the best token
+            best.top_p = 1;
+            machine.read(chat,ids.data(),count,int(ids.size())-count,count == int(ids.size()),0,best,1);
             machine.wait([] { return false; });
         }
         machine.leave(chat);
@@ -221,11 +225,10 @@ struct Worker {
         if (!(w.temperature >= 0 && w.top_p > 0 && w.top_p <= 1 && w.min_p >= 0 && w.min_p <= 1 && w.top_k >= 0)) return refuse("invalid temperature, top_k, top_p or min_p");
         if (a->input.empty() || a->limit <= 0 || int(a->input.size()) > context-a->limit) return refuse("prompt and output exceed context or empty input");
         for (int id : a->input) if (id < 0 || id >= info.vocab) return refuse("invalid input token");
-        if (room) store.bound(room < 0 ? CHATS_AUTO : size_t(room) << 20);
+        if (room) wanted = room < 0 ? CHATS_AUTO : size_t(room) << 20;
         asked = true;
         a->turn.left = int(a->input.size());
         a->ahead = std::exchange(ahead_n,0);
-        machine.soon(a->input,0);
         asks.push_back(std::move(a));
     }
 
@@ -385,8 +388,14 @@ struct Worker {
     }
     void land() { while (!flights.empty()) absorb(); }
 
+    // What a new request wants of the engine. It may come while the engine asks whether to stop a piece, and then the engine can't be called.
+    void settle() {
+        if (wanted) store.bound(std::exchange(wanted,0));
+        for (auto & a : asks) if (!std::exchange(a->told,true)) machine.soon(a->input,0);
+    }
     // Ends and begins chats. Both only when nothing of them is under way.
     void arrange() {
+        settle();
         for (auto & a : asks) if (a->left && !a->done) finish(*a);
         if (std::any_of(asks.begin(),asks.end(),[](const auto & a) { return (a->done && a->flying) || (!a->chat && !a->done && !a->parked); })) land();
         for (auto i = asks.begin(); i != asks.end();) {
@@ -425,7 +434,7 @@ struct Worker {
         std::vector<Player> players;
         std::vector<Ask *> writing;
         for (auto & a : asks) {
-            if (!a->chat || a->done) continue;
+            if (!a->chat || a->done || !machine.seat(*a->chat)) continue;
             if (!a->writes()) players.push_back({&a->turn,a.get()});
             else writing.push_back(a.get());
         }
