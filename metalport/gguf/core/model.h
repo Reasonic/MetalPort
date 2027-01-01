@@ -131,7 +131,17 @@ protected:
         // What the processor brings while the chip already works on the piece. halt: the chip waits here until `later` has run. It runs right behind commit, on the thread that sends
         std::function<void()> later;
         void halt();
+        // For two pieces that take turns. pause: sends what is encoded so far, and `tell` gets this value when it is through. resume: what follows begins when `until` has its value, and behind all that was sent before
+        void pause(id<MTLSharedEvent> tell, uint64_t value);
+        void resume(id<MTLSharedEvent> until = nil, uint64_t value = 0);
+        std::vector<id<MTLCommandBuffer>> sent;
     };
+    // Writes the numbers of a check or piece into `checks`, which is made if it isn't there, and gets the pass ready for `encode`
+    Places number(Pass & pass, id<MTLBuffer> __strong & checks, const std::vector<Part> & parts, int wanted);
+    void count(const std::vector<Part> & parts);
+    id<MTLSharedEvent> brought = nil;                           // for Pass::halt, and how often a piece has waited there
+    uint64_t halts = 0;
+    Places rows_behind(Encoder & e, id<MTLBuffer> numbers, int first, int rows);     // the numbers for the draft's steps behind a piece, [1024 bytes][rows of Line]: `first` is the place of its first row in the chat
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
     bool sets(const Choice * c, int rows) const { return rows > ROWS && in_sets() && (!c->at[rows] || (sets_only && !(but && !strcmp(c->part, but)))); }
     virtual void set(Pass &, const Way &, const Layer &, const Places &, int /*from*/, int /*rows*/, int /*turn*/, int /*tokens*/, Span /*lines*/) {}      // encodes one. The checks are those of the set
@@ -157,8 +167,6 @@ private:
     std::vector<std::unique_ptr<Choice>> choices;
     id<MTLBuffer> checks = nil;
     int blocks = 0;                                             // layers
-    id<MTLSharedEvent> brought = nil;                           // for Pass::halt, and how often a piece has waited there
-    uint64_t halts = 0;
     Span signs;                                                 // for Pass::look: [look] a stop sign, each in a line of its own, [look] was it open, [look][wanted, real][LOOK_STEPS][3] of Encoder::Gate
     std::unique_ptr<Pass> going;                                // sent, and nobody has waited for it
     std::vector<Part> reading;                                  // the piece under way
@@ -167,7 +175,6 @@ private:
     std::vector<int32_t> tokens;
     void send(const std::vector<Part> & parts, int wanted, const Follow & follow = {}, bool silent = false);
     const float * wait();
-    void count(const std::vector<Part> & parts);
     const std::vector<uint8_t> & bytes(const Layer & layer, const std::string & name);
     const File::Place & place(const Layer & layer, const std::string & name) const;
     bool orders_fit(const Way & way, const Layer & layer);

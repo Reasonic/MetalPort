@@ -6,6 +6,7 @@
 #include <array>
 #include <atomic>
 
+namespace core { struct Model; }
 namespace qwen4 {
 
 class Neural {
@@ -54,5 +55,14 @@ private:
     dispatch_queue_t later = nil;
     dispatch_source_t pressure = nil;
 };
+
+// For tests and measurements, of Exp::read_together in qwen4.mm
+struct Trial {
+    bool off = false;       // the pieces one after the other, as without models
+    bool gpu = false;       // two pieces in turns, but all products by the GPU: has to give the same bits as `off`
+    int widest = 0;         // most tokens of a piece. 0: as many as there is room for
+};
+inline Trial trial;
+Neural * neural_of(core::Model & model);    // null: this Mac or this file can't do it
 
 }  // namespace qwen4

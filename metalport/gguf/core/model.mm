@@ -202,11 +202,28 @@ void Model::Pass::halt() {
     [buffer encodeWaitForEvent:model.brought value:++model.halts];
     if (!model.engine.stamps) open(nullptr);
 }
+void Model::Pass::pause(id<MTLSharedEvent> tell, uint64_t value) {
+    if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
+    [buffer encodeSignalEvent:tell value:value];
+    [buffer commit];
+    model.engine.ready->touch();
+    sent.push_back(buffer);
+    buffer = nil;
+}
+void Model::Pass::resume(id<MTLSharedEvent> until, uint64_t value) {
+    buffer = [model.engine.queue commandBufferWithUnretainedReferences];
+    if (until) [buffer encodeWaitForEvent:until value:value];
+    open(nullptr);
+}
 void Model::Pass::finish() {
     if (model.engine.trace) return;
-    [buffer waitUntilCompleted];
-    if (buffer.error) fail("a check failed: %s", buffer.error.localizedDescription.UTF8String);
-    model.times.chip += (buffer.GPUEndTime - buffer.GPUStartTime)*1e3;
+    if (buffer) sent.push_back(buffer);
+    for (id<MTLCommandBuffer> b : sent) [b waitUntilCompleted];
+    for (id<MTLCommandBuffer> b : sent) {
+        if (b.error) fail("a check failed: %s", b.error.localizedDescription.UTF8String);
+        model.times.chip += (b.GPUEndTime - b.GPUStartTime)*1e3;
+    }
+    sent.clear();
     if (stamped.empty()) return;
     NSData * data = [model.engine.stamps resolveCounterRange:NSMakeRange(0, 2*stamped.size())];
     const auto * s = (const MTLCounterResultTimestamp *) data.bytes;
@@ -307,15 +324,9 @@ void Model::walk() {
     });
 }
 
-void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow, bool silent) {
+Places Model::number(Pass & pass, id<MTLBuffer> __strong & checks, const std::vector<Part> & parts, int wanted) {
     need(!parts.empty() && parts.size() <= CHATS, "number of chats");
-    need(reading.empty() && !going, "a piece of a prompt is still under way");
-    const double began = now();
-    times = {};
     if (!checks) checks = engine.room(SET_LINES + WIDEST*sizeof(Line));
-    auto sending = std::make_unique<Pass>(Pass{*this, {}, 0, 0, began, nil, {}});
-    Pass & pass = *sending;
-    pass.silent = silent && !watch;
     Places guests;
     guests.chats = int(parts.size());
     guests.lines = {checks, LINES};
@@ -358,6 +369,16 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
     }
     pass.e.engine = &engine; pass.e.checks = {checks, 0}; pass.e.counts[0] = pass.rows;
     hold(parts, pass.e.held);
+    return guests;
+}
+void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow, bool silent) {
+    need(reading.empty() && !going, "a piece of a prompt is still under way");
+    const double began = now();
+    times = {};
+    auto sending = std::make_unique<Pass>(Pass{*this, {}, 0, 0, began, nil, {}});
+    Pass & pass = *sending;
+    pass.silent = silent && !watch;
+    const Places guests = number(pass, checks, parts, wanted);
     pass.begin();
     encode(pass, parts, guests);
     if (follow.steps) {
@@ -457,19 +478,23 @@ const float * Model::read(Chat & chat, const int32_t * ids, int all) {
     for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n, {}, 0, at + n == all); s = finish(); }
     return s;
 }
+Places Model::rows_behind(Encoder & e, id<MTLBuffer> numbers, int first, int rows) {
+    auto * c = (Check *) numbers.contents;
+    c[0] = c[1] = Check{uint32_t(rows), uint32_t(first), uint32_t(first), 0, 0, 0, 0, 0};
+    auto * line = (Line *) ((char *) numbers.contents + 1024);
+    for (int r = 0; r < rows; ++r) line[r] = {0, uint32_t(r), uint32_t(std::max(0, r - 1)), ~0u};
+    Places guests;
+    guests.lines = {numbers, 1024};
+    guests.guests[0] = {0, rows, first + rows, 0};
+    e.checks = {numbers, 0}; e.counts[0] = e.counts[1] = rows;
+    return guests;
+}
 void Model::behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow) {
     need(rows > 0 && !going, "rows behind a piece");
     id<MTLBuffer> b = [engine.chip.device newBufferWithLength:1024 + size_t(rows)*sizeof(Line) options:MTLResourceStorageModeShared];
-    auto * c = (Check *) b.contents;
-    c[0] = Check{uint32_t(rows), uint32_t(chat.stored + first), uint32_t(chat.stored + first), 0, 0, 0, 0, 0};
-    c[1] = c[0];
-    auto * line = (Line *) ((char *) b.contents + 1024);
-    for (int r = 0; r < rows; ++r) line[r] = {0, uint32_t(r), uint32_t(std::max(0, r - 1)), ~0u};
-    Places guests;
-    guests.lines = {b, 1024};
-    guests.guests[0] = {0, rows, chat.stored + first + rows, 0};
     Pass pass{*this, {}, rows, rows, now(), nil, {}};
-    pass.e.engine = &engine; pass.e.checks = {b, 0}; pass.e.counts[0] = pass.e.counts[1] = rows;
+    pass.e.engine = &engine;
+    const Places guests = rows_behind(pass.e, b, chat.stored + first, rows);
     pass.begin();
     if (!pass.e.enc && !engine.trace) pass.open("prompt: draft");
     pass.e.chat(-1);

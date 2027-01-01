@@ -3,6 +3,7 @@
 #include "model.h"
 #include "plain.h"
 #include "qwen4/grams.h"
+#include "qwen4/neural.h"
 #include <chrono>
 #include <cstring>
 
@@ -199,6 +200,12 @@ struct Exp : Model {
     std::unique_ptr<Grams> grams;
     std::map<int, Span> taken;              // layers whose first mixed input the draft reads, and its places for it [ROWS][WIDTH]
     int whole = 0;                          // layers with attention
+    int grams_at = 0;                       // the layer with n-gram embeddings
+    std::unique_ptr<Neural> neural;         // for long prompts, see read_together. Null: this Mac can't do it
+    Places second;                          // where the second of two pieces has its values. Made for the first long prompt
+    std::map<int, Span> second_taken;       // the same for the draft's
+    Span products;                          // the input product of a delta net from the Neural Engine, at the end of the scratch memory: of the ways for long pieces none gets that far
+    std::unique_ptr<Lane> reader;           // brings the n-gram rows of the pieces
 
     Exp(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
         expect("qwen4exp.", {{"embedding_length", WIDTH}, {"hyper_connection.count", STREAMS}, {"hyper_connection.low_rank", LOW}, {"ssm.state_size", HEAD}, {"ssm.group_count", KEYS}, {"ssm.time_step_rank", VALUES},
@@ -217,7 +224,7 @@ struct Exp : Model {
             l.attention = l.weights.count("attn_q");
             l.grams = l.weights.count("ple_key");
             whole += l.attention;
-            if (l.grams) { need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); grams = std::make_unique<Grams>(file); }
+            if (l.grams) { grams_at = int(&l - layers.data()); need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); grams = std::make_unique<Grams>(file); }
             mixes.push_back(choose("qwen4.mix", l));
             blocks.push_back(choose(l.attention ? "qwen4.attention" : "qwen4.delta", l));
             experts.push_back(choose("qwen4.experts", l));
@@ -235,6 +242,13 @@ struct Exp : Model {
         load(start);
         for (auto & l : layers) load(l);
         load(end);
+        // Only ways for long pieces know products of somebody else, and only from the M4 on the Neural Engine is fast enough
+        if (!exact && !engine.models.empty() && can_together() && cores_ready()) {
+            std::vector<const Tensor *> weights;
+            bool all = true;
+            for (const auto & l : layers) { const Tensor * w = l.attention ? nullptr : &l["attn_qkv_gate"]; all = all && (!w || Neural::fits(engine.chip, *w)); weights.push_back(w); }
+            if (all) { neural = std::make_unique<Neural>(engine, std::move(weights)); neural->prepare(); }
+        }
     }
     std::unique_ptr<Chat> chat(bool own) override { return std::make_unique<Talk>(*this, own); }
     int vocabulary() const override { return TOKENS; }
@@ -353,6 +367,140 @@ struct Exp : Model {
         enter(w, guests);
         while (w.layer < layers.size()) { if (!mix(w)) return; block(w); }
         leave(w);
+    }
+
+    // ---- A long prompt with two pieces under way
+    // Where a delta net comes next, a piece stops behind the mix, and the other one has its turn. Meanwhile the Neural Engine calculates the delta net's input product. Each piece goes one turn further at a time, and
+    // the older one is always ahead, so in every layer a piece finds what those before it have left. Only the last piece has nobody beside it at its end: then the GPU does these products, too.
+    struct Turn {
+        std::vector<Part> parts;
+        core::Places guests;
+        id<MTLBuffer> numbers = nil, behind = nil;
+        std::unique_ptr<Pass> pass;
+        std::unique_ptr<Walk> walk;
+        int first = 0;                          // its first token's place in the prompt
+        uint64_t product = 0;                   // what the Neural Engine's count has to reach before it goes on. 0: nothing
+        bool begun = false;
+    };
+    bool can_together() const override { return !exact && most > ROWS && !engine.trace && !engine.stamps && !watch; }
+    int together_from(int) const override { static const int from = getenv("CORE_LONG") ? atoi(getenv("CORE_LONG")) : NEVER; return can_together() && neural && neural->works() ? std::max(ROWS + 1, from) : NEVER; }
+    // Whole pieces and the rest, which gets some tokens of the one before it if it would be shorter than what one check can do
+    static std::vector<int> pieces_of(int n, int widest) {
+        std::vector<int> all;
+        for (; n > 0; n -= widest) all.push_back(std::min(n, widest));
+        if (all.size() > 1 && all.back() <= ROWS) { all[all.size() - 2] -= 2*ROWS; all.back() += 2*ROWS; }
+        return all;
+    }
+    const float * read_together(Chat & chat, const int32_t * tokens, int n, int scores, const Follow & follow, const Stop &) override {
+        need(can_together() && n > ROWS && scores == 1, "this model can't read this prompt with two pieces at once");
+        const bool unit = !trial.off && !trial.gpu && neural && neural->begin(), two = unit || trial.gpu;
+        struct End { Neural * n; ~End() { if (n) n->end(); } } end_of{unit ? neural.get() : nullptr};
+        int widest = trial.widest ? std::min(trial.widest, most) : most;
+        if (unit) { widest = std::min(widest, neural->most()); neural->wake(); }
+        const auto sizes = pieces_of(n, widest);
+        if (two && !second.streams.buffer) room_for_two();
+        if (!reader) reader = std::make_unique<Lane>(engine.chip.device);
+        if (!brought) brought = [engine.chip.device newSharedEvent];
+        static_cast<Talk &>(chat).text.reserve(size_t(chat.stored + n));       // the reader looks at the front while later pieces write behind it
+
+        const int stored = chat.stored, turn = chat.turn;
+        id<MTLSharedEvent> chip = [engine.chip.device newSharedEvent];
+        uint64_t sent = 0, rows = halts, free[2] = {};         // free: when the chip has read the n-gram rows of the piece before in this place
+        std::exception_ptr wrong;
+        std::unique_ptr<Turn> under[2];
+        std::vector<std::unique_ptr<Turn>> through;
+        size_t next = 0;
+        int at = 0;
+        const auto go = [&](Turn & t, size_t place, bool beside) {
+            auto & pass = *t.pass;
+            pass.resume(t.product ? neural->lane.count : nil, t.product);
+            if (!t.begun) {
+                t.begun = true;
+                enter(*t.walk, t.guests);
+                need(bool(pass.later) == (ngram != nullptr), "n-gram rows of a long piece");
+                if (ngram) reader->add(chip, free[place], "rows", [this, &wrong, get = std::move(pass.later), number = ++rows] {
+                    try { get(); } catch (...) { wrong = std::current_exception(); }
+                    brought.signaledValue = number;             // in any case, as the chip waits for it
+                });
+                pass.later = nullptr;
+                free[place] = 0;
+                count(t.parts);
+            } else {
+                if (t.product) { neural->add(pass.e, int(place), products); pass.e.wait(); t.walk->p.products = products; }
+                block(*t.walk);
+                t.walk->p.products = {};
+                t.product = 0;
+            }
+            auto & w = *t.walk;
+            bool over = false;
+            while (!(over = w.layer == layers.size())) {
+                if (!mix(w)) { over = true; break; }
+                if (beside && !w.half && !layers[w.layer].attention) break;
+                block(w);
+            }
+            if (!over) {
+                const bool give = unit && w.p.input16.buffer;
+                if (give) neural->open(pass.e, int(place), int(w.layer), w.p.input16, pass.rows);
+                pass.pause(chip, ++sent);
+                if (give) t.product = neural->start(int(place), chip, sent);
+                if (!free[place] && (!grams_at || int(w.layer) >= grams_at)) free[place] = sent;
+                return false;
+            }
+            if (w.layer == layers.size()) leave(w);
+            // The draft's steps for the rows of this piece that it wants. They use the scratch memory
+            const int from = std::max(t.first, follow.from), behind = t.first + pass.rows - from;
+            if (follow.steps && behind > 0) {
+                t.behind = [engine.chip.device newBufferWithLength:1024 + size_t(behind)*sizeof(Line) options:MTLResourceStorageModeShared];
+                const auto guests = rows_behind(pass.e, t.behind, stored + from, behind);
+                std::map<int, Span> streams;
+                for (const auto & [layer, s] : w.taken) streams[layer] = s + size_t(from - t.first)*WIDTH*F;
+                pass.e.chat(-1);
+                follow.steps(pass.e, guests, streams, follow.from);
+            }
+            pass.pause(chip, ++sent);
+            if (!free[place]) free[place] = sent;
+            return true;
+        };
+        try {
+            for (size_t place = 0;; place ^= size_t(two)) {
+                auto & t = under[place];
+                if (!t) {
+                    if (next == sizes.size()) { if (!under[place ^ 1]) break; continue; }
+                    t = std::make_unique<Turn>();
+                    const int some = sizes[next++];
+                    t->parts = {{&chat, tokens + at, some, false}};
+                    t->first = at; at += some;
+                    t->pass = std::make_unique<Pass>(Pass{*this, {}, 0, 0, 0, nil, {}});
+                    t->pass->silent = next < sizes.size();
+                    t->guests = number(*t->pass, t->numbers, t->parts, 1);
+                    t->walk = std::make_unique<Walk>(*t->pass, t->parts, place ? second : first, place ? second_taken : taken);
+                }
+                if (go(*t, place, two && (under[place ^ 1] || next < sizes.size()))) through.push_back(std::move(t));
+            }
+            for (auto & t : through) t->pass->finish();
+        } catch (...) {
+            // the chip still works with buffers that nobody else keeps
+            for (auto * list : {&under[0], &under[1]}) if (*list) through.push_back(std::move(*list));
+            for (auto & t : through) for (id<MTLCommandBuffer> b : t->pass->sent) [b waitUntilCompleted];
+            reader->finish();
+            throw;
+        }
+        reader->finish();
+        halts = rows;
+        if (wrong) std::rethrow_exception(wrong);
+        // Model::finish counts the whole prompt, with one change of the place
+        chat.stored = stored; chat.turn = turn ^ int(sizes.size()%2) ^ 1;
+        return this->scores();
+    }
+    void room_for_two() {
+        const size_t n = size_t(neural ? std::min(most, neural->most()) : most);
+        std::vector<std::pair<Span *, size_t>> list = {{&second.streams, n*STREAMS*WIDTH*F}, {&second.added, n*STREAMS*WIDTH*F}, {&second.owed, n*WIDTH*F}, {&second.amount, n*STREAMS*F}, {&second.next, n*STREAMS*F},
+            {&second.input, n*WIDTH*F}, {&second.input16, n*WIDTH*F/2}, {&second.grams, n*WIDTH*F}, {&second.chosen, n*CHOSEN*F}};
+        for (const auto & t : taken) list.push_back({&second_taken[t.first], n*WIDTH*F});
+        plan(list);
+        second.scratch = first.scratch; second.scores = first.scores;
+        const size_t all = core::Places::SCRATCH*size_t(std::max(4, most/128)), need = n*(CHANNELS + VALUES*HEAD)*F;
+        products = first.scratch + (all - need);
     }
     bool in_sets() const override { return true; }
     bool stops() const override { return false; }
@@ -477,4 +625,5 @@ std::vector<std::pair<char *, size_t>> Talk::memory() const {
 Known known({"qwen4exp", [](Engine & e, const std::string & path, int room, bool exact) { return std::make_unique<Exp>(e, path, room, exact); }});
 
 }  // namespace
+Neural * neural_of(Model & model) { auto * m = dynamic_cast<Exp *>(&model); return m ? m->neural.get() : nullptr; }
 }  // namespace qwen4
