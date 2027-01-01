@@ -108,6 +108,7 @@ int main(int argc, char ** argv) {
             std::sort(ms.begin(), ms.end());
             printf("%4d %14.2f %7.2f\n", rows, ms[ms.size()/2], ms[0]);
         }
+        llama_free(ctx); llama_model_free(model);               // without this ggml stops the program with an error when it ends
         return 0;
     }
     FILE * scores = fopen((to + ".scores").c_str(), "wb"), * values = fopen((to + ".values").c_str(), "wb"), * tokens = fopen((to + ".tokens").c_str(), "wb");
