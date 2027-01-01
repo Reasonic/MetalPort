@@ -36,8 +36,8 @@ struct Keep { Span table; uint32_t at = 0; };
 // Values that go from part to part. FP32 unless it says so.
 struct Places : core::Places {
     Span stream;            // [ROWS][WIDTH]    without what is still owed
-    Span added;             // [ROWS][WIDTH]    a join writes the new stream here and leaves the old one, then the engine swaps them. In the layers
-                            //                  that the draft reads, this is the draft's own place
+    Span added;             // [ROWS][WIDTH]    a join writes the new stream here and leaves the old one. In the layers whose input the draft reads,
+                            //                  this is the draft's own place
     Span owed;              // [ROWS][WIDTH]    the last part's output, before its norm
     Span input;             // [ROWS][WIDTH]    the normed input of the coming part
     Span input16;           // [ROWS][WIDTH]    FP16: input = input16*factor[row]. Its buffer is nil if the coming part does not ask for it, then a join writes none of the three
@@ -45,6 +45,7 @@ struct Places : core::Places {
     Span sums;              // [ROWS][WIDTH/256] the sum of each 256 values of input16. Written together with it
     Span post, norm;        // [WIDTH]          for a join: weights of the norm after the part that is owed, and before the coming one
     Span scores;            // [ROWS][TOKENS]   only for table
+    bool raw = false;       // for table: scores are the plain product, without SCALE and limit. The draft needs them so
     Keep keep[CHATS];       // for attention: this layer's keys and values of guest i
     bool second = false;    // for a join: false before attention, true before feed
 };
