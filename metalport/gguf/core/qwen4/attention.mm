@@ -1,52 +1,66 @@
-// Qwen4's attention in the own engine: the weights' order, the steps and the Register line for attention.metal.
-#if 0       // still for the interface before chats and trees (qwen4.h has changed). Comes back when it follows it
+// The ways of Qwen4's attention: 4 waves with three waits, see attention.metal.
 #include "../qwen4.h"
+#include "../plain.h"
 #include <cstring>
-#include <dispatch/dispatch.h>
+
 namespace qwen4 { namespace {
 using namespace core;
 
-// The row and the first column of an 8 x 8 matrix by the place in a tile, see gap_fetch: place = row*4 + column/2.
-// A tile: 8 outputs x 256 inputs of Q8_0. N tiles of the same inputs lie behind each other, then the next 256 inputs, then the next 8*N outputs. Not one bit changes, and the size stays.
-template<bool BACK> void tiles(const Tensor & t, const uint8_t * from, uint8_t * to, int N) {
-    const size_t blocks = t.ne[0]/256, line = t.ne[0]/32*34;
-    dispatch_apply(size_t(t.ne[1]/8), dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t o) {
-        for (size_t b = 0; b < blocks; ++b) {
-            const size_t tile = ((o/N*blocks + b)*N + o%N)*2176;
-            auto copy = [&](size_t file, size_t mine, size_t n) { if (BACK) memcpy(to + file, from + mine, n); else memcpy(to + mine, from + file, n); };
-            for (int r = 0; r < 8; ++r) for (int u = 0; u < 8; ++u) {
-                const size_t file = (o*8 + r)*line + (b*8 + u)*34; copy(file, tile + 2048 + r*16 + u*2, 2);
-                for (int c = 0; c < 8; ++c) for (int s = 0; s < 4; ++s) copy(file + 2 + 4*c + s, tile + u/2*512 + (r*4 + c/2)*16 + u%2*8 + s*2 + c%2, 1);
-            }
-        } });
+// A check of guesses that are a tree goes the plain way
+const Way & plain() {
+    for (const auto & w : ways()) if (!strcmp(w.name, "qwen4.attention.plain")) return w;
+    throw std::runtime_error("no plain attention");
 }
-Order order(const char * name, int N) { return {name, [](const Tensor & t) { return size_t(t.ne[1]*(t.ne[0]/32*34)); },
-    [=](const Chip &, const Tensor & t, const uint8_t * file, uint8_t * to) { tiles<false>(t, file, to, N); }, [=](const Chip &, const Tensor & t, const uint8_t * from, uint8_t * file) { tiles<true>(t, from, file, N); }}; }
+struct Shape { int look = 8, output = 16; };        // SIMD groups of a thread group
 
-struct Shape { int N = 2, B = 1, N2 = 2, B2 = 1, W = 4, parts = 8; };       // products: tiles and blocks of a SIMD group, the same for the output product, attention: SIMD groups, parts
-Way attention(const char * name, Shape s) {
-    auto fn = [](const char * what, int a, int b) { return std::string("gap_") + what + "_" + std::to_string(a) + (b ? "_" + std::to_string(b) : ""); };
-    const std::string query = fn("query", s.N, s.B), value = fn("value", s.N, s.B), key = fn("key", s.N, 0), attend = fn("attend", s.W, 0), output = fn("output", s.N2, s.B2), order = "q8.tiles" + std::to_string(s.N), order2 = "q8.tiles" + std::to_string(s.N2);
-    return {"qwen4.attention", name, false, 1, 8, false, {{"attn_q", order}, {"attn_k", order}, {"attn_v", order}, {"attn_output", order2}}, {query, value, key, "gap_index", "gap_block", attend, "gap_join", output},
-        [](const Chip & c, const core::Layer &) { return c.matrices && !c.unit; },
+Way attention(const char * name, Shape shape) {
+    const std::string look = "attention_look_" + std::to_string(shape.look), output = "attention_output_" + std::to_string(shape.output);
+    return {"qwen4.attention", name, false, 1, ROWS, false, {}, {"attention_query", "attention_shared", "attention_small", "attention_store", "attention_groups", "attention_choose", look, output},
+        [](const Chip & c, const core::Layer & l) {
+            for (const char * w : {"attn_q", "attn_k", "attn_v", "attn_output"}) if (l[w].type != "Q8_0") return false;
+            return c.matrices && l["indexer.k_proj"].type == "BF16" && l["indexer.q_proj"].type == "BF16";
+        },
         steps([=](Encoder & e, const Layer & l, const Places & p, int rows) {
-            const Span raw = p.scratch, parts = raw + 8*8192*4, joined = parts + QUERIES*16*(8*256 + 16)*4; struct Product { int outputs, store; };
-            e.step("attn.k", key.c_str(), {l["attn_k"].data, p.input, l["attn_k_norm"].data, l.keep.k}, SHARED, 512);       // first, as its two groups take the longest
-            e.step("attn.q", query.c_str(), {l["attn_q"].data, p.input, raw}, MTLSizeMake(8192/8/s.N, 1, 1), MTLSizeMake(256/s.B, 1, 1), Product{8192, 0});
-            e.step("attn.v", value.c_str(), {l["attn_v"].data, p.input, l.keep.v}, MTLSizeMake(512/8/s.N, 1, 1), MTLSizeMake(256/s.B, 1, 1), Product{512, 1});
-            e.step("attn.index", "gap_index", {l["indexer.k_proj"].data, p.input, l.keep.index}, HEAD/8, 256);
+            int most = 0;
+            for (int i = 0; i < p.chats; ++i) {
+                if (p.guests[i].tree) return plain().encode(e, l, p, rows);
+                most = std::max(most, p.guests[i].tokens/FOUR);
+            }
+            const bool chooses = most > TOP;
+            constexpr int ONE = SHARED*WIDE, TWO = QUERIES*2*WIDE, FEW = SCOUTS*HEAD, LIST = TOP + 32;
+            constexpr size_t F = 4;
+            Pieces piece{p.scratch};
+            const Span q = piece(rows*TWO), k = piece(rows*ONE), v = piece(rows*ONE), index = piece(rows*HEAD), out = piece(rows*QUERIES*WIDE), scout = piece(chooses ? rows*FEW : 1), list = piece(chooses ? rows*LIST : 1);
+            const Span scores = piece(chooses ? int64_t(rows)*most : 1);
+            if (scores.at + size_t(rows)*size_t(most)*F > p.scratch.at + core::Places::SCRATCH) return plain().encode(e, l, p, rows);
+            const int sets = (rows + 7)/8;
+            struct Small { uint32_t outputs; };
+            struct Share { uint32_t at, groups; };
+            const auto lanes = [](int simds) { return MTLSizeMake(size_t(simds)*32, 1, 1); };
+            e.step("attention.q", "attention_query", {l["attn_q"].data, p.input, q}, groups(TWO/16, sets), lanes(8));
+            e.step("attention.k", "attention_shared", {l["attn_k"].data, p.input, k}, groups(ONE/16, sets), lanes(8));
+            e.step("attention.v", "attention_shared", {l["attn_v"].data, p.input, v}, groups(ONE/16, sets), lanes(8));
+            e.step("attention.index", "attention_small", {l["indexer.k_proj"].data, p.input, index}, groups(HEAD/8), lanes(8), Small{HEAD});
+            if (chooses) e.step("attention.scout", "attention_small", {l["indexer.q_proj"].data, p.input, scout}, groups(FEW/8), lanes(8), Small{FEW});
             e.wait();
-            e.step("attn.block", "gap_block", {l.keep.index, l["indexer.k_norm"].data, l.keep.blocks}, rows/BLOCK + 1, 32);
-            e.step("attn.attend", attend.c_str(), {raw, l["attn_q_norm"].data, l.keep.k, l.keep.v, parts}, MTLSizeMake(s.parts, QUERIES, 1), MTLSizeMake(32*s.W, 1, 1));
+            const auto at = [&](const Guest & g, Span s, int width) { return s + size_t(g.row)*size_t(width)*F; };
+            const auto share = [&](const Keep & keep, const Guest & g) { return Share{keep.at, g.tokens/FOUR > TOP ? uint32_t(most) : 0}; };
+            each(e, p, [&](const Keep & keep, const Guest & g, Span) {
+                e.step("attention.store", "attention_store", {at(g, k, ONE), at(g, v, ONE), at(g, index, HEAD), l["attn_k_norm"].data, keep.table}, groups(SHARED, g.rows), LANES, share(keep, g));
+                e.step("attention.groups", "attention_groups", {at(g, index, HEAD), l["indexer.k_norm"].data, keep.table}, groups((ROWS + g.rows)/FOUR + 2), LANES, share(keep, g));
+                if (g.tokens/FOUR > TOP) e.step("attention.choose", "attention_choose", {at(g, scout, FEW), l["indexer.q_norm"].data, l["indexer.k_norm"].data, at(g, index, HEAD), keep.table, at(g, scores, most), at(g, list, LIST)},
+                    groups(g.rows), lanes(16), share(keep, g));
+            });
             e.wait();
-            e.step("attn.join", "gap_join", {parts, raw, joined}, MTLSizeMake(rows, QUERIES, 1), MTLSizeMake(64, 1, 1), s.parts);
+            each(e, p, [&](const Keep & keep, const Guest & g, Span) {
+                e.step("attention.look", look.c_str(), {at(g, q, TWO), l["attn_q_norm"].data, keep.table, at(g, list, LIST), at(g, out, QUERIES*WIDE)}, groups(QUERIES, g.rows), lanes(shape.look), share(keep, g));
+            });
             e.wait();
-            e.step("attn.output", output.c_str(), {l["attn_output"].data, joined, p.owed}, MTLSizeMake(WIDTH/8/s.N2, 1, 1), MTLSizeMake(512/s.B2, 1, 1), Product{WIDTH, 0});
-        }), 2e-3, 2048};          // does not choose blocks, so up to 2,048 tokens like the plain way
+            e.step("attention.output", output.c_str(), {l["attn_output"].data, out, p.owed}, groups(WIDTH/(shape.output == 16 ? 8 : 16), sets), lanes(shape.output));
+        }), 1e-4};
 }
-#ifndef GAP_TEST
-const bool made = (orders().push_back(order("q8.tiles2", 2)), true);
-const Register steps4(attention("qwen4.attention.tiles", {}));
+const Register tiles(attention("qwen4.attention.tiles", {}));
+#ifdef QWEN4_ATTENTION_ALL
+const Register a(attention("qwen4.attention.a", {8, 16})), b(attention("qwen4.attention.b", {16, 16})), c(attention("qwen4.attention.c", {4, 16})), d(attention("qwen4.attention.d", {8, 8}));
 #endif
 } }
-#endif
