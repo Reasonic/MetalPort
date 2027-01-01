@@ -62,19 +62,20 @@ template [[host_name("mu_query")]] kernel decltype(mu_product<6656, false>) mu_p
 template [[host_name("mu_value")]] kernel decltype(mu_product<6656, true>) mu_product<6656, true>;
 template [[host_name("mu_output")]] kernel decltype(mu_product<4096, false>) mu_product<4096, false>;
 struct mu_attend_args { int at, window; };      // where the layer's share of a block begins, in values. window 0: a row sees everything before it, and then keys and questions are not turned
-// Keys: a thread group of 8 SIMD groups has a whole head of 128, so it also norms, turns and stores them.
+// Keys: a thread group has a whole head of 128, so it also norms, turns and stores them. Eight SIMD groups share the outputs, and with 16 or 24 two or three share the inputs.
+// There are only two such thread groups, and with 8 SIMD groups each of them would be the last to finish: 26 blocks of weights one after the other.
 kernel void mu_key(constant Check & a [[buffer(0)]], device const uchar * weights [[buffer(1)]], device const half4 * x [[buffer(2)]], device const float * own [[buffer(3)]], device const float * norm [[buffer(4)]], device const Line * lines [[buffer(5)]], device const mu_block * table [[buffer(6)]],
-        constant mu_attend_args & o [[buffer(30)]], uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float raw[16][128]; const short2 at = mu_place(lane); const Tiles16 w(weights, 6656, 256); x += a.row*1664; own += a.row*26;
+        constant mu_attend_args & o [[buffer(30)]], uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort all [[simdgroups_per_threadgroup]]) {
+    threadgroup float raw[3][16][128]; const short share = all/8; const short2 at = mu_place(lane); const Tiles16 w(weights, 6656, 256); x += a.row*1664; own += a.row*26;
     mu_sums acc; MU_UNROLL (short i = 0; i < 8; ++i) acc.v[i/4][i/2%2][i%2] = 0;
-    for (short b = 0; b < 26; ++b) mu_add(w, g*8 + sg, b, x, own, 6656, lane, at, acc);
+    for (short b = sg/8; b < 26; b += share) mu_add(w, g*8 + sg%8, b, x, own, 6656, lane, at, acc);
 #if READ
     if (acc.v[0][0][0] == 1) table[0].at[0] = 1;
 #else
-    mu_put<128>(acc, raw, sg*16, at); threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (short r = sg; r < rows; r += 8) {          // the norm takes the text's factor out again
-        threadgroup const float2 * k = (threadgroup const float2 *) raw[r]; const int token = a.stored + r; device half2 * to = (device half2 *) (table[token/MU_BLOCK].at + o.at + (g*MU_BLOCK + token%MU_BLOCK)*128);
-        const float2 u = k[lane], v = k[32 + lane]; const float f = 1/sqrt(simd_sum(dot(u, u) + dot(v, v))/128 + MU_EPS);
+    mu_put<128>(acc, raw[sg/8], sg%8*16, at); threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (short r = sg; r < rows; r += all) {          // the norm takes the text's factor out again
+        const int token = a.stored + r; device half2 * to = (device half2 *) (table[token/MU_BLOCK].at + o.at + (g*MU_BLOCK + token%MU_BLOCK)*128);
+        float2 u = 0, v = 0; for (short i = 0; i < share; ++i) { threadgroup const float2 * k = (threadgroup const float2 *) raw[i][r]; u += k[lane]; v += k[32 + lane]; } const float f = 1/sqrt(simd_sum(dot(u, u) + dot(v, v))/128 + MU_EPS);
         MU_UNROLL (short j = 0; j < 2; ++j) { const short i = j*32 + lane; const float2 y = (j ? v : u)*f*((device const float2 *) norm)[i], t = o.window ? mu_turn(a.first + lines[r].depth, i) : float2(1, 0); to[i] = half2(y.x*t.x - y.y*t.y, y.x*t.y + y.y*t.x); }
     }
 #endif
