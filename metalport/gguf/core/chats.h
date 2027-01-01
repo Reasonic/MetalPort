@@ -42,6 +42,7 @@ struct Chats {
     };
     using Held = std::shared_ptr<Block>;
     struct Point { int at; bool fork; };    // fork: where another chat with the same beginning left this one
+    struct Step { int at; Ids ids; };   // tokens that the chip got in one piece or round, behind `at` others
     struct Chat {
         Ids ids;                        // the text of the valid rows
         std::string salt;               // only requests with the same one may go on from this text
@@ -52,6 +53,7 @@ struct Chats {
         std::string file;               // chat_files.h: where it is kept, and whether nothing is left to write
         bool written = false;
         std::vector<float> learned;     // what the draft learned from this text. Only guesses depend on it
+        std::vector<Step> steps;        // how the text was read, if somebody wants to know (Worker::NOTE). Of a step's tokens the chat may have kept only the first
         int length() const { return int(ids.size()); }
     };
     struct Copy { Held from, to; int rows; };       // the first rows of a block
@@ -124,6 +126,7 @@ struct Chats {
         c.blocks.resize(kinds.size());
         if (from) {
             c.ids.assign(ids.begin(),ids.begin()+kept);
+            for (const auto & s : from->steps) if (s.at < kept) c.steps.push_back(s);
             c.learned = from->learned;
             for (size_t k = 0; k < kinds.size(); ++k) {
                 c.blocks[k].resize((kept+tokens-1)/tokens);
@@ -203,6 +206,7 @@ struct Chats {
     void cut(Chat & c, int n) {
         if (n < c.length()) c.written = false;
         c.ids.resize(n);
+        while (!c.steps.empty() && c.steps.back().at >= n) c.steps.pop_back();
         while (!c.points.empty() && c.points.back().at > n) c.points.pop_back();
         const size_t most = (n+tokens-1)/tokens;
         for (auto & k : c.blocks) {
