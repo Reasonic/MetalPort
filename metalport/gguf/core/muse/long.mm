@@ -173,11 +173,17 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
             if (size.neural) {
                 auto & y = sums.neural[size.N];
                 if (!y) { y = core::Shared::make(engine.chip.device, size.N, size.neural, false); need(bool(y), "shared memory"); }
-                s.neural = neural.add(p.count, ready, job, [this, &size, &codes, w, &y] {
-                    // Seen once, in about 10,000 products: "Program Inference error", and the same product worked before and after. Nobody reads the result before the job ends, so try again.
-                    bool good = size.model.run(codes, w->lines, y);
-                    if (!good) { ++repeated; good = size.model.run(codes, w->lines, y); }
-                    if (good) ++neural_products; else ++failed;
+                s.neural = neural.add(p.count, ready, job, [this, &size, &codes, w, &y, n] {
+                    // Seen once, in about 10,000 products: "Program Inference error", and the same product worked before and after. Nobody reads the result before the
+                    // job ends, so try again, and if that fails too, the processor calculates it. That is slow, but the sums are the same.
+                    const int product = neural_products++;
+                    const auto run = [&](int attempt) { return !(spoil && spoil(product, attempt, y)) && size.model.run(codes, w->lines, y); };
+                    if (run(0)) return;
+                    ++repeated;
+                    if (run(1)) return;
+                    ++replaced;
+                    const size_t K = size_t(size.model.K);
+                    core::plain_product(size.model.K, size.neural, n, (const int8_t *) codes.base, (const int8_t *) w->lines.base + size_t(size.model.whole - size.neural)*K, (__fp16 *) y.base);
                 });
             }
             if (kind.cores) {
@@ -274,7 +280,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     const int ups = std::max(1, after), downs = count - after + (after ? 1 : 0);
     if (int(opened.size()) < ups) opened.resize(size_t(ups));
     if (int(closing.size()) < downs) closing.resize(size_t(downs));
-    neural_products = repeated = 0;
+    neural_products = repeated = replaced = 0;
     neural.times.clear(); cores.times.clear();
 
     const auto began = std::chrono::steady_clock::now();
@@ -406,7 +412,6 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     p.finish();
     neural.finish(); cores.finish();
     total = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
-    if (failed) core::fail("the Neural Engine failed in %d products", int(failed));
     const auto sum = [](const std::vector<core::Lane::Time> & all) { double s = 0; for (const auto & t : all) s += t.to - t.from; return s; };
     graphics_times = p.times;
     chip = sum(p.times); neural_time = sum(neural.times); cores_time = sum(cores.times);

@@ -6,6 +6,8 @@
 #include <cstring>
 #include <cstdio>
 #include <random>
+#include <string>
+#include <vector>
 
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc != 2) return 2;
@@ -71,7 +73,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 ms.push_back((p.times[0].to - p.times[0].from)*1e3);
             }
             std::sort(ms.begin(), ms.end());
-            double far = 0;
+            double far = 0, unexplained = 0;
+            int ties = 0;
             for (int i = 0; i < 400; ++i) {
                 const size_t n = dice()%size_t(N), r = dice()%m;
                 int sum = 0;
@@ -80,9 +83,41 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 for (size_t c = 0; c < l; ++c) few += double(ls[n*l + c])*double(as[(n/size_t(group)*m + r)*l + c]);
                 const double want = (sum*double(ss[2*n]) + few*double(ss[2*n + 1]))*double(cs[r]), off = std::abs(double(ys[n*m + r]) - want);
                 far = std::isfinite(off) ? std::max(far, off/(std::abs(want) + 0.1)) : 1e9;
+                if (!open || off/(std::abs(want) + 0.1) < 2e-5) { if (open) unexplained = std::max(unexplained, off/(std::abs(want) + 0.1)); continue; }
+                // Is it a weight's factor or offset that lies between two whole numbers, to within the rounding of FP32, and went the other way in the kernel?
+                struct Way { double change; std::string what; };
+                std::vector<Way> ways;
+                for (size_t b = 0; b < k/256; ++b) {
+                    const auto * p = (const __fp16 *) (ps + (r/32*(k/256) + b)*4224 + 4096) + r%32*2;
+                    const double scale = p[0], to_codes = 256/double(cs[r]), factor = scale*to_codes, offset = 128*256 + 128 - (7.5*scale - double(p[1]))*to_codes;
+                    for (const bool first : {true, false}) {
+                        const double v = first ? factor : offset, between = std::abs(v - std::floor(v) - 0.5);
+                        if (between > (first ? 2e-4 : 6e-3)) continue;      // FP32 holds these numbers to 2^-13 and 2^-8
+                        const auto a = uint16_t(std::rint(float(p[0])*(256/cs[r]))), z = uint16_t(std::rint(128*256 + 128 - (7.5f*float(p[0]) - float(p[1]))*(256/cs[r])));
+                        for (const int step : {-1, 1}) {
+                            long sum = 0; int others = 0;
+                            for (size_t c = 0; c < 256; ++c) {
+                                const uint8_t two = ps[(r/32*(k/256) + b)*4224 + c/64*1024 + r%32*32 + c%32];
+                                const auto code = uint16_t(c%64 < 32 ? two & 15 : two >> 4);
+                                const int w = int8_t(((code*uint16_t(a + (first ? step : 0)) + uint16_t(z + (first ? 0 : step))) >> 8 & 255) - 128), d = w - ws[r*k + b*256 + c];
+                                sum += long(d)*xs[n*k + b*256 + c]; others += d != 0;
+                            }
+                            if (others) { char text[200]; snprintf(text, sizeof text, "%s %.6f in row %zu, inputs %zu on: %d of 256 weights differ by 1", first ? "factor" : "offset", v, r, b*256, others); ways.push_back({double(sum)*ss[2*n]*cs[r], text}); }
+                        }
+                    }
+                }
+                double least = off; std::string how;
+                for (size_t i = 0; i < ways.size(); ++i) {
+                    const double one = std::abs(double(ys[n*m + r]) - want - ways[i].change);
+                    if (one < least) { least = one; how = ways[i].what; }
+                    for (size_t j = 0; j < i; ++j) { const double two = std::abs(double(ys[n*m + r]) - want - ways[i].change - ways[j].change); if (two < least) { least = two; how = ways[i].what + " and " + ways[j].what; } }
+                }
+                unexplained = std::max(unexplained, least/(std::abs(want) + 0.1));
+                if (ties++ < 2) printf("    a sum is off by %.2e of %.3f. With %s it is off by %.1e\n", off, want, how.empty() ? "no tie" : how.c_str(), least);
             }
             printf("%4d tokens, %5d x %4d, %8s%-2s %.2f ms, best %.2f, %.1f T products/s, error %.1e\n", N, K, M, size, order, ms[3], ms[0], double(N)*K*M/ms[3]*1e-9, far);
-            good = good && far < (open ? 1e-2 : 1e-3);        // a weight exactly between two INT8 values may go the other way in the kernel than here
+            if (open) printf("    %d of 400 sums have a weight that was rounded the other way. All others, and these with that weight, are off by at most %.1e\n", ties, unexplained);
+            good = good && (open ? unexplained < 2e-5 : far < 1e-3);
         }
     }
     printf(good ? "passed\n" : "FAILED\n");

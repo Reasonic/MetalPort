@@ -36,10 +36,11 @@ void Lane::run() {
             job = std::move(jobs.front());
             jobs.pop_front();
         }
-        // Being woken by the system takes longer than looking, so look for 0.2 ms first.
+        // Being woken by the system takes longer than looking, so look for 0.2 ms first. CORE_LOOK=ms: another time, for trials
+        static const double look = getenv("CORE_LOOK") ? atof(getenv("CORE_LOOK"))*1e-3 : 2e-4;
         const double ready = now();
         for (const double since = ready; job.gate.signaledValue < job.after;)
-            if (now() - since > 2e-4) { while (![job.gate waitUntilSignaledValue:job.after timeoutMS:1000]) {} break; }
+            if (now() - since > look) { while (![job.gate waitUntilSignaledValue:job.after timeoutMS:1000]) {} break; }
         const double from = now();
         job.work();
         const double to = now();

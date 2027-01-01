@@ -1,9 +1,12 @@
 // Our engine's long Muse prompts against the values of stock llama.cpp, and their time.
-// t_muse_long MODEL KERNELS DUMP [both|time|trace|waits|find]     DUMP comes from muse_dump.cpp: the tokens, and of 72 rows the stream after every layer and the scores
+// t_muse_long MODEL KERNELS DUMP [both|time|times|trace|waits|find|fail]     DUMP comes from muse_dump.cpp: the tokens, and of 72 rows the stream after every layer and the scores
 // t_muse_long MODEL KERNELS PROMPTS.txt:NAME ...           without stock: this line "NAME id id ..." against our own pieces of up to 99 tokens
 //   waits: what each unit does and what it waits for before, by name, and everything in order for two layers in the middle
+//   fail: a Neural Engine product fails on purpose, once and twice in a row: the scores have to stay the same bits
+//   times: 6 prompts, and how often the Neural Engine failed
 //   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
+// LONG_TIMES=FILE: with waits or both, every job of the last prompt: unit, from, to in ms, name
 // LONG_OUT=FILE: our values of the dump's rows, in the same form, for muse_far.cpp
 //   without a word: the largest and the mean error of each layer's stream, relative to the length of a row, and the scores' errors. Fails above the limit
 #include "../../../metalport/gguf/core/model.h"
@@ -14,6 +17,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <mach/mach.h>
 #include <sstream>
 
 int main(int argc, char ** argv) { @autoreleasepool {
@@ -83,8 +87,27 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (cut) whole->read(*chat, ids.data(), cut);
         return whole->read(*chat, ids.data() + cut, n - cut);
     };
-    const auto room = [&] { printf("long prompts take %.0f MB beside the model and its chat\n", memory() - before); };
-    const auto units = [&] { printf("     GPU %.0f ms, Neural Engine %.0f ms in %d products, processor %.0f ms%s\n", model.chip*1e3, model.neural_time*1e3, int(model.neural_products), model.cores_time*1e3, model.repeated ? ", THE NEURAL ENGINE FAILED AND DID A PRODUCT AGAIN" : ""); };
+    const auto room = [&] { task_vm_info_data_t all = {}; mach_msg_type_number_t size = TASK_VM_INFO_COUNT;
+        task_info(mach_task_self(), TASK_VM_INFO, (task_info_t) &all, &size);
+        printf("long prompts take %.0f MB beside the model and its chat. The whole process: %.0f MB, at most %.0f\n", memory() - before, double(all.phys_footprint)/1048576, double(all.ledger_phys_footprint_peak)/1048576); };
+    const auto units = [&] { printf("     GPU %.0f ms, Neural Engine %.0f ms in %d products, processor %.0f ms%s\n", model.chip*1e3, model.neural_time*1e3, int(model.neural_products), model.cores_time*1e3, model.repeated ? (", THE NEURAL ENGINE FAILED: " + std::to_string(model.repeated) + " products tried again, " + std::to_string(model.replaced) + " of them done by the processor").c_str() : ""); };
+    if (what == "fail") {
+        std::vector<std::vector<float>> all;
+        for (const int fails : {0, 1, 2}) {
+            model.spoil = [&](int product, int attempt, const core::Shared & y) {
+                if (product%37 != 5 || attempt >= fails) return false;
+                std::fill_n((__fp16 *) y.base, size_t(y.lines)*size_t(y.values), __fp16(NAN));       // what a broken product may leave
+                return true;
+            };
+            const float * s = read();
+            all.emplace_back(s, s + muse::TOKENS);
+            printf("%d attempts fail: %.0f ms, %s\n", fails, model.total*1e3, all.back() == all[0] ? "same bits" : "OTHER VALUES");
+            units();
+        }
+        const bool same = all[1] == all[0] && all[2] == all[0] && std::isfinite(all[0][0]) && model.replaced;
+        printf(same ? "passed\n" : "FAILED\n");
+        return !same;
+    }
     int last = 0;           // rows at the end of the prompt that the dump has
     while (last < rows && at[size_t(rows - 1 - last)] == n - 1 - last) ++last;
     bool good = true;
@@ -138,7 +161,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     }
     if (what != "values") {
         model.trace = what == "trace";
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < (what == "times" ? 6 : 4); ++i) {
             read();
             printf("%s %d tokens: %.0f ms, %.0f tokens/s\n", i ? "  " : "first", n, model.total*1e3, n/model.total);
             units();
@@ -159,6 +182,11 @@ int main(int argc, char ** argv) { @autoreleasepool {
             for (const auto & [name, s] : sums) printf("%5.0f %8.1f ms %8.1f ms  %s\n", s[0], s[1]*1e3, s[2]*1e3, name.c_str());
             std::sort(all.begin(), all.end(), [](const auto & a, const auto & b) { return a.t.from < b.t.from; });
             const double start = all.front().t.from, span = model.total/muse::LAYERS, from = start + 20*span;
+            if (const char * to = getenv("LONG_TIMES")) {
+                FILE * o = fopen(to, "w");
+                for (const auto & w : all) fprintf(o, "%s\t%.3f\t%.3f\t%s\n", w.unit, (w.t.from - start)*1e3, (w.t.to - start)*1e3, w.t.name.c_str());
+                fclose(o);
+            }
             printf("in order, from layer 20 on (ms from the prompt's start: from, to, waited):\n");
             for (const auto & w : all) if (w.t.from >= from && w.t.from < from + 2*span)
                 printf("  %8.2f %8.2f %6.2f  %-14s %s, %s %.2f%s\n", (w.t.from - start)*1e3, (w.t.to - start)*1e3, w.gap*1e3, w.unit, w.t.name.c_str(), w.t.scheduled ? "sent" : "looked at", (w.t.ready - start)*1e3,

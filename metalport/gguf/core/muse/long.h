@@ -49,7 +49,8 @@ struct Long {
     bool trace = false;
     std::map<std::string, std::pair<double, int>> steps;
     double total = 0, chip = 0, neural_time = 0, cores_time = 0;         // seconds of the last prompt, and how long each unit worked
-    int neural_products = 0, repeated = 0;      // repeated: those that failed at first
+    int neural_products = 0, repeated = 0, replaced = 0;    // repeated: failed at first, replaced: failed twice and were done by the processor
+    std::function<bool(int product, int attempt, const core::Shared & y)> spoil;       // for tests: true lets this attempt fail
     std::vector<core::Lane::Time> graphics_times;                       // of the last prompt's submissions. Those of the others: neural.times, cores.times
 private:
     struct Weight { Span data, scales; int K = 0, M = 0; bool rows32 = false; };        // rows32: in this order, else q4.tiles16
@@ -101,7 +102,6 @@ private:
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too
     Inputs look, answer;                // of the attention's products
     Span look_codes, answer_codes, apart[5];
-    std::atomic<int> failed{0};
 public:
     core::Lane neural, cores;           // the last members: their jobs use the others
 };
