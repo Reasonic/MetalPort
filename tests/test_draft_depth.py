@@ -69,6 +69,13 @@ int main(int, char ** v) {
             const int size = d.size(15,15);
             std::printf("%d %d ",size,int(d.grow([](int, int) { return std::vector<double>{.3,.05}; },15).size()));
         }
+    } else if (what == "soft") {        // five guesses by the draft's own probabilities and by flattened ones. Without a choice: where every check costs the same, and where not
+        for (int soften : {0, 1, -1, -2}) {
+            DraftDepth d; d.check = {0,100}; for (int i=0; i<15; ++i) d.check.push_back(120+(soften<-1 ? 4*i : 0));
+            d.draft = 20; d.feed = 1; d.soften = soften; d.reset(); d.wanted(); d.size(15,15);
+            for (auto & g : d.grow([](int depth, int) { return depth ? std::vector<double>{.75,.25} : std::vector<double>{.8,.2}; },5)) std::printf("%d:%d ",g.depth,g.pick);
+            std::printf("|");
+        }
     } else {                            // the same history gives the same depths, also in a used worker
         auto run = [](DraftDepth & d) { std::string s; d.reset(); for (int i=0; i<60; ++i) {
             if (!d.wanted()) { s += "."; continue; }
@@ -133,3 +140,10 @@ def test_a_tree_follows_the_draft(rule):
 def test_a_check_that_costs_the_same_at_any_size_is_always_full(rule):
     level = list(map(int, rule("level").split()))
     assert level[:2] == [15, 15] and level[2] == 7 and level[3] < 15
+
+
+def test_flattened_probabilities_put_a_second_word_before_the_fifth_of_a_chain(rule):
+    plain, soft, level, steps, _ = rule("soft").split("|")
+    assert plain.split() == ["0:0", "1:0", "2:0", "3:0", "4:0"]
+    assert soft.split() == ["0:0", "0:1", "1:0", "2:0", "3:0"]
+    assert level == soft and steps == plain         # without a choice only where every check costs about the same

@@ -29,6 +29,8 @@ struct DraftDepth {
     static constexpr int BRANCHES = 4;      // most candidates to try after one guess
     static constexpr int BINS = 8, FIRST = 4, PROBE = 2, REST = 12, REST_MAX = 192;
     static constexpr double KEEP = .95, TRUST = 4, MARGIN = 1.02, HIT = .8;
+    static constexpr double SOFT = 1.15, SLIP = .05;    // see grow()
+    int soften = -1;                // 1: always, 0: never, -1: where every check costs about the same
 
     // Per request.
     double tried[BINS] = {}, right[BINS] = {};
@@ -120,18 +122,27 @@ struct DraftDepth {
     // The same choice for a tree, where one check may hold several candidates for a position. options(depth, pick) gives the
     // probabilities of the candidates at that depth after candidate pick of the depth before, or nothing where a branch ends.
     // Guesses are added in the order of their chance to be kept, so a sure passage gives a chain and an unsure one more branches.
-    // The probabilities are used as they are: on recorded drafts of Muse no other weighting kept more tokens. Sorted by depth.
+    // Muse's draft is too sure of itself: guesses it gives 83% were right in 68%. So its probabilities are flattened a little, and
+    // each guess loses 5% more for a right token that is not among the candidates. That puts some guesses less deep. On an M5 it kept
+    // 2.0 to 4.1% more tokens for each step in four texts. Only for full checks: elsewhere the lower numbers also make checks shorter,
+    // and an M4 Max wrote 24 texts 0.9% slower. Sorted by depth.
     template<class F> std::vector<Guess> grow(const F & options, int limit) {
         struct Wait { double alive; int order; Guess guess; bool operator<(const Wait & o) const { return alive!=o.alive ? alive<o.alive : order>o.order; } };
         std::priority_queue<Wait> open;
         int order = 0;
         const auto extend = [&](int parent, int depth, int pick, double alive) {
-            const std::vector<double> p = options(depth,pick);
+            std::vector<double> p = options(depth,pick);
+            for (double & x : p) if (x<sure) x = 0;
+            if (soften<0 ? level() : soften!=0) {
+                double before = 0, sum = 0;
+                for (double & x : p) { before += x; sum += x = std::pow(x,1/SOFT); }
+                for (double & x : p) x *= sum>0 ? (1-SLIP)*before/sum : 0;
+            }
             std::vector<int> by(p.size());
             for (size_t i=0; i<by.size(); ++i) by[i] = int(i);
             const size_t n = std::min(by.size(),size_t(BRANCHES));
             std::partial_sort(by.begin(),by.begin()+n,by.end(),[&](int a, int b) { return p[a]!=p[b] ? p[a]>p[b] : a<b; });
-            for (size_t i=0; i<n; ++i) if (p[by[i]]>0 && p[by[i]]>=sure) open.push({alive*p[by[i]],order++,{parent,depth,by[i],p[by[i]],alive*p[by[i]]}});
+            for (size_t i=0; i<n; ++i) if (p[by[i]]>0) open.push({alive*p[by[i]],order++,{parent,depth,by[i],p[by[i]],alive*p[by[i]]}});
         };
         drafted = true;
         bins.clear();
