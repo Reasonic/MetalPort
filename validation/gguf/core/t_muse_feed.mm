@@ -42,8 +42,8 @@ static void order(id<MTLDevice> dev, Mat & w) {
     w.tiles.data.buffer = [dev newBufferWithLength:size options:0]; w.compact.data.buffer = [dev newBufferWithLength:size options:0];
     uint8_t * T = (uint8_t *) w.tiles.data.buffer.contents, * C = (uint8_t *) w.compact.data.buffer.contents; const uint8_t * F = w.file.data();
     each(M/16, ^(size_t i) { for (int m = int(i)*16; m < int(i)*16 + 16; ++m) for (int b = 0; b < blocks; ++b) {
-        const uint8_t * from = F + m*pitch + b*144; __fp16 d[2]; memcpy(d, from, 4); const __fp16 two[2] = {__fp16(float(d[0])*(from[4] & 63)), __fp16(float(d[1])*(from[8] & 63))};
-        uint8_t * to = C + m*pitch/144*132; memcpy(to + b*128, from + 16, 128); memcpy(to + blocks*128 + 4*b, two, 4); memcpy(T + size_t(M/16*blocks)*2048 + ((i*blocks + b)*16 + m%16)*4, two, 4);
+        const uint8_t * from = F + m*pitch + b*144; __fp16 d[2]; memcpy(d, from, 4); const __fp16 two[2] = {__fp16(float(d[0])*(from[4] & 63)), __fp16(float(d[1])*(from[8] & 63))}, rest[2] = {two[0], __fp16(7.5*double(two[0]) - double(d[1])*(from[8] & 63))};
+        uint8_t * to = C + m*pitch/144*132; memcpy(to + b*128, from + 16, 128); memcpy(to + blocks*128 + 4*b, two, 4); memcpy(T + size_t(M/16*blocks)*2048 + ((i*blocks + b)*16 + m%16)*4, rest, 4);
         for (int k = 0; k < 256; ++k) { const int c = from[16 + k/64*32 + k%32] >> (k%64/32*4) & 15; const auto at = place(K, m, 256*b + k); T[at.first] |= c << (at.second ? 4 : 0); } } });
 }
 static std::vector<float> plain(const Mat & w) {       // as FP32, straight from the file
