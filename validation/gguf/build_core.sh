@@ -3,7 +3,7 @@
 #   build_core.sh OUT
 #   LLAMA=sources STOCK=build build_core.sh OUT
 # Kernels are compiled when the program starts, from the folder in CORE_KERNELS. OUT/core is a copy of ours: muse/feed.metal becomes muse_feed.metal.
-set -e
+set -e; setopt extendedglob
 here=${0:a:h}; core=${here:h:h}/metalport/gguf/core; out=$1
 mkdir -p $out/core
 rm -f $out/core/*.metal(N) $out/core/*.metalh(N)
