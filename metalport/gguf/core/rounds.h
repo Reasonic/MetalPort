@@ -36,6 +36,7 @@ struct Rounds {
     std::function<void(const Trip & trip, Span before)> early;
     id<MTLSharedEvent> begun;
     uint64_t starts = 0;
+    id<MTLCommandBuffer> opening = nil;         // the submission that makes the first round's guesses, or nil. If it fails, `next` says so, and nobody waits for `begun`
     void halt(int chat);                        // nobody wants this answer any more. Up to two more rounds may still have tokens for it: throw them away
     void finish();                              // waits for all that was sent, and forgets it
     Trip coming() const { return {checks[sent%SLOTS], lines[sent%SLOTS], {}, {}, {}}; }      // between begin and the first send: what the first round will read. Each chat has one row, and may get more

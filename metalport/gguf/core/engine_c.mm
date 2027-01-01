@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <unordered_set>
 
 using namespace core;
 static_assert(MP_ROWS == ROWS && MP_CHATS == CHATS && sizeof(Record::tokens) == sizeof(mp_gain::tokens) && MP_ENDS <= sizeof(Wish::end)/4);
@@ -14,7 +15,8 @@ static_assert(int(MP_GOES_ON) == ROUND_GOES_ON && int(MP_END) == ROUND_END && in
 // check's rows that were accepted. So a chat can go on behind each of these rows, and only from there.
 // `text` is a check value of the chat's tokens up to each of these places: a state that is named with another text is refused, as nothing else would show it
 struct Held { int32_t good, before, rows; uint64_t text[ROWS + 1]; };
-struct Head { int32_t used, busy, last; Held place[2]; };                  // busy: submissions under way that write here. last: the newest place. All 0: new memory, and so are its places
+// busy: submissions under way that write here. last: the newest place. mark: another one whenever something else than the next round of the same chat sets this head. All 0: new memory, and so are its places
+struct Head { int32_t used, busy, last; uint64_t mark; Held place[2]; };
 static constexpr size_t PAGE = 16384;
 static_assert(sizeof(Head) <= PAGE);
 static uint64_t mixed(uint64_t h, int32_t token) { h = (h ^ (uint64_t(uint32_t(token)) + 1))*0x9e3779b97f4a7c15ull; return h ^ h >> 29; }
@@ -35,8 +37,9 @@ struct mp_engine {
     struct Seat {
         std::unique_ptr<Chat> chat; uint64_t number = 0; bool over = false;
         // Only with states: where it lies, the place of the last check that counted, and what the head has to say about the next one
-        uint64_t state = 0; int at = 0; uint64_t text = 0; int32_t token = 0;
+        uint64_t state = 0, mark = 0; int at = 0; uint64_t text = 0; int32_t token = 0;
     } seats[CHATS + 1];
+    uint64_t marks = 0;
     size_t place = 0;                           // bytes of one of a state's two places. 0: this model has none
     int sitting = 0, each = 0;                  // chats of the last round, and rows for each
     static constexpr size_t CALLS = Rounds::SLOTS + 1;
@@ -49,7 +52,8 @@ struct mp_engine {
     int count = 0;                              // its tokens
     Wish wish;
     double since = 0;                           // the last result
-    std::vector<double> sent;                   // rounds under way
+    struct Sent { double at; id<MTLCommandBuffer> copies; };
+    std::vector<Sent> sent;                     // what is under way, with the copies that went in front of it (nil: none)
 };
 
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -204,27 +208,38 @@ static Begin begin_of(const mp_engine * e, const mp_part & p, const mp_copy * co
     need(b.text == held->text[b.kept], "this state belongs to another text");
     return b;
 }
-static void copy(mp_engine * e, const mp_copy * copies, int count, const std::vector<Begin> & begins = {}) {
-    if (!count && std::none_of(begins.begin(), begins.end(), [](const Begin & b) { return b.empty; })) return;
+// One after the other, as the caller wrote them. Gives the submission, or nil if there is nothing to do
+static id<MTLCommandBuffer> copy(mp_engine * e, const mp_copy * copies, int count, const std::vector<Begin> & begins) {
+    const bool empties = std::any_of(begins.begin(), begins.end(), [](const Begin & b) { return b.empty; });
+    if (!count && !empties) return nil;
     id<MTLCommandBuffer> cb = [e->engine->queue commandBuffer];
     id<MTLBlitCommandEncoder> enc = [cb blitCommandEncoder];
     [enc waitForFence:e->engine->fence];
-    for (int i = 0; i < count; ++i) {
-        id<MTLBuffer> from = e->blocks[copies[i].from], to = e->blocks[copies[i].to];
-        if (!state_at(e, copies[i].from, true)) { [enc copyFromBuffer:from sourceOffset:0 toBuffer:to destinationOffset:0 size:from.length]; continue; }
-        [enc copyFromBuffer:from sourceOffset:PAGE + size_t(head_of(from)->last)*e->place toBuffer:to destinationOffset:PAGE size:e->place];
-        *head_of(to) = copied(*head_of(from));
-    }
-    if (std::any_of(begins.begin(), begins.end(), [](const Begin & b) { return b.empty; })) {          // behind the copies: one of them may take what was there
+    std::unordered_set<uint64_t> read, written;     // in this encoder. Nobody tracks our buffers, so what needs an earlier copy to be over comes into the next encoder
+    const auto apart = [&] {
         [enc updateFence:e->engine->fence];
         [enc endEncoding];
         enc = [cb blitCommandEncoder];
         [enc waitForFence:e->engine->fence];
+        read.clear(); written.clear();
+    };
+    for (int i = 0; i < count; ++i) {
+        if (written.count(copies[i].from) || written.count(copies[i].to) || read.count(copies[i].to)) apart();
+        read.insert(copies[i].from); written.insert(copies[i].to);
+        id<MTLBuffer> from = e->blocks[copies[i].from], to = e->blocks[copies[i].to];
+        if (!state_at(e, copies[i].from, true)) { [enc copyFromBuffer:from sourceOffset:0 toBuffer:to destinationOffset:0 size:from.length]; continue; }
+        [enc copyFromBuffer:from sourceOffset:PAGE + size_t(head_of(from)->last)*e->place toBuffer:to destinationOffset:PAGE size:e->place];
+        *head_of(to) = copied(*head_of(from));
+        head_of(to)->mark = ++e->marks;
+    }
+    if (empties) {                                  // behind the copies: one of them may take what was there
+        if (count) apart();
         for (const auto & b : begins) if (b.empty) [enc fillBuffer:b.state range:NSMakeRange(PAGE, e->place) value:0];
     }
     [enc updateFence:e->engine->fence];
     [enc endEncoding];
     [cb commit];
+    return cb;
 }
 // The seat's chat goes on from there. The other place is written next
 static void sit(mp_engine * e, mp_engine::Seat & s, const mp_part & p, const Begin & b) {
@@ -233,6 +248,7 @@ static void sit(mp_engine * e, mp_engine::Seat & s, const mp_part & p, const Beg
     auto & h = *head_of(b.state);
     if (!p.stored) { h = {}; h.used = h.place[0].good = 1; }
     h.last = b.at; h.place[b.at].rows = b.kept; h.place[1 - b.at].good = 0;
+    s.mark = h.mark = ++e->marks;
     s.state = p.state; s.at = b.at; s.text = b.text; s.token = p.token;
     e->model->text(*s.chat, 0, p.text, p.stored);
 }
@@ -275,8 +291,9 @@ int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t co
         if (!e->model->can_guess()) { count -= guesses; guesses = 0; }
         if (guesses) e->rows += guesses;
         e->guesses.assign(tokens + count - guesses, tokens + count);
+        for (auto & s : e->seats) if (s.number == p->chat) s.number = 0;          // its next round begins anew. The chat may have as many tokens as before, but they can be others
         e->stopped = true;
-        copy(e, copies, copied, {b});
+        id<MTLCommandBuffer> made = copy(e, copies, copied, {b});
         e->call = (e->call + 1)%mp_engine::CALLS;
         lend(e, CHATS, *p);
         auto & chat = *e->seats[CHATS].chat;
@@ -286,7 +303,7 @@ int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t co
         e->seats[CHATS].text = mixed(b.text, tokens, e->place ? count : 0);
         e->writer->start(chat, tokens, count, more, guesses);
         e->reading = true; e->last = last; e->wish = w; e->count = count;
-        e->sent = {now()};
+        e->sent = {{now(), made}};
         e->stopped = false;
     });
 }
@@ -302,10 +319,11 @@ int mp_round(mp_engine * e, const mp_part * parts, int32_t count, const mp_copy 
         for (int i = 0; i < count && on; ++i) on = parts[i].chat == e->seats[i].number && parts[i].stored == e->seats[i].chat->stored && (ahead || !e->seats[i].over);
         for (int i = 0; i < count && on && e->place; ++i) {             // and their states as the last round left them
             id<MTLBuffer> b = state_at(e, parts[i].state, false);
-            on = b && parts[i].state == e->seats[i].state && head_of(b)->last == e->seats[i].at;
+            on = b && parts[i].state == e->seats[i].state && head_of(b)->mark == e->seats[i].mark;
             for (int k = 0; k < copied; ++k) on = on && copies[k].to != parts[i].state;
         }
         need(on || !ahead, "rounds of other chats, or from another place in these, are still under way");
+        need(!on || std::any_of(e->seats, e->seats + count, [](const mp_engine::Seat & s) { return !s.over; }), "these answers are over, and no round can follow");
         mp_info about;
         mp_about(e, &about);
         const int each = on ? e->each : std::min(about.rows, ROWS/count);
@@ -324,7 +342,7 @@ int mp_round(mp_engine * e, const mp_part * parts, int32_t count, const mp_copy 
             begins.push_back(begin_of(e, p, copies, copied));
         }
         e->stopped = true;
-        copy(e, copies, copied, begins);
+        id<MTLCommandBuffer> made = copy(e, copies, copied, begins);
         e->call = (e->call + 1)%mp_engine::CALLS;
         for (int i = 0; i < count; ++i) lend(e, size_t(i), parts[i]);
         if (!on) {
@@ -340,7 +358,7 @@ int mp_round(mp_engine * e, const mp_part * parts, int32_t count, const mp_copy 
         }
         need(w.send(), "the round could not be sent");
         for (int i = 0; i < count; ++i) busy(e, e->seats[i], 1);
-        e->sent.push_back(now());
+        e->sent.push_back({now(), made});
         e->stopped = false;
     });
 }
@@ -406,8 +424,12 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
                 e->seats[i].over = r[i].done;
             }
         }
+        if (id<MTLCommandBuffer> made = e->sent.front().copies) {         // in front of what has just ended, so it is over
+            [made waitUntilCompleted];
+            if (made.status == MTLCommandBufferStatusError) fail("the chip stopped a copy: %s", made.error.localizedDescription.UTF8String);
+        }
         const double at = now();
-        to->ms = at - std::max(e->since, e->sent.front());
+        to->ms = at - std::max(e->since, e->sent.front().at);
         e->since = at;
         e->sent.erase(e->sent.begin());
         e->stopped = false;

@@ -27,7 +27,7 @@ Rounds::~Rounds() { finish(); }
 void Rounds::begin(const std::vector<Start> & list, int rows) {
     need(!list.empty() && list.size() <= CHATS && rows > 0 && int(list.size())*rows <= ROWS, "too many rows for a check");
     finish();
-    chats = int(list.size()); each = rows; began = sent; ++starts;
+    chats = int(list.size()); each = rows; began = sent; ++starts; opening = nil;
     const int slot = int(sent%SLOTS);
     for (int i = 0; i < SLOTS; ++i) *in<Check>(checks[i]) = Check{uint(chats*rows), 0, 0, 0, 0, 1, 0, 0};
     for (int i = 0; i < chats; ++i) {
@@ -159,14 +159,20 @@ const Record * Rounds::next() {
     if (read == sent) return nullptr;
     const int slot = int(read%SLOTS);
     id<MTLCommandBuffer> cb = buffers[size_t(slot)];
+    const auto lost = [&](id<MTLCommandBuffer> b) {
+        if (b.status != MTLCommandBufferStatusError) return;            // nil has none
+        broken = true; answers.signaledValue = sent;
+        fail("the chip stopped a round: %s", b.error.localizedDescription.UTF8String);
+    };
     dispatch_semaphore_t told = dispatch_semaphore_create(0);
     if (event.signaledValue <= read) {
         static MTLSharedEventListener * listener = [MTLSharedEventListener new];
         [event notifyListener:listener atValue:read + 1 block:^(id<MTLSharedEvent>, uint64_t) { dispatch_semaphore_signal(told); }];
         // an error on the chip never signals, so look at the submission from time to time
-        while (dispatch_semaphore_wait(told, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC/2))) if (cb.status >= MTLCommandBufferStatusCompleted) break;
+        while (dispatch_semaphore_wait(told, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC/2))) { lost(opening); if (cb.status >= MTLCommandBufferStatusCompleted) break; }
     }
-    if (cb.status == MTLCommandBufferStatusError) { broken = true; answers.signaledValue = sent; fail("the chip stopped a round: %s", cb.error.localizedDescription.UTF8String); }
+    if (opening) { [opening waitUntilCompleted]; lost(opening); opening = nil; }         // it was in front of this round, so it is over
+    lost(cb);
     if (!wrong.empty()) { const auto text = std::exchange(wrong, {}); fail("the processor's part of a round: %s", text.c_str()); }      // written before this round could go on
     if (engine.stamps) {
         [cb waitUntilCompleted];

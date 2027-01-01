@@ -191,7 +191,8 @@ void Model::Pass::commit() {
     // also if it fails: the chip must not wait forever
     struct Signal { Model & m; ~Signal() { m.brought.signaledValue = m.halts; } } signal{model};
     const double from = now();
-    later();
+    // the chip still works on the piece, and with buffers that nobody else keeps. So an error has to wait for it
+    try { later(); } catch (...) { model.brought.signaledValue = model.halts; [buffer waitUntilCompleted]; throw; }
     later = nullptr;
     model.times.fetched = now() - from;
 }

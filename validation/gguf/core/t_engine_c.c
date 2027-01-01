@@ -325,6 +325,47 @@ int main(int argc, char ** argv) {
     }
     Chat * a = written(&prompts[0], want, 1), * b = written(&prompts[1], want, 1);
 
+    {   /* going back and reading as many other tokens: the next round may not take the chat for the one it left. And a round too many, which may not stop the engine */
+        Chat * c = chat(), * fresh = chat();
+        mp_result r;
+        const Prompt * p = &prompts[1];
+        read_all(c, p);
+        go_on(&c, 1, 64, 4);
+        check(!c->over && c->count > 3, "after four rounds the answer goes on");
+        const int end = c->stored, to = c->count + 24;
+        memcpy(c->text + end - 3, prompts[2].ids + 5, 3*4);
+        c->stored = end - 3;
+        mp_part a = part(c, 1);
+        must(mp_read(e, &a, c->text + c->stored, 3, 0, 1, 0, NULL, 0), "three other tokens");
+        must(mp_wait(e, NULL, NULL, &r), "waiting for them");
+        c->stored = end; c->text[end] = r.part[0].tokens[0];
+        go_on(&c, 1, to, ALL);
+        read_all(fresh, p);
+        for (int n; fresh->stored < end; fresh->stored += n) {
+            n = end - fresh->stored < 16 ? end - fresh->stored : 16;
+            room(fresh, fresh->stored + n);
+            memcpy(fresh->text + fresh->stored, c->text + fresh->stored, (size_t) n*4);
+            a = part(fresh, 1);
+            must(mp_read(e, &a, fresh->text + fresh->stored, n, end - fresh->stored - n, fresh->stored + n == end, 0, NULL, 0), "a short piece");
+            must(mp_wait(e, NULL, NULL, &r), "waiting for a short piece");
+        }
+        fresh->text[end] = r.part[0].tokens[0]; fresh->count = to - 24;
+        go_on(&fresh, 1, to, ALL);
+        check(alike(c, fresh), "went back and read as many other tokens: the same answer as with these tokens from the start");
+        leave(fresh); leave(c);
+        c = chat();
+        read_all(c, p);
+        room(c, c->stored + 64);
+        for (int k = 0; k < 2; ++k) { a = part(c, 1); must(mp_round(e, &a, 1, NULL, 0), "a round"); }
+        must(mp_wait(e, NULL, NULL, &r), "waiting for a round");
+        c->text[c->stored + 1] = r.part[0].tokens[0]; ++c->stored; ++c->count;
+        a = part(c, 8);
+        refused(mp_round(e, &a, 1, NULL, 0), "a round behind the end of all answers");
+        must(mp_wait(e, NULL, NULL, &r), "waiting for the empty round");
+        go_on(&c, 1, want, ALL);
+        check(alike(c, b), "the same answer after that");
+        leave(c);
+    }
     {   /* guessed beginnings of the answer behind the prompt: all right, wrong at once, wrong in the middle. Then the same answer as without */
         const int32_t * right = a->text + a->stored + 1 - a->count;
         int32_t guess[4];

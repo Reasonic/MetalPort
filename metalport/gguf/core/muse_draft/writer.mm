@@ -74,6 +74,7 @@ void Writer::first(const std::vector<Start> &) { @autoreleasepool {
     [e.enc endEncoding];
     [cb encodeSignalEvent:rounds.begun value:rounds.starts];
     [cb commit];
+    rounds.opening = cb;
 } }
 void Writer::guess(Encoder & e, const Trip & trip) {        // the target's keys and values, and the draft's work, have nothing to do with each other
     for (size_t i = 0; i < chats.size(); ++i) { e.chat(int(i)); target.gather(e, *chats[i], trip.records + i*Rounds::RECORD); }

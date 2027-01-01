@@ -1,7 +1,8 @@
 /* t_engine_state KERNELS TARGET.gguf DRAFT.gguf PROMPTS [TOKENS]: chats with a state of a fixed size (Qwen4) through engine_c.h alone, in plain C. This program is the store: it owns blocks and states.
    PROMPTS: a line "name id id ..." for each, at least four. Greedy, and no token ends an answer.
    Strict, word for word: Qwen4's checks give the same bits for any number of rows, so an answer may not depend on what happened around it. Each answer has to be the one that the same chat writes alone:
-   in turns with another chat, several at once, on a state that another chat has used, from a copy, after a second question, and after going back inside the last round.
+   in turns with another chat, several at once, on a state that another chat has used, from a copy, after a second question, after going back inside the last round, and after going back and reading
+   just as many other tokens.
    And what can't be right has to be refused, without changing anything. */
 #include "../../../metalport/gguf/core/engine_c.h"
 #include <stdio.h>
@@ -56,6 +57,20 @@ static double read_all(Chat * c, const int32_t * ids, int count) {
         if (!left) { if (r.part[0].count != 1) { printf("no first token\n"); exit(1); } c->text[c->stored] = r.part[0].tokens[0]; c->count = 1; }
     }
     return now() - began;
+}
+/* These tokens behind the chat in pieces of at most `each`, and the next token. Up to 16 they have the same bits as in rounds */
+static void read_on(Chat * c, const int32_t * ids, int count, int each) {
+    while (count) {
+        const int n = count < each ? count : each;
+        memcpy(c->text + c->stored, ids, (size_t) n*4);
+        room(c, c->stored + n);
+        const mp_part p = part(c, 1);
+        mp_result r;
+        must(mp_read(e, &p, c->text + c->stored, n, count - n, n == count, 0, NULL, 0), "a short piece");
+        must(mp_wait(e, NULL, NULL, &r), "waiting for a short piece");
+        c->stored += n; ids += n; count -= n;
+        if (!count) c->text[c->stored] = r.part[0].tokens[0];
+    }
 }
 /* A second question behind the answer, whose last token isn't in memory yet */
 static void ask_more(Chat * c, const Prompt * p) {
@@ -188,6 +203,85 @@ int main(int argc, char ** argv) {
     }
     printf("went back %d tokens in 6 chats\n", backs);
     check(backs > 0, "going back is possible");
+
+    /* Going back and reading as many other tokens. The chat then has as many as before, so only their text tells that the last round isn't the one before the next */
+    mp_piece spare = take(info.state);
+    int changed = 0;
+    for (int back = 1; back <= 8; ++back) for (int pieces = 1; pieces <= 2 && pieces <= back; ++pieces) for (int rounds = 4; rounds <= 5; ++rounds) {
+        b = chat_on(leave(b, 1));
+        read_all(b, prompts[1].ids, prompts[1].count);
+        go_on(&b, 1, want, rounds, NULL, 0);
+        const int end = b->stored, first_ones = prompts[1].count, to = b->count + 16;
+        if (b->count <= back || !mp_back(e, b->state.place, end - back)) continue;
+        b->stored -= back;
+        read_on(b, prompts[2].ids, back, pieces == 1 ? back : (back + 1)/2);
+        go(b, to);
+        Chat * fresh = chat_on(spare);
+        read_all(fresh, prompts[1].ids, first_ones);
+        read_on(fresh, b->text + first_ones, end - first_ones, 16);
+        fresh->count = to - 16;
+        go(fresh, to);
+        if (!alike(b, fresh, first_ones + to)) { printf("another answer after %d other tokens in %d pieces behind %d rounds\n", back, pieces, rounds); bad = 1; }
+        ++changed;
+        spare = leave(fresh, 1);
+    }
+    printf("other tokens were read in %d chats\n", changed);
+    check(changed > 8, "the same answer as a chat that had these tokens from the start");
+
+    /* Another chat's tokens come into the state of a chat that wants to go on writing */
+    for (int rounds = 4; rounds <= 5; ++rounds) {
+        b = chat_on(leave(b, 1));
+        read_all(b, prompts[1].ids, prompts[1].count);
+        go_on(&b, 1, want, rounds, NULL, 0);
+        room(b, b->stored + 64);
+        Chat * x = chat_on(spare);
+        room(x, 8);
+        const mp_part p = part(x, 1), then = part(b, want - b->count);
+        const mp_copy over = {alone[0]->state.place, b->state.place};
+        mp_result r;
+        must(mp_read(e, &p, prompts[2].ids, 5, 1, 0, 0, &over, 1), "a piece of another chat");
+        must(mp_wait(e, NULL, NULL, &r), "waiting for it");
+        refused(mp_round(e, &then, 1, NULL, 0), "a round on a state that now has other tokens");
+        spare = leave(x, 1);
+    }
+
+    /* Two states in one piece of memory, in turns: the one is saved and the other comes back, in one call */
+    {
+        const mp_piece keep0 = take(info.saved), keep1 = take(info.saved);
+        Chat * x = chat(), * y = chat_on(spare);
+        const mp_piece own = x->state;
+        read_all(x, prompts[0].ids, prompts[0].count);
+        read_all(y, prompts[1].ids, prompts[1].count);
+        const mp_copy one = {own.place, keep0.place}, two[2] = {{spare.place, keep1.place}, {keep0.place, spare.place}}, back = {keep1.place, own.place};
+        go_on(&x, 1, want, 1, &one, 1);
+        x->stored = prompts[0].count; x->count = 1; x->state = spare;
+        go_on(&x, 1, want, ALL, two, 2);
+        check(alike(x, alone[0], prompts[0].count + want), "saved and exchanged in one call: the same answer");
+        y->state = own;
+        go_on(&y, 1, want, ALL, &back, 1);
+        check(alike(y, alone[1], prompts[1].count + want), "and the same answer from what was saved");
+        must(mp_give(e, &keep0), "giving a copy back"); must(mp_give(e, &keep1), "giving a copy back");
+        leave(x, 1); leave(y, 0);
+    }
+
+    /* A round too many: the answer is over, and an empty round is still under way */
+    {
+        Chat * x = chat_on(spare);
+        mp_result r;
+        read_all(x, prompts[1].ids, prompts[1].count);
+        room(x, x->stored + 64);
+        for (int k = 0; k < 2; ++k) { const mp_part p = part(x, 1); must(mp_round(e, &p, 1, NULL, 0), "a round"); }
+        must(mp_wait(e, NULL, NULL, &r), "waiting for a round");
+        check(r.part[0].count == 1 && r.part[0].over == MP_LIMIT, "an answer of one token ends with it");
+        x->text[x->stored + 1] = r.part[0].tokens[0]; ++x->stored; ++x->count;
+        const mp_part p = part(x, 8);
+        refused(mp_round(e, &p, 1, NULL, 0), "a round behind the end of all answers");
+        must(mp_wait(e, NULL, NULL, &r), "waiting for the empty round");
+        check(!r.part[0].count, "the empty round brings nothing");
+        go(x, want);
+        check(alike(x, alone[1], prompts[1].count + want), "the same answer after that");
+        leave(x, 0);
+    }
 
     /* What has to be refused. Nothing may change by it */
     printf("refused:\n");

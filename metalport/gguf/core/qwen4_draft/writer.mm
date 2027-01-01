@@ -75,6 +75,7 @@ void Writer::first(const std::vector<Start> &) { @autoreleasepool {
     [e.enc endEncoding];
     [cb encodeSignalEvent:rounds.begun value:rounds.starts];
     [cb commit];
+    rounds.opening = cb;
 } }
 // The kept rows of a chain are its first ones, so nothing has to be gathered
 void Writer::guess(Encoder & e, const Trip & trip) {

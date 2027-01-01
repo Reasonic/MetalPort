@@ -58,6 +58,7 @@ int mp_take(mp_engine *, uint64_t bytes, mp_piece * to);
 int mp_give(mp_engine *, const mp_piece *);
 
 /* A whole block, copied before anything else of the same piece or round happens, and after all that is under way.
+   Several copies happen one after the other, as they stand here: a state can be saved and then get another chat's tokens in one call. What a copy of a state has written, no other one of the same call may touch.
    Also from a state to a copy, back, or between two of a kind, but only when nothing is under way. It copies the newest tokens that the state has, and how far it can go back from there. The
    chat of this piece or round may be one of the two: a state that is copied first and then written, or one that comes from a copy and then goes on. */
 typedef struct { uint64_t from, to; } mp_copy;
