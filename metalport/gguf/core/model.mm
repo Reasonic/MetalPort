@@ -120,7 +120,7 @@ void Model::load(Layer & layer) {
         const auto & o = order_of(t->order);
         auto * to = (uint8_t *) b.contents + t->data.at;
         o.make(engine.chip, *t, from.data(), to);
-        if (!test) return;
+        if (!test || !o.back) return;
         std::vector<uint8_t> back(from.size());
         o.back(engine.chip, *t, to, back.data());
         if (back != from) fail("order %s loses something of %s", t->order.c_str(), name->c_str());
@@ -248,6 +248,11 @@ const float * Model::read(Chat & chat, const int32_t * tokens, int all) {
     return s;
 }
 
+std::string Model::used(int rows) const {
+    std::string all;
+    for (const auto & c : choices) if (const Way * w = c->at[std::min(rows, c->at[rows] ? rows : ROWS)]; w && (all + " ").find(std::string(" ") + w->name + " ") == std::string::npos) all += std::string(" ") + w->name;
+    return all;
+}
 void Model::list() const {
     std::vector<std::string> seen;
     for (const auto & c : choices) {
