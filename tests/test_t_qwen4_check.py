@@ -147,13 +147,23 @@ def test_rows_in_pairs_equal_a_plain_calculation(tmp_path, half, most):
 
 def test_rows_in_pairs_stay_inside_their_limits():
     host = check.PAIR_HOST
-    assert f"T < 2 || T > {check.PAIR_ROWS} " in host and 'std::strstr(no, "PAIRROWS")' in host and "ctx->mp_verify_width" in host
+    assert f"T < 2 || T > {check.PAIR_ROWS} " in host and 'std::strstr(no, "NET2")' in host and "ctx->mp_verify_width" in host
     assert "@" not in host + check.PAIR_SHADER and "FOR_UNROLL (short i" not in check.PAIR_SHADER
+
+
+def test_the_switches_do_not_turn_off_other_parts():
+    """MP_M2_NO is searched as text: MP_M2_NO=PAIRROWS would also turn off PAIR and ROWS."""
+    others, mine = set(), {"STREAMGATE", "NET2", "NET8"}
+    for path in Path(check.__file__).parent.glob("build_*.py"):
+        text = path.read_text()
+        others |= set(re.findall(r'mp_m2_part\([^"\n]*"([A-Z0-9]+)"', text)) | set(re.findall(r'strstr\(\w+, \\?"([A-Z0-9]+)\\?"', text))
+    assert mine <= others and {"ROWS", "PAIR", "CHUNKS"} <= others
+    assert not [(a, b) for a in mine for b in others if a != b and (a in b or b in a)]
 
 
 def test_rows_and_switch():
     plan = check.GATE_PLAN
-    assert "T < 2 || T > 4" in plan and 'std::strstr(no, "GATEROWS")' in plan
+    assert "T < 2 || T > 4" in plan and 'std::strstr(no, "STREAMGATE")' in plan
     assert [f"kernel_mp_check_gate_{m}" in check.GATE_SHADER for m in (1, 2, 3, 4, 5)] == [False, True, True, True, False]
     assert "MP_X_" not in Path(check.__file__).read_text()
 

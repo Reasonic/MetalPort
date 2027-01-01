@@ -1,4 +1,4 @@
-"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel (MP_M2_NO=GATEROWS turns it off), and the matrix before the delta net with rows in pairs (PAIRROWS)."""
+"""Cheaper checks of 2 to 4 rows for Qwen4 in fast mode: the gate of the four streams and their sum in one kernel (MP_M2_NO=STREAMGATE turns it off), and the matrix before the delta net with rows in pairs (NET2)."""
 from metalport.gguf.build_moe import replace_once
 from .build_prefill import CONTEXT, HOST
 
@@ -25,7 +25,7 @@ static ggml_metal_pipeline_with_params mp_check_gate_pipeline(ggml_metal_op_t ct
     return mp_late_pipeline(ctx, name.c_str());
 }
 static bool mp_check_gate_plan(ggml_metal_op_t ctx, int idx) {
-    static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "GATEROWS"); }();
+    static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "STREAMGATE"); }();
     const auto * mm = ctx->node(idx);
     if (!on || !ctx->use_fusion() || mm->op != GGML_OP_MUL_MAT || mm->src[0]->type != GGML_TYPE_Q6_K || mm->view_src || !ggml_is_matrix(mm)) return false;
     const auto * w = mm->src[0], * b = mm->src[1];
@@ -114,7 +114,7 @@ def gate(src):
 PAIR_ROWS, PAIR_OUTPUTS = 2, 2
 PAIR_HOST = """
 static int mp_check_pair(ggml_metal_op_t ctx, const ggml_tensor * op) {
-    static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "PAIRROWS"); }();
+    static const bool on = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "NET2"); }();
     const auto * w = op->src[0], * x = op->src[1];
     const int64_t T = op->ne[1];
     if (!on || T < 2 || T > @MOST@ || T != ctx->mp_verify_width || w->type != GGML_TYPE_Q5_K || x->type != GGML_TYPE_F32 || op->type != GGML_TYPE_F32 ||
@@ -181,11 +181,11 @@ def pair(src):
     return {**src, HOST: s, MATVEC: src[MATVEC] + PAIR_SHADER}
 
 
-# The same matrix with up to 8 rows: stock's kernel with the text in FP16 and without reading the next block ahead, which kept twice as many values alive. MP_M2_NO=HALFROWS turns it off.
+# The same matrix with up to 8 rows: stock's kernel with the text in FP16 and without reading the next block ahead, which kept twice as many values alive. MP_M2_NO=NET8 turns it off.
 FEW, DEVICE = "kernels/mul_mv_mma.metal", "ggml-metal-device.cpp"
 HALF_HEAD = "template<short NT, short RT>\nkernel void kernel_mul_mv_mma_q5_K_f32("
 HALF_FROM = "    snprintf(base, 256, \"kernel_mul_mv_mma_%s_%s_nt%d_rt%d\", ggml_type_name(tsrc0), ggml_type_name(tsrc1), nt, rt);\n"
-HALF_HOST = """    static const bool mp_half_rows = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "HALFROWS"); }();
+HALF_HOST = """    static const bool mp_half_rows = [] { const char * no = std::getenv("MP_M2_NO"); return !no || !std::strstr(no, "NET8"); }();
     if (mp_half_rows && tsrc0 == GGML_TYPE_Q5_K && tsrc1 == GGML_TYPE_F32 && rt == 1 && nt == 4) snprintf(base, 256, "kernel_mp_check_half_q5_K");
 """
 
