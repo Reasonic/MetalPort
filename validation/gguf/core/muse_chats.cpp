@@ -41,6 +41,7 @@ int main(int c, char ** v) {
     auto cp = llama_context_default_params();
     cp.n_ctx = 4096; cp.n_batch = cp.n_ubatch = 4096; cp.swa_full = false; cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
     if (own) { cp.kv_unified = false; cp.n_threads = cp.n_threads_batch = 4; }
+    if (const char * size = own ? getenv("CHATS_BATCH") : nullptr) cp.n_ubatch = uint32_t(atoi(size));       // the product reads 2,048 tokens at a time on an M5
     auto * x = llama_init_from_model(m, cp);
     if (!x) return 1;
     const auto * words = llama_model_get_vocab(m);
