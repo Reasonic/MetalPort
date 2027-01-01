@@ -21,7 +21,6 @@ bool as_in_the_file(const core::Layer & l) {
 std::vector<std::string> kernels() {
     std::vector<std::string> all = {"experts_long_choice", "experts_long_sort", "experts_long_sum"};
     for (const char * n : {"router", "shared", "shared_down", "glu16", "glu8", "down32", "down16", "down8"}) for (int rows : {8, 16, 24, 32}) all.push_back(std::string("experts_long_") + n + "_" + std::to_string(rows));
-    all.insert(all.end(), {"experts_long_glu_2", "experts_long_down_2"});
     return all;
 }
 // Whole tiles of 32 rows, and the rest as one tile of 8, 16 or 24: f(rows of a tile, its first row, tiles)
@@ -36,7 +35,8 @@ const Register longer{{
     "qwen4.experts", "qwen4.experts.long", /*exact*/ false, /*from*/ ROWS + 1, /*to*/ WIDEST, /*input16*/ true, {}, kernels(),
     [](const Chip & c, const core::Layer & l) { return c.matrices && !c.unit && c.threadgroup >= 32768 && as_in_the_file(l); },
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
-        static const uint32_t sizes = [] { const char * s = getenv("CORE_LONG_TILES"); return uint32_t(s ? atoi(s) : 31) | 16; }();       // for trials: bit 0 for tiles of 1 or 2 rows, bit i for 8*i
+        static const uint32_t sizes = [] { const char * s = getenv("CORE_LONG_TILES"); return uint32_t(s ? atoi(s) : 30) | 16; }();       // for trials: bit 0 for tiles of 1 or 2 rows, bit i for 8*i
+        // Without the small tile (31 has it): it adds in another order than the 8x8 matrices, and which rows get it depends on the piece. So a prompt divided at another place, as in a chat that goes on, had other bits
         static const std::array<uint32_t, 2> wide = [] { const char * s = getenv("CORE_LONG_OUT"); std::array<uint32_t, 2> w = {8, 32};          // outputs of a tile, for trials: glu 16 or 8, down 32, 16 or 8
             if (s && (sscanf(s, "%u %u", &w[0], &w[1]) != 2 || (w[0] != 8 && w[0] != 16) || (w[1] != 8 && w[1] != 16 && w[1] != 32))) fail("CORE_LONG_OUT: 16 or 8, and 32, 16 or 8"); return w; }();
         static const std::string glu = "glu" + std::to_string(wide[0]), narrow = "down" + std::to_string(wide[1]);
