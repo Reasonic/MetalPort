@@ -30,10 +30,10 @@ Way eight(const char * name, int group) {
             Span at = p.scratch;
             const muse::Inputs8 in(at, muse::WIDTH, 64, PIECE, true), mid(at, muse::INNER, 128, group, false);
             const Span values = at;                 // [rows][INNER] in FP16. All places together: 19 MB
-            const int open = muse::tile8(rows);
+            const muse::Tile8 open = muse::tile8(rows);
             in.make(e, p.input16, p.factor, rows, true);
             e.wait();
-            e.step("feed.open", ("muse_eight_open_" + std::to_string(open)).c_str(), {l["ffn_gate"].data, l["ffn_up"].data, in.codes, in.large, in.steps, in.list, values}, MTLSizeMake(muse::INNER/32, 1, 1), muse::threads8(open), in.args);
+            e.step("feed.open", muse::name8("muse_eight_open_", open).c_str(), {l["ffn_gate"].data, l["ffn_up"].data, in.codes, in.large, in.steps, in.list, values}, MTLSizeMake(muse::INNER/32, 1, 1), muse::threads8(open), in.args);
             e.wait();
             mid.make(e, values, {}, rows, false);
             e.wait();
