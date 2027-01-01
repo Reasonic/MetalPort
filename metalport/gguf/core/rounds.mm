@@ -13,8 +13,9 @@ Rounds::Rounds(Engine & e, int words, Span s, Part c, Part a) : chooser(e, words
         const Span at = Span{b, CHATS*(WISH + CHAIN) + i*(2048 + CHATS*RECORD)};
         checks[i] = at; lines[i] = at + 1024; records[i] = at + 2048;
     }
-    gates = {e.room(size_t(SLOTS)*2*STEPS*12), 0};
-    event = [e.chip.device newSharedEvent];
+    gates = {e.room(size_t(SLOTS)*STEPS*28), 0};
+    event = [e.chip.device newSharedEvent]; answers = [e.chip.device newSharedEvent]; begun = [e.chip.device newSharedEvent];
+    listener = [[MTLSharedEventListener alloc] initWithDispatchQueue:dispatch_queue_create("rounds", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0))];
     buffers.resize(SLOTS);
 }
 Rounds::~Rounds() { finish(); }
@@ -22,7 +23,7 @@ Rounds::~Rounds() { finish(); }
 void Rounds::begin(const std::vector<Start> & list, int rows) {
     need(!list.empty() && list.size() <= CHATS && rows > 0 && int(list.size())*rows <= ROWS, "too many rows for a check");
     finish();
-    chats = int(list.size()); each = rows;
+    chats = int(list.size()); each = rows; began = sent; ++starts;
     const int slot = int(sent%SLOTS);
     for (int i = 0; i < SLOTS; ++i) *in<Check>(checks[i]) = Check{uint(chats*rows), 0, 0, 0, 0, 1, 0, 0};
     for (int i = 0; i < chats; ++i) {
@@ -30,7 +31,7 @@ void Rounds::begin(const std::vector<Start> & list, int rows) {
         need(s.left > 0, "an answer needs room for a token");
         *in<Wish>(wishes + size_t(i)*WISH) = s.wish;
         *in<Chain>(chains + size_t(i)*CHAIN) = Chain{uint(sent), uint(s.left), 0, s.stored, s.token, {}};
-        in<Check>(checks[slot])[i + 1] = Check{1, s.stored, s.stored, 0, 0, 1, uint(i*rows), 0};
+        in<Check>(checks[slot])[i + 1] = Check{1, s.stored, s.stored, s.kept, s.turn, 1, uint(i*rows), 0};
         in<Line>(lines[slot])[i*rows] = Line{s.token, 0, 0, 1};
     }
     chooser.clean();
@@ -53,8 +54,8 @@ void Rounds::encode(Encoder & e, const Trip & pass, const std::function<void()> 
     static const bool gated = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE"));       // CORE_GATE=0: to compare
     Encoder::Gate gate;
     if (gated && !engine.trace) {
-        gate.wanted = gates + size_t(sent%SLOTS)*2*STEPS*12; gate.real = gate.wanted + STEPS*12; gate.most = STEPS;
-        e.step("round: gate", "round_gate", {gate.wanted, gate.real}, {STEPS/32, 1, 1}, {32, 1, 1}, uint32_t(chats));
+        gate.wanted = gates + size_t(sent%SLOTS)*STEPS*28; gate.real = gate.wanted + STEPS*12; gate.whose = gate.real + STEPS*12; gate.most = STEPS;
+        e.step("round: gate", "round_gate", {gate.wanted, gate.real, gate.whose}, {STEPS/32, 1, 1}, {32, 1, 1}, uint32_t(chats));
         e.wait();
         e.gate = &gate;
     }
@@ -90,7 +91,7 @@ bool Rounds::send() {
             if (engine.stamps) {
                 auto * a = d.sampleBufferAttachments[0];
                 a.sampleBuffer = engine.stamps;
-                a.startOfEncoderSampleIndex = size_t(2*(3*slot + opened)); a.endOfEncoderSampleIndex = a.startOfEncoderSampleIndex + 1;
+                a.startOfEncoderSampleIndex = size_t(2*(3*slot + opened)); a.endOfEncoderSampleIndex = answer && !opened ? MTLCounterDontSample : a.startOfEncoderSampleIndex + 1;
             }
             e.enc = [cb computeCommandEncoderWithDescriptor:d];
             [e.enc waitForFence:engine.fence];         // our buffers are not tracked, so without it two rounds could run at the same time
@@ -98,7 +99,34 @@ bool Rounds::send() {
             e.open = e.bound = false;
             ++opened;
         };
-        encode(e, {checks[slot], lines[slot], records[slot], checks[then], lines[then]}, open);
+        const Trip trip{checks[slot], lines[slot], records[slot], checks[then], lines[then]};
+        if (answer) {
+            const uint64_t number = sent + 1;
+            const bool first = sent == began;
+            const Span before = first ? Span{} : records[(sent + SLOTS - 1)%SLOTS];
+            [first ? begun : event notifyListener:listener atValue:first ? starts : sent block:^(id<MTLSharedEvent>, uint64_t) {
+                try { answer(trip, before); } catch (const std::exception & x) { if (wrong.empty()) wrong = x.what(); }
+                answers.signaledValue = number;
+            }];
+            e.pause = [&, number](Encoder & now) {
+                if (engine.trace) { while (answers.signaledValue < number) usleep(20); return; }
+                [now.enc updateFence:engine.fence];
+                [now.enc endEncoding];
+                [cb encodeWaitForEvent:answers value:number];
+                MTLComputePassDescriptor * d = [MTLComputePassDescriptor computePassDescriptor];
+                d.dispatchType = MTLDispatchTypeConcurrent;
+                if (engine.stamps) {        // the time of this part ends with this encoder
+                    auto * a = d.sampleBufferAttachments[0];
+                    a.sampleBuffer = engine.stamps;
+                    a.startOfEncoderSampleIndex = MTLCounterDontSample; a.endOfEncoderSampleIndex = size_t(2*(3*slot + opened - 1)) + 1;
+                }
+                now.enc = [cb computeCommandEncoderWithDescriptor:d];
+                [now.enc waitForFence:engine.fence];
+                if (!now.held.empty()) [now.enc useResources:now.held.data() count:now.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
+                now.open = now.bound = false;
+            };
+        }
+        encode(e, trip, open);
         [e.enc updateFence:engine.fence];
         [e.enc endEncoding];
         [cb encodeSignalEvent:event value:++sent];
@@ -120,7 +148,8 @@ const Record * Rounds::next() {
         // an error on the chip never signals, so look at the submission from time to time
         while (dispatch_semaphore_wait(told, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC/2))) if (cb.status >= MTLCommandBufferStatusCompleted) break;
     }
-    if (cb.status == MTLCommandBufferStatusError) fail("the chip stopped a round: %s", cb.error.localizedDescription.UTF8String);
+    if (cb.status == MTLCommandBufferStatusError) { answers.signaledValue = sent; fail("the chip stopped a round: %s", cb.error.localizedDescription.UTF8String); }
+    if (!wrong.empty()) { const auto text = std::exchange(wrong, {}); fail("the processor's part of a round: %s", text.c_str()); }      // written before this round could go on
     if (engine.stamps) {
         [cb waitUntilCompleted];
         NSData * data = [engine.stamps resolveCounterRange:NSMakeRange(size_t(6*slot), 6)];

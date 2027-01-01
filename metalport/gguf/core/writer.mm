@@ -8,8 +8,20 @@ Writer::Writer(Engine & engine, Model & model) : target(model), rounds(engine, m
         std::vector<int> tokens;
         for (const auto * c : chats) tokens.push_back(c->stored + each*(rounds.under_way() + 1));
         target.ride(e, chats, each, tokens, trip.checks, trip.lines);
+        for (auto * c : chats) c->turn ^= 1;
     },
-    [this](Encoder & e, const Trip & trip) { guess(e, trip); }) {}
+    [this](Encoder & e, const Trip & trip) { guess(e, trip); }) {
+    if (model.asks()) rounds.answer = [this](const Trip & trip, Span before) {
+        const auto at = [](Span s, size_t bytes) { return (const char *) s.buffer.contents + s.at + bytes; };
+        std::vector<Model::Question> list;
+        for (size_t i = 0; i < chats.size(); ++i) {
+            const auto * check = (const Check *) at(trip.checks, (i + 1)*sizeof(Check));
+            const auto * record = before.buffer ? (const Record *) at(before, i*Rounds::RECORD) : nullptr;
+            list.push_back({chats[i], check, (const Line *) at(trip.lines, check->row*sizeof(Line)), record ? record->tokens : nullptr, record ? int(record->kept) : 0});
+        }
+        target.answer(list);
+    };
+}
 
 void Writer::lend(Chat & chat, size_t shelf, Span table, const std::vector<id<MTLResource>> & blocks) {
     need(shelf < target.shelves.size(), "no such kind of blocks");
@@ -62,8 +74,9 @@ void Writer::begin(const std::vector<Start> & list, int rows) {
     chats.clear();
     each = rows;
     over.assign(list.size(), false);
+    turns.clear();
     std::vector<Rounds::Start> starts;
-    for (const auto & s : list) { chats.push_back(s.chat); starts.push_back({s.wish, s.left, s.token, uint32_t(s.chat->stored)}); }
+    for (const auto & s : list) { chats.push_back(s.chat); turns.push_back(s.chat->turn); starts.push_back({s.wish, s.left, s.token, uint32_t(s.chat->stored), uint32_t(s.chat->kept), uint32_t(1 - s.chat->turn)}); }
     ready(list);
     rounds.begin(starts, each);
     first(list);
@@ -75,7 +88,11 @@ bool Writer::send() {
 const Record * Writer::next() {
     const Record * r = rounds.next();
     if (!r) return nullptr;
-    for (size_t i = 0; i < chats.size(); ++i) { chats[i]->stored += int(r[i].kept); chats[i]->kept = 0; over[i] = r[i].done; }
+    for (size_t i = 0; i < chats.size(); ++i) {
+        if (!over[i]) { chats[i]->stored += int(r[i].kept); chats[i]->kept = int(r[i].kept); turns[i] ^= 1; }      // a round sent before an answer was over changed nothing for it
+        over[i] = r[i].done;
+        if (!rounds.under_way()) chats[i]->turn = turns[i];
+    }
     return r;
 }
 

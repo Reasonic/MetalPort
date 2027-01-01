@@ -79,9 +79,14 @@ struct Model {
     static constexpr int NEVER = 1 << 30;
     static constexpr int LONGEST = 4096;            // a longer piece would only need more memory
     // A check as a part of somebody else's submission, for Rounds: `each` rows for every chat, whose numbers and lines are written later. tokens: the most that
-    // each chat can have by then, with these rows. Its scores are at score_place()
+    // each chat can have by then, with these rows. Its scores are at score_place(). Chat::turn is that of the check before, here too
     void ride(Encoder & e, const std::vector<Chat *> & chats, int each, const std::vector<int> & tokens, Span checks, Span lines);
     virtual Span score_place() const = 0;
+    // Some of a check may only the processor know, and it may depend on the tokens (Qwen4's n-gram rows). In a round the chip then waits at Encoder::pause, and `answer` runs on a thread of
+    // its own as soon as the round before has ended, so beside the first layers. Nobody waits for the chip there, and only one answer is given at a time
+    struct Question { Chat * chat; const Check * check; const Line * lines; const uint32_t * chosen; int count; };      // lines: the chat's. chosen: the tokens of the round before. Null: this is the first round
+    virtual bool asks() const { return false; }
+    virtual void answer(const std::vector<Question> &) {}
     virtual void gather(Encoder &, Chat &, Span) { fail("this model can't move kept rows together"); }       // behind a check whose rows were a tree, with its Record. Encoder::chat is set. Doesn't wait
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants

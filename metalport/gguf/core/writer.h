@@ -37,11 +37,12 @@ protected:
     int each = 0;
     virtual Follow follow(Chat &, int /*count*/, int /*more*/) { return {}; }               // the draft's steps behind a piece of a prompt
     virtual void ready(const std::vector<Start> &) {}           // before the rounds of these chats begin
-    virtual void first(const std::vector<Start> &) {}           // behind that: sends the guesses for the first round
+    virtual void first(const std::vector<Start> &) { rounds.begun.signaledValue = rounds.starts; }     // behind that: sends the guesses for the first round, and signals that they are there
     virtual void hold(Encoder &) {}                             // at a round's start: the draft's memory, which kernels reach through addresses
     virtual void guess(Encoder & e, const Trip & trip);         // behind the choice. Without a draft there is nothing to put together and nothing to guess
 private:
     std::vector<bool> over;
+    std::vector<int> turns;                                     // of each chat's last check that counted. Chat::turn is that of the last one sent
 };
 
 }  // namespace core

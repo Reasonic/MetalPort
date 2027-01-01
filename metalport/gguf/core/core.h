@@ -88,15 +88,17 @@ struct Encoder {
     void chat(int i);       // buffer 0 and `rows` of the next steps: those of guest i, or of the whole check with -1. A part starts with the whole check
 
     // Steps that the chip itself may leave out. While `gate` is set, a step writes its groups into `wanted` and runs with those at the same place in `real`, three numbers
-    // each. An earlier step of the same submission has to fill `real`: with the same numbers, or with zeros. Steps after `most` run in any case
-    struct Gate { Span wanted, real; int most = 0, count = 0; };
+    // each. An earlier step of the same submission has to fill `real`: with the same numbers, or with zeros. Steps after `most` run in any case.
+    // whose: if it's there, every step also says here whose it is, 1 + i for guest i alone (see chat), 0 for the whole check. Then all steps need a place
+    struct Gate { Span wanted, real, whose; int most = 0, count = 0; };
     Gate * gate = nullptr;
+    std::function<void(Encoder &)> pause;       // in a round of a model that asks the processor (Model::asks): the chip waits here for the answer. Not set while the processor has answered before
 
     // the engine's own
     struct Engine * engine = nullptr;
     id<MTLComputeCommandEncoder> enc = nil;
     Span checks, check;                         // all Checks: the whole one, then one for each guest. And the one in use
-    int counts[CHATS + 1] = {}, rows = 0, round = 1, steps = 0, waits = 0;
+    int counts[CHATS + 1] = {}, rows = 0, round = 1, steps = 0, waits = 0, guest = -1;
     bool open = false, bound = false;
     std::vector<id<MTLResource>> held;          // what kernels reach through addresses
 };

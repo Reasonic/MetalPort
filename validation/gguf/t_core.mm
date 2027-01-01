@@ -3,6 +3,7 @@
 //   t_core                          compiles all kernels
 // CORE_KERNELS=folder:folder (the first has core.metal), CORE_EXACT=1, CORE_REPEATS=20 (timed checks for each width), CORE_TIMES_ONLY=1, and for the times of steps or
 // parts CORE_TRACE=1 or CORE_PARTS=1. CORE_LAYERS=1 prints all layers
+// CORE_ALONG=1,2,4,8: the timed checks of these widths go along the text, each with the next tokens. Otherwise all repeat the same rows
 // CORE_STATE=FILE: what the chat keeps of the prompt. If the file is missing, the prompt is read and the file written. So later tests don't read it again
 #include "model.h"
 #include <mach/mach.h>
@@ -215,16 +216,29 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::vector<int> sizes(tokens.begin() + 2, tokens.begin() + 2 + widths);
     for (int rows : {1, 2, 4, 8, 16}) if (std::find(sizes.begin(), sizes.end(), rows) == sizes.end()) sizes.push_back(rows);
     std::sort(sizes.begin(), sizes.end());
+    const char * along = getenv("CORE_ALONG");
+    if (along) { sizes.clear(); for (const char * c = along; *c; c += *c == ',') sizes.push_back(int(strtol(c, (char **) &c, 10))); }
     for (const int rows : sizes) {
         std::vector<double> total, sent, chip;
+        double loss = 0;
         for (int i = 0; i < repeats + 3; ++i) {
             if (i == 3) engine.times.clear();
-            model->repeat({{chat.get(), text + chat->stored, rows, true}});
+            if (along) {        // as t_qwen4_check does it: the next tokens each time, and the loss of each row between two checks
+                const int32_t * next = text + chat->stored;
+                const float * s = model->check({{chat.get(), next, rows, true}});
+                for (int r = 0; r < rows; ++r, s += words) {
+                    const double top = *std::max_element(s, s + words);
+                    double sum = 0;
+                    for (size_t k = 0; k < words; ++k) sum += std::exp(double(s[k]) - top);
+                    loss += (top + std::log(sum) - double(s[next[r + 1]]))/rows/(repeats + 3);
+                }
+            } else model->repeat({{chat.get(), text + chat->stored, rows, true}});
             if (i >= 3) { total.push_back(model->times.total); sent.push_back(model->times.sent); chip.push_back(model->times.chip); }
         }
         auto mid = [](std::vector<double> & v) { std::sort(v.begin(), v.end()); return v[v.size()/2]; };
         const double t = mid(total);
         printf("%4d %14.2f %10.2f %14.2f %7.2f %7d %6d\n", rows, t, mid(sent), mid(chip), total[0], model->times.steps, model->times.waits);
+        if (along) printf("     loss %.4f over %d\n", loss, rows*(repeats + 3));
         if (engine.trace || engine.stamps) engine.report(repeats);
     }
     printf("footprint %.2f GB\n%s\n", footprint(), good ? "good" : "NOT GOOD");

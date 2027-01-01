@@ -71,6 +71,7 @@ void Writer::first(const std::vector<Start> &) { @autoreleasepool {
     draft.aim(e, rounds.coming().checks, rounds.coming().lines, each, memories);
     [e.enc updateFence:engine.fence];
     [e.enc endEncoding];
+    [cb encodeSignalEvent:rounds.begun value:rounds.starts];
     [cb commit];
 } }
 void Writer::guess(Encoder & e, const Trip & trip) {        // the target's keys and values, and the draft's work, have nothing to do with each other

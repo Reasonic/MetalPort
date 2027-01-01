@@ -198,7 +198,9 @@ void Encoder::step(const char * name, const char * function, std::initializer_li
     int i = 1;
     for (const auto & s : spans) { if (s.buffer) [to setBuffer:s.buffer offset:s.at atIndex:i]; ++i; }
     if (size) [to setBytes:bytes length:size atIndex:30];
+    if (gate && !alone && gate->count >= gate->most && gate->whose.buffer) fail("a round's check has more than %d steps", gate->most);
     if (gate && !alone && gate->count < gate->most) {
+        if (gate->whose.buffer) ((uint32_t *) ((char *) gate->whose.buffer.contents + gate->whose.at))[gate->count] = uint32_t(guest + 1);
         const size_t at = size_t(gate->count++)*12;
         const uint32_t n[3] = {uint32_t(groups.width), uint32_t(groups.height), uint32_t(groups.depth)};
         memcpy((char *) gate->wanted.buffer.contents + gate->wanted.at + at, n, 12);
@@ -214,6 +216,7 @@ void Encoder::step(const char * name, const char * function, std::initializer_li
 }
 
 void Encoder::chat(int i) {
+    guest = i;
     check = checks + size_t(i + 1)*sizeof(Check);
     rows = counts[i + 1];
     bound = false;

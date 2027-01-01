@@ -171,11 +171,13 @@ kernel void round_draw(constant Check & check [[buffer(0)]], device const float 
     if (!me) picks[row*grid.x + at.x] = best;
 }
 
-// Opens the steps of a round's check if an answer in it still goes on: a chat whose answer is over has no rows. Otherwise they get no groups, and the round only counts. One thread for a step
-kernel void round_gate(constant Check * checks [[buffer(0)]], device const packed_uint3 * wanted [[buffer(1)]], device packed_uint3 * real [[buffer(2)]], constant uint & chats [[buffer(30)]],
-        uint i [[thread_position_in_grid]]) {
-    bool open = false;
-    for (uint c = 1; c <= chats; ++c) open = open || checks[c].rows;
+// Opens the steps of a round's check if an answer in it still goes on: a chat whose answer is over has no rows. Otherwise they get no groups, and the round only counts. A step of one chat alone
+// (whose: 1 + chat) only opens if that chat goes on, so states of a finished answer stay as they are. One thread for a step
+kernel void round_gate(constant Check * checks [[buffer(0)]], device const packed_uint3 * wanted [[buffer(1)]], device packed_uint3 * real [[buffer(2)]], device const uint * whose [[buffer(3)]],
+        constant uint & chats [[buffer(30)]], uint i [[thread_position_in_grid]]) {
+    const uint own = min(whose[i], chats);              // places that no step has used may hold anything
+    bool open = own && checks[own].rows;
+    for (uint c = 1; !own && c <= chats; ++c) open = open || checks[c].rows;
     real[i] = open ? uint3(wanted[i]) : uint3(0);
 }
 

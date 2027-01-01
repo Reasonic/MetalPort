@@ -13,9 +13,10 @@ struct Rounds {
     // check: leaves `scores`, with Encoder::checks set to the pass's. after: moves kept keys and values together, guesses, writes the next lines
     // behind each chat's first, and `rows` of its next Check, unless that is 0 (the answer is over). Both wait inside, not after their last step.
     using Part = std::function<void(Encoder &, const Trip &)>;
-    struct Start { Wish wish; int left = 0; uint32_t token = 0, stored = 0; };      // token: the last one known. It is not stored yet
+    // token: the last one known. It is not stored yet. kept, turn: for states with two places, the first check's (Check.kept and turn). Then turn changes with every round
+    struct Start { Wish wish; int left = 0; uint32_t token = 0, stored = 0, kept = 0, turn = 0; };
     static constexpr size_t RECORD = 256;       // from one chat's record to the next in Trip::records
-    static constexpr int STEPS = 1536;          // of a check, at most
+    static constexpr int STEPS = 4096;          // of a check, at most
     static constexpr int SLOTS = 3, AHEAD = 2;  // AHEAD: rounds that are sent and not read. States with two places (Qwen4) allow no more
 
     Rounds(Engine & engine, int words, Span scores, Part check, Part after);
@@ -27,6 +28,10 @@ struct Rounds {
     bool send();
     // Waits for the oldest round that was not read yet. Its records, one for each chat, until the next call. Null: nothing is under way.
     const Record * next();
+    // For Model::asks. The first round's tokens are there when `begun` has the value `starts`: whoever sends its guesses lets the chip signal that
+    std::function<void(const Trip & trip, Span before)> answer;     // before: the records of the round before, without a buffer for the first round
+    id<MTLSharedEvent> begun;
+    uint64_t starts = 0;
     void halt(int chat);                        // nobody wants this answer any more. Up to two more rounds may still have tokens for it: throw them away
     void finish();                              // waits for all that was sent, and forgets it
     Trip coming() const { return {checks[sent%SLOTS], lines[sent%SLOTS], {}, {}, {}}; }      // between begin and the first send: what the first round will read. Each chat has one row, and may get more
@@ -37,8 +42,13 @@ private:
     Engine & engine;
     Span scores, wishes, chains, checks[SLOTS], lines[SLOTS], records[SLOTS];
     Part check, after;
-    Span gates;                                 // Encoder::Gate: [slot][wanted, real][step][3]. A round that was sent before its last answer ended calculates no check
-    id<MTLSharedEvent> event;
+    // Encoder::Gate: [slot] wanted [step][3], real [step][3], whose [step]. A round that was sent before its last answer ended calculates no check. In other rounds only
+    // the steps of a chat alone are left out once its answer is over, so that its states stay as they are
+    Span gates;
+    id<MTLSharedEvent> event, answers;          // rounds that are over, rounds that have their answer
+    MTLSharedEventListener * listener;
+    uint64_t began = 0;                         // number of the first round
+    std::string wrong;                          // what went wrong in an answer
     std::vector<id<MTLCommandBuffer>> buffers;  // by slot
     int chats = 0, each = 0;
     bool going = false;                         // an answer may still go on, as far as read

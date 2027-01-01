@@ -153,7 +153,7 @@ void Model::Pass::look() {
     const int at = looks++, all = (model.blocks + 1)/2, n = e.rows, r = e.round;
     if (!model.signs.buffer) model.signs.buffer = model.engine.room(look_gates(all) + size_t(all)*2*LOOK_STEPS*12);
     if (!at) memset(model.signs.buffer.contents, 0, size_t(all)*LOOK_LINE);
-    gate = {model.signs + look_gates(all) + size_t(at)*2*LOOK_STEPS*12, {}, int(LOOK_STEPS), 0};
+    gate = {model.signs + look_gates(all) + size_t(at)*2*LOOK_STEPS*12, {}, {}, int(LOOK_STEPS), 0};
     gate.real = gate.wanted + LOOK_STEPS*12;
     e.gate = nullptr;
     e.rows = e.round = 1;                                       // one pipeline for all lengths
@@ -316,7 +316,7 @@ void Model::ride(Encoder & e, const std::vector<Chat *> & chats, int each, const
     guests.lines = lines;
     pass.e.checks = checks;
     std::vector<Part> parts;
-    for (size_t i = 0; i < chats.size(); ++i) { parts.push_back({chats[i], nullptr, each, true}); guests.guests[i] = {int(i)*each, each, tokens[i], 0, true}; }
+    for (size_t i = 0; i < chats.size(); ++i) { parts.push_back({chats[i], nullptr, each, true}); guests.guests[i] = {int(i)*each, each, tokens[i], 1 - chats[i]->turn, true}; }
     std::vector<id<MTLResource>> held;
     hold(parts, held);
     if (!engine.trace) [e.enc useResources:held.data() count:held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];

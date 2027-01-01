@@ -253,7 +253,7 @@ struct Exp : Model {
         for (size_t i = 0; i < layers.size(); ++i) {
             const auto & l = layers[i];
             for (size_t c = 0; c < parts.size(); ++c) { const auto & t = *static_cast<Talk *>(parts[c].chat); keep[c] = t.keep[i]; if (l.attention) keep[c].table = t.tables[0]; }
-            if (l.grams) { pass.part(ngram, l, p); std::swap(p.streams, p.added); }
+            if (l.grams) { if (pass.e.pause) pass.e.pause(pass.e); pass.part(ngram, l, p); std::swap(p.streams, p.added); }
             for (int half = 0; half < 2; ++half) {
                 const Choice * block = half ? experts[i] : blocks[i];
                 p.second = half;
@@ -271,6 +271,19 @@ struct Exp : Model {
         p.streams = p.streams + skipped*STREAMS*WIDTH; p.added = p.added + skipped*STREAMS*WIDTH; p.owed = p.owed + skipped*WIDTH; p.amount = p.amount + skipped*STREAMS; p.input = p.input + skipped*WIDTH;
         pass.part(last, end, p, true);
         if (pass.wanted == rows) pass.show("result_norm", -1, p.input, WIDTH);
+    }
+    bool asks() const override { return ngram; }
+    void answer(const std::vector<Question> & list) override {
+        for (const auto & q : list) {
+            auto & text = static_cast<Talk *>(q.chat)->text;            // in rounds: with the last token known, which is not stored yet
+            if (q.chosen) text.insert(text.end(), q.chosen, q.chosen + q.count);
+            else { need(text.size() >= q.check->stored, "the text of a chat is missing"); text.resize(q.check->stored); text.push_back(int32_t(q.lines[0].token)); }
+            const size_t old = text.size() - 1, n = q.check->rows;
+            if (!n) continue;
+            for (size_t i = 1; i < n; ++i) { need(q.lines[i].parent == i - 1, "n-gram rows of a tree in rounds are not built"); text.push_back(int32_t(q.lines[i].token)); }
+            grams->rows(text.data(), old, n, values(first.grams) + size_t(q.check->row)*WIDTH);
+            text.resize(old + 1);
+        }
     }
     Lent lend() override { return {&start, &end, last, &taken}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
