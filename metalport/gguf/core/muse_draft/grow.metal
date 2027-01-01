@@ -75,11 +75,11 @@ static inline uint grow_tree(device const int * ids, device const float * pairs,
 #undef constant
 }
 #else
-// One thread. `rows` of the next check stays as it is if it is 0: the answer is over
-kernel void draft_grow(device const int * ids [[buffer(1)]], device const float * pairs [[buffer(2)]], device const int * tokens [[buffer(3)]], device Line * lines [[buffer(4)]], device Check & next [[buffer(5)]],
+// One thread. lines: the chat's own, the first one is there. `rows` of the next check stays as it is if it is 0: the answer is over
+kernel void draft_grow(device const int * ids [[buffer(1)]], device const float * pairs [[buffer(2)]], device Line * lines [[buffer(3)]], device Check & next [[buffer(4)]],
         constant Grow & a [[buffer(30)]], uint i [[thread_position_in_grid]]) {
     if (i || next.rows == 0) return;
     const Grow mine = a;
-    next.rows = grow_tree(ids, pairs, tokens[0], mine, lines);
+    next.rows = grow_tree(ids, pairs, int(lines[0].token), mine, lines);
 }
 #endif

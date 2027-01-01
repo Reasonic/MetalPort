@@ -55,9 +55,9 @@ kernel void draft_norm(device const float4 * x [[buffer(1)]], device const float
     const float s = 1/sqrt(simd_sum(lane < 13 ? parts[lane] : 0)/WIDTH + EPS);
     for (short i = 0; i < 4; ++i) out[row*WIDTH/4 + g*4 + i] = x[row*WIDTH/4 + g*4 + i]*s*weight[g*4 + i];
 }
-// Keys are normed and turned, values only stored. Groups: 16 heads (8 of k, 8 of v) x rows
+// Keys are normed and turned, values only stored. A chat's own rows and lines. Groups: 16 heads (8 of k, 8 of v) x rows
 struct Fresh { uint layer; };
-kernel void draft_fresh(constant Check & c [[buffer(0)]], device const float * products [[buffer(1)]], device const float * gamma [[buffer(2)]], device const uint * depth [[buffer(3)]], device half * fresh [[buffer(4)]],
+kernel void draft_fresh(constant Check & c [[buffer(0)]], device const float * products [[buffer(1)]], device const float * gamma [[buffer(2)]], device const Line * lines [[buffer(3)]], device half * fresh [[buffer(4)]],
         constant Fresh & p [[buffer(30)]], uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     device const float * x = products + (at.y*2*SHARED + at.x)*HEAD;
     device half * to = fresh + ((p.layer*2*SHARED + at.x)*16 + at.y)*HEAD;
@@ -67,25 +67,28 @@ kernel void draft_fresh(constant Check & c [[buffer(0)]], device const float * p
     const float s = 1/sqrt(simd_sum(sum)/HEAD + EPS);
     for (int i = lane; i < 64; i += 32) {
         const float a = x[i]*s*gamma[i], b = x[i + 64]*s*gamma[i + 64];
-        const float2 t = angle(c.first + depth[at.y], i);
+        const float2 t = angle(c.first + lines[at.y].depth, i);
         to[i] = half(a*t.x - b*t.y); to[i + 64] = half(a*t.y + b*t.x);
     }
 }
-// The accepted rows of the check before. Here Check is the pass's own: `stored` counts them already, `kept` is their number. Groups: 80 heads x ROWS
+// Accepted rows to the chat's blocks. Behind a round Check is the next one: `stored` counts them already, `kept` is their number, and `path` says which rows
+// they are. Text that nobody guessed (a prompt) is taken whole, and Check is its own. Groups: 80 heads x ROWS
+struct Take { uint text; };
 struct Block { device half * at; };
 kernel void draft_take(constant Check & c [[buffer(0)]], device const half * fresh [[buffer(1)]], device const uint * path [[buffer(2)]], device const Block * table [[buffer(3)]],
-        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
-    if (at.y >= c.kept) return;
-    const uint t = c.stored - c.kept + at.y;
-    device const half4 * from = (device const half4 *) (fresh + (at.x*16 + path[at.y])*HEAD);
+        constant Take & a [[buffer(30)]], uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    if (at.y >= (a.text ? c.rows : c.kept)) return;
+    const uint t = a.text ? c.stored + at.y : c.stored - c.kept + at.y, row = a.text ? at.y : path[at.y];
+    device const half4 * from = (device const half4 *) (fresh + (at.x*16 + row)*HEAD);
     device half4 * to = (device half4 *) (table[t/BLOCK].at + (at.x*BLOCK + t%BLOCK)*HEAD);
     to[lane] = from[lane];
 }
-// Embeddings of the places. Groups: rows
-kernel void draft_start(device const uchar * table [[buffer(1)]], device const int * tokens [[buffer(2)]], device float * stream [[buffer(3)]], uint row [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+// Embeddings of the places: the next token, then masks. Groups: rows
+constant uint MASK = 201818;
+kernel void draft_start(device const uchar * table [[buffer(1)]], device const Line & next [[buffer(2)]], device float * stream [[buffer(3)]], uint row [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     for (int n = lane; n < WIDTH/32; n += 32) {
         float4 v[8];
-        Q4_K::get(table + ulong(tokens[row])*Q4_K::bytes(WIDTH), n, v);
+        Q4_K::get(table + ulong(row ? MASK : next.token)*Q4_K::bytes(WIDTH), n, v);
         for (short i = 0; i < 8; ++i) ((device float4 *) stream)[(row*WIDTH + n*32)/4 + i] = v[i];
     }
 }
@@ -208,9 +211,9 @@ kernel void draft_best(device const float * scores [[buffer(1)]], device int * i
 }
 // Scores of all pairs of a place and the one before it. Groups: rows, 16 SIMD groups, one for each candidate before
 kernel void draft_pairs(device const int * ids [[buffer(1)]], device const float * unary [[buffer(2)]], device const float * gate [[buffer(3)]], device const ushort * predecessor [[buffer(4)]], device const ushort * successor [[buffer(5)]],
-        device const int * tokens [[buffer(6)]], device float * pairs [[buffer(7)]], uint place [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+        device const Line & next [[buffer(6)]], device float * pairs [[buffer(7)]], uint place [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
     if (place == 0) return;
-    const int one = place == 1 ? tokens[0] : ids[(place - 1)*BEST + sg];
+    const int one = place == 1 ? int(next.token) : ids[(place - 1)*BEST + sg];
     float part[16];
     for (short b = 0; b < BEST; ++b) part[b] = 0;
     for (int r = lane; r < RANK; r += 32) {

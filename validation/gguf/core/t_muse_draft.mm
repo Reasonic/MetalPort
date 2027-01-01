@@ -1,128 +1,208 @@
-// t_muse_draft CORE_FOLDER TARGET.gguf DRAFT.gguf REF [REPEATS]: Muse's draft on our own engine, alone, against llama.cpp's values (t_core_draft_ref.cpp).
+// t_muse_draft CORE_FOLDER TARGET.gguf DRAFT.gguf REFERENCE [REPEATS]: Muse's draft on the engine, against llama.cpp's values (t_core_draft_ref.cpp).
 // Every recorded pass is calculated from the recorded inputs, with 8 and with 16 places: the same 16 candidates? The same guesses of a chain? For three
-// passes also the values of every step. Then times of a feed and of a whole pass, and of every step alone with TRACE=1.
-// Ways: the first registered one of each part, or the one named in WAYS=part=name,...
-#include "../../../metalport/gguf/core/engine.h"
-#include "../../../metalport/gguf/core/muse_draft.h"
+// passes also the values of every step. Then Draft::guess with two chats at once against the same passes one by one, and the times. CORE_TRACE=1: of every step.
+// Without files it only compiles all kernels. Ways are chosen as in the engine (CORE_NO, CORE_ONLY).
+#include "../../../metalport/gguf/core/muse_draft/draft.h"
+#include "../../../metalport/gguf/core/muse_draft/grow.h"
 #include <algorithm>
 #include <cmath>
-#include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <random>
 #include <set>
-#include <sstream>
 
-// A small engine for the test. core's own takes its place once it runs Muse.
-namespace core {
-void fail(const char * format, ...) { va_list l; va_start(l, format); vprintf(format, l); va_end(l); printf("\n"); exit(1); }
-std::vector<Way> & ways() { static std::vector<Way> v; return v; }
-std::vector<Order> & orders() { static std::vector<Order> v; return v; }
-Register::Register(Way w) { ways().push_back(std::move(w)); }
-}
 using namespace core;
 namespace D = muse_draft;
-static id<MTLDevice> device; static id<MTLCommandQueue> queue; static std::map<std::string, id<MTLLibrary>> where; static std::map<std::string, id<MTLComputePipelineState>> made;
-static bool trace; static std::map<std::string, std::pair<double, int>> times; static std::vector<id<MTLResource>> reached;
-static id<MTLComputePipelineState> pipeline(const std::string & f, int rows) {
-    auto & p = made[f + "/" + std::to_string(rows)]; if (p) return p;
-    NSError * e = nil; MTLFunctionConstantValues * v = [MTLFunctionConstantValues new]; [v setConstantValue:&rows type:MTLDataTypeInt atIndex:0]; if (!where.count(f)) fail("no kernel %s", f.c_str());
-    id<MTLFunction> g = [where[f] newFunctionWithName:@(f.c_str()) constantValues:v error:&e]; p = g ? [device newComputePipelineStateWithFunction:g error:&e] : nil; if (!p) fail("%s: %s", f.c_str(), e.localizedDescription.UTF8String); return p;
-}
-static id<MTLComputeCommandEncoder> begin(id<MTLCommandBuffer> cb) { auto c = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent]; for (id<MTLResource> r : reached) [c useResource:r usage:MTLResourceUsageRead | MTLResourceUsageWrite]; return c; }
-static double finish(id<MTLCommandBuffer> cb) { [cb commit]; [cb waitUntilCompleted]; if (cb.error) fail("%s", cb.error.localizedDescription.UTF8String); return (cb.GPUEndTime - cb.GPUStartTime)*1e3; }
-void Encoder::step(const char * name, const char * f, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const void * bytes, size_t size) {
-    auto p = pipeline(f, rows); if (p.maxTotalThreadsPerThreadgroup < threads.width*threads.height*threads.depth) fail("%s: at most %lu threads", f, p.maxTotalThreadsPerThreadgroup);
-    id<MTLCommandBuffer> alone = trace ? [queue commandBuffer] : nil; auto to = trace ? begin(alone) : enc;
-    [to setComputePipelineState:p]; [to setBuffer:check.buffer offset:check.at atIndex:0]; int i = 1; for (auto & s : spans) { if (s.buffer) [to setBuffer:s.buffer offset:s.at atIndex:i]; ++i; } if (size) [to setBytes:bytes length:size atIndex:30];
-    [to dispatchThreadgroups:groups threadsPerThreadgroup:threads]; ++steps; open = true;
-    if (trace) { [to endEncoding]; auto & t = times[name]; t.first += finish(alone); ++t.second; }
-}
-void Encoder::wait() { if (open && !trace) { [enc memoryBarrierWithScope:MTLBarrierScopeBuffers]; ++waits; } open = false; }
-void Encoder::chat(int) {}
 
-struct Record { int rows, columns; const float * x; };
-static NSData * records_file; static std::map<std::string, Record> records; static std::vector<int> passes;
-static std::string name_of(const char * n, int at, int rows) { return std::string(n) + "@" + std::to_string(at) + "/" + std::to_string(rows); }
-static void load_records(const char * path) {
-    NSData * d = [NSData dataWithContentsOfFile:@(path) options:NSDataReadingMappedAlways error:nil]; if (!d) fail("no %s", path);
-    records_file = d; const char * p = (const char *) d.bytes, * end = p + d.length; std::set<int> at;
-    while (p + 44 <= end) { int32_t h[3]; memcpy(h, p + 32, 12); const auto * x = (const float *) (p + 44); p += 44 + size_t(h[1])*size_t(h[2])*4; if (p > end) fail("%s is cut off", path); records[name_of(std::string((const char *) x - 44).c_str(), h[0], h[1])] = {h[1], h[2], x}; if (!strcmp((const char *) x - 44, "pairs")) at.insert(h[0]); }
+// The two weights of the target that the draft uses, and its output table
+struct Few : Model {
+    muse::Layer start, end; const Choice * table;
+    Few(Engine & e, const std::string & path, int room) : Model(e, path, room, false) { fill({}, start, "token_embd"); fill({}, end, "output.weight"); load(start); table = choose("muse.table", end); load(end); }
+    std::unique_ptr<Chat> chat() override { return nullptr; }
+    int vocabulary() const override { return 0; }
+    void encode(Pass &, const std::vector<Part> &, const Places &) override {}
+    const float * scores() const override { return nullptr; }
+};
+
+struct Recorded { int rows, columns; const float * x; };
+static std::map<std::string, Recorded> records; static std::vector<int> passes; static NSData * records_file;
+static std::string name_of(const std::string & n, int at, int rows) { return n + "@" + std::to_string(at) + "/" + std::to_string(rows); }
+static void load_records(const char * path) {       // name (32 bytes), position, rows, columns, FP32
+    records_file = [NSData dataWithContentsOfFile:@(path) options:NSDataReadingMappedAlways error:nil];
+    if (!records_file) fail("no %s", path);
+    const char * p = (const char *) records_file.bytes, * end = p + records_file.length;
+    std::set<int> at;
+    while (p + 44 <= end) {
+        int32_t h[3]; memcpy(h, p + 32, 12);
+        const std::string name(p);
+        const auto * x = (const float *) (p + 44);
+        p += 44 + size_t(h[1])*size_t(h[2])*4;
+        if (p > end) fail("%s is cut off", path);
+        records[name_of(name, h[0], h[1])] = {h[1], h[2], x};
+        if (name == "pairs") at.insert(h[0]);
+    }
     passes.assign(at.begin(), at.end());
 }
-static const Way & way(const std::string & part, int rows, const Layer & l) {
-    static std::map<std::string, std::string> wanted = [] { std::map<std::string, std::string> w; std::stringstream s(getenv("WAYS") ? getenv("WAYS") : ""); std::string one; while (std::getline(s, one, ',')) { const auto i = one.find('='); if (i != one.npos) w[one.substr(0, i)] = one.substr(i + 1); } return w; }();
-    Chip c; c.device = device; for (int f = 1; f < 20; ++f) if ([device supportsFamily:MTLGPUFamily(MTLGPUFamilyApple1 + f - 1)]) c.family = f; c.matrices = c.family >= 7; c.unit = c.family >= 10; c.threadgroup = int(device.maxThreadgroupMemoryLength);
-    const Way * plain = nullptr;
-    for (const auto & w : ways()) { if (part != w.part || rows < w.from || rows > w.to || !w.fits(c, l)) continue; if (wanted.count(part) ? wanted[part] == w.name : !std::string(w.name).ends_with(".plain")) return w; if (std::string(w.name).ends_with(".plain")) plain = &w; }
-    if (!plain || (wanted.count(part) && wanted[part] != plain->name)) fail("no way for %s with %d rows", part.c_str(), rows); return *plain;
-}
+static const Recorded & first_of(const std::string & name) { for (auto & [n, r] : records) if (!n.rfind(name + "@", 0)) return r; fail("no %s", name.c_str()); }
+
+struct Bench {
+    Engine & engine; D::Draft & draft; id<MTLBuffer> memory; id<MTLCommandBuffer> cb = nil; Encoder e; double ms = 0;
+    Bench(Engine & en, D::Draft & d) : engine(en), draft(d), memory(en.room(16384)) { e.engine = &engine; }
+    Span span(size_t at) const { return {memory, at}; }
+    template<class T> T * in(size_t at) { return (T *) ((char *) memory.contents + at); }
+    void begin() { if (engine.trace) return; cb = [engine.queue commandBuffer]; e.enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent]; [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite]; e.open = e.bound = false; }
+    void finish() { if (engine.trace) return; [e.enc endEncoding]; [cb commit]; [cb waitUntilCompleted]; if (cb.error) fail("%s", cb.error.localizedDescription.UTF8String); ms += (cb.GPUEndTime - cb.GPUStartTime)*1e3; }
+    template<class F> double run(F f) { ms = 0; begin(); f(); finish(); return ms; }
+    void inputs(const Recorded & r, int row, int token) { for (int k = 0; k < D::TAKEN; ++k) memcpy((char *) draft.taken[k].buffer.contents + draft.taken[k].at + size_t(row)*D::WIDTH*4, r.x + (size_t(token)*D::TAKEN + size_t(k))*D::WIDTH, D::WIDTH*4); }
+    // text [from, from + rows) to the chat's memory
+    double store(const Recorded & r, int from, int rows, D::Memory & m) {
+        for (int i = 0; i < rows; ++i) { inputs(r, i, from + i); in<Line>(1024)[i] = {0, uint32_t(i), uint32_t(std::max(0, i - 1)), (2u << i) - 1}; }
+        in<Check>(0)[0] = in<Check>(0)[1] = {uint32_t(rows), uint32_t(from), uint32_t(from), 0, 0, 0, 0, 0};
+        e.checks = span(0); e.counts[0] = e.counts[1] = rows;
+        Guest g; g.rows = rows;
+        return run([&] { draft.store(e, span(1024), {g}, {&m}); });
+    }
+    void prepare(int at, int token, int count, D::Memory & m, D::Places & p) {
+        in<Check>(2048)[0] = in<Check>(2048)[1] = {uint32_t(count), uint32_t(at), uint32_t(at), 0, 0, 1, 0, 0};
+        in<Line>(3072)[0] = {uint32_t(token), 0, 0, 1};
+        e.checks = span(2048); e.counts[0] = e.counts[1] = count;
+        p = draft.places; p.table[0] = {m.table, 0}; p.next = span(3072);
+    }
+    double pass(int at, int token, int count, D::Memory & m) { D::Places p; prepare(at, token, count, m, p); return run([&] { e.chat(0); draft.pass(e, count, p); }); }
+};
+template<class T> static const T * in(Span s) { return (const T *) ((const char *) s.buffer.contents + s.at); }
+static double median(std::vector<double> v) { std::sort(v.begin(), v.end()); return v.empty() ? 0 : v[v.size()/2]; }
 
 int main(int argc, char ** argv) { @autoreleasepool {
-    if (argc < 5) fail("usage: CORE_FOLDER TARGET DRAFT REF [REPEATS]");
-    const int repeats = argc > 5 ? atoi(argv[5]) : 9; device = MTLCreateSystemDefaultDevice(); queue = [device newCommandQueue]; printf("%s\n", device.name.UTF8String);
-    NSString * root = @(argv[1]), * common = [NSString stringWithContentsOfFile:[root stringByAppendingPathComponent:@"core.metal"] encoding:NSUTF8StringEncoding error:nil]; if (!common) fail("no core.metal");
-    NSString * folder = [root stringByAppendingPathComponent:@"muse_draft"];
-    for (NSString * n in [NSFileManager.defaultManager contentsOfDirectoryAtPath:folder error:nil]) if ([n.pathExtension isEqual:@"metal"]) { NSError * e = nil; NSString * text = [NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:n] encoding:NSUTF8StringEncoding error:nil];
-        id<MTLLibrary> l = [device newLibraryWithSource:[NSString stringWithFormat:@"%@\n#line 1\n%@", common, text] options:[MTLCompileOptions new] error:&e]; if (!l) fail("%s: %s", n.UTF8String, e.localizedDescription.UTF8String); for (NSString * f in l.functionNames) where[f.UTF8String] = l; }
-    if (getenv("COMPILE")) { for (auto & w : ways()) for (int rows : {8, 16}) for (auto & f : w.functions) { auto p = pipeline(f, rows); if (rows == 16) printf("%-28s at most %4lu threads\n", f.c_str(), p.maxTotalThreadsPerThreadgroup); } printf("compiles\n"); return 0; }
+    if (argc < 2) fail("usage: CORE_FOLDER TARGET DRAFT REFERENCE [REPEATS]");
+    const std::string folder = argv[1];
+    Engine engine({folder, folder + "/muse_draft"});
+    printf("%s\n", engine.chip.device.name.UTF8String);
+    if (argc < 5) {
+        for (auto & w : ways()) if (!strncmp(w.part, "draft.", 6)) { if (!engine.has(w)) fail("%s lacks a kernel", w.name); for (int rows : {8, 16}) for (auto & f : w.functions) engine.pipeline(f, rows); printf("%s\n", w.name); }
+        return 0;
+    }
+    const int repeats = argc > 5 ? atoi(argv[5]) : 9;
     load_records(argv[4]);
-    // weights
-    std::vector<D::Layer> layers(D::LAYERS); D::Layer end; end.number = -1; size_t bytes = 0;
-    File target(argv[2]), draft(argv[3]);
-    auto take = [&](const File & f, const std::string & full, D::Layer & l, const std::string & name) { const auto & p = f.tensors.at(full); Tensor t; t.data = {[device newBufferWithLength:p.bytes + 256 options:MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked], 0}; f.read(p, t.data.buffer.contents); t.type = p.type; for (int i = 0; i < 3; ++i) t.ne[i] = p.ne[i]; l.weights[name] = t; bytes += p.bytes; };
-    for (const auto & [full, place] : draft.tensors) { std::string n = full; if (n.ends_with(".weight")) n.resize(n.size() - 7); int b; char rest[64]; if (sscanf(n.c_str(), "blk.%d.%63s", &b, rest) == 2) take(draft, full, layers.at(size_t(b)), rest); else take(draft, full, end, n); }
-    take(target, "token_embd.weight", end, "token_embd"); take(target, "output.weight", end, "output"); for (int i = 0; i < D::LAYERS; ++i) layers[size_t(i)].number = i;
-    printf("weights %.2f GB, %zu recorded passes\n", double(bytes)/1e9, passes.size());
-    // places
-    auto room = [&](size_t n) { return Span{[device newBufferWithLength:n options:MTLResourceStorageModeShared | MTLResourceHazardTrackingModeUntracked], 0}; }; auto F = [](Span s) { return (float *) ((char *) s.buffer.contents + s.at); };
-    D::Places p; const size_t row = ROWS*size_t(D::WIDTH)*4; for (auto * s : {&p.stream, &p.added, &p.owed, &p.input, &p.sum}) *s = room(row); for (auto & s : p.taken) s = room(row);
-    p.scratch = room(Places::SCRATCH); p.scores = room(size_t(ROWS)*D::TOKENS*4); p.fresh = room(D::LAYERS*2*D::SHARED*ROWS*D::HEAD*2); p.depth = room(ROWS*4); p.path = room(ROWS*4); p.tokens = room(ROWS*4); p.mix = room(2ul*ROWS*4*D::GROUPS*4); p.ids = room(ROWS*D::BEST*4); p.pairs = room(ROWS*D::BEST*D::BEST*4);
-    const Record inputs = [&] { for (auto & [n, r] : records) if (n.starts_with("inputs@")) return r; fail("no inputs"); }(), tokens = [&] { for (auto & [n, r] : records) if (n.starts_with("tokens@")) return r; fail("no tokens"); }();
-    const int all = inputs.rows, blocks = all/muse::BLOCK + 1; Span table = room(size_t(blocks)*8); std::vector<id<MTLBuffer>> memory; for (int b = 0; b < blocks; ++b) { memory.push_back(room(D::SHARE*D::LAYERS).buffer); ((uint64_t *) table.buffer.contents)[b] = memory.back().gpuAddress; reached.push_back(memory.back()); } p.table = table;
-    for (uint32_t i = 0; i < ROWS; ++i) ((uint32_t *) p.depth.buffer.contents)[i] = ((uint32_t *) p.path.buffer.contents)[i] = i;
-    for (int i = 0; i < D::PLACES; ++i) ((int *) p.tokens.buffer.contents)[i] = D::MASK;
-    const Span check = room(256);
-    auto set = [&](size_t at, Check c) { memcpy((char *) check.buffer.contents + at, &c, sizeof c); };
-    // the feed of `rows` tokens from `from` on: Check 0 is the check they came from, Check 1 the next one
-    auto feed = [&](Encoder & e, int from, int rows) {
-        set(0, {uint32_t(rows), uint32_t(from), uint32_t(from), 0, 0, 1, 0, 0}); set(128, {0, uint32_t(from + rows), uint32_t(from + rows), uint32_t(rows), 0, 1, 0, 0}); e.rows = rows; e.check = check;
-        way("draft.fuse", rows, end).encode(e, end, p, rows); e.wait(); for (auto & l : layers) { way("draft.keys", rows, l).encode(e, l, p, rows); e.wait(); } e.check = check + 128; way("draft.take", rows, end).encode(e, end, p, rows); e.wait();
-    };
-    std::function<void(const std::string &, Span)> watch;
-    auto pass = [&](Encoder & e, int at, int rows) {
-        if (!watch) set(128, {uint32_t(rows), uint32_t(at), uint32_t(at), 0, 0, 1, 0, 0}); e.rows = rows; e.check = check + 128; D::Places q = p; const D::Layer * before = nullptr;
-        auto seen = [&](const char * n, int l, Span s) { if (watch) watch(l < 0 ? n : std::string(n) + "-" + std::to_string(l), s); };
-        auto join = [&](const D::Layer & l, bool second, bool last, const char * norm) { q.second = second; q.join = last ? D::Places::LAST : before ? D::Places::MIDDLE : D::Places::FIRST; q.before = before; q.norm = l[norm].data; way("draft.join", rows, l).encode(e, l, q, rows); e.wait(); std::swap(q.stream, q.added); q.turn = 1 - q.turn; before = &l; };
-        way("draft.start", rows, end).encode(e, end, q, rows); e.wait(); seen("inp_noise_embd", -1, q.stream);
-        for (auto & l : layers) { join(l, false, false, "attn_norm"); if (l.number) seen("l_out", l.number - 1, q.stream); seen("attn_conv_in", l.number, q.input); way("draft.attention", rows, l).encode(e, l, q, rows); e.wait();
-            join(l, true, false, "ffn_norm"); seen("ffn_conv_in", l.number, q.input); way("draft.feed", rows, l).encode(e, l, q, rows); e.wait(); seen("ffn_out", l.number, q.owed); }
-        join(end, false, true, "output_norm"); seen("l_out", D::LAYERS - 1, q.stream); seen("result_norm", -1, q.input);
-        way("draft.table", rows, end).encode(e, end, q, rows); e.wait(); way("draft.best", rows, end).encode(e, end, q, rows); e.wait();
-    };
-    auto run = [&](const std::function<void(Encoder &)> & f, int * steps = nullptr) { id<MTLCommandBuffer> cb = [queue commandBuffer]; Encoder e; e.enc = begin(cb); f(e); [e.enc endEncoding]; if (steps) *steps = e.steps; return finish(cb); };
-    struct Score { int places = 0, same = 0, chains = 0, equal = 0, guesses = 0, right = 0; double off = 0; }; std::map<int, Score> score; std::vector<double> feeds;
-    int fed = 0; const std::set<int> details = {passes.front(), passes[passes.size()/3], passes.back()};
+    const Recorded inputs = first_of("inputs"), tokens = first_of("tokens");
+    const int room = (inputs.rows + 511)/256*256;
+    Few target(engine, argv[2], room);
+    D::Draft draft(engine, argv[3], room, {target.start, target.end, target.table});
+    draft.list();
+    printf("weights and places %.2f GB, %zu recorded passes\n", double(draft.resident)/1e9, passes.size());
+    D::Memory memory(engine, room), other(engine, room);
+    Bench b(engine, draft);
+    b.e.held = {memory.blocks, other.blocks};
+    int bad = 0;
+
+    struct Score { int places = 0, same = 0, chains = 0, equal = 0, guesses = 0, right = 0; double off = 0; };
+    std::map<int, Score> score; std::vector<double> stores;
+    const std::set<int> details = {passes.front(), passes[passes.size()/3], passes.back()};
+    int fed = 0;
     for (int at : passes) @autoreleasepool {
-        for (; fed < at;) { const int rows = std::min(ROWS, at - fed); for (int k = 0; k < D::TAKEN; ++k) for (int r = 0; r < rows; ++r) memcpy(F(p.taken[k]) + size_t(r)*D::WIDTH, inputs.x + (size_t(fed + r)*D::TAKEN + size_t(k))*D::WIDTH, D::WIDTH*4); const double t = run([&](Encoder & e) { feed(e, fed, rows); }); if (rows == ROWS) feeds.push_back(t); fed += rows; }
-        if (at == passes.front()) for (int l = 0; l < D::LAYERS; ++l) for (bool value : {false, true}) { const auto r = records.find(name_of(((value ? "Vcur_injected-" : "Kcur_injected-") + std::to_string(l)).c_str(), at, at)); if (r == records.end()) { printf("no reference for the stored ones of layer %d\n", l); continue; }
-            double d = 0, s = 0; for (int t = 0; t < at; ++t) for (int h = 0; h < D::SHARED; ++h) for (int i = 0; i < D::HEAD; ++i) { const double want = r->second.x[(t*D::SHARED + h)*D::HEAD + i], got = ((const __fp16 *) memory[size_t(t/muse::BLOCK)].contents)[((l*2*D::SHARED + (value ? D::SHARED : 0) + h)*muse::BLOCK + t%muse::BLOCK)*D::HEAD + i]; d += (want - got)*(want - got); s += want*want; } printf("stored %s of layer %d: error %.1e\n", value ? "values" : "keys  ", l, std::sqrt(d/s)); }
-        ((int *) p.tokens.buffer.contents)[0] = int(tokens.x[at]);
-        for (int rows : {8, 16}) {
-            const auto want = records.find(name_of("pairs", at, rows)); if (want == records.end()) fail("no pairs at %d with %d places", at, rows);
-            if (details.count(at)) { set(128, {uint32_t(rows), uint32_t(at), uint32_t(at), 0, 0, 1, 0, 0}); Encoder e; id<MTLCommandBuffer> cb = [queue commandBuffer]; e.enc = begin(cb); printf("%d stored, %d places:", at, rows);
-                watch = [&](const std::string & n, Span s) { [e.enc endEncoding]; finish(cb); const auto r = records.find(name_of(n.c_str(), at, rows)); if (r == records.end()) printf(" %s ?", n.c_str()); else { double worst = 0; for (int i = 0; i < rows; ++i) { double d = 0, q = 0; for (int c = 0; c < D::WIDTH; ++c) { const double w = r->second.x[size_t(i)*D::WIDTH + size_t(c)], g = F(s)[size_t(i)*D::WIDTH + size_t(c)]; d += (w - g)*(w - g); q += w*w; } worst = std::max(worst, std::isfinite(d) ? std::sqrt(d/q) : INFINITY); } printf(" %s %.1e", n.c_str(), worst); } cb = [queue commandBuffer]; e.enc = begin(cb); e.open = false; };
-                pass(e, at, rows); [e.enc endEncoding]; finish(cb); watch = nullptr; printf("\n"); }
-            else run([&](Encoder & e) { pass(e, at, rows); });
-            auto & s = score[rows]; const float * x = want->second.x; const int * ids = (const int *) p.ids.buffer.contents; const float * pairs = F(p.pairs); int a = 0, b = 0; bool chain = true;
-            for (int i = 1; i < rows; ++i) { const float * r = x + i*272; std::map<int, int> mine; for (int c = 0; c < D::BEST; ++c) mine[ids[i*D::BEST + c]] = c; int hits = 0; for (int c = 0; c < D::BEST; ++c) hits += mine.count(int(r[c])); ++s.places; s.same += hits == D::BEST;
-                const float * u = r + 16 + a*16, * v = pairs + (i*16 + b)*16; a = int(std::max_element(u, u + 16) - u); b = int(std::max_element(v, v + 16) - v); if (chain) { s.off = std::max(s.off, double(std::abs(u[a] - v[b]))); chain = int(r[a]) == ids[i*16 + b]; ++s.guesses; s.right += chain; } }
+        while (fed < at) { const int n = std::min(ROWS, at - fed); const double ms = b.store(inputs, fed, n, memory); if (n == ROWS) stores.push_back(ms); fed += n; }
+        if (at == passes.front()) for (int l = 0; l < D::LAYERS; ++l) for (bool value : {false, true}) {
+            const auto r = records.find(name_of((value ? "Vcur_injected-" : "Kcur_injected-") + std::to_string(l), at, at));
+            if (r == records.end()) { printf("no reference for the stored ones of layer %d\n", l); continue; }
+            double d = 0, s = 0;
+            for (int t = 0; t < at; ++t) for (int h = 0; h < D::SHARED; ++h) for (int i = 0; i < D::HEAD; ++i) {
+                const double want = r->second.x[(t*D::SHARED + h)*D::HEAD + i], got = ((const __fp16 *) memory.blocks.contents)[size_t(t/muse::BLOCK)*D::LAYERS*D::SHARE/2 + size_t((l*2*D::SHARED + (value ? D::SHARED : 0) + h)*muse::BLOCK + t%muse::BLOCK)*D::HEAD + size_t(i)];
+                d += (want - got)*(want - got); s += want*want;
+            }
+            printf("stored %s of layer %d: error %.1e\n", value ? "values" : "keys  ", l, std::sqrt(d/s));
+        }
+        for (int count : {8, 16}) {
+            const auto want = records.find(name_of("pairs", at, count));
+            if (want == records.end()) fail("no pairs at %d with %d places", at, count);
+            if (details.count(at) && !engine.trace) {
+                printf("%d stored, %d places:", at, count);
+                draft.seen = [&](const char * n, int layer, Span s) {
+                    b.finish();
+                    const std::string name = layer < 0 ? n : std::string(n) + "-" + std::to_string(layer);
+                    const auto r = records.find(name_of(name, at, count));
+                    double worst = 0;
+                    if (r != records.end()) for (int i = 0; i < count; ++i) { double d = 0, q = 0; for (int c = 0; c < D::WIDTH; ++c) { const double w = r->second.x[size_t(i)*D::WIDTH + size_t(c)], g = in<float>(s)[size_t(i)*D::WIDTH + size_t(c)]; d += (w - g)*(w - g); q += w*w; } worst = std::max(worst, std::isfinite(d) ? std::sqrt(d/q) : INFINITY); }
+                    if (r == records.end()) printf(" %s ?", name.c_str()); else printf(" %s %.1e", name.c_str(), worst);
+                    b.begin(); b.e.chat(0);
+                };
+            }
+            b.pass(at, int(tokens.x[at]), count, memory);
+            if (draft.seen) { draft.seen = nullptr; printf("\n"); }
+            auto & s = score[count];
+            const int * ids = in<int>(draft.places.ids); const float * pairs = in<float>(draft.places.pairs);
+            int x = 0, y = 0; bool chain = true;
+            for (int i = 1; i < count; ++i) {
+                const float * r = want->second.x + i*272;
+                int hits = 0;
+                for (int c = 0; c < D::BEST; ++c) hits += std::count(ids + i*D::BEST, ids + (i + 1)*D::BEST, int(r[c])) > 0;
+                ++s.places; s.same += hits == D::BEST;
+                const float * u = r + 16 + x*16, * v = pairs + (i*16 + y)*16;
+                x = int(std::max_element(u, u + 16) - u); y = int(std::max_element(v, v + 16) - v);
+                if (chain) { s.off = std::max(s.off, double(std::abs(u[x] - v[y]))); chain = int(r[x]) == ids[i*16 + y]; ++s.guesses; s.right += chain; }
+            }
             ++s.chains; s.equal += chain;
         }
     }
-    for (auto & [rows, s] : score) printf("%2d places: same 16 candidates in %d of %d places, same chain in %d of %d passes, %d of %d guesses up to the first other one, largest difference of their scores %.3f\n", rows, s.same, s.places, s.equal, s.chains, s.right, s.guesses, s.off);
-    std::sort(feeds.begin(), feeds.end()); if (!feeds.empty()) printf("feed of 16 rows: %.3f ms\n", feeds[feeds.size()/2]);
-    const int at = passes.back(); std::map<int, std::vector<double>> t; int steps = 0; for (int i = 0; i <= repeats; ++i) for (int rows : {8, 16}) @autoreleasepool { const double ms = run([&](Encoder & e) { for (int k = 0; k < 4; ++k) pass(e, at, rows); }, &steps)/4; if (i) t[rows].push_back(ms); }
-    for (auto & [rows, v] : t) { std::sort(v.begin(), v.end()); printf("pass with %2d places, %d stored: %.2f ms (%.2f to %.2f), %d steps\n", rows, at, v[v.size()/2], v[0], v.back(), steps/4); }
-    if (getenv("TRACE")) for (int rows : {8, 16}) { trace = true; times.clear(); for (int i = 0; i < 6; ++i) { if (i == 1) times.clear(); run([&](Encoder & e) { pass(e, at, rows); }); } trace = false; double sum = 0; for (auto & [n, v] : times) { printf("  %-20s%3d x %7.1f us = %6.2f ms\n", n.c_str(), v.second/5, v.first/v.second*1e3, v.first/5); sum += v.first/5; } printf("  %d places, every step alone: %.2f ms\n", rows, sum); }
-    printf("finished\n");
+    for (auto & [count, s] : score) {
+        printf("%2d places: same 16 candidates in %d of %d places, same chain in %d of %d passes, %d of %d guesses up to the first other one, largest difference of their scores %.3f\n", count, s.same, s.places, s.equal, s.chains, s.right, s.guesses, s.off);
+        bad += s.same < 0.99*s.places || s.equal < 0.98*s.chains;
+    }
+
+    // A whole round of two chats. Each has 8 rows of which some stay, scattered as in a tree. It must leave the same guesses as storing them as text and one pass alone.
+    std::mt19937 random(3);
+    const int last = passes.back();
+    std::vector<double> rounds;
+    int trees = 0, wrong = 0;
+    for (int n = 0; n < 12; ++n) for (int chats : {1, 2}) @autoreleasepool {
+        const int each = 16/chats, count = each;
+        D::Memory * both[2] = {&memory, &other};
+        const int from[2] = {256 + int(random()%unsigned(last - 320)), 40 + int(random()%200)};
+        std::vector<Line> expected;
+        uint32_t path[2][16]; int kept[2];
+        for (int c = 0; c < chats; ++c) {
+            kept[c] = 1 + int(random()%unsigned(each));
+            std::vector<uint32_t> all; for (int i = 1; i < each; ++i) all.push_back(uint32_t(i));
+            std::shuffle(all.begin(), all.end(), random); all.resize(size_t(kept[c] - 1)); all.push_back(0); std::sort(all.begin(), all.end());
+            std::copy(all.begin(), all.end(), path[c]);
+            for (int f = 0; f < from[c] + kept[c]; f += ROWS) b.store(inputs, f, std::min(ROWS, from[c] + kept[c] - f), *both[c]);
+            b.pass(from[c] + kept[c], int(tokens.x[from[c] + kept[c]]), count, *both[c]);
+            std::vector<Line> lines(size_t(each), Line{});
+            D::grow_tree(in<int>(draft.places.ids), in<float>(draft.places.pairs), int(tokens.x[from[c] + kept[c]]), {uint32_t(each), uint32_t(count), engine.chip.unit}, lines.data());
+            expected.insert(expected.end(), lines.begin(), lines.end());
+        }
+        // wipe what the round has to write again
+        for (int c = 0; c < chats; ++c) for (int t = from[c]; t < from[c] + kept[c]; ++t) for (int part = 0; part < D::LAYERS*2*D::SHARED; ++part) memset((char *) both[c]->blocks.contents + size_t(t/muse::BLOCK)*D::LAYERS*D::SHARE + size_t(part*muse::BLOCK + t%muse::BLOCK)*D::HEAD*2, 0x7e, D::HEAD*2);
+        constexpr size_t CHECKS = 4096, LINES = 5120, RECORDS = 6144, NEXT = 9216, NEXT_LINES = 10240;
+        for (int c = 0; c < chats; ++c) {
+            b.in<Check>(CHECKS)[c + 1] = {uint32_t(each), uint32_t(from[c]), uint32_t(from[c]), 0, 0, 1, uint32_t(c*each), 0};
+            b.in<Check>(NEXT)[c + 1] = {1, uint32_t(from[c] + kept[c]), uint32_t(from[c] + kept[c]), uint32_t(kept[c]), 1, 1, uint32_t(c*each), 0};
+            auto * record = b.in<Record>(RECORDS + size_t(c)*Rounds::RECORD);
+            record->kept = uint32_t(kept[c]);
+            for (int r = 0; r < each; ++r) {
+                int place = -1;
+                for (int i = 0; i < kept[c]; ++i) if (int(path[c][i]) == r) place = i;
+                if (place >= 0) record->path[place] = uint32_t(r);
+                b.inputs(inputs, c*each + r, place >= 0 ? from[c] + place : int(random()%unsigned(last)));
+                b.in<Line>(LINES)[c*each + r] = {0, uint32_t(place >= 0 ? place : r), 0, 1};
+            }
+            b.in<Line>(NEXT_LINES)[c*each] = {uint32_t(tokens.x[from[c] + kept[c]]), 0, 0, 1};
+        }
+        b.in<Check>(CHECKS)[0] = b.in<Check>(NEXT)[0] = {uint32_t(chats*each), 0, 0, 0, 0, 1, 0, 0};
+        b.e.checks = b.span(CHECKS); b.e.counts[0] = chats*each; b.e.counts[1] = b.e.counts[2] = each;
+        std::vector<D::Memory *> list(both, both + chats);
+        const double ms = b.run([&] { draft.guess(b.e, {b.span(CHECKS), b.span(LINES), b.span(RECORDS), b.span(NEXT), b.span(NEXT_LINES)}, each, list); });
+        if (chats == 1) rounds.push_back(ms);
+        for (int c = 0; c < chats; ++c) { ++trees; const bool same = !memcmp(b.in<Line>(NEXT_LINES) + c*each, expected.data() + c*each, sizeof(Line)*size_t(each)); if (!same && !wrong++) printf("round %d, chat %d of %d: other guesses than one by one\n", n, c, chats); }
+    }
+    printf("whole rounds with one and two chats: %d of %d trees as one by one\n", trees - wrong, trees);
+    bad += wrong;
+    for (int f = 0; f < last; f += ROWS) b.store(inputs, f, std::min(ROWS, last - f), memory);
+
+    printf("store of 16 rows: %.3f ms\nround of one chat, 16 rows: %.2f ms\n", median(stores), median(rounds));
+    std::map<int, std::vector<double>> times;
+    for (int i = 0; i <= repeats; ++i) for (int count : {8, 16}) { D::Places p; b.prepare(last, int(tokens.x[last]), count, memory, p); const double ms = b.run([&] { b.e.chat(0); for (int k = 0; k < 4; ++k) draft.pass(b.e, count, p); })/4; if (i) times[count].push_back(ms); }
+    for (auto & [count, v] : times) printf("pass with %2d places, %d stored: %.2f ms (%.2f to %.2f)\n", count, last, median(v), *std::min_element(v.begin(), v.end()), *std::max_element(v.begin(), v.end()));
+    if (engine.trace) for (int count : {8, 16}) { b.pass(last, int(tokens.x[last]), count, memory); engine.times.clear(); for (int i = 0; i < 5; ++i) b.pass(last, int(tokens.x[last]), count, memory); printf("five passes with %d places:\n", count); engine.report(); }
+    printf("%s\n", bad ? "FAILED" : "finished");
+    return bad > 0;
 } }

@@ -1,0 +1,144 @@
+#include "draft.h"
+#include <cstddef>
+
+namespace muse_draft {
+using namespace core;
+
+Memory::Memory(Engine & engine, int room) {
+    const size_t count = (size_t(room) + muse::BLOCK - 1)/muse::BLOCK, block = LAYERS*SHARE;
+    blocks = engine.room(count*block);
+    table = engine.room(count*8);
+    for (size_t i = 0; i < count; ++i) ((uint64_t *) table.contents)[i] = blocks.gpuAddress + i*block;
+}
+
+Draft::Draft(Engine & engine, const std::string & path, int room, Target t) : Model(engine, path, room, false), target(t) {
+    expect("dflash.", {{"block_count", LAYERS}, {"block_size", PLACES}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED}, {"attention.key_length", HEAD},
+        {"attention.value_length", HEAD}, {"attention.sliding_window", WINDOW}, {"attention.layer_norm_rms_epsilon", EPS}, {"attention.causal", 0}, {"rope.freq_base", ROPE}, {"conv_group_size", GROUP}, {"conv_kernel_size", 2},
+        {"selector_rank", RANK}, {"selector_top_k", BEST}});
+    need(file.numbers["tokenizer.ggml.mask_token_id"] == MASK, "the draft has another mask token");
+    need(t.start["token_embd"].order == "file", "the draft reads the embedding in the order of the file");
+    std::vector<core::Layer *> all;
+    for (auto & l : layers) all.push_back(&l);
+    fill(all, end, "");
+    for (int i = 0; i < LAYERS; ++i) {
+        auto & l = layers[i];
+        keys[i] = choose("draft.keys", l);
+        join[2*i] = choose("draft.join", l);
+        attention[i] = choose("draft.attention", l);
+        join[2*i + 1] = choose("draft.join", l);
+        feed[i] = choose("muse.feed", l);
+        load(l);
+    }
+    fuse = choose("draft.fuse", end);
+    take = choose("draft.take", end);
+    start = choose("draft.start", end);
+    join[2*LAYERS] = choose("draft.join", end);
+    best = choose("draft.best", end);
+    grow = choose("draft.grow", end);
+    load(end);
+    constexpr size_t ROW = size_t(WIDTH)*4;
+    auto & p = places;
+    std::vector<std::pair<Span *, size_t>> list = {{&p.stream, PLACES*ROW}, {&p.added, PLACES*ROW}, {&p.owed, PLACES*ROW}, {&p.input, PLACES*ROW}, {&p.input16, PLACES*ROW/2}, {&p.factor, PLACES*4}, {&p.sums, PLACES*ROW/256},
+        {&p.scores, size_t(PLACES)*TOKENS*4}, {&p.scratch, Places::SCRATCH}, {&p.sum, ROWS*ROW}, {&p.fresh, size_t(LAYERS)*2*SHARED*ROWS*HEAD*2}, {&p.mix, size_t(2)*PLACES*4*GROUPS*4}, {&p.ids, PLACES*BEST*4}, {&p.pairs, PLACES*BEST*BEST*4}};
+    for (auto & s : taken) list.push_back({&s, ROWS*ROW});
+    plan(list);
+    for (int k = 0; k < TAKEN; ++k) p.taken[k] = taken[k];
+    p.soften = engine.chip.unit;
+    p.raw = true;
+}
+
+void Draft::part(Encoder & e, const Choice * c, int rows, const core::Layer & l, const Places & p) {
+    const Way * w = c->at[rows];
+    if (!w) fail("no way for %s with %d rows", c->part, rows);
+    e.round = w->round;
+    w->encode(e, l, p, rows);
+    e.round = 1;
+    e.wait();
+}
+
+void Draft::fresh(Encoder & e, int rows, const Places & p) {
+    e.chat(-1);
+    part(e, fuse, rows, end, p);
+    for (int i = 0; i < LAYERS; ++i) part(e, keys[i], rows, layers[i], p);
+}
+
+void Draft::store(Encoder & e, Span lines, const std::vector<Guest> & guests, const std::vector<Memory *> & chats) {
+    Places p = places;
+    p.lines = lines;
+    p.chats = int(guests.size());
+    int rows = 0;
+    for (size_t i = 0; i < guests.size(); ++i) { p.guests[i] = guests[i]; p.table[i] = {chats[i]->table, 0}; rows += guests[i].rows; }
+    fresh(e, rows, p);
+    p.text = true;
+    part(e, take, rows, end, p);
+}
+
+void Draft::guess(Encoder & e, const Trip & trip, int each, const std::vector<Memory *> & chats) {
+    Places p = places;
+    p.lines = trip.lines;
+    p.chats = int(chats.size());
+    for (int i = 0; i < p.chats; ++i) {
+        p.guests[i].row = i*each; p.guests[i].rows = each;
+        p.table[i] = {chats[size_t(i)]->table, 0};
+        p.path[i] = trip.records + size_t(i)*Rounds::RECORD + offsetof(Record, path);
+    }
+    e.checks = trip.checks;
+    fresh(e, p.chats*each, p);
+    e.checks = trip.next_checks;
+    e.chat(-1);
+    part(e, take, p.chats*each, end, p);
+    const int count = each > 8 ? 16 : 8;            // a shorter tree never goes deeper than the pass
+    p.guesses = each;
+    std::vector<int> counts(e.counts, e.counts + CHATS + 1);
+    for (int i = 0; i < p.chats; ++i) {
+        p.chat = i;
+        p.next = trip.next_lines + size_t(i)*size_t(each)*sizeof(Line);
+        e.counts[i + 1] = count;
+        e.chat(i);
+        pass(e, count, p);
+        part(e, grow, count, end, p);
+    }
+    std::copy(counts.begin(), counts.end(), e.counts);
+    e.chat(-1);
+}
+
+void Draft::pass(Encoder & e, int count, const Places & given) {
+    Places p = given;
+    const auto show = [&](const char * name, int layer, Span values) { if (seen) seen(name, layer, values); };
+    p.join = Places::FIRST;
+    const auto before = [&](const Choice * joined, const Choice * next, const Layer & l, const char * norm) {
+        p.norm = l[norm].data;
+        p.input16.buffer = next->at[count] && next->at[count]->input16 ? given.input16.buffer : nil;
+        part(e, joined, count, l, p);
+        std::swap(p.stream, p.added);
+        p.turn = 1 - p.turn;
+        p.join = Places::MIDDLE;
+        p.before = &l;
+    };
+    part(e, start, count, target.start, p);
+    show("inp_noise_embd", -1, p.stream);
+    for (int i = 0; i < LAYERS; ++i) {
+        const auto & l = layers[i];
+        p.second = false;
+        before(join[2*i], attention[i], l, "attn_norm");
+        if (i) show("l_out", i - 1, p.stream);
+        show("attn_conv_in", i, p.input);
+        part(e, attention[i], count, l, p);
+        p.second = true;
+        before(join[2*i + 1], feed[i], l, "ffn_norm");
+        show("ffn_conv_in", i, p.input);
+        part(e, feed[i], count, l, p);
+        show("ffn_out", i, p.owed);
+    }
+    p.second = false;
+    p.join = Places::LAST;
+    p.norm = end["output_norm"].data;
+    p.input16.buffer = target.table->at[count] && target.table->at[count]->input16 ? given.input16.buffer : nil;
+    part(e, join[2*LAYERS], count, end, p);
+    show("l_out", LAYERS - 1, p.added);
+    show("result_norm", -1, p.input);
+    part(e, target.table, count, target.end, p);
+    part(e, best, count, end, p);
+}
+
+}  // namespace muse_draft

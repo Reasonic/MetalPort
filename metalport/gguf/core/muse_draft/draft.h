@@ -1,0 +1,44 @@
+// Muse's draft as the engine uses it: loads its weights, and adds its steps to somebody else's submission.
+#pragma once
+#include "../model.h"
+#include "../muse_draft.h"
+#include "../rounds.h"
+
+namespace muse_draft {
+
+// What the draft uses of the target: its embedding, and its output table with the way that was chosen for it
+struct Target { const muse::Layer & start, & end; const core::Choice * table; };
+
+// What a chat keeps for the draft
+struct Memory { id<MTLBuffer> blocks = nil, table = nil; Memory(core::Engine & engine, int room); };
+
+struct Draft : core::Model {
+    Span taken[TAKEN];                          // places for the target's joins, in layers TAKEN_LAYERS
+
+    Draft(core::Engine & engine, const std::string & path, int room, Target target);
+
+    // All three go into the caller's encoder, behind a target's check that has filled `taken`. They wait inside and behind their last step.
+    // A check of text that nobody guessed: its rows go to the chats' memory. Encoder::checks as in the check
+    void store(core::Encoder & e, Span lines, const std::vector<core::Guest> & guests, const std::vector<Memory *> & chats);
+    // A round, after the tokens were chosen: the rows that stay go to memory, and each chat gets its next guesses, up to `each` rows with the next token.
+    // Leaves Encoder::checks at the next checks
+    void guess(core::Encoder & e, const core::Trip & trip, int each, const std::vector<Memory *> & chats);
+
+    Places places;                              // for tests
+    std::function<void(const char * name, int layer, Span values)> seen;        // for tests: after the step that made them, which is not finished yet
+    void pass(core::Encoder & e, int count, const Places & p);                  // one chat's pass with so many places. Encoder::chat is set
+
+private:
+    Layer layers[LAYERS], end;
+    Target target;
+    const core::Choice * fuse, * keys[LAYERS], * take, * start, * join[2*LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * best, * grow;
+    void part(core::Encoder & e, const core::Choice * c, int rows, const core::Layer & l, const Places & p);
+    void fresh(core::Encoder & e, int rows, const Places & p);
+
+    std::unique_ptr<core::Chat> chat() override { core::fail("a draft has no chats of its own"); }
+    int vocabulary() const override { return TOKENS; }
+    void encode(Pass &, const std::vector<core::Part> &, const core::Places &) override { core::fail("a draft has no check of its own"); }
+    const float * scores() const override { return nullptr; }
+};
+
+}  // namespace muse_draft
