@@ -1,164 +1,184 @@
-// Qwen4's attention in the own engine, up to 8 rows over at most 2,048 stored tokens, for chips with SIMD matrices. Fast mode only: it adds up in another order than llama.cpp.
-// Up to 2,048 tokens every row sees all tokens up to itself, so nothing is chosen and no mask is needed. The keys for choosing are stored all the same, for later.
-// `Check` and `rows` come from core.metal.
-#define GAP_UNROLL(x) _Pragma("clang loop unroll(full)") for (x)
-constant float GAP_EPS = 1e-6f, GAP_BASE = 1e7f;      // of the norms and of the rotation, which turns the first 64 values of a head
-// The row and the first of the two columns of an 8 x 8 matrix that a thread holds.
-inline short2 gap_place(ushort l) { return short2(((l/4) & 4) + (l/2)%4, ((l/4) & 2)*2 + (l%2)*2); }
-inline float2 gap_turn(int position, short i) { const float t = position*pow(GAP_BASE, -(i%32)/32.0f); return float2(cos(t), sin(t)); }
-inline float gap_turned(float mine, float other, float2 t, short i) { return i < 32 ? mine*t.x - other*t.y : other*t.y + mine*t.x; }
+// Qwen4's attention in 4 waves, weights in the file's order, FP32. What it calculates is in qwen4_plain.metal, where a chat keeps keys and values in qwen4.h.
+//   products   2,048 values to q with its gates (8,192), k and v (512 each), the key for choosing (128), and for long chats the query for it (512)
+//   store      keys and values of these rows, and the means of the groups of 4 tokens that are settled now. At the same time each row of a long chat chooses its 512 best groups
+//   look       one thread group for each head and row, so every row may see other tokens, and its time does not depend on the chat's length behind 2,048 tokens
+//   output     4,096 values to 2,048
+// The rows of a chat have to be a chain.
+#define EVERY(x) _Pragma("clang loop unroll(full)") for (x)
+constant int WIDTH = 2048, QUERIES = 16, SHARED = 2, WIDE = 256, SCOUTS = 4, HEAD = 128, FOUR = 4, TOP = 512, BLOCK = 256;
+constant int LIST = TOP + 32;                       // distance of two rows' lists. Number TOP of a list is how many groups it has
+constant float EPS = 1e-6f, NOTHING = -FLT_MAX/2;
+constant uint VALUES_AT = BLOCK*SHARED*WIDE*2, INDEX_AT = 2*VALUES_AT, GROUPS_AT = INDEX_AT + BLOCK*HEAD*2;
+#include "qwen4/tiles.metalh"
 
-// A tile: 8 outputs x 256 inputs of Q8_0 in 2,176 bytes, the same as in the file. First the codes, 4 times 16 bytes for each thread of a SIMD group, then 8 scales for each output.
-// Matrix s of 32 inputs takes the inputs 4*n + s, so a thread loads its text as float4.
-template<short N> struct gap_tile { uint4 code[N][4], scale[N]; };
-template<short N> inline gap_tile<N> gap_fetch(device const uchar * w, uint at, short fm, short fn) {
-    gap_tile<N> p;
-    GAP_UNROLL (short t = 0; t < N; ++t) { device const uint4 * z = (device const uint4 *) (w + (at + t)*2176); GAP_UNROLL (short j = 0; j < 4; ++j) p.code[t][j] = z[j*32 + fm*4 + fn/2]; p.scale[t] = z[128 + fm]; }
-    return p;
+// Groups: outputs/8/TILES x sets of 8 rows
+template<int IN, int OUT, short TILES, short GROUPS> kernel void attention_product(device const uchar * w [[buffer(1)]], device const float * x [[buffer(2)]], device float * out [[buffer(3)]],
+        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    threadgroup float2 parts[GROUPS][TILES][32];
+    const int first = at.y*8, output = at.x*TILES*8;
+    const Inputs in(x, first, IN, lane);
+    EVERY (short t = 0; t < TILES; ++t) {
+        simdgroup_float8x8 sum = q8_tile(w + (output + t*8 + fm_of(lane))*(IN/32*34), in, sg, GROUPS, IN/32, lane);
+        parts[sg][t][lane] = float2(sum.thread_elements()[0], sum.thread_elements()[1]);
+    }
+    tiles_end<TILES, GROUPS>(parts, out + output, OUT, first, lane, sg);
 }
-template<short N> inline void gap_add(thread const gap_tile<N> & p, device const float * x, int width, short fm, short fn, thread float (& sum)[N][2]) {
-    device const float4 * y = (device const float4 *) x + fm;
-    GAP_UNROLL (short u = 0; u < 8; ++u) {
-        float4 v[2]; GAP_UNROLL (short e = 0; e < 2; ++e) v[e] = fn + e < rows ? y[(fn + e)*(width/4) + u*8] : float4(0);
-        GAP_UNROLL (short t = 0; t < N; ++t) {
-            simdgroup_float8x8 m = make_filled_simdgroup_matrix<float, 8>(0.0f); const uint2 c = u%2 ? p.code[t][u/2].zw : p.code[t][u/2].xy;
-            GAP_UNROLL (short s = 0; s < 4; ++s) {
-                simdgroup_half8x8 a; simdgroup_float8x8 b; const half2 f = half2(as_type<char2>(ushort(c[s/2] >> (16*(s%2)))));
-                GAP_UNROLL (short e = 0; e < 2; ++e) { a.thread_elements()[e] = f[e]; b.thread_elements()[e] = v[e][s]; }
-                simdgroup_multiply_accumulate(m, a, b, m);
-            }
-            const float d = as_type<half2>(p.scale[t][u/2])[u%2]; GAP_UNROLL (short e = 0; e < 2; ++e) sum[t][e] = fma(d, m.thread_elements()[e], sum[t][e]);
-        }
+// BF16, WIDTH inputs. A SIMD group has one output for all rows. Groups: outputs/8
+struct Small { uint outputs; };
+kernel void attention_small(device const ushort4 * w [[buffer(1)]], device const float4 * x [[buffer(2)]], device float * out [[buffer(3)]], constant Small & p [[buffer(30)]],
+        uint at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    const uint output = at*8 + sg;
+    float4 m[16];
+    EVERY (short i = 0; i < 16; ++i) m[i] = as_type<float4>(uint4(w[output*WIDTH/4 + i*32 + lane]) << 16);
+    for (int r = 0; r < rows; ++r) {
+        float sum = 0;
+        EVERY (short i = 0; i < 16; ++i) sum += dot(m[i], x[r*WIDTH/4 + i*32 + lane]);
+        sum = simd_sum(sum);
+        if (lane == 0) out[r*p.outputs + output] = sum;
     }
 }
-// IN inputs, N*8 outputs a thread group, a SIMD group takes B*256 inputs. The output of row r goes to row r (+ stored) of `out`.
-struct gap_product_args { int outputs, store; };
-template<short N, short B, int IN, class To> kernel void gap_product(constant Check & a [[buffer(0)]], device const uchar * w [[buffer(1)]], device const float * x [[buffer(2)]], device To * out [[buffer(3)]], constant gap_product_args & o [[buffer(30)]],
-        uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort id [[thread_index_in_threadgroup]]) {
-    constexpr short SGS = IN/256/B; threadgroup float part[SGS][N*8][8]; const short2 at = gap_place(lane); gap_tile<N> p[B];
-    GAP_UNROLL (short b = 0; b < B; ++b) p[b] = gap_fetch<N>(w, (g*(IN/256) + sg*B + b)*N, at.x, at.y);
-#if GAP_READ
-    uint4 all = 0; GAP_UNROLL (short b = 0; b < B; ++b) GAP_UNROLL (short t = 0; t < N; ++t) { all ^= p[b].scale[t]; GAP_UNROLL (short j = 0; j < 4; ++j) all ^= p[b].code[t][j]; }
-    if (all.x == 0x12345678u && all.y == 7 && all.z == all.w) out[0] = To(1);
-#else
-    float sum[N][2]; GAP_UNROLL (short t = 0; t < N; ++t) sum[t][0] = sum[t][1] = 0;
-    GAP_UNROLL (short b = 0; b < B; ++b) gap_add<N>(p[b], x + (sg*B + b)*256, IN, at.x, at.y, sum);
-    GAP_UNROLL (short t = 0; t < N; ++t) GAP_UNROLL (short e = 0; e < 2; ++e) part[sg][t*8 + at.x][at.y + e] = sum[t][e];
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (short i = id; i < N*8*rows; i += SGS*32) { const short r = i/(N*8), c = i%(N*8); float v = 0; GAP_UNROLL (short s = 0; s < SGS; ++s) v += part[s][c][r]; out[((o.store ? a.stored : 0) + r)*o.outputs + g*N*8 + c] = To(v); }
-#endif
+
+// Rotation of a head's first 64 values, where value i is turned with value i + 32. A lane has the values 4*lane to 4*lane + 3, so its partner is 8 lanes away
+inline float4 turned(float4 v, ushort lane, uint position) {
+    const float4 other = simd_shuffle_xor(v, 8);
+    if (lane >= 16) return v;
+    const float4 a = float(position)*pow(1e7f, -(float4(0, 1, 2, 3) + 4*(lane%8))/32.0f), c = cos(a), s = sin(a);
+    return lane < 8 ? v*c - other*s : other*s + v*c;
 }
-#define GAP_PRODUCT(N, B) \
-template [[host_name("gap_query_" #N "_" #B)]] kernel decltype(gap_product<N, B, 2048, float>) gap_product<N, B, 2048, float>; \
-template [[host_name("gap_value_" #N "_" #B)]] kernel decltype(gap_product<N, B, 2048, half>) gap_product<N, B, 2048, half>; \
-template [[host_name("gap_output_" #N "_" #B)]] kernel decltype(gap_product<N, B, 4096, float>) gap_product<N, B, 4096, float>;
-GAP_PRODUCT(2, 1)
-#if GAP_ALL
-GAP_PRODUCT(1, 1) GAP_PRODUCT(1, 2) GAP_PRODUCT(2, 2) GAP_PRODUCT(4, 1)
-#endif
-// The keys: a thread group of 16 SIMD groups has a whole head of 256, so it also norms, turns and stores them.
-template<short N> kernel void gap_key(constant Check & a [[buffer(0)]], device const uchar * w [[buffer(1)]], device const float * x [[buffer(2)]], device const float * norm [[buffer(3)]], device half * out [[buffer(4)]],
-        uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float raw[8][256]; const short2 at = gap_place(lane);
-    float sum[2][2] = {{0, 0}, {0, 0}}; uint4 all = 0;
-    for (short b = 0; b < 8; ++b) {
-        gap_tile<1> p[2]; GAP_UNROLL (short t = 0; t < 2; ++t) { const uint o = (g*16 + sg)*2 + t; p[t] = gap_fetch<1>(w, (o/N*8 + b)*N + o%N, at.x, at.y); }
-#if GAP_READ
-        GAP_UNROLL (short t = 0; t < 2; ++t) { all ^= p[t].scale[0]; GAP_UNROLL (short j = 0; j < 4; ++j) all ^= p[t].code[0][j]; }
-#else
-        GAP_UNROLL (short t = 0; t < 2; ++t) { float s[1][2] = {{sum[t][0], sum[t][1]}}; gap_add<1>(p[t], x + b*256, 2048, at.x, at.y, s); sum[t][0] = s[0][0]; sum[t][1] = s[0][1]; }
-#endif
+inline float4 normed_head(float4 v, device const float4 * gamma, ushort lane) { return v*(1/sqrt(simd_sum(dot(v, v))/HEAD + EPS))*gamma[lane]; }
+
+struct Block { device uchar * at; };
+struct Share { uint at, groups; };                  // at: where the layer's part of a block begins. groups: distance of two rows' scores. 0: no row can have more than TOP groups, so there is no list
+// A token's key for choosing: of an older one as it is stored, of this check's rows from the product
+inline float4 index_of(device const Block * table, device const float4 * now, uint at, uint stored, uint t, ushort lane) {
+    return t < stored ? float4(((device const half4 *) (table[t/BLOCK].at + at + INDEX_AT))[t%BLOCK*HEAD/4 + lane]) : float4(half4(now[(t - stored)*HEAD/4 + lane]));
+}
+inline float4 group_key(constant Check & c, device const Block * table, device const float4 * now, device const float4 * gamma, uint at, uint g, ushort lane) {
+    float4 v = 0;
+    EVERY (short b = 0; b < FOUR; ++b) v += index_of(table, now, at, c.stored, g*FOUR + b, lane);
+    return turned(normed_head(v/FOUR, gamma, lane), lane, g*FOUR + c.first - c.stored);
+}
+// Groups: SHARED x rows
+kernel void attention_store(constant Check & c [[buffer(0)]], device const float4 * k [[buffer(1)]], device const float4 * v [[buffer(2)]], device const float4 * index [[buffer(3)]], device const float4 * gamma [[buffer(4)]],
+        device const Block * table [[buffer(5)]], constant Share & p [[buffer(30)]], uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    const uint token = c.stored + at.y, from = (at.y*SHARED + at.x)*WIDE/4 + lane;
+    device uchar * block = table[token/BLOCK].at + p.at;
+    device half4 * key = (device half4 *) block + (token%BLOCK*SHARED + at.x)*WIDE/4 + lane, * value = key + VALUES_AT/8;
+    float4 a = k[from], b = k[from + 32];
+    const float f = 1/sqrt(simd_sum(dot(a, a) + dot(b, b))/WIDE + EPS);
+    key[0] = half4(turned(a*f*gamma[lane], lane, c.first + at.y)); key[32] = half4(b*f*gamma[lane + 32]);
+    value[0] = half4(v[from]); value[32] = half4(v[from + 32]);
+    if (at.x == 0) ((device half4 *) (block + INDEX_AT))[token%BLOCK*HEAD/4 + lane] = half4(index[at.y*HEAD/4 + lane]);
+}
+// The complete groups that can't be taken back. Groups: as many as there can be
+kernel void attention_groups(constant Check & c [[buffer(0)]], device const float4 * index [[buffer(1)]], device const float4 * gamma [[buffer(2)]], device const Block * table [[buffer(3)]], constant Share & p [[buffer(30)]],
+        uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    const uint g = (c.stored - c.kept)/FOUR + n;
+    if (g >= (c.open ? c.stored : c.stored + c.rows)/FOUR) return;
+    ((device half4 *) (table[g*FOUR/BLOCK].at + p.at + GROUPS_AT))[g%(BLOCK/FOUR)*HEAD/4 + lane] = half4(group_key(c, table, index, gamma, p.at, g, lane));
+}
+
+// A row's TOP best complete groups in the order of the text. Among equal ones the earlier is better. It makes the groups that the step above makes at the same time, and those of this check's rows, for itself.
+// A SIMD group has one stretch of the groups. Groups: rows
+kernel void attention_choose(constant Check & c [[buffer(0)]], device const float4 * scout [[buffer(1)]], device const float4 * gamma_q [[buffer(2)]], device const float4 * gamma_k [[buffer(3)]], device const float4 * index [[buffer(4)]],
+        device const Block * table [[buffer(5)]], device uint * scores [[buffer(6)]], device uint * list [[buffer(7)]], constant Share & p [[buffer(30)]],
+        uint row [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort sgs [[simdgroups_per_threadgroup]]) {
+    threadgroup uint3 counts[32];
+    const uint all = (c.stored + row + 1)/FOUR, settled = (c.stored - c.kept)/FOUR;
+    list += row*LIST; scores += row*p.groups;
+    if (all <= uint(TOP)) {
+        for (uint i = sg*32 + lane; i < all; i += sgs*32) list[i] = i;
+        if (sg == 0 && lane == 0) list[TOP] = all;
+        return;
     }
-#if GAP_READ
-    if (all.x == 0x12345678u && all.y == 7 && all.z == all.w) out[0] = 1;
-#else
-    GAP_UNROLL (short t = 0; t < 2; ++t) GAP_UNROLL (short e = 0; e < 2; ++e) raw[at.y + e][(sg*2 + t)*8 + at.x] = sum[t][e];
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (sg >= rows) return;
-    float s = 0; GAP_UNROLL (short j = 0; j < 8; ++j) { const float v = raw[sg][j*32 + lane]; s += v*v; }
-    const float f = 1/sqrt(simd_sum(s)/256 + GAP_EPS); const int token = a.stored + sg; out += (token*2 + g)*256;
-    GAP_UNROLL (short j = 0; j < 8; ++j) {
-        const short i = j*32 + lane; float v = raw[sg][i]*f*norm[i];
-        if (j < 2) v = gap_turned(v, raw[sg][i ^ 32]*f*norm[i ^ 32], gap_turn(a.first + sg, i), i);
-        out[i] = half(v);
+    float4 q[SCOUTS];
+    EVERY (short h = 0; h < SCOUTS; ++h) q[h] = turned(normed_head(scout[(row*SCOUTS + h)*HEAD/4 + lane], gamma_q, lane), lane, c.first + row);
+    const uint each = (all + sgs - 1)/sgs, from = sg*each, to = min(from + each, all);
+    for (uint g = from; g < to; ++g) {
+        float4 x;
+        if (g < settled) x = float4(((device const half4 *) (table[g*FOUR/BLOCK].at + p.at + GROUPS_AT))[g%(BLOCK/FOUR)*HEAD/4 + lane]);
+        else { x = group_key(c, table, index, gamma_k, p.at, g, lane); if (g < c.stored/FOUR) x = float4(half4(x)); }
+        const float4 s = max(simd_sum(float4(dot(q[0], x), dot(q[1], x), dot(q[2], x), dot(q[3], x))), 0.0f);
+        if (lane == 0) scores[g] = as_type<uint>(abs((s.x + s.y + s.z + s.w)/sqrt(float(HEAD))));
     }
-#endif
-}
-template [[host_name("gap_key_2")]] kernel decltype(gap_key<2>) gap_key<2>;
-#if GAP_ALL
-template [[host_name("gap_key_1")]] kernel decltype(gap_key<1>) gap_key<1>; template [[host_name("gap_key_4")]] kernel decltype(gap_key<4>) gap_key<4>;
-#endif
-// The keys for choosing (BF16, 2048 x 128), as the product gives them. 8 SIMD groups, each with one output.
-kernel void gap_index(constant Check & a [[buffer(0)]], device const ushort4 * w [[buffer(1)]], device const float4 * x [[buffer(2)]], device half * out [[buffer(3)]],
-        uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    const uint o = g*8 + sg; w += o*512 + lane*16; x += lane*16; float sum[8]; GAP_UNROLL (short r = 0; r < 8; ++r) sum[r] = 0;
-    ushort4 b[16]; GAP_UNROLL (short i = 0; i < 16; ++i) b[i] = w[i];
-    for (short i = 0; i < 16; ++i) { const float4 v = as_type<float4>(uint4(b[i]) << 16); for (short r = 0; r < rows; ++r) sum[r] += dot(v, x[r*512 + i]); }
-    for (short r = 0; r < rows; ++r) { const float v = simd_sum(sum[r]); if (lane == 0) out[(a.stored + r)*128 + o] = half(v); }
-}
-// The key of every block of 4 tokens that this check completes: mean, norm, turned to the place of its first token.
-kernel void gap_block(constant Check & a [[buffer(0)]], device const half * index [[buffer(1)]], device const float * norm [[buffer(2)]], device half * out [[buffer(3)]],
-        uint g [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
-    const uint b = a.stored/4 + g; if (b*4 + 4 > a.stored + rows) return;
-    index += b*512; out += b*128; float v[4], other[2], s = 0;
-    GAP_UNROLL (short j = 0; j < 4; ++j) { const short i = j*32 + lane; v[j] = (((float(index[i]) + index[128 + i]) + index[256 + i]) + index[384 + i])*0.25f; s += v[j]*v[j]; }
-    const float f = 1/sqrt(simd_sum(s)/128 + GAP_EPS);
-    GAP_UNROLL (short j = 0; j < 4; ++j) v[j] *= f*norm[j*32 + lane];
-    other[0] = v[1]; other[1] = v[0];
-    GAP_UNROLL (short j = 0; j < 4; ++j) { const short i = j*32 + lane; out[i] = half(j < 2 ? gap_turned(v[j], other[j], gap_turn(a.first - a.stored + b*4, i), i) : v[j]); }
-}
-// Attention: a thread group of W SIMD groups takes all rows of one head and every parts-th chunk of 32 tokens. It norms and turns the queries itself.
-template<short W> kernel void gap_attend(constant Check & a [[buffer(0)]], device const float * q [[buffer(1)]], device const float * norm [[buffer(2)]], device const half * k [[buffer(3)]], device const half * v [[buffer(4)]], device float * out [[buffer(5)]],
-        uint2 at [[threadgroup_position_in_grid]], uint2 of [[threadgroups_per_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float all[W][8][32]; constexpr short N = 32/W; const int parts = of.x, total = a.stored + rows; const short from = sg*(256/W);
-    const short2 place = gap_place(lane); const short row = place.x; q += at.y*512; k += at.y/8*256 + from; v += at.y/8*256 + from;
-    float s = 0; { device const float4 * p = (device const float4 *) (q + lane%8*8192 + lane/8*64); GAP_UNROLL (short i = 0; i < 16; ++i) s += dot(p[i], p[i]); s += simd_shuffle_xor(s, 8); s += simd_shuffle_xor(s, 16); }
-    const float f = 1/sqrt(simd_shuffle(s, ushort(row))/256 + GAP_EPS); q += row*8192;
-    simdgroup_half8x8 in[N]; simdgroup_float8x8 res[N];
-    GAP_UNROLL (short n = 0; n < N; ++n) {
-        GAP_UNROLL (short e = 0; e < 2; ++e) {
-            const short i = from + 8*n + place.y + e; float x = q[i]*norm[i]; if (i < 64) x = gap_turned(x, q[i ^ 32]*norm[i ^ 32], gap_turn(a.first + row, i), i);
-            in[n].thread_elements()[e] = row < rows ? half(x*f) : 0.h;
-        }
-        res[n] = make_filled_simdgroup_matrix<float, 8>(0.0f);
-    }
-    float most[8], sum[8]; GAP_UNROLL (short r = 0; r < 8; ++r) { most[r] = -FLT_MAX/2; sum[r] = 0; }
-    for (int c = at.x*32; c < total; c += parts*32) {
-        GAP_UNROLL (short b = 0; b < 4; ++b) {
-            simdgroup_float8x8 m = make_filled_simdgroup_matrix<float, 8>(0.0f);
-            GAP_UNROLL (short n = 0; n < N; ++n) { simdgroup_half8x8 key; simdgroup_load(key, k + (c + 8*b)*512 + 8*n, 512, 0, true); simdgroup_multiply_accumulate(m, in[n], key, m); }
-            simdgroup_store(m, all[sg][0] + 8*b, 32);
-        }
+    threadgroup_barrier(mem_flags::mem_device);
+    // Scores are not negative, so their bits are in the same order as they are. Two bits at a time: the largest number that at least TOP groups reach
+    uint least = 0;
+    for (int bit = 30; bit >= 0; bit -= 2) {
+        const uint3 mark = least + (uint3(1, 2, 3) << bit);
+        uint3 n = 0;
+        for (uint g = from + lane; g < to; g += 32) n += uint3(scores[g] >= mark);
+        n = simd_sum(n);
+        if (lane == 0) counts[sg] = n;
         threadgroup_barrier(mem_flags::mem_threadgroup);
-        float p[8], keep[8]; bool less = false;
-        GAP_UNROLL (short r = 0; r < 8; ++r) {
-            float x = 0; GAP_UNROLL (short w = 0; w < W; ++w) x += all[w][r][lane];
-            x = r < rows && c + lane <= int(a.stored) + r ? x/16 : -FLT_MAX/2;
-            const float top = max(most[r], simd_max(x)); p[r] = exp(x - top); keep[r] = exp(most[r] - top); less = less || keep[r] != 1; sum[r] = sum[r]*keep[r] + simd_sum(p[r]); most[r] = top;
-        }
-        if (less) { const float y = keep[row]; GAP_UNROLL (short n = 0; n < N; ++n) { res[n].thread_elements()[0] *= y; res[n].thread_elements()[1] *= y; } }
-        if (W > 1) threadgroup_barrier(mem_flags::mem_threadgroup);
-        GAP_UNROLL (short r = 0; r < 8; ++r) all[sg][r][lane] = p[r];
-        simdgroup_barrier(mem_flags::mem_threadgroup);
-        GAP_UNROLL (short b = 0; b < 4; ++b) {
-            simdgroup_float8x8 x; simdgroup_load(x, all[sg][0] + 8*b, 32);
-            GAP_UNROLL (short n = 0; n < N; ++n) { simdgroup_half8x8 value; simdgroup_load(value, v + (c + 8*b)*512 + 8*n, 512); simdgroup_multiply_accumulate(res[n], x, value, res[n]); }
-        }
-        if (W > 1) threadgroup_barrier(mem_flags::mem_threadgroup);
+        n = 0;
+        for (short i = 0; i < sgs; ++i) n += counts[i];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        least += uint(n.z >= uint(TOP) ? 3 : n.y >= uint(TOP) ? 2 : n.x >= uint(TOP) ? 1 : 0) << bit;
     }
-    out += (at.y*parts + at.x)*(8*256 + 16);
-    GAP_UNROLL (short n = 0; n < N; ++n) simdgroup_store(res[n], out + from + 8*n, 256);
-    if (sg == 0 && lane < 8) ((device float2 *) (out + 8*256))[lane] = float2(most[lane], sum[lane]);
+    // All above it, and the first ones of those that are equal to it
+    uint3 n = 0;
+    for (uint g = from + lane; g < to; g += 32) n += uint3(scores[g] > least, scores[g] == least, 0);
+    n = simd_sum(n);
+    if (lane == 0) counts[sg] = n;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    uint above = 0, place = 0, equal = 0;
+    for (short i = 0; i < sgs; ++i) above += counts[i].x;
+    const uint room = TOP - above;
+    for (short i = 0; i < sg; ++i) { place += counts[i].x + min(counts[i].y, room - min(room, equal)); equal += counts[i].y; }
+    for (uint g = from; g < to; g += 32) {
+        const uint mine = g + lane, score = mine < to ? scores[mine] : 0;
+        const uint same = mine < to && score == least, before = equal + simd_prefix_exclusive_sum(same);
+        const uint take = mine < to && (score > least || (same && before < room)), where = place + simd_prefix_exclusive_sum(take);
+        if (take) list[where] = mine;
+        place += simd_sum(take); equal += simd_sum(same);
+    }
+    if (sg == 0 && lane == 0) list[TOP] = TOP;
 }
-template [[host_name("gap_attend_4")]] kernel decltype(gap_attend<4>) gap_attend<4>;
-#if GAP_ALL
-template [[host_name("gap_attend_2")]] kernel decltype(gap_attend<2>) gap_attend<2>; template [[host_name("gap_attend_8")]] kernel decltype(gap_attend<8>) gap_attend<8>;
-#endif
-// Joins the parts of a row and head and multiplies by its gate. 64 threads.
-kernel void gap_join(constant Check & a [[buffer(0)]], device const float * in [[buffer(1)]], device const float4 * q [[buffer(2)]], device float4 * out [[buffer(3)]], constant int & parts [[buffer(30)]],
-        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_threadgroup]]) {
-    in += at.y*parts*(8*256 + 16); float2 end[16]; float top = -FLT_MAX/2, total = 0; float4 res = 0;
-    for (int p = 0; p < parts; ++p) { end[p] = ((device const float2 *) (in + p*(8*256 + 16) + 8*256))[at.x]; top = max(top, end[p].x); }
-    for (int p = 0; p < parts; ++p) { const float w = exp(end[p].x - top); total += w*end[p].y; res += w*((device const float4 *) (in + p*(8*256 + 16)))[at.x*64 + lane]; }
-    out[(at.x*16 + at.y)*64 + lane] = res/total/(1 + exp(-q[(at.x*16 + at.y)*128 + 64 + lane]));
+
+// A head of a row: a lane has 8 of the 256 values of the query, of a key and of a value, and the SIMD groups take the groups of 4 tokens in turns. The largest score so far is taken out of the sums, and the
+// sums are made smaller whenever it grows. Groups: QUERIES x rows
+template<short GROUPS> kernel void attention_look(constant Check & c [[buffer(0)]], device const float4 * products [[buffer(1)]], device const float4 * gamma [[buffer(2)]], device const Block * table [[buffer(3)]],
+        device const uint * list [[buffer(4)]], device float4 * out [[buffer(5)]], constant Share & p [[buffer(30)]],
+        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    constexpr int TOKEN = SHARED*WIDE/4;            // from a token's key to the next one's
+    threadgroup float4 parts[GROUPS][WIDE/4];
+    threadgroup float2 ends[GROUPS];
+    const uint row = at.y, head = at.x, total = c.stored + row + 1, complete = total/FOUR, over = total%FOUR;
+    list += row*LIST;
+    const uint count = p.groups ? list[TOP] : complete, quads = count + (over ? 1 : 0);
+    products += (row*QUERIES + head)*2*WIDE/4;
+    float4 q0 = products[lane], q1 = products[lane + 32];
+    const float f = 1/sqrt(simd_sum(dot(q0, q0) + dot(q1, q1))/WIDE + EPS)/sqrt(float(WIDE));
+    q0 = turned(q0*f*gamma[lane], lane, c.first + row); q1 *= f*gamma[lane + 32];
+    const uint side = head/(QUERIES/SHARED)*WIDE/4 + lane;
+    float4 r0 = 0, r1 = 0;
+    float top = NOTHING, sum = 0;
+    for (uint n = sg; n < quads; n += GROUPS) {
+        const uint g = n == count ? complete : p.groups ? list[n] : n;
+        device const half4 * key = (device const half4 *) (table[g*FOUR/BLOCK].at + p.at) + g%(BLOCK/FOUR)*FOUR*TOKEN + side, * value = key + VALUES_AT/8;
+        float4 s;
+        EVERY (short j = 0; j < FOUR; ++j) s[j] = dot(q0, float4(key[j*TOKEN])) + dot(q1, float4(key[j*TOKEN + 32]));
+        s = simd_sum(s);
+        if (n == count) s = select(float4(NOTHING), s, uint4(0, 1, 2, 3) < over);
+        const float most = max(max(s.x, s.y), max(s.z, s.w));
+        if (most > top) { const float less = exp(top - most); r0 *= less; r1 *= less; sum *= less; top = most; }
+        const float4 w = exp(s - top);
+        sum += w.x + w.y + w.z + w.w;
+        EVERY (short j = 0; j < FOUR; ++j) { r0 += w[j]*float4(value[j*TOKEN]); r1 += w[j]*float4(value[j*TOKEN + 32]); }
+    }
+    parts[sg][lane] = r0; parts[sg][lane + 32] = r1;
+    if (lane == 0) ends[sg] = float2(top, sum);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (sg > 1) return;
+    top = NOTHING; sum = 0;
+    EVERY (short i = 0; i < GROUPS; ++i) top = max(top, ends[i].x);
+    float4 v = 0;
+    const ushort place = sg*32 + lane;
+    EVERY (short i = 0; i < GROUPS; ++i) { const float w = exp(ends[i].x - top); sum += w*ends[i].y; v += w*parts[i][place]; }
+    out[(row*QUERIES + head)*WIDE/4 + place] = v/sum/(1 + exp(-products[WIDE/4 + place]));
 }
+#define NAMED(NAME, KERNEL, ...) template [[host_name(NAME)]] kernel decltype(KERNEL<__VA_ARGS__>) KERNEL<__VA_ARGS__>;
+NAMED("attention_query", attention_product, 2048, 8192, 2, 8) NAMED("attention_shared", attention_product, 2048, 512, 2, 8)
+NAMED("attention_output_16", attention_product, 4096, 2048, 1, 16) NAMED("attention_output_8", attention_product, 4096, 2048, 2, 8)
+NAMED("attention_look_4", attention_look, 4) NAMED("attention_look_8", attention_look, 8) NAMED("attention_look_16", attention_look, 16)
