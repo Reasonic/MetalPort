@@ -292,6 +292,7 @@ void Long::show(Passes & p, const char * name, int layer, Span values, size_t co
     peek(name, layer, (const char *) values.buffer.contents + values.at, count, half);
 }
 
+int Long::batch() const { return look_rows > 0 ? std::min(look_rows, PART) : PART; }
 void Long::attention(Passes & p, int number, Piece & c, const Keep & keep, bool stored_only) {
     const Parts & l = layers[size_t(number)];
     const int n = c.n;
@@ -314,11 +315,21 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep, bool 
     p.wait();
     if (stored_only) return;
     // 16 questions of a token go to one head of keys. attention_unit.metal: one SIMD group has them. attention.metal: two, and WIDE of these share a copy of the keys
-    const std::initializer_list<Span> looks = {q, l.q_norm, checks, keep.table, seen, ends};
-    if (unit && !by_hand) p.step("attention", "mu_unit_prompt_attend", looks, MTLSizeMake(1, SHARED, NSUInteger(n)), lanes, share);
+    // With the matrix unit few tokens look at once, so that they go over the same keys together and these come from the chip's cache: each such batch is a piece for itself behind all before it
+    if (unit && !by_hand) {
+        const int some = batch();
+        const Span whole = p.check;
+        for (int at = 0; at < n; at += some) {
+            const size_t from = size_t(at);
+            if (at) p.wait();
+            p.check = looks_checks + (size_t(c.at)*PART + from)*sizeof(core::Check);
+            p.step("attention", "mu_unit_prompt_attend", {q + from*QUERY*2, l.q_norm, checks, keep.table, seen + from*QUERY*2, ends + from*HEADS*4}, MTLSizeMake(1, SHARED, NSUInteger(std::min(some, n - at))), lanes, share);
+        }
+        p.check = whole;
+    }
     else {
         const int groups = std::min(WIDE, 2*n);
-        p.step("attention", "mu_prompt_attend_copy", looks, MTLSizeMake(1, SHARED, NSUInteger((2*n + groups - 1)/groups)), MTLSizeMake(NSUInteger(32*groups), 1, 1), share);
+        p.step("attention", "mu_prompt_attend_copy", {q, l.q_norm, checks, keep.table, seen, ends}, MTLSizeMake(1, SHARED, NSUInteger((2*n + groups - 1)/groups)), MTLSizeMake(NSUInteger(32*groups), 1, 1), share);
     }
     p.wait();
     show(p, "attention", number, seen, rows*QUERY, true);
@@ -341,6 +352,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     const auto parts = cut ? cuts : sizes_of(n, small, rows_wanted);
     while (pieces.size() < parts.size()) pieces.push_back({0, 0, room_for(size_t(PART)*WIDTH*4), room_for(size_t(PART)*WIDTH*4)});
     if (!checks.buffer || checks.buffer.length < parts.size()*sizeof(core::Check)) checks = room_for(parts.size()*sizeof(core::Check));
+    if (unit && (!looks_checks.buffer || looks_checks.buffer.length < parts.size()*PART*sizeof(core::Check))) looks_checks = room_for(parts.size()*PART*sizeof(core::Check));
     const int count = int(parts.size()), depth = int(layers.size());
     need(rows_wanted > 0 && rows_wanted <= ROWS && rows_wanted <= parts.back(), "number of rows with scores");
     const int after = count == 1 ? 0 : late >= 0 ? std::min(late, count - 1) : count > 2 ? 2 : 1;
@@ -348,6 +360,11 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         pieces[size_t(j)].first = at; pieces[size_t(j)].n = parts[size_t(j)];
         auto & c = ((core::Check *) checks.buffer.contents)[j];
         c = {}; c.rows = uint32_t(parts[size_t(j)]); c.stored = c.first = uint32_t(store.stored + at);
+        pieces[size_t(j)].at = j;
+        if (unit) for (int i = 0; i < int(c.rows); i += batch()) {        // here, before the first step is sent, as every layer reads them
+            auto & b = ((core::Check *) looks_checks.buffer.contents)[j*PART + i];
+            b = {}; b.rows = uint32_t(std::min(batch(), int(c.rows) - i)); b.stored = b.first = c.stored + uint32_t(i);
+        }
     }
     // Products under way at once. A step gives a last product before it closes an older one, so those need one place more.
     under_way = after ? count : 1;

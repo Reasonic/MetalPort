@@ -59,6 +59,7 @@ struct Long {
     bool narrow = getenv("CORE_LONG_LISTS") && atoi(getenv("CORE_LONG_LISTS"));       // for trials: up and gate too pick their large columns anew for every 128 tokens. Not for a chip with a matrix unit, which has no kernel for it
     int by = 16;                // the processor takes tokens by so many. 64: for trials, as before
     bool by_hand = getenv("CORE_LONG_HAND") && atoi(getenv("CORE_LONG_HAND"));        // for comparisons: a chip with a matrix unit looks over the stored tokens without it, as before
+    int look_rows = getenv("CORE_LONG_LOOK") ? atoi(getenv("CORE_LONG_LOOK")) : 64;       // tokens that look over the stored ones at once with the matrix unit. 0: a whole piece
     bool all_last = getenv("CORE_LONG_LAST") && atoi(getenv("CORE_LONG_LAST"));      // for comparisons: the last layer calculates all tokens, as before, also those whose scores nobody wants
     std::vector<int> cuts;      // for trials: the pieces of a prompt with just so many tokens. Multiples of 64 but for the last, at most PART
     std::vector<int> asked;             // for tests: tokens whose scores are wanted too. They come in `answers` [asked][TOKENS]
@@ -72,7 +73,7 @@ struct Long {
 private:
     struct Weight { Span data, scales; int K = 0, M = 0; bool rows32 = false; };        // rows32: in this order, else q4.tiles16
     struct Parts { Weight q, k, v, gate, out, feed_gate, feed_up, feed_down; Span attn_norm, attn_post, q_norm, k_norm, feed_norm, feed_post; bool window; };
-    struct Piece { int first, n; Span stream, owed; };
+    struct Piece { int first, n; Span stream, owed; int at = 0; };      // at: its number in the prompt
     // One size of a product on the Neural Engine, and the rows that each unit has with it.
     struct Size { core::Neural model; int N = 0, neural = 0, graphics = 0; };
     struct Kind {                       // 0: gate and up, 1: down
@@ -95,6 +96,7 @@ private:
     Weight weight(const core::Tensor & t);
     Span room_for(size_t bytes) { return {engine.room(bytes), 0}; }
     void product(core::Passes & p, const char * name, const char * kernel, const Weight & w, Span x, Span factor, Span sums, int n, Span out, int bytes);       // on the GPU without a matrix unit: the whole weight
+    int batch() const;            // tokens that look over the stored ones at once with the matrix unit
     int group(int K) const;       // tokens that have one list of large columns
     void ready_inputs(core::Passes & p, int K, int most, Inputs & to, Span x, Span codes, int n, bool panels, Span sizes = {});
     // INT8 on the GPU's matrix unit: the first rows of a weight, with inputs from ready_inputs. The kernel picks the large columns' weights itself.
@@ -124,6 +126,7 @@ private:
     std::thread loader;
     std::atomic<bool> done{false};
     std::exception_ptr broken;
+    Span looks_checks;          // the Check of each batch of tokens that looks over the stored ones [piece][PART]
     Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;
     int under_way = 1;                  // pieces at once
     bool unit;                          // the GPU has a matrix unit: its own products are INT8 too

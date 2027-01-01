@@ -6,7 +6,7 @@
 //   fail: a Neural Engine product fails on purpose, once and twice in a row: the scores have to stay the same bits
 //   times: 6 prompts (LONG_RUNS: another number), and how often the Neural Engine failed. No values, so a prompt from PROMPTS.txt isn't read by our pieces before
 //   turns: as before and as now, in turns (before, now, now, before), LONG_TURNS times (2) for each length in LONG_LENGTHS=190,1024 (the whole prompt), and whether the scores stay the same.
-//     LONG_SWITCH=hand (default): before is the look over the stored tokens without the matrix unit, last: the whole last layer, both: both. last also compares what a draft reads of three layers. LONG_LOAD=S: after that S seconds of load with the whole prompt, and everything once more
+//     LONG_SWITCH=hand (default): before is the look over the stored tokens without the matrix unit, last: the whole last layer, both: both, batch: the matrix unit with all tokens of a piece at once. last also compares what a draft reads of three layers. LONG_LOAD=S: after that S seconds of load with the whole prompt, and everything once more
 //   find: the largest number that every step leaves, up to the first that is none
 // CORE_MODELS: folder of Core ML models, without it the GPU works alone. CORE_LONG_ROWS=up,down,late: see long.h. LONG_CUT=N: the first N tokens as a prompt of their own
 // LONG_TIMES=FILE: with waits or both, every job of the last prompt: unit, from, to in ms, name. With times of every prompt, in FILE-0 to FILE-5
@@ -158,9 +158,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
         { std::istringstream all(getenv("LONG_LENGTHS") ? getenv("LONG_LENGTHS") : std::to_string(n)); for (std::string one; std::getline(all, one, ',');) lengths.push_back(std::min(n, atoi(one.c_str()))); }
         const int turns = getenv("LONG_TURNS") ? atoi(getenv("LONG_TURNS")) : 2;
         const std::string which = getenv("LONG_SWITCH") ? getenv("LONG_SWITCH") : "hand";
-        core::need(which == "hand" || which == "last" || which == "both", "LONG_SWITCH");
+        core::need(which == "hand" || which == "last" || which == "both" || which == "batch", "LONG_SWITCH");
         double took[3] = {};
-        const auto one = [&](int length, bool before) { if (which != "last") model.by_hand = before; if (which != "hand") model.all_last = before; chat->forget();
+        const auto one = [&](int length, bool before) { if (which == "hand" || which == "both") model.by_hand = before; if (which == "last" || which == "both") model.all_last = before; if (which == "batch") model.look_rows = before ? 0 : 64; chat->forget();
             const float * s = whole->read(*chat, ids.data(), length); std::vector<float> all(s, s + muse::TOKENS);
             took[0] = model.total*1e3; took[1] = model.chip*1e3; took[2] = model.neural_time*1e3;
             s = whole->read(*chat, ids.data(), 1); all.insert(all.end(), s, s + muse::TOKENS);          // and one token behind it, which needs every layer's keys and values
@@ -184,7 +184,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 for (int i = 0; i < muse::TOKENS; ++i) { za += std::exp(double(a[size_t(i)]) - ma); zb += std::exp(double(b[size_t(i)]) - mb); }
                 for (int i = 0; i < muse::TOKENS; ++i) { const double pb = std::exp(double(b[size_t(i)]) - mb)/zb; if (pb > 0) kl += pb*((double(b[size_t(i)]) - mb - std::log(zb)) - (double(a[size_t(i)]) - ma - std::log(za))); }
                 const bool same = std::max_element(a.begin(), a.begin() + muse::TOKENS) - a.begin() == std::max_element(b.begin(), b.begin() + muse::TOKENS) - b.begin();
-                good = good && std::isfinite(kl) && (which == "last" ? a == b : kl < 0.02);
+                good = good && std::isfinite(kl) && (which == "last" || which == "batch" ? a == b : kl < 0.02);
                 printf("%5d tokens: before %.0f ms, now %.0f ms, %+.1f%%. GPU %.0f and %.0f, Neural Engine %.0f and %.0f. %s, KL %.1e, %s best token. Each:", length, middle(t[1]), middle(t[0]), 100*(middle(t[0])/middle(t[1]) - 1),
                     middle(chip[1]), middle(chip[0]), middle(neural[1]), middle(neural[0]), a == b ? "same bits" : "other bits", kl, same ? "same" : "OTHER");
                 if (which == "last") {          // the stream before the attention of three layers, as a draft gets it
