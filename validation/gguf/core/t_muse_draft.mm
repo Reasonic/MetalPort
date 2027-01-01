@@ -204,7 +204,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::map<int, std::vector<double>> times;
     for (int i = 0; i <= repeats; ++i) for (int count : {8, 16}) { D::Places p; b.prepare(last, int(tokens.x[last]), count, memory, p); const double ms = b.run([&] { b.e.chat(0); for (int k = 0; k < 4; ++k) draft.pass(b.e, count, p); })/4; if (i) times[count].push_back(ms); }
     for (auto & [count, v] : times) printf("pass with %2d places, %d stored: %.2f ms (%.2f to %.2f)\n", count, last, median(v), *std::min_element(v.begin(), v.end()), *std::max_element(v.begin(), v.end()));
-    if (engine.trace) for (int count : {8, 16}) { b.pass(last, int(tokens.x[last]), count, memory); engine.times.clear(); for (int i = 0; i < 5; ++i) b.pass(last, int(tokens.x[last]), count, memory); printf("five passes with %d places:\n", count); engine.report(); }
+    if (engine.trace) for (int count : {8, 16}) { b.pass(last, int(tokens.x[last]), count, memory); engine.times.clear(); for (int i = 0; i < 5; ++i) b.pass(last, int(tokens.x[last]), count, memory); printf("five passes with %d places:\n", count); engine.report(5); }
     printf("%s\n", bad ? "FAILED" : "finished");
     return bad > 0;
 } }
