@@ -121,16 +121,20 @@ class ModeTests(unittest.TestCase):
         with self.engine() as engine:
             self.assertEqual(engine.notices, [])
 
-    def test_only_qwen4_keeps_graphs_unless_told_otherwise(self):
-        """Both modes, every chip. A user's own MP_M2_NO stays, and GRAPHS joins it for other models."""
+    def test_only_qwen4_with_dflash2_keeps_graphs_unless_told_otherwise(self):
+        """Both modes, every chip. A user's own MP_M2_NO stays, and GRAPHS joins it for everything else. With MTP the graphs cost memory and gave nothing."""
+        own = {"MP_M2_NO": "ROWS,STEP"}
+        cases = (({}, "qwen4exp", "dflash2", set()), ({}, "qwen4exp", "qwen4-mtp", {"GRAPHS"}), ({}, "qwen4exp", "none", {"GRAPHS"}), ({}, None, "dflash2", {"GRAPHS"}),
+                 ({"MP_GRAPHS": "0"}, "qwen4exp", "dflash2", {"GRAPHS"}), (own, "qwen4exp", "dflash2", {"ROWS", "STEP"}), (own, "muse-glimmer", "dflash2", {"ROWS", "STEP", "GRAPHS"}),
+                 ({"MP_GRAPHS": "1"}, "qwen4exp", "qwen4-mtp", set()), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, "muse-glimmer", "dflash2", {"ROWS"}))
         for chip in ("M1", "M2", "M4 Max", "M5"):
             for mode in ("exact", "fast"):
-                for user, kept, want in (({}, "qwen4exp", set()), ({}, None, {"GRAPHS"}), ({"MP_GRAPHS": "0"}, "qwen4exp", {"GRAPHS"}), ({"MP_M2_NO": "ROWS,STEP"}, "qwen4exp", {"ROWS", "STEP"}),
-                                         ({"MP_M2_NO": "ROWS,STEP"}, "muse-glimmer", {"ROWS", "STEP", "GRAPHS"}), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, "muse-glimmer", {"ROWS"})):
+                for user, kept, plugin, want in cases:
                     said = {"return_value": kept} if kept else {"side_effect": ValueError("GGUF model has no architecture")}
                     with patch.dict("os.environ", user), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine, \
                             patch("metalport.gguf.modes.resolve", return_value=engine._prepare(mode)[0]), patch("metalport.gguf.modes.architecture", **said):
-                        self.assertEqual(set(engine._prepare(mode)[1].get("MP_M2_NO", "").split(",")) - {"", "STREAMGATE", "EXPERTS", "NET2"}, want)
+                        engine.plugin = plugin
+                        self.assertEqual(set(engine._prepare(mode)[1].get("MP_M2_NO", "").split(",")) - {"", "STREAMGATE", "EXPERTS", "NET2", "HALF"}, want)
 
     def test_defaults_for_a_separate_draft(self):
         """Depth and prompt batch follow the mode and the chip. A setting by the user wins."""

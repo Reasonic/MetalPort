@@ -125,16 +125,15 @@ def test_a_limit_and_no_kept_graph_after_a_change():
 
 
 @pytest.mark.parametrize("env, want", [({}, None), ({"MP_M2_NO": "STREAMGATE"}, "STREAMGATE"), ({"MP_M2_NO": "GRAPHS"}, "GRAPHS"), ({"MP_GRAPHS": "0"}, "GRAPHS"), ({"MP_GRAPHS": "1"}, None)])
-def test_qwen4_keeps_its_graphs_unless_told_not_to(env, want):
+def test_qwen4_with_dflash2_keeps_its_graphs_unless_told_not_to(env, want):
     from metalport.gguf import engine
-    assert {**env, **engine._without_graphs(env, "qwen4exp")}.get("MP_M2_NO") == want
+    assert {**env, **engine._without_graphs(env, True)}.get("MP_M2_NO") == want
 
 
 @pytest.mark.parametrize("env, want", [
     ({}, "GRAPHS"), ({"MP_M2_NO": ""}, "GRAPHS"), ({"MP_M2_NO": "STREAMGATE"}, "STREAMGATE,GRAPHS"), ({"MP_M2_NO": "GRAPHS,ROWS"}, "GRAPHS,ROWS"),
     ({"MP_GRAPHS": "1"}, None), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, "ROWS"), ({"MP_GRAPHS": "0"}, "GRAPHS")])
-def test_other_models_keep_none_unless_asked_and_other_switches_stay(env, want):
+def test_others_keep_none_unless_asked_and_other_switches_stay(env, want):
     from metalport.gguf import engine
-    assert {**env, **engine._without_graphs(env, "muse-glimmer")}.get("MP_M2_NO") == want
     assert {**env, **engine._without_graphs(env)}.get("MP_M2_NO") == want
     assert "MP_GRAPHS" in engine.SWITCHES
