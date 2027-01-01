@@ -42,14 +42,15 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     constexpr size_t ROW = size_t(WIDTH)*4;
     auto & p = places;
     // input holds the sum of a whole check too, so ROWS
-    std::vector<std::pair<Span *, size_t>> list = {{&p.stream, PLACES*ROW}, {&p.sum2, PLACES*ROW}, {&p.owed, PLACES*ROW}, {&p.input, ROWS*ROW}, {&p.input16, ROWS*ROW/2}, {&p.scores, size_t(PLACES)*TOKENS*4}, {&p.scratch, Places::SCRATCH},
+    std::vector<std::pair<Span *, size_t>> list = {{&p.stream, PLACES*ROW}, {&p.sum2, PLACES*ROW}, {&p.owed, PLACES*ROW}, {&p.input, ROWS*ROW}, {&p.input16, ROWS*ROW/2}, {&p.scores, size_t(ROWS)*TOKENS*4}, {&p.scratch, Places::SCRATCH},
         {&p.sum, ROWS*ROW}, {&p.fresh, size_t(LAYERS)*2*SHARED*ROWS*HEAD*2}, {&p.mix, size_t(2)*PLACES*4*GROUPS*4}, {&p.ids, PLACES*BEST*4}, {&p.unary, PLACES*BEST*4}, {&p.pairs, PLACES*BEST*BEST*4}};
     for (auto & s : taken) list.push_back({&s, size_t(rows)*ROW});
     plan(list);
     for (int k = 0; k < TAKEN; ++k) p.taken[k] = taken[k];
     gates = engine.room(size_t(TURNS)*CHATS*2*STEPS*12);
-    // A round with 1 to 8 rows, draft included. Calculated before there was anything to measure (.cache/team/own-engine-qwen4.md), to be replaced
-    static constexpr float M4[] = {0, 13.6f, 14.7f, 15.9f, 17.0f, 18.1f, 19.3f, 20.4f, 21.5f}, M5[] = {0, 28.0f, 30.2f, 32.2f, 34.1f, 35.9f, 37.6f, 39.3f, 41.0f};
+    // ms of a round with 1 to 8 rows, draft included. M4 Max: core's check measured on the chip at 1, 4 and 8 rows (1 January 2027: 10.3, 14.6, 19.9), what lies between from a second run, plus 2.5 for
+    // the draft, which is calculated. M5: all calculated (.cache/team/own-engine-qwen4.md)
+    static constexpr float M4[] = {0, 12.8f, 14.3f, 15.6f, 17.1f, 18.4f, 19.8f, 21.1f, 22.4f}, M5[] = {0, 28.0f, 30.2f, 32.2f, 34.1f, 35.9f, 37.6f, 39.3f, 41.0f};
     std::copy(std::begin(M4), std::end(M4), rule.ms);
     if (engine.chip.unit) std::copy(std::begin(M5), std::end(M5), rule.ms);
 }
