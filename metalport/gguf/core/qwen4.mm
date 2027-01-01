@@ -398,8 +398,11 @@ struct Exp : Model {
         const bool unit = !trial.gpu && neural && neural->works();
         if (!trial.pieces.empty() || (!unit && !trial.gpu)) return std::min(left, LONGEST);
         const int both = std::min(LONGEST, 2*std::min(trial.widest ? std::min(trial.widest, most) : most, unit ? neural->most() : most)), times = (left + both - 1)/both;
-        return (left + times - 1)/times;
+        return times > 1 ? even((left + times - 1)/times) : left;
     }
+    // Rows that are neighbours in a piece go through the chip's steps together, and other neighbours round differently. So every cut is at a multiple of 32, as with pieces of 256, 512 and 1,024: then a prompt has the
+    // same bits however it is divided. Up, so that the last piece is never the longest
+    static int even(int rows) { return (rows + 31)/32*32; }
     // One after the other: whole pieces and the rest, which gets some tokens of the one before it if it would be shorter than what one check can do.
     // Two in turns: an even number of equal pieces, as the Neural Engine only helps a piece that has another one beside it
     static std::vector<int> pieces_of(int n, int widest, bool two) {
@@ -408,7 +411,8 @@ struct Exp : Model {
         if (two) {
             int count = (n + widest - 1)/widest;
             if (count%2 && n/(count + 1) >= LEAST) ++count;
-            for (int i = 0; i < count; ++i) all.push_back(n*(i + 1)/count - n*i/count);
+            for (; count > 1; --count) { all.push_back(std::min(even((n + count - 1)/count), widest)); n -= all.back(); }
+            all.push_back(n);
             return all;
         }
         for (; n > 0; n -= widest) all.push_back(std::min(n, widest));
