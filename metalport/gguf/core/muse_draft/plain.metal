@@ -174,6 +174,8 @@ struct Best { uint columns; };
 constant int ROOM = 512;
 static uint key(float x) { const uint y = as_type<uint>(x); return y & 0x80000000u ? ~y : y | 0x80000000u; }      // rising with the score
 static bool before(uint2 a, uint2 b) { return a.x > b.x || (a.x == b.x && a.y < b.y); }
+// Opens the next steps if the chat's next check has one row: then nobody has guessed yet, and the answer goes on. Otherwise they get no groups. One thread for a step
+kernel void draft_gate(constant Check & next [[buffer(0)]], device const packed_uint3 * wanted [[buffer(1)]], device packed_uint3 * real [[buffer(2)]], uint i [[thread_position_in_grid]]) { real[i] = next.rows == 1 ? uint3(wanted[i]) : uint3(0); }
 kernel void draft_best(device const float * scores [[buffer(1)]], device int * ids [[buffer(2)]], device float * unary [[buffer(3)]], constant Best & a [[buffer(30)]],
         uint row [[threadgroup_position_in_grid]], uint me [[thread_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]], uint part [[simdgroup_index_in_threadgroup]], uint parts [[simdgroups_per_threadgroup]]) {
     threadgroup uint2 found[ROOM], best[64], low;

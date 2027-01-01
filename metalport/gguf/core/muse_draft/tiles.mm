@@ -105,9 +105,9 @@ Way attention(const Kind & k) { return {"draft.attention", name("draft.attention
     product(e, k, "draft.attention.v", "mu_query", l["attn_v"], p.input16, p.factor, p.sums, v, FEW);
     product(e, k, "draft.attention.q", "mu_query", l["attn_q"], p.input16, p.factor, p.sums, q, ALL);
     e.wait();
-    e.step("draft.attention.ready", "dt_ready", {q, key, v, l["attn_q_norm"].data, l["attn_k_norm"].data, own}, groups(HEADS + 2*SHARED, rows), LANES);
+    e.step("draft.attention.ready", "dt_ready", {q, key, v, l["attn_q_norm"].data, l["attn_k_norm"].data, own, sums}, groups(HEADS + 2*SHARED, rows), LANES);
     e.wait();
-    e.step("draft.attention.look", "dt_look", {own, p.table[p.chat], out, factor, sums}, groups(HEADS/2, rows > 8 ? 2 : 1), EIGHT, layer);
+    e.step("draft.attention.look", "dt_look", {own, p.table[p.chat], out, factor, sums}, groups(HEADS, rows > 8 ? 2 : 1), EIGHT, layer);
     e.wait();
     product(e, k, "draft.attention.out", "mu_output", l["attn_output"], out, factor, sums, p.owed, WIDTH);
 }), 1e-2}; }

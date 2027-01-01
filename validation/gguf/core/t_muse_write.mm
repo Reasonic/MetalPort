@@ -1,7 +1,7 @@
 // t_muse_write CORE_FOLDER TARGET.gguf DRAFT.gguf PROMPTS [TOKENS] [ROWS]: Muse writes answers on the engine, with its draft, rounds sent ahead.
 // PROMPTS: a line "name id id ..." for each (t_core_tokens). Greedy. For every text: tokens, tokens a round, ms a round, tokens/s from the first token on.
 // PLAIN=3: the first three texts are also written row by row without a draft, and compared. PAIRS=1: then two chats at once, 8 rows each if ROWS is 16.
-// TEMPERATURE=70: in hundredths, with seed 1. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text.
+// TEMPERATURE=70: in hundredths, with seed 1. LUCK=0: the draft doesn't know the noise. COPIES=0: no guesses from the text. SKIP=0: the draft runs even if its guesses are not used.
 // TEXTS=n: only the first n. SHOW=1: the tokens of each answer
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include <algorithm>
@@ -71,7 +71,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     double began = now();
     auto target = open_model(engine, argv[2], 4096, false);
     muse_draft::Writer writer(engine, *target, argv[3]);
-    writer.draft.copies = setting("COPIES", 1); writer.same_luck = setting("LUCK", 1);
+    writer.draft.copies = setting("COPIES", 1); writer.draft.skip = setting("SKIP", 1); writer.same_luck = setting("LUCK", 1);
     printf("%s, %d rows, loaded in %.1f s\n", engine.chip.device.name.UTF8String, rows, (now() - began)/1e3);
     target->list(); writer.draft.list();
     std::vector<double> rates, gaps; int tokens = 0, rounds = 0, same = 0, compared = 0;

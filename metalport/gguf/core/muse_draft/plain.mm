@@ -106,7 +106,7 @@ Register luck(plain("draft.luck", "draft.luck.plain", {"draft_luck"}, steps([](E
 })));
 // The next Checks are buffer 0. p.next: the first line of chat 0
 struct CopyUse { uint32_t rows, control; };
-Register copy(plain("draft.copy", "draft.copy.plain", {"draft_copy"}, steps([](Encoder & e, const Layer &, const Places & p, int) {
+Register copy(plain("draft.copy", "draft.copy.plain", {"draft_copy", "draft_gate"}, steps([](Encoder & e, const Layer &, const Places & p, int) {
     for (int i = 0; i < p.chats; ++i) {
         e.chat(i);
         e.step("draft.copy", "draft_copy", {e.check, p.record[i] + offsetof(core::Record, tokens), p.next + size_t(p.guests[i].row)*sizeof(core::Line), p.history[i], p.history[i] + sizeof(Copy)}, groups(1), {512, 1, 1}, CopyUse{uint32_t(p.guesses), CONTROL});

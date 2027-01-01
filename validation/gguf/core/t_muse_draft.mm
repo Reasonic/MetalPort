@@ -143,7 +143,18 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 ++s.places; s.same += hits == D::BEST;
                 const float * u = r + 16 + x*16, * v = pairs + (i*16 + y)*16;
                 x = int(std::max_element(u, u + 16) - u); y = int(std::max_element(v, v + 16) - v);
-                if (chain) { s.off = std::max(s.off, double(std::abs(u[x] - v[y]))); chain = int(r[x]) == ids[i*16 + y]; ++s.guesses; s.right += chain; }
+                if (chain) {
+                    const double off = std::abs(u[x] - v[y]);
+                    s.off = std::max(s.off, off);
+                    if (off > 0.1 || int(r[x]) != ids[i*16 + y]) {          // why: is it a word at the edge of the 16?
+                        const float * raw = in<float>(draft.places.scores) + size_t(i)*D::TOKENS, * unary = in<float>(draft.places.unary) + i*16;
+                        const int a = int(r[x]), b_ = ids[i*16 + y], last16 = ids[i*16 + 15];
+                        const auto here = [&](int t) { return std::count(ids + i*16, ids + (i + 1)*16, t) ? "in" : "not in"; }; const auto there = [&](int t) { return std::count(r, r + 16, float(t)) ? "in" : "not in"; };
+                        printf("  %d stored, place %d of %d: stock guesses %d with %.3f, we %d with %.3f. Stock's is %s our 16, its own score here %.4f, our 16th (%d) has %.4f and is %s stock's 16. Ours is %s stock's 16, own score %.4f\n",
+                            at, i, count, a, u[x], b_, v[y], here(a), raw[a], last16, unary[15], there(last16), there(b_), raw[b_]);
+                    }
+                }
+                if (chain) { chain = int(r[x]) == ids[i*16 + y]; ++s.guesses; s.right += chain; }
             }
             ++s.chains; s.equal += chain;
         }
@@ -204,6 +215,19 @@ int main(int argc, char ** argv) { @autoreleasepool {
     for (int f = 0; f < last; f += ROWS) b.store(inputs, f, std::min(ROWS, last - f), memory);
 
     printf("store of 16 rows: %.3f ms\nround of one chat, 16 rows: %.2f ms\n", median(stores), median(rounds));
+    // storing 16 rows, and a whole round (storing and the next guesses), with the clocks of a chip that works
+    {
+        std::vector<double> a, c; D::Places q;
+        for (int i = 0; i <= repeats; ++i) {
+            b.store(inputs, last - 16, 16, memory);
+            b.prepare(last, int(tokens.x[last]), 16, memory, q);
+            core::Places check; check.guests[0].rows = 16; check.lines = b.span(1024);
+            const auto keep = [&] { b.e.checks = b.span(0); draft.store(b.e, check, {&memory}); };
+            a.push_back(b.run([&] { for (int k = 0; k < 4; ++k) keep(); })/4);
+            c.push_back(b.run([&] { for (int k = 0; k < 4; ++k) { keep(); b.e.checks = b.span(2048); b.e.chat(0); draft.pass(b.e, 16, q); } })/4);
+        }
+        printf("four times in one submission, %d stored: storing 16 rows %.2f ms, storing and a pass with 16 places %.2f ms\n", last, median(a), median(c));
+    }
     std::map<int, std::vector<double>> times;
     for (int i = 0; i <= repeats; ++i) for (int count : {8, 16}) { D::Places p; b.prepare(last, int(tokens.x[last]), count, memory, p); const double ms = b.run([&] { b.e.chat(0); for (int k = 0; k < 4; ++k) draft.pass(b.e, count, p); })/4; if (i) times[count].push_back(ms); }
     for (auto & [count, v] : times) printf("pass with %2d places, %d stored: %.2f ms (%.2f to %.2f)\n", count, last, median(v), *std::min_element(v.begin(), v.end()), *std::max_element(v.begin(), v.end()));

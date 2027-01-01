@@ -54,6 +54,7 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     plan(list);
     for (int k = 0; k < TAKEN; ++k) p.taken[k] = taken[k];
     p.soften = engine.chip.unit;
+    gates = engine.room(size_t(TURNS)*CHATS*2*STEPS*12);
     p.raw = true;
 }
 
@@ -136,13 +137,22 @@ void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vecto
         p.next = lines + size_t(i)*size_t(each)*sizeof(Line);
         e.counts[i + 1] = count;
         e.chat(i);
+        Encoder::Gate gate;
+        if (skip && !engine.trace) {                // each submission under way has its own numbers
+            gate.wanted = {gates, size_t((turn*CHATS + i)*2)*STEPS*12}; gate.real = gate.wanted + STEPS*12; gate.most = STEPS;
+            e.step("draft.gate", "draft_gate", {gate.wanted, gate.real}, 1, STEPS);
+            e.wait();
+            e.gate = &gate;
+        }
         pass(e, count, p);
         if (luck[i].cold) {
             p.cold = luck[i].cold; std::copy(luck[i].seed, luck[i].seed + 2, p.seed);
             part(e, luck_way, count, end, p);
         }
         part(e, grow, count, end, p);
+        e.gate = nullptr;
     }
+    turn = (turn + 1)%TURNS;
     std::copy(counts.begin(), counts.end(), e.counts);
     e.chat(-1);
 }
