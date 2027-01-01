@@ -1,6 +1,5 @@
 // engine_c.h on top of the engine. Muse Glimmer with its draft is the only model that writes answers so far.
 #include "engine_c.h"
-#include "muse_draft/copy.h"
 #include "muse_draft/writer.h"
 #include <algorithm>
 #include <chrono>
@@ -13,7 +12,7 @@ static_assert(int(MP_GOES_ON) == ROUND_GOES_ON && int(MP_END) == ROUND_END && in
 struct mp_engine {
     std::unique_ptr<Engine> engine;
     std::unique_ptr<Model> model;
-    std::unique_ptr<muse_draft::Writer> writer;
+    std::unique_ptr<Writer> writer;
     std::string error;
     bool stopped = false;                       // something failed halfway
 
@@ -48,16 +47,16 @@ mp_engine * mp_open(const char * kernels, const char * model, const char * draft
     fail_throws = true;
     @autoreleasepool {
         try {
-            need(kernels && model && draft && context > 0, "the engine needs its kernels, a model, a draft and a number of tokens");
+            need(kernels && model && context > 0, "the engine needs its kernels, a model and a number of tokens");
             auto e = std::make_unique<mp_engine>();
             e->engine = std::make_unique<Engine>(std::vector<std::string>{kernels});
             e->model = open_model(*e->engine, model, context, false);
             need(e->model->file.texts["general.architecture"] == "muse-glimmer", "only Muse Glimmer can write answers so far");
-            e->writer = std::make_unique<muse_draft::Writer>(*e->engine, *e->model, draft);
-            e->shelves = e->model->shelves;
-            e->shelves.push_back(muse_draft::SHELF);
+            if (draft) e->writer = std::make_unique<muse_draft::Writer>(*e->engine, *e->model, draft);
+            else e->writer = std::make_unique<Writer>(*e->engine, *e->model);
+            e->shelves = e->writer->shelves();
             need(e->shelves.size() <= MP_KINDS, "too many kinds of blocks");
-            for (auto & s : e->seats) { s.chat = e->writer->chat(false); s.chat->tables.resize(e->model->shelves.size()); }
+            for (auto & s : e->seats) s.chat = e->writer->chat(false);
             e->tables = e->engine->room(mp_engine::CALLS*(CHATS + 1)*e->shelves.size()*size_t(e->model->room/BLOCK)*8);
             return e.release();
         } catch (const std::exception & x) { if (error && error_size) snprintf(error, error_size, "%s", x.what()); return nullptr; }
@@ -78,10 +77,10 @@ void mp_about(const mp_engine * e, mp_info * to) {
     to->vocab = e->model->vocabulary();
     to->context = e->model->room;
     to->piece = e->model->piece(e->model->room);
-    to->rows = e->engine->chip.unit ? 16 : 8;           // 16 rows cost the matrix unit of an M5 hardly more than 8
+    to->rows = e->writer->rows();
     to->together = CHATS;
     to->ahead = Rounds::AHEAD;
-    to->drafts = 1;
+    to->drafts = e->writer->drafts();
     to->block = BLOCK;
     to->kinds = int32_t(e->shelves.size());
     for (size_t k = 0; k < e->shelves.size(); ++k) { to->window[k] = e->shelves[k].window; to->bytes[k] = e->shelves[k].bytes; }
@@ -117,18 +116,16 @@ static void look(const mp_engine * e, const mp_part & p, int stored, int rows) {
 // The seat gets this chat's memory for the submission that comes next
 static void lend(mp_engine * e, size_t seat, const mp_part & p) {
     auto & chat = *e->seats[seat].chat;
-    auto & draft = static_cast<muse_draft::Memory &>(*chat.extra);
     const size_t entries = size_t(chat.room/BLOCK), kinds = e->shelves.size();
-    chat.held.clear(); draft.held.clear();
     for (size_t k = 0; k < kinds; ++k) {
         const Span at = {e->tables, ((e->call*(CHATS + 1) + seat)*kinds + k)*entries*8};
         auto * to = (uint64_t *) ((char *) at.buffer.contents + at.at);
-        auto & held = k + 1 < kinds ? chat.held : draft.held;
+        std::vector<id<MTLResource>> held;
         for (size_t i = 0; i < entries; ++i) {
             to[i] = i < size_t(p.entries) ? p.table[k][i] : 0;
             if (const auto b = e->blocks.find(to[i]); b != e->blocks.end()) held.push_back(b->second); else to[i] = 0;
         }
-        (k + 1 < kinds ? chat.tables[k] : draft.table) = at;
+        e->writer->lend(chat, k, at, held);
     }
 }
 static void look(const mp_engine * e, const mp_copy * copies, int count) {
@@ -187,13 +184,13 @@ int mp_round(mp_engine * e, const mp_part * parts, int32_t count, const mp_copy 
         mp_info about;
         mp_about(e, &about);
         const int each = on ? e->each : std::min(about.rows, ROWS/count);
-        std::vector<muse_draft::Writer::Start> starts;
+        std::vector<Writer::Start> starts;
         for (int i = 0; i < count; ++i) {
             const auto & p = parts[i];
             look(e, p, p.stored, each*(ahead + 1));
             for (int k = 0; k < i; ++k) need(parts[k].chat != p.chat, "a chat can't be in a round twice");
             if (on) continue;
-            need(p.text || !p.stored, "the engine needs the chat's text");
+            need(p.text || !p.stored || !w.drafts(), "the engine needs the chat's text");
             need(p.left > 0, "an answer needs room for a token");
             known(e, p.token);
             starts.push_back({e->seats[i].chat.get(), wish_of(e, p.choice), p.left, uint32_t(p.token)});
@@ -208,7 +205,7 @@ int mp_round(mp_engine * e, const mp_part * parts, int32_t count, const mp_copy 
                 auto & s = e->seats[i];
                 s.number = parts[i].chat; s.over = false;
                 s.chat->stored = parts[i].stored; s.chat->kept = s.chat->turn = 0;
-                memcpy((char *) static_cast<muse_draft::Memory &>(*s.chat->extra).text.contents + sizeof(muse_draft::Copy), parts[i].text, size_t(parts[i].stored)*4);
+                if (parts[i].stored) w.text(*s.chat, 0, parts[i].text, parts[i].stored);
             }
             e->sitting = count; e->each = each;
             w.begin(starts, each);

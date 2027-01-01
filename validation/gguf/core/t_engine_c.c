@@ -1,4 +1,5 @@
 /* t_engine_c KERNELS TARGET.gguf DRAFT.gguf PROMPTS [TOKENS]: the engine through engine_c.h alone, in plain C. This program is the store: it owns the blocks.
+   DRAFT -: without a draft, one row a round.
    PROMPTS: a line "name id id ..." for each (t_core_tokens), at least four. Greedy.
    Strict, token by token: a chat between whose rounds another prompt is read, a stopped piece, and a long chat whose unseen blocks were given back.
    Chats in turns begin anew each time, with other rows, and then a near tie can go the other way. There only the first 8 tokens have to be the same. */
@@ -137,7 +138,7 @@ int main(int argc, char ** argv) {
 
     check(!mp_open(argv[1], "/nothing.gguf", argv[3], 4096, error, sizeof(error)) && error[0], "a missing model is only an error");
     const double began = now();
-    e = mp_open(argv[1], argv[2], argv[3], 4096, error, sizeof(error));
+    e = mp_open(argv[1], argv[2], strcmp(argv[3], "-") ? argv[3] : NULL, 4096, error, sizeof(error));
     if (!e) { printf("%s\n", error); return 1; }
     mp_about(e, &info);
     printf("%s, opened in %.1f s: %d words, %d tokens a chat, pieces of %d, %d rows, blocks of %d tokens:", info.architecture, (now() - began)/1e3, info.vocab, info.context, info.piece, info.rows, info.block);

@@ -35,7 +35,7 @@ typedef struct {
     uint64_t bytes[MP_KINDS];       /* of one token */
 } mp_info;
 
-/* kernels: the folder with the engine's .metal files. model and draft: GGUF files. context: most tokens of a chat, rounded up to whole blocks.
+/* kernels: the folder with the engine's .metal files. model and draft: GGUF files. draft NULL: answers without guesses, one row a round. context: most tokens of a chat, rounded up to whole blocks.
    NULL: it failed, and error holds the reason. */
 mp_engine * mp_open(const char * kernels, const char * model, const char * draft, int32_t context, char * error, size_t error_size);
 void mp_close(mp_engine *);         /* after the last block was given back. Waits for what is under way */
