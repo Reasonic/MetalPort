@@ -304,8 +304,8 @@ struct Exp : Model {
                 if (!half && i && !l.grams) pass.show("l_last", int(i) - 1, p.streams, STREAMS*WIDTH);
                 if (inside) { pass.show(half ? "streams_2" : "streams", int(i), p.streams, STREAMS*WIDTH); pass.show(half ? "input_2" : "input", int(i), p.input, WIDTH); }
                 pass.part(block, l, p, few);
+                if (half) pass.show("experts", int(i), p.chosen, CHOSEN);           // these are int. In front of ffn_out, so that a test knows by then where the choice differs
                 pass.show(half ? "ffn_out" : l.attention ? "attn_output" : "linear_attn_out", int(i), p.owed, WIDTH);
-                if (half) pass.show("experts", int(i), p.chosen, CHOSEN);           // these are int
             }
         }
         if (!few && skipped) skip();

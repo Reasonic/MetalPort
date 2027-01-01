@@ -2,7 +2,7 @@
 // Without a list: 300+17, 300+50, 300+190, 300+256, 1950+190 (crosses the 2,048 tokens from which on attention chooses) and 2100+64.
 //   1. In sets of 16 rows through every part, inside one submission (Model::in_sets): the scores, and those of the 8 tokens behind it, have to be the same bit for bit.
 //   2. With the ways that take the piece at once. Each part gets the right input: behind every part its values are compared and then replaced by the right ones. So every error belongs to one part, and
-//      the limit is that way's `error`. Parts that still go in sets may only differ by what the mix before them has rounded. Then the 8 rows behind it, which see all that the piece left in the chat.
+//      the limit is that way's `error`. A row that took another expert is counted for itself, its output is another sum. Parts that still go in sets may only differ by what the mix before them has rounded. Then the 8 rows behind it, which see all that the piece left in the chat.
 //   3. The same freely, without replacing anything: the scores behind it, and the time, 5 times each, in turns with the sets.
 // CORE_ONLY=qwen4.mix.piece and the like: as in t_core, the way must really have run. CORE_PIECE: most rows of a piece, 256, or 512 for a longer one in the list.
 #include "../../../metalport/gguf/core/model.h"
@@ -13,9 +13,10 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <set>
 
 using namespace core;
-constexpr int BEHIND = 8, TURNS = 5;
+constexpr int BEHIND = 8, TURNS = 5, OTHERS = 500;
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 struct Kept { int stored = 0, turn = 0; std::vector<std::vector<char>> memory; };
 static Kept keep(const Chat & chat) {
@@ -126,18 +127,22 @@ int main(int argc, char ** argv) { @autoreleasepool {
             struct Worst { double most = 0; int layer = 0, row = 0, taken = 0; };
             std::map<std::string, Worst> worst;
             auto chat = again(*model, kept, text);
+            std::set<int> other;                                    // rows that took another expert in this layer. Their output is another sum, no error of the arithmetic
             const auto correct = [&](const std::map<Key, Seen> & from, int rows, const char * front) { return [&, rows, front](const char * name, int layer, const float * v, int width) {
                 const auto it = from.find({name, layer});
                 need(it != from.end() && it->second.width == width && it->second.v.size() == size_t(rows)*size_t(width), "other values than in checks");
                 auto & w = worst[std::string(front) + name];
-                if (!strcmp(name, "experts")) {                 // whole numbers, in any order
+                if (!strcmp(name, "experts")) {                 // whole numbers, in any order. They come in front of ffn_out
+                    other.clear();
                     for (int r = 0; r < rows; ++r) {
                         const auto * a = (const int32_t *) v + r*width, * b = (const int32_t *) it->second.v.data() + r*width;
-                        for (int k = 0; k < width; ++k) w.taken += std::find(b, b + width, a[k]) == b + width;
+                        for (int k = 0; k < width; ++k) if (std::find(b, b + width, a[k]) == b + width) { ++w.taken; other.insert(r); }
                     }
                     return;
                 }
-                for (int r = 0; r < rows; ++r) { const double e = far(v + r*width, it->second.v.data() + r*width, size_t(width)); if (e > w.most) w = {e, layer, r, 0}; }
+                const bool sum = !strcmp(name, "ffn_out");
+                for (int r = 0; r < rows; ++r) if (!sum || !other.count(r)) { const double e = far(v + r*width, it->second.v.data() + r*width, size_t(width)); if (e > w.most) w = {e, layer, r, 0}; }
+                if (sum) other.clear();
                 memcpy(const_cast<float *>(v), it->second.v.data(), it->second.v.size()*4);
             }; };
             model->watch = correct(right, c.rows, "");
@@ -149,7 +154,14 @@ int main(int argc, char ** argv) { @autoreleasepool {
             for (const auto & [name, w] : worst) {
                 const bool after = name.rfind("behind: ", 0) == 0;
                 const std::string plain = after ? name.substr(8) : name;
-                if (plain == "experts") { if (w.taken) printf("  %-26s %d other experts taken, of %d\n", name.c_str(), w.taken, (after ? BEHIND : c.rows)*8*40); continue; }
+                if (plain == "experts") {
+                    // With the same input only a tie that rounding decides is taken otherwise
+                    const int all = (after ? BEHIND : c.rows)*8*40;
+                    const bool ok = w.taken*OTHERS <= all;
+                    if (w.taken) printf("  %-26s %d other experts taken, of %d, allowed 1 of %d%s\n", name.c_str(), w.taken, all, OTHERS, ok ? "" : "   TOO MANY");
+                    good &= ok;
+                    continue;
+                }
                 const std::string part = part_of(plain);
                 // Behind the piece a part only differs by what it, or the input that the mix gave it, has left in the chat
                 const double limit = part == "qwen4.mix" ? mix : allowed(part) + mix;
