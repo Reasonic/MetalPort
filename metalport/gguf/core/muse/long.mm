@@ -8,11 +8,11 @@
 namespace muse {
 using core::need, core::Passes;
 
-constexpr int STRIPE = 64, PART = 1024, QUERY = HEADS*HEAD, SMALL = SHARED*HEAD, WIDE = 32;       // tokens of a tile, and of a piece. WIDE: SIMD groups that share a copy of the keys
+constexpr int PART = 1024, QUERY = HEADS*HEAD, SMALL = SHARED*HEAD, WIDE = 32;       // PART: tokens of a piece. WIDE: SIMD groups that share a copy of the keys
 struct Args { int K, M, N, row, pitch, first, window; float pre = PRE, post = POST; };       // as in long.metal
 struct Part { int K, M, N, most, group, row, pitch; };
 struct Unit { int K, M, N, most, group, row, pitch, halves, first; };     // as in long_unit.metal
-static int whole(int n) { return (n + STRIPE - 1)/STRIPE*STRIPE; }
+static int panels_of(int n) { return (n + 15)/16*16; }       // tokens as the processor takes them
 static const MTLSize lanes = MTLSizeMake(32, 1, 1);
 static MTLSize each(int n) { return MTLSizeMake(NSUInteger(n), 1, 1); }
 static MTLSize grid(int a, int b) { return MTLSizeMake(NSUInteger(a), NSUInteger(b), 1); }
@@ -228,7 +228,7 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
     const bool wide = under_way > (&kind == &kinds[1] && !(unit && m5.wide) ? 2 : 1);
     for (const auto & size : kind.sizes) if (size.N >= n && !s.size && (!wide || size.neural == kind.widest)) s.size = &size;
     const Size & size = *s.size;
-    const int K = kind.K, all = whole(n);
+    const int K = kind.K, all = panels_of(n);
     const size_t N = PART;
     const bool shared = size.neural || kind.cores || unit;
     const auto once = [&](Span & to, size_t bytes) { if (!to.buffer) to = room_for(bytes); };

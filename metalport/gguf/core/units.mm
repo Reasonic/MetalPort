@@ -129,31 +129,43 @@ __arm_new("za") __arm_locally_streaming SME static void pack(const int8_t * from
         for (uint32_t c = 0; c < 16; ++c) svst1_ver_za32(0, c, all, (int32_t *) (to + size_t(k)*16 + c*64));
     }
 }
-// 32 tokens x 32 rows.
-__arm_new("za") __arm_locally_streaming SME static void square(const int8_t * x, const int8_t * w, int K, __fp16 * y, size_t pitch) {
+// 32 tokens x 32 rows, or the first 16 tokens in half the time.
+template<bool BOTH> __arm_new("za") __arm_locally_streaming SME static void square(const int8_t * x, const int8_t * w, int K, __fp16 * y, size_t pitch) {
     const svbool_t all = svptrue_b8(), words = svptrue_b32();
     const size_t half = size_t(K)*16;
     svzero_za();
     for (size_t k = 0; k < half; k += 64) {
-        const svint8_t x0 = svld1_s8(all, x + k), x1 = svld1_s8(all, x + half + k), w0 = svld1_s8(all, w + k), w1 = svld1_s8(all, w + half + k);
+        const svint8_t x0 = svld1_s8(all, x + k), w0 = svld1_s8(all, w + k), w1 = svld1_s8(all, w + half + k);
         svmopa_za32_s8_m(0, all, all, x0, w0);
         svmopa_za32_s8_m(1, all, all, x0, w1);
-        svmopa_za32_s8_m(2, all, all, x1, w0);
-        svmopa_za32_s8_m(3, all, all, x1, w1);
+        if constexpr (BOTH) {
+            const svint8_t x1 = svld1_s8(all, x + half + k);
+            svmopa_za32_s8_m(2, all, all, x1, w0);
+            svmopa_za32_s8_m(3, all, all, x1, w1);
+        }
     }
     const svint32_t zero = svdup_n_s32(0);
 #define PUT(tile, to) svst1h_u32(words, (uint16_t *) (to), svreinterpret_u32_f16(svcvt_f16_f32_x(words, svmul_n_f32_x(words, svcvt_f32_s32_x(words, svread_hor_za32_s32_m(zero, words, tile, r)), 1.f/32768))))
     for (uint32_t r = 0; r < 16; ++r) {
         PUT(0, y + r*pitch);
         PUT(1, y + r*pitch + 16);
-        PUT(2, y + (16 + r)*pitch);
-        PUT(3, y + (16 + r)*pitch + 16);
+        if constexpr (BOTH) { PUT(2, y + (16 + r)*pitch); PUT(3, y + (16 + r)*pitch + 16); }
     }
 #undef PUT
 }
 void cores_pack(int K, int lines, const int8_t * from, int8_t * to) { each(lines/16, ^(int i) { const size_t at = size_t(i)*16*size_t(K); pack(from + at, K, to + at); }); }
 void cores_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y) {
-    each(N/32, ^(int n) { for (int m = 0; m < M; m += 32) square(x + size_t(n)*32*size_t(K), w + size_t(m)*size_t(K), K, y + size_t(n)*32*size_t(M) + m, size_t(M)); });
+    // Quarters of the rows: a chip has one or two matrix units for these threads, and with whole strips of 32 tokens one unit would wait for the last strip of the other
+    const int band = (M/4 + 31)/32*32, bands = (M + band - 1)/band, strips = (N + 31)/32;
+    each(strips*bands, ^(int i) {
+        const int n = i/bands*32, first = i%bands*band, last = std::min(M, first + band);
+        const int8_t * tokens = x + size_t(n)*size_t(K);
+        for (int m = first; m < last; m += 32) {
+            const int8_t * rows = w + size_t(m)*size_t(K);
+            __fp16 * to = y + size_t(n)*size_t(M) + m;
+            if (N - n > 16) square<true>(tokens, rows, K, to, size_t(M)); else square<false>(tokens, rows, K, to, size_t(M));
+        }
+    });
 }
 }  // namespace core
 #else
