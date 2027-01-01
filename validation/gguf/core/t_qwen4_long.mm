@@ -4,6 +4,7 @@
 //   time    with the Neural Engine: time in turns with the GPU alone, the last token's scores beside the GPU's, and how many products it did
 //   rest    the same after REST seconds without work, 5. After 10 the shared memory is gone, too
 //   divide  DIVIDE="300+300 512+88": the time of these divisions with the Neural Engine, beside the GPU alone as today. In turns
+//   memory  what a prompt of the last length takes: this process (now and its peak) and the whole Mac, behind two prompts and after 13 s. Run it once with CORE_MODELS and once without: the difference counts
 //   faults  a product that fails once, one that fails twice, and a Mac short of memory (only the sign for it, not the shortage itself)
 // CORE_MODELS: folder of the models, needed for all but `bits`. DRAFT=FILE: the draft reads along. WIDE: most tokens of a piece, 512. Ends with 1 if something is wrong; a distance above LIMIT counts as wrong, too.
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
@@ -16,6 +17,8 @@
 #include <iterator>
 #include <map>
 #include <sstream>
+#include <libproc.h>
+#include <mach/mach.h>
 #include <unistd.h>
 
 using namespace core;
@@ -34,6 +37,17 @@ static double distance(const std::vector<float> & is, const std::vector<float> &
 static size_t best(const std::vector<float> & v) { return size_t(std::max_element(v.begin(), v.end()) - v.begin()); }
 static double middle(std::vector<double> v) { std::sort(v.begin(), v.end()); return v[v.size()/2]; }
 
+static void memory(const char * when) {
+    rusage_info_v4 r{};
+    proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *) &r);
+    vm_statistics64_data_t v{};
+    mach_msg_type_number_t n = HOST_VM_INFO64_COUNT;
+    host_statistics64(mach_host_self(), HOST_VM_INFO64, (host_info64_t) &v, &n);
+    const double page = double(vm_kernel_page_size)/1e6;
+    // as Activity Monitor counts: the programs' own pages, what is wired, and what is compressed. Mapped files aside
+    printf("memory: %-28s this process %7.0f MB, its peak %7.0f MB, the whole Mac %7.0f MB\n", when, double(r.ri_phys_footprint)/1e6, double(r.ri_lifetime_max_phys_footprint)/1e6,
+        double(v.internal_page_count - v.purgeable_count + v.wire_count + v.compressor_page_count)*page);
+}
 enum How { TODAY, GPU, NEURAL };        // TODAY: a piece at a time, each waited for. GPU and NEURAL: two in turns
 int main(int argc, char ** argv) { @autoreleasepool {
     setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -60,7 +74,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     if (neural) neural->settle();
     const bool works = neural && neural->works();
     printf("%s, pieces of %d, %s the draft, the Neural Engine %s\n", engine.chip.device.name.UTF8String, WIDE, writer ? "with" : "without", works ? "works" : "is not used");
-    need(works || parts == "bits", "the Neural Engine's models are missing or don't work here");
+    need(works || parts == "bits" || parts == "memory", "the Neural Engine's models are missing or don't work here");
 
     struct Read { double ms; std::vector<float> scores, next; std::vector<char> kept, draft; };
     // keep: also what the chat keeps, and the next token
@@ -94,6 +108,14 @@ int main(int argc, char ** argv) { @autoreleasepool {
         return all;
     };
     bool good = true;
+    if (parts == "memory") {
+        const int n = lengths.back();
+        memory("with the model open");
+        for (int i = 0; i < 2; ++i) printf("memory: %d tokens in %.1f ms\n", n, read(works ? NEURAL : TODAY, 0, n, false).ms), memory(i ? "behind the second prompt" : "behind the first prompt");
+        sleep(13);
+        memory("13 s later");
+        return 0;
+    }
     for (const How how : {TODAY, GPU, NEURAL}) if (how != NEURAL || works) read(how, 0, 1100, false);      // the kernels are ready, and the chip is awake
 
     if (wanted("bits")) for (const int before : {0, BEFORE}) for (const int n : lengths) {
