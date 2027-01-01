@@ -68,7 +68,7 @@ Long::Long(core::Engine & engine, const muse::Layer & start, const muse::Layer *
     }
     constexpr size_t N = PART;
     scores = room_for(size_t(ROWS)*TOKENS*4);
-    text = room_for(N*WIDTH*2); factor = room_for(N*4); sums = room_for(N*(WIDTH/256)*4);
+    text = room_for(N*WIDTH*2); factor = room_for(N*4); text_sizes = room_for(N*4); sums = room_for(N*(WIDTH/256)*4);
     q = room_for(N*QUERY*2); k = room_for(N*SMALL*2); v = room_for(N*SMALL*2); gate = room_for(N*QUERY*2); seen = room_for(N*QUERY*2); ends = room_for(N*HEADS*4);
     mid = room_for(N*QUERY*2); mid_factor = room_for(N*4); mid_sums = room_for(N*(QUERY/256)*4);
 
@@ -95,7 +95,22 @@ Long::Long(core::Engine & engine, const muse::Layer & start, const muse::Layer *
         if (kind.whole) { set[i].lines = core::Shared::make(engine.chip.device, kind.whole, kind.K, true); need(bool(set[i].lines), "shared memory"); }
         if (kind.cores) set[i].panels = room_for(size_t(kind.cores)*size_t(kind.K));
     }
+
+    // The system takes 15 to 20 ms to get a layer's weights ready for the GPU when it uses them for the first time: a second for Muse's first prompt (M4 Max). Ask for it here.
+    if (getenv("CORE_RESIDENT") && !atoi(getenv("CORE_RESIDENT"))) return;
+    if (@available(macOS 15, *)) {
+        NSError * error = nil;
+        id<MTLResidencySet> set = [engine.chip.device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:&error];
+        if (!set) return;
+        for (const auto & l : layers) for (const auto * w : {&l.q, &l.k, &l.v, &l.gate, &l.out, &l.feed_gate, &l.feed_up, &l.feed_down}) { [set addAllocation:w->data.buffer]; if (w->scales.buffer) [set addAllocation:w->scales.buffer]; }
+        for (const Span & w : {table, output.data, output_norm}) [set addAllocation:w.buffer];
+        [set commit];
+        [set requestResidency];
+        [engine.queue addResidencySet:set];
+        ready = set;
+    }
 }
+Long::~Long() { if (@available(macOS 15, *)) if (ready) [engine.queue removeResidencySet:(id<MTLResidencySet>) ready]; }
 
 // As for short prompts: whole tiles of 32 tokens, then one of 8 to 32 for the rest. f(tokens of a tile, first token, tiles)
 template<class F> static void in_tiles(int n, F f) {
@@ -110,26 +125,29 @@ void Long::product(Passes & p, const char * name, const char * kernel, const Wei
         p.step(name, (kernel + std::to_string(some/8)).c_str(), {w.data, x + r*size_t(w.K)*2, factor + r*4, sums + r*size_t(w.K/256)*4, out + r*size_t(w.M*bytes)}, grid(w.M/16, tiles), eight, size);
     });
 }
-void Long::ready_inputs(Passes & p, int K, int most, Inputs & s, Span x, Span codes, int n, bool panels) {
+void Long::ready_inputs(Passes & p, int K, int most, Inputs & s, Span x, Span codes, int n, bool panels, Span sizes) {
     const bool one = K <= 8192;         // one list of large columns for all tokens
     const Part a{K, 0, n, most, one ? PART : 128, 0, 0};
     const size_t k = size_t(K), N = PART;
     const auto once = [&](Span & to, size_t bytes) { if (!to.buffer) to = room_for(bytes); };
     once(s.sizes, N*4); once(s.classes, 8*k*2); once(s.bits, 8*k/8); once(s.list, size_t(8*most)*4); once(s.large, N*size_t(most)*2); once(s.steps, N*8);
     if (panels) once(s.panels, N*k);
-    p.step("inputs", "long_sizes", {x, s.sizes}, each(n), lanes, a);
+    if (!sizes.buffer) {        // a join leaves them with the text
+        sizes = s.sizes;
+        p.step("inputs: sizes", "long_sizes", {x, sizes}, each(n), lanes, a);
+        p.wait();
+    }
+    p.step("inputs: peaks", "long_peaks", {x, sizes, s.classes}, grid(K/256, (n + 127)/128), lanes, a);
     p.wait();
-    p.step("inputs", "long_peaks", {x, s.sizes, s.classes}, grid(K/256, (n + 127)/128), lanes, a);
+    if (one) { p.step("inputs: widest", "long_widest", {s.classes}, each(K/256), MTLSizeMake(64, 1, 1), a); p.wait(); }
+    p.step("inputs: pick", "long_pick", {s.classes, s.bits, s.list}, each(one ? 1 : (n + 127)/128), lanes, a);
     p.wait();
-    if (one) { p.step("inputs", "long_widest", {s.classes}, each(K/256), MTLSizeMake(64, 1, 1), a); p.wait(); }
-    p.step("inputs", "long_pick", {s.classes, s.bits, s.list}, each(one ? 1 : (n + 127)/128), lanes, a);
-    p.wait();
-    p.step("inputs", panels ? "long_codes_panels" : "long_codes", {x, s.bits, s.list, codes, s.large, s.steps, s.panels}, each(n), lanes, a);
+    p.step("inputs: codes", panels ? "long_codes_panels" : "long_codes", {x, s.bits, s.list, codes, s.large, s.steps, s.panels}, each(n), lanes, a);
 }
-void Long::columns(Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart) {
+void Long::columns(Passes & p, const Weight & w, const Inputs & in, int most, int n, int rows, int from, Span & apart, const char * whose) {
     const bool one = w.K <= 8192;
     if (!apart.buffer) apart = room_for(size_t((one ? 1 : 8)*w.M*most)*2);
-    p.step("large columns", w.rows32 ? "long_apart_32" : "long_apart", {w.data, in.list, w.scales, apart}, each(rows), lanes, Part{w.K, rows, n, most, one ? PART : 128, from, w.M});
+    p.step(whose, w.rows32 ? "long_apart_32" : "long_apart", {w.data, in.list, w.scales, apart}, each(rows), lanes, Part{w.K, rows, n, most, one ? PART : 128, from, w.M});
 }
 // The GPU's own rows with its matrix unit: whole tiles of 256 tokens, then one of 64 to 256 for the rest.
 void Long::unit_product(Passes & p, const char * name, const Weight & w, const Inputs & in, int most, Span codes, Span apart, int rows, int n, Span out, int pitch, bool halves) {
@@ -173,7 +191,7 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
     if (shared) {
         auto & codes = s.codes[size.N];
         if (!codes) { codes = core::Shared::make(engine.chip.device, size.N, K, true); need(bool(codes), "shared memory"); }
-        ready_inputs(p, K, kind.most, s, x, codes.span, n, kind.cores > 0);
+        ready_inputs(p, K, kind.most, s, x, codes.span, n, kind.cores > 0, &kind == &kinds[0] ? text_sizes : Span{});
         const uint64_t ready = p.give();
         int i = 0;
         for (const auto & product : products) {
@@ -212,9 +230,9 @@ void Long::give(Passes & p, Kind & kind, Slot & s, Span x, int n, int piece, std
         auto & sums = s.sums[i++];
         const Weight & w = *product.first;
         const int end = kind.M - kind.cores;
-        if (size.neural) columns(p, w, s, kind.most, n, size.neural, end - size.neural, sums.apart_neural);
+        if (size.neural) columns(p, w, s, kind.most, n, size.neural, end - size.neural, sums.apart_neural, &kind == &kinds[1] ? "large columns, down, Neural Engine" : "large columns, up and gate, Neural Engine");
         if (kind.cores) columns(p, w, s, kind.most, n, kind.cores, end, sums.apart_cores);
-        if (unit && size.graphics) columns(p, w, s, kind.most, n, size.graphics, 0, sums.apart_graphics);
+        if (unit && size.graphics) columns(p, w, s, kind.most, n, size.graphics, 0, sums.apart_graphics, &kind == &kinds[1] ? "large columns, down, own rows" : "large columns, up and gate, own rows");
     }
 }
 void Long::take(Passes & p, const Slot & s) {
@@ -233,7 +251,7 @@ void Long::attention(Passes & p, int number, Piece & c, const Keep & keep) {
     const int n = c.n;
     if (unit) {
         if (!look_codes.buffer) { look_codes = room_for(size_t(PART)*WIDTH); answer_codes = room_for(size_t(PART)*QUERY); }
-        ready_inputs(p, WIDTH, 64, look, text, look_codes, n, false);
+        ready_inputs(p, WIDTH, 64, look, text, look_codes, n, false, text_sizes);
         p.wait();
         const std::tuple<const Weight *, Span, const char *> all[] = {{&l.q, q, "q and gate"}, {&l.gate, gate, "q and gate"}, {&l.k, k, "k and v"}, {&l.v, v, "k and v"}};
         int i = 0;
@@ -303,7 +321,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     }
     p.wait();
     const auto join = [&](const Piece & c, Span post, Span norm, bool first) {
-        p.step("join", first ? "long_join_first" : "long_join", {c.stream, c.owed, post, norm, c.stream, text, factor, sums}, each(c.n), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
+        p.step("join", first ? "long_join_first" : "long_join", {c.stream, c.owed, post, norm, c.stream, text, factor, sums, text_sizes}, each(c.n), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});
         p.wait();
     };
     const auto look = [&](int layer, int piece) {
@@ -351,7 +369,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         };
         if (s.size->neural) add(s.size->neural, end - s.size->neural, s.sums[0].apart_neural, s.sums[1].apart_neural, s.sums[0].neural.at(s.size->N).span, s.sums[1].neural.at(s.size->N).span);
         if (kind.cores) add(kind.cores, end, s.sums[0].apart_cores, s.sums[1].apart_cores, s.sums[0].cores, s.sums[1].cores);
-        if (own && unit) p.step("SwiGLU", m5.halves ? "long_glu_half" : "long_glu", {s.sums[0].graphics, s.sums[1].graphics, s.wide}, each(c.n), lanes, Args{INNER, own, c.n, 0, own, 0, 0});
+        if (own && unit) p.step("SwiGLU, own rows", m5.halves ? "long_glu_half" : "long_glu", {s.sums[0].graphics, s.sums[1].graphics, s.wide}, each(c.n), lanes, Args{INNER, own, c.n, 0, own, 0, 0});
         p.wait();
         if (own && unit) { show(p, "up", number, s.sums[0].graphics, size_t(c.n)*size_t(own), m5.halves); show(p, "gate of up", number, s.sums[1].graphics, size_t(c.n)*size_t(own), m5.halves); }
         show(p, "SwiGLU", number, s.wide, size_t(c.n)*INNER, true);

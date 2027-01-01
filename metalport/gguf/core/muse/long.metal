@@ -32,11 +32,11 @@ kernel void long_embed(constant Long & a [[buffer(30)]], device const uint * ids
     for (int c = lane; c < a.K/32; c += 32) { Q4_K::get(table, c, v); for (short i = 0; i < 32; ++i) stream[ulong(n)*a.K + 32*c + i] = v[i]*scale; }
 }
 
-// Adds what the last part owes, and norms the sum for the next one. That also gets the sum of each 256 values, and a factor of 1, for the kernels of short prompts. One SIMD group for a token. The first join of a prompt has nothing to add.
+// Adds what the last part owes, and norms the sum for the next one. That also gets the sum of each 256 values, and a factor of 1, for the kernels of short prompts, and one over its length as long_sizes gives it. One SIMD group for a token. The first join of a prompt has nothing to add.
 template<bool FIRST>
 kernel void long_join(constant Long & a [[buffer(30)]], device const float4 * stream [[buffer(1)]], device const float4 * owed [[buffer(2)]], device const float4 * post [[buffer(3)]],
         device const float4 * norm [[buffer(4)]], device float4 * added [[buffer(5)]], device half * text [[buffer(6)]],
-        device float * factor [[buffer(7)]], device float * sums [[buffer(8)]], uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+        device float * factor [[buffer(7)]], device float * sums [[buffer(8)]], device float * sizes [[buffer(9)]], uint n [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const int fours = a.K/4;
     stream += ulong(n)*fours; owed += ulong(n)*fours; added += ulong(n)*fours;
     float scale = 0, sum = 0;
@@ -52,13 +52,15 @@ kernel void long_join(constant Long & a [[buffer(30)]], device const float4 * st
         sum += length_squared(v);
     }
     scale = 1/sqrt(simd_sum(sum)/a.K + a.pre);
+    sum = 0;
     for (int b = 0; b < a.K/256; ++b) {
         float4 all = 0;
-        UNROLL (short j = 0; j < 2; ++j) { const int i = b*64 + j*32 + lane; const half4 v = half4(added[i]*scale*norm[i]); *place4(text, a.K, n, 4*i) = v; all += float4(v); }
+        UNROLL (short j = 0; j < 2; ++j) { const int i = b*64 + j*32 + lane; const half4 v = half4(added[i]*scale*norm[i]); *place4(text, a.K, n, 4*i) = v; all += float4(v); sum += length_squared(float4(v)); }
         const float one = simd_sum(dot(all, float4(1)));
         if (lane == 0) sums[ulong(n)*(a.K/256) + b] = one;
     }
-    if (lane == 0) factor[n] = 1;
+    sum = simd_sum(sum);
+    if (lane == 0) { factor[n] = 1; sizes[n] = sum > 1e-30f ? 1/sqrt(sum) : 0; }
 }
 template [[host_name("long_join")]] kernel decltype(long_join<false>) long_join<false>;
 template [[host_name("long_join_first")]] kernel decltype(long_join<true>) long_join<true>;
