@@ -147,7 +147,7 @@ uint64_t Neural::start(int set, id<MTLSharedEvent> gate, uint64_t after) {
         const auto & codes = s->codes.at(m->rows); const auto & sums = s->sums.at(m->rows);
         for (int attempt = 0; attempt < 2; ++attempt) {
             if (attempt) ++repeated;
-            if (!(spoil && spoil(product, attempt)) && m->model.run(codes, s->weights, sums)) return;
+            if (!(spoil && spoil(product, attempt)) && !(!product && fault("product")) && m->model.run(codes, s->weights, sums)) return;
         }
         ++replaced;                 // slow, but the same sums
         plain_product(INPUTS, OUTPUTS, 2*rows, (const int8_t *) codes.base, (const int8_t *) s->weights.base, (__fp16 *) sums.base);
