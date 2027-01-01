@@ -2,6 +2,7 @@
 // muse_dump MODEL TEXT TOKENS OUT. Rows: the last 8 tokens and 64 others spread over the prompt.
 // With our fast build's libraries: the weights in the order of the product. DUMP_SCORES=1: without the stream, as asking for it cuts the graph into pieces
 // CUTS="S,c S,c" (with DUMP_SCORES): the first S tokens as one prompt, then the rest in pieces of c, each behind what is stored, as in a chat that goes on. Writes OUT-S-c.dump for each
+// STARTS="100 120" (with DUMP_SCORES): the first 100 tokens as a prompt of its own, then the first 120, and so on. Rows: the last ones of each, equally many. Their numbers have to divide 72
 // OUT: tokens, layers, rows as int32, the tokens, the rows' places, then [layers][rows][6656] and [rows][words] as FP32.
 #include "ggml-backend.h"
 #include "llama.h"
@@ -48,6 +49,17 @@ int main(int c, char ** v) {
     Want want;
     for (int i = 0; i < ROWS - 8; ++i) want.at.push_back(i*(n - 8)/(ROWS - 8));
     for (int i = 0; i < 8; ++i) want.at.push_back(n - 8 + i);
+    std::vector<int> starts;
+    if (const char * list = getenv("STARTS")) {
+        std::istringstream all(list);
+        for (int one; all >> one;) starts.push_back(one);
+        const int each = starts.empty() ? 0 : ROWS/int(starts.size());
+        bool right = each && each*int(starts.size()) == ROWS && getenv("DUMP_SCORES") && !getenv("CUTS");
+        want.at.clear();
+        int before = 0;
+        for (int s : starts) { right = right && s - each >= before && s <= n; before = s; for (int i = 0; i < each; ++i) want.at.push_back(s - each + i); }
+        if (!right) { printf("STARTS: lengths in order, at most TOKENS, their number divides %d, and DUMP_SCORES\n", ROWS); return 2; }
+    }
     want.stream.resize(size_t(LAYERS)*ROWS*WIDTH);
     auto cp = llama_context_default_params();
     cp.n_ctx = 4096; cp.n_batch = cp.n_ubatch = 4096; cp.swa_full = false; cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
@@ -81,7 +93,14 @@ int main(int c, char ** v) {
     for (const auto & cut : cuts) {
         std::vector<float> found;       // [rows][words], as a later piece overwrites the scores of an earlier one
         llama_memory_clear(llama_get_memory(x), true);
-        for (int at = 0, count = cut.first; at < n; at += count, count = std::min(cut.each, n - at)) {
+        for (int s : starts) {
+            b.n_tokens = s;
+            for (int i = 0; i < s; ++i) { b.token[i] = ids[size_t(i)]; b.pos[i] = i; b.n_seq_id[i] = 1; b.seq_id[i][0] = 0; b.logits[i] = i >= s - ROWS/int(starts.size()); }
+            llama_memory_clear(llama_get_memory(x), true);
+            if (llama_decode(x, b)) { printf("decoding failed\n"); return 1; }
+            for (int i = s - ROWS/int(starts.size()); i < s; ++i) { const float * l = llama_get_logits_ith(x, i); found.insert(found.end(), l, l + all); }
+        }
+        if (starts.empty()) for (int at = 0, count = cut.first; at < n; at += count, count = std::min(cut.each, n - at)) {
             b.n_tokens = count;
             for (int i = 0; i < count; ++i) { b.token[i] = ids[size_t(at + i)]; b.pos[i] = at + i; b.n_seq_id[i] = 1; b.seq_id[i][0] = 0; b.logits[i] = cut.first < n && i + 1 == count; }      // a piece ends with a wanted row, as in a chat
             for (int i : want.at) if (i >= at && i < at + count) b.logits[i - at] = 1;
