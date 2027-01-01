@@ -56,9 +56,7 @@ static mp_part part(const Chat * c, int left) {
 }
 /* One piece of a prompt. 1: it was the last, and the first token of the answer is there */
 static int read_piece(Chat * c, const Prompt * p, const mp_copy * copies, int copied) {
-    mp_about(e, &info);
-    int n = p->count - c->stored, more = 0;
-    if (n > info.piece) { more = n - info.piece; n = info.piece; }
+    const int left = p->count - c->stored, n = mp_cut(e, c->stored, left, 0), more = left - n;
     room(c, c->stored + n);
     const mp_part a = part(c, 1);
     mp_result r;

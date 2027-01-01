@@ -129,7 +129,7 @@ struct Glimmer : Model {
         const size_t n = size_t(most), row = WIDTH*F;
         plan({{&first.stream, n*row}, {&first.added, n*row}, {&first.owed, n*row}, {&first.input, n*row}, {&first.input16, n*row/2}, {&first.factor, n*F}, {&first.sums, n*row/256},
             {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
-        if (wished() != NEVER) together();      // now, or the first long prompt would pay for it
+        if (wished(0) != NEVER || wished(1) != NEVER) together();      // now, or the first long prompt would pay for it
     }
     std::unique_ptr<Chat> chat(bool own) override {
         auto c = std::make_unique<Talk>(room);
@@ -151,15 +151,16 @@ struct Glimmer : Model {
     }
     // Which way for which number of tokens, for each kind of chip: the one place where that is decided. Shorter pieces: the sizes of the parts' ways decide.
     // Measured with t_muse_read. M4 Max, GPU pieces against all units: 120 tokens 560 and 505 ms, 140 668 and 625, 190 888 and 655, 1,000 4,606 and 1,929. Behind 2,000 stored
-    // tokens 100 506 and 533, 140 689 and 687, 190 918 and 696. So 140 there. But never by itself yet: behind stored tokens the last token's scores were too far from INT4's at 2 of 5
-    // lengths (KL 0.16 and 0.03, the limit is 0.02). CORE_LONG=140 turns it on. Chips with a matrix unit: not measured yet
+    // tokens 100 506 and 533, 140 689 and 687, 190 918 and 696, 1,000 4,735 and 1,947: so 140 at the beginning of a chat and 190 behind stored tokens. There it is off until its
+    // accuracy is measured. CORE_LONG=N: from N tokens on in both cases. CORE_LONG=N,M: M behind stored ones. Chips with a matrix unit: not measured yet, so never
     bool can_together() const override { return !exact && Long::fits(layers[0], end); }
     // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once and only to fewer tokens
-    int together_from() const override { return whole && whole->works() ? wished() : NEVER; }
-    int wished() const {
+    int together_from(int stored) const override { return whole && whole->works() ? wished(stored) : NEVER; }
+    int wished(int stored) const {
         if (!can_together()) return NEVER;
-        const char * v = getenv("CORE_LONG");
-        return v ? std::max(1, atoi(v)) : NEVER;
+        int first = !engine.chip.unit && !engine.models.empty() && core::cores_ready() ? 140 : NEVER, behind = NEVER;
+        if (const char * v = getenv("CORE_LONG")) if (sscanf(v, "%d,%d", &first, &behind) == 1) behind = first;
+        return std::max(1, stored ? behind : first);
     }
     const float * read_together(Chat & chat, const int32_t * tokens, int n, const Follow & follow, const Stop & stop) override {
         need(together(), "this model has no long prompts");

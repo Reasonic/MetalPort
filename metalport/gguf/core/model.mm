@@ -287,9 +287,9 @@ const float * Model::check(const std::vector<Part> & parts) {
 }
 void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow) {
     need(reading.empty(), "a piece of a prompt is still under way");
-    need(count > 0 && count <= piece(count), "number of tokens in a piece");
+    need(count > 0 && count <= piece(count, chat.stored), "number of tokens in a piece");
     need(chat.stored + count <= chat.room, "no room in the chat for this prompt");
-    if (count >= long_from()) { tokens.assign(ids, ids + count); ids = tokens.data(); later = std::move(follow); }
+    if (count >= long_from(chat.stored)) { tokens.assign(ids, ids + count); ids = tokens.data(); later = std::move(follow); }
     else send({{&chat, ids, count, false}}, 1, follow);
     reading = {{&chat, ids, count, false}};
 }
@@ -315,7 +315,7 @@ const float * Model::finish(const Stop & stop) {
 }
 const float * Model::read(Chat & chat, const int32_t * ids, int all) {
     const float * s = nullptr;
-    for (int at = 0, n; at < all; at += n) { n = piece(all - at); start(chat, ids + at, n); s = finish(); }
+    for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n); s = finish(); }
     return s;
 }
 void Model::behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow) {
