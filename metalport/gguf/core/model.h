@@ -100,6 +100,9 @@ struct Model {
     struct Lent { const Layer * start = nullptr, * end = nullptr; const Choice * table = nullptr; std::map<int, Span> * taken = nullptr; };
     virtual Lent lend() { return {}; }              // for the draft alone: the embedding, the output table with its way, and where it can say which layers' inputs it wants
     int most = ROWS;                                // rows there is room for: PIECE if every part has a way for so many. CORE_PIECE=N: another number, for a model that can go in sets
+    // A piece of more than ROWS rows goes through a part that has no way for so many in sets of at most ROWS, one behind the other inside the same submission. Each set is a small piece of its own, with a Check
+    // and lines of its own. Chats that keep states change the place with every set (Check.turn), so the number of sets is odd: then the last one leaves its state where the whole piece would
+    virtual bool in_sets() const { return false; }
     bool sets_only = false;                         // for tests: a piece goes in sets through every part (see in_sets), also where a way could take it in one
     void walk();                                    // prepares the kernels of all checks and pieces of prompts that the chosen ways can do
     void list() const;                              // prints the chosen ways
@@ -124,9 +127,6 @@ protected:
         void halt();
     };
     virtual void encode(Pass & pass, const std::vector<Part> & parts, const Places & guests) = 0;       // all parts of a check
-    // A piece of more than ROWS rows goes through a part that has no way for so many in sets of at most ROWS, one behind the other inside the same submission. Each set is a small piece of its own, with a Check
-    // and lines of its own. Chats that keep states change the place with every set (Check.turn), so the number of sets is odd: then the last one leaves its state where the whole piece would
-    virtual bool in_sets() const { return false; }
     bool sets(const Choice * c, int rows) const { return rows > ROWS && in_sets() && (!c->at[rows] || sets_only); }
     virtual void set(Pass &, const Way &, const Layer &, const Places &, int /*from*/, int /*rows*/, int /*turn*/, int /*tokens*/, Span /*lines*/) {}      // encodes one. The checks are those of the set
     static std::vector<int> sets_of(int rows);
