@@ -16,6 +16,7 @@ template<class T, class F> inline T as_type(F f) { T t; static_assert(sizeof t =
 #endif
 
 #define ROUND_ONE (1 << 24)             // distances and noise: 24 bits behind the point
+#define ROUND_GAPS (1u << 30)            // gaps end here: 1,024 nats
 #define ROUND_FAR (31u << 24)           // a token this far behind the best one has a chance below 1e-13 of the best one's and is never chosen
 
 // A score as a whole number with the same order. 0 and -0 are equal. INT_MIN: not a number.
@@ -35,9 +36,18 @@ ROUND_INLINE int round_fixed(float score) {
     return bits >> 31 ? -int(n) : int(n);
 }
 
-// How far a token is behind the best one after the temperature, in nats. cold: 65,536/temperature.
-ROUND_INLINE uint round_behind(int best, int score, uint cold) {
-    const ulong far = ulong(uint(best - score))*cold >> 12;
+// A score that nobody can choose: minus infinity
+ROUND_INLINE bool round_never(float score) { return as_type<uint>(score) == 0xff800000; }
+
+// How far a token is behind the best one, with 20 bits behind the point. The filters (top_k, top_p, min_p) look at this, before any temperature.
+ROUND_INLINE uint round_gap(int best, int score) {
+    const uint gap = uint(best) - uint(score);
+    return gap < ROUND_GAPS ? gap : ROUND_GAPS - 1;
+}
+
+// The same after the temperature, with 24 bits. cold: 65,536/temperature.
+ROUND_INLINE uint round_behind(uint gap, uint cold) {
+    const ulong far = ulong(gap)*cold >> 12;
     return far < ROUND_FAR ? uint(far) : ROUND_FAR;
 }
 
@@ -47,9 +57,19 @@ ROUND_INLINE uint round_share(uint far) {
     const uint whole = uint(bits >> 55);
     if (whole > 30) return 0;
     const uint y = mulhi(uint(bits >> 23), 2977044472u);    // the rest in nats, 2^32*ln 2. 32 bits behind the point
+    // 1 - y(1 - y/2(1 - y/3(...))), the divisions as products with 2^32/10, 2^32/9, ...: a loop that divided by its counter was wrong in the last
+    // digits on an M4 Max, see tests/numbers.mm
     uint sum = 0x80000000u;
-    for (uint k = 10; k; --k) sum = 0x80000000u - mulhi(y, sum)/k;
-    return sum >> 1 >> whole;
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 429496729u);
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 477218588u);
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 536870912u);
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 613566756u);
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 715827882u);
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 858993459u);
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 1073741824u);
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 1431655765u);
+    sum = 0x80000000u - mulhi(mulhi(y, sum), 2147483648u);
+    return (0x80000000u - mulhi(y, sum)) >> 1 >> whole;
 }
 
 // log2(a), 26 bits behind the point, bit by bit. a > 0

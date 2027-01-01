@@ -16,11 +16,10 @@ namespace core {
 // What an answer wants. The processor writes it before the first round and then leaves it alone, but for `halt`.
 struct Wish {
     uint words;             // scores in a row
-    uint cold;              // 65,536/temperature, 0: always the best token
-    uint share_cold;        // the temperature for top_p: the same as `cold`, or 65,536 to cut before the temperature, as llama.cpp does
+    uint cold;              // 65,536/temperature, 0: always the best token. The filters come first and don't see it, as in llama.cpp: top_k, top_p, min_p
     uint top_k;             // 0: all. Tokens as good as the last one stay too
     uint top_p;             // in 1/2^24, 0: all
-    uint farthest;          // min_p: -ln(min_p) with 24 bits behind the point, ROUND_FAR - 1: all
+    uint farthest;          // min_p: -ln(min_p) as a gap, ROUND_GAPS: all
     uint seed[2];
     uint ends, end[10]; // tokens that end the answer
     uint halt;              // not 0: nobody wants the answer any more
@@ -31,7 +30,7 @@ enum RoundDone { ROUND_GOES_ON, ROUND_END, ROUND_LIMIT, ROUND_HALT, ROUND_FAULT 
 // What leaves the chip after each round: `kept` new tokens, and the rows from which they were chosen, which are the rows that stay.
 struct Record { uint number, kept, done, rows, tokens[16], path[16]; };
 struct Pick { int value; uint token; };
-struct Cut { int peak; uint limit, prefix, count; ulong share, whole; };        // of a row: best score, last distance that stays, and the search for it
+struct Cut { int peak; uint limit, prefix, count; ulong share, whole; };        // of a row: best score, last gap that stays, and the search for it
 struct Pass { uint shift, width, by_share; };
 struct Settle { uint block, bytes; };       // keys and values: tokens in a block, bytes of a token in one stretch of a layer
 
@@ -87,10 +86,10 @@ static bool is_wrong(Pick best) { return best.value >= 0x7f800000 || best.value 
 kernel void round_top(constant Check & check [[buffer(0)]], device const Pick * picks [[buffer(1)]], constant Wish & wish [[buffer(2)]], device Cut * cuts [[buffer(3)]], uint i [[thread_position_in_grid]]) {
     const Pick best = best_of_row(picks, check.row + i, wish.words);
     const float score = as_type<float>(best.value >= 0 ? best.value : int(0x80000000u | uint(-best.value)));
-    cuts[check.row + i] = Cut{is_wrong(best) ? int(0x80000000) : round_fixed(score), ROUND_FAR - 1, 0, 0, 0, 0};
+    cuts[check.row + i] = Cut{is_wrong(best) ? int(0x80000000) : round_fixed(score), ROUND_GAPS, 0, 0, 0, 0};
 }
 
-// How many tokens, and how much share, lie in each part of the distances that are still in question.
+// How many tokens, and how much share, lie in each part of the gaps that are still in question.
 kernel void round_bins(constant Check & check [[buffer(0)]], device const float * scores [[buffer(1)]], constant Wish & wish [[buffer(2)]], device const Cut * cuts [[buffer(3)]],
         device atomic_uint * bins [[buffer(4)]], constant Pass & pass [[buffer(30)]], CHUNK_ARGS) {
     threadgroup atomic_uint own[3*ROUND_BINS];
@@ -101,10 +100,9 @@ kernel void round_bins(constant Check & check [[buffer(0)]], device const float 
     const uint above = pass.shift + pass.width;
     if (cut.peak != int(0x80000000)) {
         MINE(token) {
-            const int score = round_fixed(line[token]);
-            const uint far = round_behind(cut.peak, score, wish.cold);
-            if (far > cut.limit || far >> above != cut.prefix >> above) continue;
-            const uint bin = 3*(far >> pass.shift & ((1u << pass.width) - 1)), share = round_share(round_behind(cut.peak, score, wish.share_cold));
+            const uint gap = round_gap(cut.peak, round_fixed(line[token]));
+            if (gap > cut.limit || gap >> above != cut.prefix >> above) continue;
+            const uint bin = 3*(gap >> pass.shift & ((1u << pass.width) - 1)), share = round_share(round_behind(gap, 65536));
             atomic_fetch_add_explicit(own + bin, 1, memory_order_relaxed);
             atomic_fetch_add_explicit(own + bin + 1, share & 0x7fff, memory_order_relaxed);
             atomic_fetch_add_explicit(own + bin + 2, share >> 15, memory_order_relaxed);
@@ -128,7 +126,7 @@ kernel void round_cut(constant Check & check [[buffer(0)]], constant Wish & wish
     Cut cut = cuts[row];
     const uint number = 1u << pass.width;
     #define ROUND_SUM(i) (ulong(all[2*(i)]) + (ulong(all[2*(i) + 1]) << 16))
-    if (pass.shift + pass.width >= 29) {                // the first of the three passes
+    if (pass.shift + pass.width >= 30) {                // the first of the three passes
         cut.prefix = 0; cut.count = 0; cut.share = 0;
         if (pass.by_share) {
             ulong whole = 0;
@@ -146,7 +144,7 @@ kernel void round_cut(constant Check & check [[buffer(0)]], constant Wish & wish
         }
         for (uint j = 0; j < 6; ++j) all[6*i + j] = 0;
     }
-    if (!found) cut.prefix = ROUND_FAR - 1;             // fewer tokens than wanted: all stay, and the next passes find nothing either
+    if (!found) cut.prefix = ROUND_GAPS - 1;            // fewer tokens than wanted: all stay, and the next passes find nothing either
     if (!pass.shift) cut.limit = min(cut.limit, cut.prefix);
     cuts[row] = cut;
 }
@@ -163,8 +161,8 @@ kernel void round_draw(constant Check & check [[buffer(0)]], device const float 
     if (cut.peak == int(0x80000000)) best = Pick{0x7fffffff, 0};
     else {
         MINE(token) {
-            const uint far = round_behind(cut.peak, round_fixed(line[token]), wish.cold);
-            if (far > limit) continue;
+            const uint gap = round_gap(cut.peak, round_fixed(line[token])), far = round_behind(gap, wish.cold);
+            if (gap > limit || far == ROUND_FAR || round_never(line[token])) continue;
             const int value = round_luck(far, token, place, wish.seed[0], wish.seed[1]);
             if (value > best.value) best = Pick{value, token};
         }
