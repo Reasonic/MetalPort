@@ -12,6 +12,8 @@
 // No model names here.
 #pragma once
 
+#include <sys/mman.h>
+
 // Large states, written once and then only read. So a copy shares them, and new memory is not filled with zeros first.
 struct Bytes {
     std::shared_ptr<uint8_t> held;
@@ -28,9 +30,10 @@ struct Bytes {
         n = room = 0;
         if (!want) return;
         const size_t more = want+want/8;        // the same chat will have grown a little
-        auto * p = static_cast<uint8_t *>(std::malloc(more));
-        if (!p) throw std::bad_alloc();
-        held.reset(p,std::free);
+        // Straight from the system: what malloc gets back in such sizes still counts as used by this process, 0.4 GB and more here.
+        void * p = mmap(nullptr,more,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANON,-1,0);
+        if (p == MAP_FAILED) throw std::bad_alloc();
+        held.reset(static_cast<uint8_t *>(p),[more](uint8_t * q) { munmap(q,more); });
         n = want; room = more;
     }
 };
@@ -202,7 +205,10 @@ struct SavedChats {
         const size_t n = llama_state_seq_get_size(ctx,0), extra = drafted ? draft->checkpoint_size() : 0, need = n+extra+chat.bytes();
         now.saved = true;       // or too large: no need to try again
         if (!n || need > budget) return;
-        trim(budget-need);
+        Bytes old;              // new memory takes longer to fill than what the last chat to leave had
+        while (!list.empty() && bytes() > budget-need) { old = std::move(list.back().target); list.pop_back(); }
+        if (c.target.empty()) c.target = std::move(old);
+        old = Bytes{};
         lap("room");
         c.target.resize(n);
         c.draft.resize(extra);

@@ -729,3 +729,36 @@ int main() {
     subprocess.run(["clang++", "-std=c++17", "-Wall", "-Werror", "-fsanitize=address,undefined", tmp_path / "a.cpp", "-o", tmp_path / "a"], check=True)
     assert [x.strip() for x in subprocess.check_output([tmp_path / "a"], text=True).splitlines()] == ["", "9", "9", "2f 9", "7f 9", "9 11f"]
     assert "if (llama_model_is_hybrid(model) || llama_model_is_recurrent(model)) chat.last_mark_only();" in text
+
+
+def test_memory_of_dropped_copies_goes_back_to_the_system(tmp_path):
+    """macOS goes on counting large blocks that malloc got back, 0.4 GB and more for chats of 4,000 tokens with Qwen4."""
+    text = (ROOT / "metalport/gguf/chat_memory.h").read_text()
+    body = text[text.index("struct Bytes {"):text.index("struct ChatMemory {")]
+    (tmp_path / "a.cpp").write_text("#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n#include <list>\n#include <memory>\n#include <new>\n#include <libproc.h>\n#include <sys/mman.h>\n#include <unistd.h>\n" + body + """
+size_t used() { rusage_info_v4 r{}; proc_pid_rusage(getpid(),RUSAGE_INFO_V4,(rusage_info_t *)&r); return r.ri_phys_footprint >> 20; }
+int main() {
+    const size_t start = used();
+    std::list<Bytes> list;
+    for (size_t i = 0; i < 9; ++i) {
+        if (list.size() > 2) list.pop_back();
+        Bytes b;
+        b.resize((60+i*9) << 20);
+        std::memset(b.data(),1,b.size());
+        list.push_front(std::move(b));
+    }
+    size_t held = 0;
+    for (auto & b : list) held += b.size() >> 20;
+    const size_t full = used()-start;
+    const auto * same = list.front().data();
+    list.front().resize(list.front().size()-1);         // fits: the same memory
+    const bool again = list.front().data() == same;
+    Bytes other = list.front();
+    other.resize(other.size());                         // somebody else reads it: new memory
+    const bool apart = other.data() != same && list.front().data() == same;
+    other = Bytes{};
+    list.clear();
+    std::printf("%d %d %d %d",full < held+20,again,apart,used() < start+20);
+}""")
+    subprocess.run(["clang++", "-std=c++17", "-Wall", "-Werror", tmp_path / "a.cpp", "-o", tmp_path / "a"], check=True)
+    assert subprocess.check_output([tmp_path / "a"], text=True) == "1 1 1 1"
