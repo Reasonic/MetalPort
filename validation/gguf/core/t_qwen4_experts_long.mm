@@ -2,8 +2,8 @@
 // of the first 4 layers is enough). TOKENS: a file of t_core_values (.tokens).
 // The text is read in sets of 16 rows with the plain way, and each layer's inputs, outputs and choices are kept. Then each number of rows goes through the long way alone: every row's output is compared, and the
 // same piece has to give the same bits again. Times: all layers in one submission, in turns with today's way in sets of 16 rows. LONG_STEPS=1: also the time of every step.
-// FORM ...: forms of the way in turns, NAME=TILES,GLU,DOWN,INPUTS,WHOLE,BESIDE as in experts_long.h. A form whose name ends with = before the numbers has to give the first form's bits, as in "beside==30,8,32,64,0,1".
-// LONG_WHY=1: what down takes without one part of its work.
+// FORM ...: forms of the way in turns, NAME=WHOLE as in experts_long.h. With a second = (NAME==WHOLE) it has to give the first form's bits.
+// LONG_WHY=1: what gate and up take without one part of their work.
 // Ends with 1 if a row is further from the plain one than the way allows, if a piece gives other bits the second time, or if an expert is missing.
 #include "../../../metalport/gguf/core/model.h"
 #include "../../../metalport/gguf/core/qwen4.h"
@@ -49,23 +49,21 @@ int main(int argc, char ** argv) { @autoreleasepool {
     const std::string own = std::string(NSTemporaryDirectory().UTF8String) + "t_long." + std::to_string(getpid());
     [NSFileManager.defaultManager createDirectoryAtPath:@(own.c_str()) withIntermediateDirectories:YES attributes:nil error:nil];
     std::ofstream(own + "/t_long.metal") << KERNEL;
-    // down with one part of its work left out: the same file with other names, changed as text
+    // gate and up with one part of their work left out: the same file with other names, changed as text
     std::vector<std::pair<std::string, std::vector<std::pair<std::string, std::string>>>> parts;
     if (getenv("LONG_WHY")) {
-        const std::pair<std::string, std::string> add{"FOR_UNROLL (short s = 0; s < PARTS; ++s) v += part[set*PARTS + s][place];", "v = part[set*PARTS][place];"},
-            keep{"FOR_UNROLL (short t = 0; t < T; ++t) FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) part[sg][(r*T + t)*64 + 2*lane + e] = acc[t][r][e];",
-                "if (!mine) { FOR_UNROLL (short t = 0; t < T; ++t) FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) part[sg][(r*T + t)*64 + 2*lane + e] = acc[t][r][e]; }"},
-            open{"const half4 low = as_type<half4>(a | 0x6400) - 1032.0h, high = as_type<half4>(b | 0x6400) - 1032.0h;", "const half4 low = as_type<half4>(q), high = as_type<half4>(q.yx);"},
-            scale{"acc[t][r][e] += fma(by, m[r].thread_elements()[e], under*of[h][r][e]);", "acc[t][r][e] += m[r].thread_elements()[e];"},
-            weights{"weights + ulong(k.expert)*(2048*288) + ((g.x*P + set)*8*T + fm)*288;", "weights + (set*8*T + fm)*288;"},
-            inputs{"slot[r][e] = k.at + min(uint(8*r + fn + e), k.n - 1);", "slot[r][e] = min(uint(8*r + fn + e), k.n - 1);"};
-        parts = {{"as_it_is", {}}, {"no_adding_up", {add, keep}}, {"codes_not_opened", {open}}, {"no_scales_and_sums", {scale}}, {"weights_from_the_cache", {weights}}, {"inputs_from_the_cache", {inputs}}, {"products_only", {add, keep, open, scale, weights, inputs}}};
+        const std::pair<std::string, std::string> add{"FOR_UNROLL (short s = 0; s < 8; ++s) v += float2(part[s][0][place], part[s][1][place]);", "v = float2(part[0][0][place], part[0][1][place]);"},
+            open{"const half2 v = iq4[code[s]]; simdgroup_half8x8 a;", "const half2 v = as_type<half2>(s & 1 ? q.x : q.y); simdgroup_half8x8 a;"},
+            scale{"acc[i][r][e] = fma(scale, m[r].thread_elements()[e], acc[i][r][e]);", "acc[i][r][e] += m[r].thread_elements()[e];"},
+            weights{"const ulong skip = ulong(k.expert)*(512*1088) + (g.x*8 + fm)*1088 + sg*136;", "const ulong skip = fm*1088 + sg*136;"},
+            inputs{"in[r][e] = x + list.row[k.at + min(uint(8*r + fn + e), k.n - 1)]*512 + sg*64 + fm;", "in[r][e] = x + min(uint(8*r + fn + e), k.n - 1)*512 + sg*64 + fm;"};
+        parts = {{"as_it_is", {}}, {"no_adding_up", {add}}, {"codes_not_opened", {open}}, {"no_scales", {scale}}, {"weights_from_the_cache", {weights}}, {"inputs_from_the_cache", {inputs}}, {"products_only", {add, open, scale, weights, inputs}}};
         std::ifstream f(std::string(argv[1]) + "/qwen4/experts_long.metal");
         const std::string text((std::istreambuf_iterator<char>(f)), {});
         need(!text.empty(), "the experts' kernels are missing");
         for (const auto & [name, changes] : parts) {
             std::string t = text;
-            for (const auto & [from, to] : changes) { const size_t at = t.find(from); if (at == t.npos || t.find(from, at + 1) != t.npos) fail("down has changed, so this test can't leave out: %s", name.c_str()); t.replace(at, from.size(), to); }
+            for (const auto & [from, to] : changes) { const size_t at = t.find(from); if (at == t.npos || t.find(from, at + 1) != t.npos) fail("gate and up have changed, so this test can't leave out: %s", name.c_str()); t.replace(at, from.size(), to); }
             for (size_t at = 0; (at = t.find("experts_long_", at)) != t.npos;) t.replace(at, 13, "t_" + name + "_");
             std::ofstream(own + "/t_" + name + ".metal") << t;
         }
@@ -92,11 +90,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::vector<Form> forms;
     for (int i = 5; i < argc; ++i) {
         const std::string a = argv[i]; const size_t at = a.find('=');
-        need(at != a.npos, "a form is NAME=TILES,GLU,DOWN,INPUTS,WHOLE,BESIDE");
+        need(at != a.npos && at + 1 < a.size(), "a form is NAME=WHOLE");
         const bool bits = a[at + 1] == '=';
-        qwen4::LongForm f; int whole, beside;
-        need(sscanf(a.c_str() + at + 1 + bits, "%d,%d,%d,%d,%d,%d", &f.tiles, &f.glu, &f.down, &f.inputs, &whole, &beside) == 6, "a form is NAME=TILES,GLU,DOWN,INPUTS,WHOLE,BESIDE");
-        f.whole = whole; f.beside = beside;
+        const qwen4::LongForm f{atoi(a.c_str() + at + 1 + bits)};
         forms.push_back({a.substr(0, at), f, bits});
     }
     if (forms.empty()) forms = {{"long", qwen4::long_form, true}};
@@ -208,14 +204,14 @@ int main(int argc, char ** argv) { @autoreleasepool {
         }
         engine.trace = false;
     }
-    if (!parts.empty()) for (int n : {512, 1024}) {     // what down's tiles of 32 rows take with one part of the work left out. Their values mean nothing
+    if (!parts.empty()) for (int n : {512, 1024}) {     // what gate and up's tiles of 32 rows take with one part of the work left out. Their values mean nothing
         qwen4::long_form = {};
         const qwen4::LongPlaces at(scratch, n);
         std::map<std::string, std::vector<double>> us;
         double tiles = 0;
         for (auto & [number, c] : caught) {
             run(*lengthy, n, &c);                       // leaves its list and its values in between
-            const uint32_t * groups = of<uint32_t>(at.list + 7*12);
+            const uint32_t * groups = of<uint32_t>(at.list + 3*12);
             tiles += groups[1];
             for (int i = 0; i < 10; ++i) for (size_t k = 0; k < parts.size() + 1; ++k) @autoreleasepool {
                 const size_t v = (k + size_t(i))%(parts.size() + 1);
@@ -224,18 +220,18 @@ int main(int argc, char ** argv) { @autoreleasepool {
                 e.enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent]; [e.enc waitForFence:engine.fence];
                 e.checks = e.check = checks; e.rows = n; e.round = lengthy->round; e.bound = false;
                 const auto & l = *c.layer;
-                if (v == parts.size()) e.step("glu", "experts_long_glu8_32", {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, half[number], at.list, at.middle, at.sums}, at.list + 3*12, MTLSizeMake(256, 1, 1));
-                else e.step("down", ("t_" + parts[v].first + "_down32_64_32").c_str(), {l["ffn_down_exps"].data, at.middle, at.sums, at.list, at.down}, at.list + 7*12, MTLSizeMake(256, 1, 1));
+                if (v == parts.size()) e.step("down", "experts_long_down_32", {l["ffn_down_exps"].data, at.middle, at.list, at.down}, at.list + 7*12, MTLSizeMake(256, 1, 1));
+                else e.step("glu", ("t_" + parts[v].first + "_glu_32").c_str(), {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, half[number], at.list, at.middle}, at.list + 3*12, MTLSizeMake(256, 1, 1));
                 [e.enc updateFence:engine.fence]; [e.enc endEncoding]; [cb commit]; [cb waitUntilCompleted];
                 if (cb.error) fail("%s", cb.error.localizedDescription.UTF8String);
-                if (i) us[v == parts.size() ? "gate and up, tiles of 32" : parts[v].first].push_back((cb.GPUEndTime - cb.GPUStartTime)*1e6);
+                if (i) us[v == parts.size() ? "down" : parts[v].first].push_back((cb.GPUEndTime - cb.GPUStartTime)*1e6);
             }
         }
         const double layers = double(caught.size()), products = tiles*32*512*2048;
         printf("%d rows, %.0f tiles of 32 rows a layer, us a layer and trillion multiplications a second:\n", n, tiles/layers);
         const auto line = [&](const std::string & name, double twice) { const auto & v = us[name]; double sum = 0; for (size_t i = 0; i < v.size(); i += 9) sum += median({v.begin() + ptrdiff_t(i), v.begin() + ptrdiff_t(i) + 9}); printf("  %-26s %7.0f  %5.2f\n", name.c_str(), sum/layers, twice*products/sum/1e6); };
-        for (const auto & p : parts) line(p.first, 1);
-        line("gate and up, tiles of 32", 2);
+        for (const auto & p : parts) line(p.first, 2);
+        line("down", 1);
     }
     printf("%s\n", good ? "good" : "NOT GOOD");
     return good ? 0 : 1;
