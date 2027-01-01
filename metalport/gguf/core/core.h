@@ -119,7 +119,8 @@ template<class L, class P, class F> Way::Encode steps_for(F f) {
 }
 
 // An order of a weight in memory: the same numbers at other places, made by the processor while loading. `file` are the weight's bytes as they
-// are in the file. `back` makes the file's bytes again, for the test that nothing is lost. `fits` says no if this weight can't have the order.
+// are in the file. `back` makes the file's bytes again, for the test that nothing is lost; an order that
+// rounds has none, and only ways with exact = false may use it. `fits` says no if this weight can't have the order.
 struct Order {
     const char * name;
     std::function<size_t(const Tensor &)> bytes;
