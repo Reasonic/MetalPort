@@ -28,10 +28,10 @@ Register r_attention({"muse.attention", "muse.attention.plain", false, 1, ROWS, 
         Pieces piece{p.scratch};
         constexpr int ALL = HEADS*HEAD, FEW = SHARED*HEAD;
         const Span q = piece(rows*ALL), k = piece(rows*FEW), v = piece(rows*FEW), gate = piece(rows*ALL), turned = piece(rows*ALL), out = piece(rows*ALL);
-        product(e, "attention.q", l["attn_q"], p.input, WIDTH, q, ALL, rows);
-        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, FEW, rows);
-        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, FEW, rows);
-        product(e, "attention.gate", l["attn_gate"], p.input, WIDTH, gate, ALL, rows);
+        product(e, "attention.q", l["attn_q"], p.input, WIDTH, q, ALL);
+        product(e, "attention.k", l["attn_k"], p.input, WIDTH, k, FEW);
+        product(e, "attention.v", l["attn_v"], p.input, WIDTH, v, FEW);
+        product(e, "attention.gate", l["attn_gate"], p.input, WIDTH, gate, ALL);
         e.wait();
         struct { uint32_t at, window; } share[CHATS];
         auto each = [&](auto f) {
@@ -43,7 +43,7 @@ Register r_attention({"muse.attention", "muse.attention.plain", false, 1, ROWS, 
             }
         };
         each([&](int i, int n, size_t all, size_t few, Span lines) {
-            e.step("attention.query", "muse_plain_query", {q + all, l["attn_q_norm"].data, lines, turned + all}, groups(HEADS, n), LANES);
+            e.step("attention.query", "muse_plain_query", {q + all, l["attn_q_norm"].data, lines, turned + all}, groups(HEADS, n), LANES, share[i]);
             e.step("attention.store", "muse_plain_store", {k + few, v + few, l["attn_k_norm"].data, lines, p.keep[i].table}, groups(SHARED, n), LANES, share[i]);
         });
         e.wait();
@@ -52,24 +52,24 @@ Register r_attention({"muse.attention", "muse.attention.plain", false, 1, ROWS, 
         });
         e.chat(-1);
         e.wait();
-        product(e, "attention.output", l["attn_output"], out, ALL, p.owed, WIDTH, rows);
+        product(e, "attention.output", l["attn_output"], out, ALL, p.owed, WIDTH);
     }), 1e-4});
 
 Register r_feed({"muse.feed", "muse.feed.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_glu"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
         Pieces piece{p.scratch};
         const Span gate = piece(rows*INNER), up = piece(rows*INNER), both = piece(rows*INNER);
-        product(e, "feed.gate", l["ffn_gate"], p.input, WIDTH, gate, INNER, rows);
-        product(e, "feed.up", l["ffn_up"], p.input, WIDTH, up, INNER, rows);
+        product(e, "feed.gate", l["ffn_gate"], p.input, WIDTH, gate, INNER);
+        product(e, "feed.up", l["ffn_up"], p.input, WIDTH, up, INNER);
         e.wait();
         e.step("feed.glu", "muse_plain_glu", {gate, up, both}, groups(rows), LANES);
         e.wait();
-        product(e, "feed.down", l["ffn_down"], both, INNER, p.owed, WIDTH, rows);
+        product(e, "feed.down", l["ffn_down"], both, INNER, p.owed, WIDTH);
     }), 1e-4});
 
 Register r_table({"muse.table", "muse.table.plain", false, 1, ROWS, false, {}, {"plain_product_Q4_K", "muse_plain_limit"}, always,
     steps([](Encoder & e, const Layer & l, const Places & p, int rows) {
-        product(e, "table", l["output"], p.input, WIDTH, p.scores, TOKENS, rows);
+        product(e, "table", l["output"], p.input, WIDTH, p.scores, TOKENS);
         if (p.raw) return;
         e.wait();
         e.step("table.limit", "muse_plain_limit", {p.scores}, groups((TOKENS + 255)/256, rows), LANES);
