@@ -63,3 +63,17 @@ def test_caches_are_cleared_after_the_answer(source):
     assert body.index("if (tidy) { tidy = false; return; }") < body.index("llama_memory_clear(memory(), true);")
     made = cpp[cpp.index("ctx.reset(llama_init_from_model(model, params));"):]
     assert made.index("tidy = false;") < made.index("context creation failed")
+
+
+def test_first_token_goes_out_before_mtp_reads(source):
+    """Fast mode runs the last batch of a prompt once with MTP, and the first token is sent before the draft reads that batch."""
+    assert source.index("plugin->read_once(rounded && !audit);") < source.index("plugin->prefill(input,pos,end);")
+    header = (FOLDER / "qwen4_mtp.h").read_text()
+    body = header[header.index("    double read_last("):header.index("    double prefill(")]
+    assert body.count("target.submit(") == 1 and body.index("target.submit(ids,pos,n,1);") < body.index("scored();") < body.index("replay(ids,pos,n);")
+    assert "if (once && tail) return read_last(" in header
+    built = release.worker_sources()[1]
+    body = built[built.index("    double read_last("):built.index("    double prefill(")]
+    assert body.index("scored();") < body.index("if (rows) replay_rows(ids,pos,n);")
+    # The draft's reading is reported apart and does not make the writing speed look lower.
+    assert source.index("plugin->prefill(input,pos,end);") < source.index("draft_read_ms = head && first>=0 ? ms(decoding) : 0;") < source.index("double decode_ms=ms(decoding)-draft_read_ms;")

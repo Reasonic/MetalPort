@@ -42,6 +42,7 @@ def patch_sources(raw, mode):
 
 def worker_sources():
     cpp, header = worker.sources("chainsafe")
+    header = replace_once(header, "        replay(ids,pos,n);\n", "        if (rows) replay_rows(ids,pos,n);\n        else replay(ids,pos,n);\n")
     cpp = replace_once(cpp, "        cp.n_ubatch = 4096;\n", '        cp.n_ubatch = arch == "qwen4exp" ? 4096 : 2048;\n')
     cpp = replace_once(cpp, "keep=rows ? rows+1 : 0;\n", 'keep=rows ? rows+1 : 0;\n    const bool large = arch == "qwen4exp";\n')
     cpp = replace_once(cpp, "            p=std::min(end,p+(whole ? 4096 : 2048));\n", "            p=std::min(end,p+(large && !whole ? 2048 : 4096));\n")

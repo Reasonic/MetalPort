@@ -172,6 +172,8 @@ struct ProposalSource {
     // A plugin that calls this once the last scores of the prompt are there, before its own work, lets the first token out sooner.
     // follow(): rows of that batch behind the prompt were kept, the first of them is at position pos and row first.
     std::function<void()> scored;
+    // once: the last batch may give the first token and the draft's input in one pass. Its scores then differ in the last bits from those without a draft.
+    virtual void read_once(bool) {}
     virtual bool follows() const { return false; }
     virtual void follow(int, int, int) {}
     virtual Ids propose(const Ids & history,int pos,int depth) = 0;
@@ -751,6 +753,7 @@ Json Runtime::run(const Json & req) {
         if (greeted<guesses) target.trim(n+greeted);
     };
     if (head) plugin->scored = begin;
+    if (head) plugin->read_once(rounded && !audit);
     for (int end: ends) {
         if (end <= pos) continue;
         batch_at = pos;
@@ -770,6 +773,8 @@ Json Runtime::run(const Json & req) {
         pos=end;
     }
     if (head) plugin->scored = nullptr;
+    // After the first token the draft read the prompt: neither prompt nor writing, so it is a number of its own.
+    const double draft_read_ms = head && first>=0 ? ms(decoding) : 0;
     if (cached==n) {
         first=hit->first;
         if (audit) scores=hit->digest;
@@ -891,7 +896,7 @@ Json Runtime::run(const Json & req) {
             }
         }
     }
-    double decode_ms=ms(decoding);
+    double decode_ms=ms(decoding)-draft_read_ms;
     if (answer.active && silent>=0) {
         if (greetings.size()>=16 && !greetings.count(known)) greetings.clear();
         auto & seen = greetings[known];
@@ -920,7 +925,7 @@ Json Runtime::run(const Json & req) {
             {"prompt_tps",!cached && prompt_ms>0 ? Json(1000.0*n/prompt_ms) : Json(nullptr)},
             {"decode_tps",decode_n>0 && decode_ms>0 ? Json(1000.0*decode_n/decode_ms) : Json(nullptr)},
             {"decode_ms",decode_ms},{"target_ms",target_ms},{"select_ms",select_ms},
-            {"replay_ms",replay_ms},{"draft_ms",draft_ms},{"rollback_ms",rollback_ms},
+            {"replay_ms",replay_ms},{"draft_read_ms",draft_read_ms},{"draft_ms",draft_ms},{"rollback_ms",rollback_ms},
             {"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(started)}
         }}
     };
