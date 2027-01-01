@@ -127,7 +127,7 @@ class ModeTests(unittest.TestCase):
             for mode in ("exact", "fast"):
                 for user, want in (({}, {"GRAPHS"}), ({"MP_M2_NO": "ROWS,STEP"}, {"ROWS", "STEP", "GRAPHS"}), ({"MP_GRAPHS": "1", "MP_M2_NO": "ROWS"}, {"ROWS"})):
                     with patch.dict("os.environ", user), patch("metalport.gguf.engine._chip", return_value=["Apple", *chip.split()]), self.engine() as engine:
-                        self.assertEqual(set(engine._prepare(mode)[1]["MP_M2_NO"].split(",")) - {"STREAMGATE"}, want)
+                        self.assertEqual(set(engine._prepare(mode)[1]["MP_M2_NO"].split(",")) - {"STREAMGATE", "EXPERTS", "NET2", "NET8"}, want)
 
     def test_defaults_for_a_separate_draft(self):
         """Depth and prompt batch follow the mode and the chip. A setting by the user wins."""

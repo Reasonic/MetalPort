@@ -293,6 +293,25 @@ python -m validation.gguf.engine_fixture --backend "$plugin_backend" --model "$m
     --plugin qwen4-mtp --predictor mtp --depth 3 --draft-rows 65536 --replay --output replay.json
 ```
 
+### Rules for GPU kernels
+
+Measured on an M4 Max on 31 December 2026, with made-up weights. Breaking the first two rules can make a kernel several times slower, and nothing reports it: the pipeline still allows 1,024 threads for each group.
+
+1. **Do not unroll the loop over the weights.** `FOR_UNROLL` is for the small loops over output and text rows. Unrolled, one kernel for a Q5_K matrix (2,048 x 12,288, 4 text rows, 4 weight rows) took 848 us. With a normal loop, and with 16-bit products, it took 67 us. The same change in 32 bits with 2 weight rows took 68 us. The likely reason is that the compiler moves all reads to the front, so that they are all alive at once.
+
+   ```metal
+   for (short i = 0; i < 8; ++i) {              // not FOR_UNROLL
+       const half4 x0 = half4(text[i]), x1 = half4(text[pitch + i]);
+       FOR_UNROLL (short r = 0; r < 2; ++r) {   // small: fine
+           const half4 w = codes(r, i);
+           sums[r] += float2(dot(w, x0), dot(w, x1));
+       }
+   }
+   ```
+2. **Keep few values alive.** A kernel that multiplied 36 experts of IQ4_XS, without reading any weights, took 1.8 ms with 2 text rows for each expert and 23.3 ms with 8, so 13 times as long for 4 times the work. Two text rows with 2 or 4 weight rows ran as fast as the weights could be read.
+3. **Turn packed codes into 16-bit numbers in fast mode.** A byte to FP16 costs about half a multiply-add, a byte to FP32 about four. Scales and long sums stay in 32 bits. This rounds, so it is not for exact mode.
+4. **Measure a new layout alone before building it,** at 2, 4 and 8 text rows, in turns with the kernel in use. The first kernel of a job can take twice as long as later.
+
 ### Engineering checklist
 
 | Status | Work |

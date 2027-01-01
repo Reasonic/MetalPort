@@ -182,9 +182,9 @@ def _limits(metal, env):
     """Parts of the fast library and its drafting that are off on chips where nobody measured them, or where they did not gain.
     Their switches in the environment replace this choice. The exact library has none of them."""
     more = {}
-    if b"STREAMGATE" in metal and not (_is_m4_max() or _is_m5()):
-        more["MP_M2_NO"] = "STREAMGATE"     # Qwen4's gate of 2 to 4 rows in one kernel
     if b"STREAMGATE" in metal and not _is_m4_max():
+        # For Qwen4's checks of a few rows: the gate in one kernel (also measured on an M5), experts two rows at a time, and the matrix before the delta net.
+        more["MP_M2_NO"] = ",".join(["STREAMGATE"]*(not _is_m5()) + ["EXPERTS", "NET2", "NET8"])
         more["MP_DRAFT_TREE"] = "1"         # trees by the draft's own probabilities: flattened ones showed no gain on an M5
         more["MP_DRAFT_REPEAT"] = "0"       # guesses copied from the prompt
     return {k: v for k, v in more.items() if k not in env}
