@@ -35,7 +35,6 @@ private:
     Span scores, wishes, chains, checks[SLOTS], lines[SLOTS], records[SLOTS];
     Part check, after;
     id<MTLSharedEvent> event;
-    id<MTLFence> fence;
     std::vector<id<MTLCommandBuffer>> buffers;  // by slot
     int chats = 0, each = 0;
     bool going = false;                         // an answer may still go on, as far as read
