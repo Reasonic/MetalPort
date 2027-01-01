@@ -6,14 +6,17 @@
 namespace muse {
 
 constexpr int EIGHT = 33;               // rows from which on INT8 is faster than FP16
-constexpr int TILES8[] = {48, 64, 96, 128, 192, 256};
-// The kernels' tile: the smallest for these rows
-inline int tile8(int rows) { for (int t : TILES8) if (t >= rows) return t; return core::PIECE; }
-inline MTLSize threads8(int tile) { return MTLSizeMake(tile == 48 ? 96 : 128, 1, 1); }
+// The kernels' tiles: rows, SIMD groups that share them, and up to how many rows each is the fastest. Empty rows of a tile cost little, but a SIMD group wants 16, 32, 48 or 64
+// rows: with 28, 44 or 60 a piece took up to a third longer. Measured in whole pieces, every shape gives the same bits (M5, 1 January 2027)
+struct Tile8 { int rows, groups, most; };
+constexpr Tile8 TILES8[] = {{48, 3, 48}, {64, 4, 64}, {80, 5, 80}, {96, 3, 96}, {128, 4, 128}, {144, 3, 144}, {160, 5, 160}, {192, 4, 192}, {224, 7, 208}, {240, 5, 240}, {256, 4, 256}};
+inline Tile8 tile8(int rows) { for (const Tile8 & t : TILES8) if (t.most >= rows) return t; return {core::PIECE, 4, core::PIECE}; }
+inline MTLSize threads8(Tile8 t) { return MTLSizeMake(size_t(t.groups)*32, 1, 1); }
+inline std::string name8(const char * kernel, Tile8 t) { return kernel + std::to_string(t.rows); }
 // All kernels of a way with these products
 inline std::vector<std::string> kernels8(std::initializer_list<const char *> products) {
     std::vector<std::string> all = {"muse_eight_sizes", "muse_eight_peaks", "muse_eight_pick", "muse_eight_codes"};
-    for (const char * k : products) for (int t : TILES8) all.push_back(k + std::to_string(t));
+    for (const char * k : products) for (const Tile8 & t : TILES8) all.push_back(name8(k, t));
     return all;
 }
 
@@ -38,8 +41,8 @@ struct Inputs8 {
     }
     // kernel: its name without the tile's size
     void product(core::Encoder & e, const char * name, const char * kernel, Span weights, Span out, int outputs, int rows) const {
-        const int tile = std::min(tile8(rows), args.group); Args a = args; a.to = outputs;
-        e.step(name, (kernel + std::to_string(tile)).c_str(), {weights, codes, large, steps, list, out}, MTLSizeMake(size_t(outputs)/32, size_t((rows + tile - 1)/tile), 1), threads8(tile), a);
+        const Tile8 tile = tile8(std::min(rows, args.group)); Args a = args; a.to = outputs;
+        e.step(name, name8(kernel, tile).c_str(), {weights, codes, large, steps, list, out}, MTLSizeMake(size_t(outputs)/32, size_t((rows + tile.rows - 1)/tile.rows), 1), threads8(tile), a);
     }
 };
 }  // namespace muse
