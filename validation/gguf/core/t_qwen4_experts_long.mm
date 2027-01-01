@@ -2,7 +2,7 @@
 // of the first 4 layers is enough). TOKENS: a file of t_core_values (.tokens).
 // The text is read in sets of 16 rows with the plain way, and each layer's inputs, outputs and choices are kept. Then each number of rows goes through the long way alone: every row's output is compared, and the
 // same piece has to give the same bits again. Times: all layers in one submission, in turns with today's way in sets of 16 rows. LONG_STEPS=1: also the time of every step.
-// FORM ...: forms of the way in turns, NAME=WHOLE as in experts_long.h. With a second = (NAME==WHOLE) it has to give the first form's bits.
+// FORM ...: forms of the way in turns, NAME=WHOLE or NAME=WHOLE,FINE as in experts_long.h. With a second = (NAME==WHOLE) it has to give the first form's bits.
 // LONG_WHY=1: what gate and up take without one part of their work.
 // Ends with 1 if a row is further from the plain one than the way allows, if a piece gives other bits the second time, or if an expert is missing.
 #include "../../../metalport/gguf/core/model.h"
@@ -92,7 +92,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const std::string a = argv[i]; const size_t at = a.find('=');
         need(at != a.npos && at + 1 < a.size(), "a form is NAME=WHOLE");
         const bool bits = a[at + 1] == '=';
-        const qwen4::LongForm f{atoi(a.c_str() + at + 1 + bits)};
+        const auto comma = a.find(',', at);
+        const qwen4::LongForm f{atoi(a.c_str() + at + 1 + bits), comma != a.npos && atoi(a.c_str() + comma + 1)};
         forms.push_back({a.substr(0, at), f, bits});
     }
     if (forms.empty()) forms = {{"long", qwen4::long_form, true}};

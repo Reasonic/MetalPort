@@ -9,7 +9,7 @@
 namespace qwen4 {
 using namespace core;
 
-LongForm long_form = [] { LongForm f; if (const char * v = getenv("CORE_LONG_WHOLE")) f.whole = atoi(v); need(!f.whole || f.whole == 8 || f.whole == 16, "CORE_LONG_WHOLE: 0, 8 or 16"); return f; }();
+LongForm long_form = [] { LongForm f; if (const char * v = getenv("CORE_LONG_WHOLE")) f.whole = atoi(v); if (const char * v = getenv("CORE_LONG_FINE")) f.fine = atoi(v); need(!f.whole || f.whole == 8 || f.whole == 16, "CORE_LONG_WHOLE: 0, 8 or 16"); return f; }();
 
 LongPlaces::LongPlaces(Span scratch, int rows) {
     const int all = (rows + 7)/8*8, places = rows*CHOSEN;
@@ -29,7 +29,7 @@ bool as_in_the_file(const core::Layer & l) {
 }
 std::vector<std::string> kernels() {
     std::vector<std::string> all = {"experts_long_choice", "experts_long_sort", "experts_long_sum"};
-    for (const char * n : {"router", "shared", "shared_down", "glu", "glu_whole8", "glu_whole16", "down"}) for (int rows : {8, 16, 24, 32}) all.push_back(std::string("experts_long_") + n + "_" + std::to_string(rows));
+    for (const char * n : {"router", "shared", "shared_down", "glu", "glu_whole8", "glu_whole16", "down", "down_fine"}) for (int rows : {8, 16, 24, 32}) all.push_back(std::string("experts_long_") + n + "_" + std::to_string(rows));
     return all;
 }
 // Whole tiles of 32 rows, and the rest as one tile of 8, 16 or 24: f(rows of a tile, its first row, tiles)
@@ -64,7 +64,7 @@ const Register longer{{
         sorted(0, whole ? "glu_whole" + std::to_string(whole) : "glu", {l["ffn_gate_exps"].data, l["ffn_up_exps"].data, p.input16, at.list, at.middle});
         tiles("experts.shared_down", "shared_down", {l["ffn_down_shexp"].data, at.both, at.shared}, WIDTH/32);
         e.wait();
-        sorted(1, "down", {l["ffn_down_exps"].data, at.middle, at.list, at.down});
+        sorted(1, long_form.fine ? "down_fine" : "down", {l["ffn_down_exps"].data, at.middle, at.list, at.down});
         e.wait();
         e.step("experts.sum", "experts_long_sum", {at.down, at.list, at.share, at.shared, at.gate, p.owed}, MTLSizeMake(WIDTH/1024, size_t(rows), 1), GROUP);
     }),

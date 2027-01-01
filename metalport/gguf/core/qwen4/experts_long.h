@@ -7,6 +7,7 @@ namespace qwen4 {
 
 struct LongForm {
     int whole = 0;          // CORE_LONG_WHOLE=8 or 16: gate and up with whole weights, the scale inside, and so many outputs for a thread group (experts_products.metal). 0: with a scale behind each 32 inputs
+    bool fine = false;      // CORE_LONG_FINE=1: down keeps scale and minimum in FP32 until the weight is made, so that only the weight is rounded to FP16
 };
 extern LongForm long_form;
 
