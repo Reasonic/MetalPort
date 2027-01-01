@@ -58,7 +58,7 @@ static std::vector<int> sizes_of(int n, int small) {        // pieces of a promp
 
 Long::Long(core::Engine & engine, const muse::Layer & start, const muse::Layer * from, int count, const muse::Layer & end, const Split & split)
     : engine(engine), late(split.late), unit(engine.chip.unit), neural(engine.chip.device), cores(engine.chip.device) {
-    if (const char * t = getenv("CORE_LONG_M5")) { int a = 1, w = 1, h = 1; need(sscanf(t, "%d,%d,%d", &a, &w, &h) == 3, "CORE_LONG_M5"); m5 = {a != 0, w != 0, h != 0}; }
+    if (const char * t = getenv("CORE_LONG_M5")) { int a = 1, w = 0, h = 1; need(sscanf(t, "%d,%d,%d", &a, &w, &h) == 3, "CORE_LONG_M5"); m5 = {a != 0, w != 0, h != 0}; }
     need(count > 0 && count <= LAYERS && start["token_embd"].type == "Q4_K" && start["token_embd"].order == "file", "the layers of long prompts");
     table = start["token_embd"].data; output = weight(end["output"]); output_norm = end["output_norm"].data;
     for (int i = 0; i < count; ++i) {
