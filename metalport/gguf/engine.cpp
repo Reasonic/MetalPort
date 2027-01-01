@@ -634,6 +634,9 @@ Json Runtime::run(const Json & req) {
     // changes can alter reductions at close decisions on long prompts.
     // Fast mode needs them only for a cache: without one, each stop is a pass over the model for nothing.
     const bool rounded = req.value("rounded",false);     // fast mode: scores may change in the last bits
+    // Two halves of Qwen4 read faster than a full batch and a short rest. Muse is read in pieces of 1,024 tokens: at 4,270 tokens
+    // it lost 20% that way (M4 Max). Smaller batches (M5) would only give more passes.
+    const bool halves = rounded && hybrid && int(settings.n_batch) >= 4096;
     std::vector<int> stops;
     if (hybrid && !rounded) stops = {2052,4};
     else if (hybrid && (cap || shared_cap)) stops = {4};
@@ -641,7 +644,7 @@ Json Runtime::run(const Json & req) {
     for (int i=0; i<n;) {
         int end = std::min(n,i+4096);
         for (int off: stops) if (n-off > i) end = std::min(end,n-off);
-        if (rounded && end < n && n-end < 512 && stops.empty()) end = i+(n-i+1)/2;     // two halves read faster than a full batch and a short rest
+        if (halves && end < n && n-end < 512 && stops.empty()) end = i+(n-i+1)/2;
         ends.push_back(end);
         i=end;
     }
