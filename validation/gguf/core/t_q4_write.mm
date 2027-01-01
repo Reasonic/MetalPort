@@ -4,7 +4,7 @@
 //   rule    as many guesses as are worth their time, the draft looks at the common part of the vocabulary while the text stays there
 //   whole   as rule, but it always looks at the whole vocabulary
 // which take turns from text to text. All must write the same. Where one doesn't, the scores of both words behind the same text say how near they are.
-// PROMPTS: a line "name id id ..." for each. TEXTS=n: only the first n. WAYS=plain,eight,rule,whole. CORE_PARTS=1: how long check, choice and the rest take.
+// PROMPTS: a line "name id id ..." for each. WARM=n: the first n only warm up, with 32 tokens in each way, and don't count. TEXTS=n: only the first n that count. WAYS=plain,eight,rule,whole. CORE_PARTS=1: how long check, choice and the rest take.
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
 #include <algorithm>
 #include <chrono>
@@ -51,8 +51,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
     Engine engine({argv[1]});
     const int want = argc > 5 ? atoi(argv[5]) : 256;
     const char * most = getenv("TEXTS"), * chosen = getenv("WAYS");
+    const size_t warm = getenv("WARM") ? size_t(atoi(getenv("WARM"))) : 0;
     std::vector<std::string> names; std::vector<std::vector<int32_t>> prompts;
-    { std::ifstream f(argv[4]); std::string line; while (std::getline(f, line) && names.size() < size_t(most ? atoi(most) : 99)) { std::istringstream s(line); std::string n; s >> n; names.push_back(n); prompts.emplace_back(); for (int t; s >> t;) prompts.back().push_back(t); } }
+    { std::ifstream f(argv[4]); std::string line; while (std::getline(f, line) && names.size() < warm + size_t(most ? atoi(most) : 99)) { std::istringstream s(line); std::string n; s >> n; names.push_back(n); prompts.emplace_back(); for (int t; s >> t;) prompts.back().push_back(t); } }
     need(!names.empty(), "no prompts");
     const double began = now();
     auto target = open_model(engine, argv[2], 1024, false);
@@ -66,7 +67,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
         writer.draft.words_used = way == "rule" ? qwen4_draft::Draft::BY_TEXT : qwen4_draft::Draft::ALL;
         return way == "plain" ? write(alone, nullptr, prompts[i], tokens, 1) : write(writer, &writer, prompts[i], tokens, 8);
     };
-    for (const auto & way : ways) run(way, 0, 24);              // pipelines
+    for (const auto & way : ways) for (size_t i = 0; i < std::max(warm, size_t(1)); ++i) run(way, i, warm ? 32 : 24);           // pipelines
+    names.erase(names.begin(), names.begin() + long(warm)); prompts.erase(prompts.begin(), prompts.begin() + long(warm));
+    need(!names.empty(), "no prompts that count");
     struct Sum { double ms = 0; int tokens = 0, rounds = 0, guesses = 0, differ = 0; std::vector<double> by[9]; std::map<std::string, std::pair<double, int>> times; };
     std::map<std::string, Sum> sums;
     for (size_t i = 0; i < names.size(); ++i) @autoreleasepool {
