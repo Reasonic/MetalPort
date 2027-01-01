@@ -34,10 +34,11 @@ void Rounds::begin(const std::vector<Start> & list, int rows) {
         in<Line>(lines[slot])[i*rows] = Line{s.token, 0, 0, 1};
     }
     chooser.clean();
-    while (sent < read + AHEAD) send();
+    going = true;
 }
 
-void Rounds::send() {
+bool Rounds::send() {
+    if (!going || under_way() >= AHEAD) return false;
     @autoreleasepool {
         const int slot = int(sent%SLOTS), then = int((sent + 1)%SLOTS);
         id<MTLCommandBuffer> cb = [engine.queue commandBuffer];
@@ -66,6 +67,7 @@ void Rounds::send() {
         [cb commit];
         buffers[size_t(slot)] = cb;
     }
+    return true;
 }
 
 const Record * Rounds::next() {
@@ -81,13 +83,12 @@ const Record * Rounds::next() {
     }
     if (cb.status == MTLCommandBufferStatusError) fail("the chip stopped a round: %s", cb.error.localizedDescription.UTF8String);
     ++read;
-    bool any = false;
+    going = false;
     for (int i = 0; i < chats; ++i) {
         const Record & r = last[i] = *in<Record>(records[slot] + size_t(i)*RECORD);
         need(r.number == uint(read), "a round is missing");
-        any |= !r.done;
+        going |= !r.done;
     }
-    if (any) send();
     return last;
 }
 

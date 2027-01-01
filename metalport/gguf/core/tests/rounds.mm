@@ -84,7 +84,11 @@ static int check(Engine & e) {
         }
         rounds.begin(starts, each);
         int number = 0;
-        while (const Record * r = rounds.next()) {
+        for (;;) {
+            // mostly two rounds under way, sometimes one, sometimes none for a moment
+            while ((turn%4 || !rounds.under_way() || below(2)) && rounds.send()) {}
+            const Record * r = rounds.next();
+            if (!r) break;
             ++sent;
             for (int i = 0; i < chats; ++i) {
                 const size_t n = size_t(i);

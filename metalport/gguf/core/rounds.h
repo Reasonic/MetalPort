@@ -19,17 +19,18 @@ struct Rounds {
 
     Rounds(Engine & engine, int words, Span scores, Part check, Part after);
     ~Rounds();
-    void begin(const std::vector<Start> & chats, int each);      // each: rows encoded for a chat. Sends the first two rounds
-    // Waits for the oldest round that was not read yet, and sends one more as long as an answer goes on. A record for each chat, until the next call.
-    // Null: all answers are over and every round was read.
+    void begin(const std::vector<Start> & chats, int each);      // each: rows encoded for a chat. Waits for what is under way, sends nothing
+    // Sends the next round, if fewer than AHEAD are under way and an answer may still go on. False: nothing was sent. Both parts are encoded in this call.
+    // The chat may have `each` more tokens for every round under way than the last record says, so this one needs room for that and its own `each`.
+    bool send();
+    // Waits for the oldest round that was not read yet. Its records, one for each chat, until the next call. Null: nothing is under way.
     const Record * next();
     void halt(int chat);                        // nobody wants this answer any more. Up to two more rounds may still have tokens for it: throw them away
     void finish();                              // waits for all that was sent, and forgets it
-    bool running() const { return read < sent; }
+    int under_way() const { return int(sent - read); }
 
     Chooser chooser;
 private:
-    void send();
     Engine & engine;
     Span scores, wishes, chains, checks[SLOTS], lines[SLOTS], records[SLOTS];
     Part check, after;
@@ -37,6 +38,7 @@ private:
     id<MTLFence> fence;
     std::vector<id<MTLCommandBuffer>> buffers;  // by slot
     int chats = 0, each = 0;
+    bool going = false;                         // an answer may still go on, as far as read
     uint64_t sent = 0, read = 0;                // rounds since the program started
     Record last[CHATS];
 };
