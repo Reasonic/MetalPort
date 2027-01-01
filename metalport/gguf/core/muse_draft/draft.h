@@ -33,6 +33,10 @@ struct Draft : core::Model {
     // Only the guesses: for the first round after a prompt
     void aim(core::Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats);
 
+    // The small table of small.mm, made after the draft was opened: numbers as they stand in a file, asks FP16 [numbers][WIDTH], table Q4_K [TOKENS][columns].
+    // Not while a round is under way. Another table may follow later. False: this chip has no way for it, then everything stays as it was
+    bool small(const std::vector<uint8_t> & asks, int numbers, const std::vector<uint8_t> & table, int columns);
+
     struct Luck { uint32_t cold = 0, seed[2] = {0, 0}; } luck[core::CHATS];        // of each chat's Wish. cold 0: greedy
     bool skip = true;                           // no pass for a chat whose guesses were copied or whose answer is over: the chip decides
     bool copies = true;                         // guess from the text too

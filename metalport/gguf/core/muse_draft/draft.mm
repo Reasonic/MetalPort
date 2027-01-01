@@ -58,6 +58,24 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     p.raw = true;
 }
 
+bool Draft::small(const std::vector<uint8_t> & asks, int numbers, const std::vector<uint8_t> & table, int columns) {
+    need(asks.size() == size_t(numbers)*WIDTH*2 && table.size() == size_t(TOKENS)*size_t(columns)/256*144, "the small table has another size than it says");
+    const auto before = end.weights;
+    const auto set = [&](const char * name, const char * type, int inputs, int outputs, const std::vector<uint8_t> & from) { Tensor t; t.type = type; t.ne[0] = inputs; t.ne[1] = outputs; end.weights[name] = t; raw[name] = from; };
+    set("small_asks", "F16", WIDTH, numbers, asks); set("small_table", "Q4_K", columns, TOKENS, table);
+    const Choice * found = choose("draft.words", end);
+    auto & t = end.weights["small_table"];
+    const auto order = std::find_if(orders().begin(), orders().end(), [&](const Order & o) { return t.order == o.name; });
+    if (order == orders().end()) { end.weights = before; raw.clear(); return false; }          // the plain way reads no small table
+    auto & a = end.weights["small_asks"];
+    a.data.buffer = engine.room(asks.size()); memcpy(a.data.buffer.contents, asks.data(), asks.size());
+    t.data.buffer = engine.room(order->bytes(t)); order->make(engine.chip, t, table.data(), (uint8_t *) t.data.buffer.contents);
+    raw.clear();
+    engine.ready->add({a.data.buffer, t.data.buffer});
+    words = found;
+    return true;
+}
+
 void Draft::part(Encoder & e, const Choice * c, int rows, const core::Layer & l, const Places & p) {
     const Way * w = c->at[rows];
     if (!w) fail("no way for %s with %d rows", c->part, rows);
