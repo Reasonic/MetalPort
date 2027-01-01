@@ -1,11 +1,13 @@
 #include "rounds.h"
 #include <algorithm>
+#include <mach/mach_time.h>
 
 namespace core {
 
 static constexpr size_t WISH = 256, CHAIN = 256, RECORD = Rounds::RECORD;
 static_assert(sizeof(Wish) <= WISH && sizeof(Chain) <= CHAIN && sizeof(Record) <= RECORD && sizeof(Check)*(CHATS + 1) <= 1024 && sizeof(Line)*ROWS <= 1024);
 static constexpr int STAMPS = 4;            // CORE_PARTS: a start and an end for each of these: the check in front of the processor's answer, behind it, the choice, the rest
+static double clock_now() { static const double tick = [] { mach_timebase_info_data_t t; mach_timebase_info(&t); return double(t.numer)/t.denom/1e9; }(); return double(mach_absolute_time())*tick; }
 template<class T> static T * in(Span s) { return (T *) ((char *) s.buffer.contents + s.at); }
 
 Rounds::Rounds(Engine & e, int words, Span s, Part c, Part a) : chooser(e, words), engine(e), scores(s), check(std::move(c)), after(std::move(a)) {
@@ -16,7 +18,7 @@ Rounds::Rounds(Engine & e, int words, Span s, Part c, Part a) : chooser(e, words
         checks[i] = at; lines[i] = at + 1024; records[i] = at + 2048;
     }
     gates = {e.room(size_t(SLOTS)*STEPS*28), 0};
-    event = [e.chip.device newSharedEvent]; answers = [e.chip.device newSharedEvent]; begun = [e.chip.device newSharedEvent];
+    event = [e.chip.device newSharedEvent]; answers = [e.chip.device newSharedEvent]; begun = [e.chip.device newSharedEvent]; chosen = [e.chip.device newSharedEvent];
     listener = [[MTLSharedEventListener alloc] initWithDispatchQueue:dispatch_queue_create("rounds", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0))];
     buffers.resize(SLOTS);
 }
@@ -44,12 +46,12 @@ void Rounds::walk(const std::vector<Start> & list, int rows) {
     begin(list, rows);
     Encoder e;
     e.engine = &engine;
-    encode(e, {checks[0], lines[0], records[0], checks[1], lines[1]}, [] {});
+    encode(e, {checks[0], lines[0], records[0], checks[1], lines[1]}, [](int) {});
     going = false;
 }
 bool Rounds::gated() const { static const bool wanted = !getenv("CORE_GATE") || atoi(getenv("CORE_GATE")); return wanted && !engine.trace; }
-void Rounds::encode(Encoder & e, const Trip & pass, const std::function<void()> & open) {
-    open();
+void Rounds::encode(Encoder & e, const Trip & pass, const std::function<void(int)> & open) {
+    open(0);
     e.checks = pass.checks;
     e.counts[0] = chats*each;
     for (int i = 0; i < chats; ++i) e.counts[i + 1] = each;
@@ -64,14 +66,14 @@ void Rounds::encode(Encoder & e, const Trip & pass, const std::function<void()> 
     check(e, pass);
     e.gate = nullptr;
     e.wait();
-    open();
+    open(1);
     for (int i = 0; i < chats; ++i) {
         const size_t n = size_t(i);
         e.chat(i);
         chooser.encode(e, *in<Wish>(wishes + n*WISH), each, scores, pass.lines, wishes + n*WISH, chains + n*CHAIN, pass.records + n*RECORD, pass.next_checks + (n + 1)*sizeof(Check), pass.next_lines);
         e.wait();
     }
-    open();
+    open(2);
     e.chat(-1);
     after(e, pass);
 }
@@ -83,34 +85,47 @@ bool Rounds::send() {
         id<MTLCommandBuffer> cb = [engine.queue commandBuffer];
         Encoder e;
         e.engine = &engine;
-        int opened = 0;
-        // One encoder for all. With CORE_PARTS each of PARTS has its own, with its time
-        const auto open = [&] {
-            if (opened && !engine.stamps) return;
-            if (opened) { [e.enc updateFence:engine.fence]; [e.enc endEncoding]; }
+        static const int prompt = getenv("CORE_EARLY") ? atoi(getenv("CORE_EARLY")) : 2;
+        const bool soon = answer && early && prompt > 0 && !engine.trace;
+        // One encoder for all, and another one behind the choice if the processor wants to hear of it. With CORE_PARTS each of the three parts has its own, with its time
+        const auto open = [&](int part) {
+            const bool tell = part == 2 && soon;
+            if (part && !engine.stamps && !tell) return;
+            if (part) { [e.enc updateFence:engine.fence]; [e.enc endEncoding]; }
+            if (tell) [cb encodeSignalEvent:chosen value:sent + 1];
             MTLComputePassDescriptor * d = [MTLComputePassDescriptor computePassDescriptor];
             d.dispatchType = MTLDispatchTypeConcurrent;
             if (engine.stamps) {
                 auto * a = d.sampleBufferAttachments[0];
                 a.sampleBuffer = engine.stamps;
-                const int part = opened ? opened + 1 : 0;       // 0 and 1: the check in front of the processor's answer and behind it. Without one, 1 stays empty
-                a.startOfEncoderSampleIndex = size_t(2*(STAMPS*slot + part)); a.endOfEncoderSampleIndex = a.startOfEncoderSampleIndex + 1;
+                a.startOfEncoderSampleIndex = size_t(2*(STAMPS*slot + (part ? part + 1 : 0))); a.endOfEncoderSampleIndex = a.startOfEncoderSampleIndex + 1;        // 1 is the check behind the processor's answer. Without one it stays empty
             }
             e.enc = [cb computeCommandEncoderWithDescriptor:d];
             [e.enc waitForFence:engine.fence];         // our buffers are not tracked, so without it two rounds could run at the same time
             if (!e.held.empty()) [e.enc useResources:e.held.data() count:e.held.size() usage:MTLResourceUsageRead | MTLResourceUsageWrite];
             e.open = e.bound = false;
-            ++opened;
         };
         const Trip trip{checks[slot], lines[slot], records[slot], checks[then], lines[then]};
         if (answer) {
             const uint64_t number = sent + 1;
             const bool first = sent == began;
             const Span before = first ? Span{} : records[(sent + SLOTS - 1)%SLOTS];
-            [first ? begun : event notifyListener:listener atValue:first ? starts : sent block:^(id<MTLSharedEvent>, uint64_t) {
-                try { answer(trip, before); } catch (const std::exception & x) { if (wrong.empty()) wrong = x.what(); }
+            const uint64_t over = sent;
+            const auto guarded = [this](const std::function<void(const Trip &, Span)> & f, const Trip & t, Span b) { try { f(t, b); } catch (const std::exception & x) { if (wrong.empty()) wrong = x.what(); } };
+            const auto bring = [this, guarded, trip, before, number, slot] {
+                clocks[slot].heard = clock_now();
+                guarded(answer, trip, before);
+                clocks[slot].brought = clock_now();
                 answers.signaledValue = number;
+            };
+            const bool hears = soon && !first;
+            if (hears) [chosen notifyListener:listener atValue:over block:^(id<MTLSharedEvent>, uint64_t) {
+                guarded(early, trip, before);
+                if (prompt < 2) return;
+                while (event.signaledValue < over && !broken) __builtin_arm_yield();
+                bring();
             }];
+            if (!hears || prompt < 2) [first ? begun : event notifyListener:listener atValue:first ? starts : over block:^(id<MTLSharedEvent>, uint64_t) { bring(); }];
             e.pause = [&, number](Encoder & now) {
                 if (engine.trace) { while (answers.signaledValue < number) usleep(20); return; }
                 [now.enc updateFence:engine.fence];
@@ -151,18 +166,31 @@ const Record * Rounds::next() {
         // an error on the chip never signals, so look at the submission from time to time
         while (dispatch_semaphore_wait(told, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC/2))) if (cb.status >= MTLCommandBufferStatusCompleted) break;
     }
-    if (cb.status == MTLCommandBufferStatusError) { answers.signaledValue = sent; fail("the chip stopped a round: %s", cb.error.localizedDescription.UTF8String); }
+    if (cb.status == MTLCommandBufferStatusError) { broken = true; answers.signaledValue = sent; fail("the chip stopped a round: %s", cb.error.localizedDescription.UTF8String); }
     if (!wrong.empty()) { const auto text = std::exchange(wrong, {}); fail("the processor's part of a round: %s", text.c_str()); }      // written before this round could go on
     if (engine.stamps) {
         [cb waitUntilCompleted];
         NSData * data = [engine.stamps resolveCounterRange:NSMakeRange(size_t(2*STAMPS*slot), 2*STAMPS)];
         const auto * s = (const MTLCounterResultTimestamp *) data.bytes;
-        const auto note = [&](const char * name, uint64_t from, uint64_t to) { auto & t = engine.times[name]; t.first += double(to - from)/1e9; ++t.second; };
-        const uint64_t checked = s[answer ? 3 : 1].timestamp;
-        note("round: check", s[0].timestamp, checked);
-        if (answer) note("round: of it, waiting for the processor", s[1].timestamp, std::max(s[1].timestamp, s[2].timestamp));
-        note("round: choice", checked, s[5].timestamp);
-        note("round: rest (draft)", s[5].timestamp, s[7].timestamp);
+        bool real = false;              // a round sent before its last answer ended does nothing, and then its stamps are old ones
+        for (int i = 0; i < chats; ++i) real |= in<Record>(records[slot] + size_t(i)*RECORD)->rows > 0;
+        const auto note = [&](const char * name, double seconds) { auto & t = engine.times[name]; t.first += seconds; ++t.second; };
+        const auto stamp = [&](int i) { return double(s[i].timestamp)/1e9; };
+        const int end = answer ? 3 : 1;
+        if (real && stamp(0) <= stamp(end) && stamp(end) <= stamp(5) && stamp(5) <= stamp(7)) {
+            note("round: check", stamp(end) - stamp(0));
+            note("round: choice", stamp(5) - stamp(end));
+            note("round: rest (draft)", stamp(7) - stamp(5));
+            if (answer) {
+                note("round: of it, waiting for the processor", std::max(0., stamp(2) - stamp(1)));
+                if (read > began) {     // from the end of the round before to the processor, its work, and back to the chip. The first layers hide a part of it
+                    const auto & c = clocks[slot];
+                    note("round: the processor hears of the end", c.heard - buffers[size_t((read + SLOTS - 1)%SLOTS)].GPUEndTime);
+                    note("round: the processor's work", c.brought - c.heard);
+                    note("round: the chip goes on", stamp(2) + (cb.GPUEndTime - stamp(7)) - c.brought);
+                }
+            }
+        } else note("round: without a time", 0);
     }
     ++read;
     going = false;
