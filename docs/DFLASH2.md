@@ -123,6 +123,17 @@ Later changes of the same day are measured one by one, each against the version 
 - The price of branching is assumed. Every linear attention layer would have to keep one state per branch, and its convolutions and the pooled attention cache would have to follow the branches. Even at no price the gain stays below 8%.
 - Muse is different: its checks cost the same at any size up to eight rows, so its tree pays.
 
+### 31 December 2026: no new plan of the memory for each question
+
+The DFlash2 plugin told llama.cpp at every question which layers it wants to see, also when nothing changed, and llama.cpp then planned the memory of its graphs again. Now only a change does that. `MP_PLAN_AGAIN=1` is the old way, and the statistics count the plans (`graph_plans`). First visible text at about 50 tokens, Qwen4, medians of 8 questions per run, two pairs of runs:
+
+| Mac | Saved in pair one | Pair two |
+|---|---:|---:|
+| M4 Max | 27.5 ms | 20.5 ms |
+| M5 | 24.5 ms | **18.9 ms** |
+
+The rule written down before was at least 20 ms in both pairs. **The M5 misses it by 1.1 ms in one of two pairs.** We took the change in anyway, because it changes no calculation, the plans fall from one per question to zero, and no answer differed in 24 questions on each Mac. The log had suggested 42 to 45 ms, about twice of what was measured.
+
 ### 27 December 2026, M5 Max
 
 **Not adopted.** The draft runs correctly in the real engine, but requests get slower on average. Native MTP with three proposals stays the default.

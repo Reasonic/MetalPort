@@ -580,12 +580,17 @@ struct Runtime {
     Json run(const Json & req);
 };
 
+// llama.cpp plans the memory of its graphs anew when a setting changes. For Qwen4 that takes about 40 ms on an M5, inside the next
+// prompt or step, and only its log tells. A second question of the same kind should need none.
+struct { int count = 0; double ms = 0; } plans;
+
 void send(const Json & value) {
     std::cout << value.dump(-1,' ',false,Json::error_handler_t::replace) << std::endl;
 }
 
 Json Runtime::run(const Json & req) {
     auto started = Clock::now();
+    const auto planned = plans;
     Answer answer;
     int opening = 0;
     Ids input = tokenize(req,answer,opening);
@@ -928,6 +933,7 @@ Json Runtime::run(const Json & req) {
             {"decode_tps",decode_n>0 && decode_ms>0 ? Json(1000.0*decode_n/decode_ms) : Json(nullptr)},
             {"decode_ms",decode_ms},{"target_ms",target_ms},{"select_ms",select_ms},
             {"replay_ms",replay_ms},{"draft_read_ms",draft_read_ms},{"draft_ms",draft_ms},{"rollback_ms",rollback_ms},
+            {"graph_plans",plans.count-planned.count},{"graph_plan_ms",plans.ms-planned.ms},
             {"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(started)}
         }}
     };
@@ -946,6 +952,7 @@ int main(int argc, char ** argv) try {
     check(argc==5,"expected model, context, depth and plugin name");
     llama_log_set([](ggml_log_level level,const char * text,void *) {
         if (level==GGML_LOG_LEVEL_WARN || level==GGML_LOG_LEVEL_ERROR) std::fputs(text,stderr);
+        if (const char * took=std::strstr(text,"reserve took ")) { ++plans.count; plans.ms+=std::atof(took+13); }
     },nullptr);
     llama_backend_init();
     {
