@@ -43,10 +43,14 @@ double noise(uint64_t seed, int place, int token) {
     return -std::log(-std::log((double(x >> 12)+0.5)/double(uint64_t(1) << 52)));
 }
 
+template <class T> auto tell(T & i, int most, int) -> decltype((void)i.most) { i.most = most; }       // if the border has that field already
+template <class T> void tell(T &, int, long) {}
 struct Seq { Ids text; uint64_t chat = 0, used = 0; };
 struct Going { Ids text; int32_t token = 0; int rounds = 0, left = 0, over = 0; mp_choice choice{}; };          // a chat with rounds under way: what the chip knows and the caller does not
-// What lies in a state of fixed size (MP_TEST_STATE: its bytes): whose it is, and from which tokens it can go on.
-struct State { uint64_t chat; int32_t from, rows; };
+// What lies in a state of fixed size (MP_TEST_STATE: its bytes) or in a copy of one: who wrote it last, from which tokens it can go on, and the stamps of the text up to
+// each of them.
+constexpr uint32_t WRITTEN = 0x57a7e5;
+struct State { uint32_t is; uint64_t chat; int32_t from, rows; uint32_t stamp[1]; };
 struct Flight { mp_result result{}; std::vector<uint64_t> chats; std::set<uint64_t> places; };
 
 }  // namespace
@@ -66,6 +70,7 @@ struct mp_engine {
     int32_t (*stop)(void *) = nullptr;
     void * self = nullptr;
     Clock::time_point asked;
+    const int most = number("MP_TEST_MOST",MP_ROWS);        // rows of a round for all chats together
     bool asking = false;                        // stop is being asked, and it may not call the engine
 
     mp_engine(const char * path, int context) {
@@ -92,6 +97,7 @@ struct mp_engine {
         about.context = context;
         about.piece = number("MP_TEST_PIECE",1024);
         about.rows = MP_ROWS;
+        tell(about,most,0);
         about.together = number("MP_TEST_TOGETHER",4);
         about.ahead = number("MP_TEST_AHEAD",2);
         about.drafts = 1;
@@ -108,7 +114,7 @@ struct mp_engine {
         if (!stop || Clock::now()-asked < std::chrono::milliseconds(1)) return false;
         asked = Clock::now();
         asking = true;
-        const bool end = stop(self) != 0;
+        const bool end = stop(self) != 0 && !number("MP_TEST_WHOLE",0);       // asked, but a piece of this model runs to its end
         asking = false;
         return end;
     }
@@ -151,18 +157,35 @@ struct mp_engine {
         if (!about.state) return need(!p.state,"a state for a model without one");
         need(blocks.count(p.state) && blocks.at(p.state) == about.state,"no state, or one that was given back");
         State & s = *reinterpret_cast<State *>(p.state);
-        if (!p.stored && !goes_on) s = {p.chat,0,0};
-        need(s.chat == p.chat,"the state of another chat");
+        if (!p.stored && !goes_on) s = {WRITTEN,p.chat,0,0,{0}};
+        need(s.is == WRITTEN,"a state without tokens");
+        need(!goes_on || s.chat == p.chat,"the state of another chat");
         need(goes_on || (p.stored >= s.from && p.stored <= s.from+s.rows),"the state can't go on from there");
+        if (!goes_on) { uint32_t stamp = 0; for (int id : text(p)) stamp = next_stamp(stamp,id); need(s.stamp[p.stored-s.from] == stamp,"the state of another text"); }
+        s.chat = p.chat;
         used.insert(p.state);
     }
-    void mixed(const mp_part & p, int from, int rows) const { if (about.state) *reinterpret_cast<State *>(p.state) = {p.chat,from,rows}; }
+    void mixed(const mp_part & p, const Ids & before, const Ids & rows) const {
+        if (!about.state) return;
+        State & s = *reinterpret_cast<State *>(p.state);
+        need(sizeof(State)+4*rows.size() <= about.saved,"MP_TEST_STATE is too small");
+        s.from = int(before.size()); s.rows = int(rows.size());
+        s.stamp[0] = 0;
+        for (int id : before) s.stamp[0] = next_stamp(s.stamp[0],id);
+        for (size_t i = 0; i < rows.size(); ++i) s.stamp[i+1] = next_stamp(s.stamp[i],rows[i]);
+    }
+    bool is_state(uint64_t place, bool copies) const { const auto b = blocks.find(place); return about.state && b != blocks.end() && (b->second == about.state || (copies && b->second == about.saved)); }
     void copy(const mp_copy * all, int count, std::set<uint64_t> & used) {
         for (int i = 0; i < count; ++i) {
             const mp_copy & c = all[i];
             look(c.from,"a copy from a block that was given back"); look(c.to,"a copy to a block that was given back");
-            need(c.from != c.to && blocks[c.from] == blocks[c.to],"a copy needs two blocks of one size");
-            std::memcpy(reinterpret_cast<void *>(c.to),reinterpret_cast<const void *>(c.from),blocks[c.from]);
+            if (is_state(c.from,true) || is_state(c.to,true)) {
+                need(c.from != c.to && is_state(c.from,true) && is_state(c.to,true),"a state can only be copied to a state or to a copy of one");
+                need(flights.empty(),"a state can only be copied when nothing is under way");
+                need(reinterpret_cast<const State *>(c.from)->is == WRITTEN,"this state holds no tokens yet");
+                for (int k = 0; k < i; ++k) need(all[k].to != c.from && all[k].to != c.to,"two copies of states follow each other in one call");
+            } else need(c.from != c.to && blocks[c.from] == blocks[c.to],"a copy needs two blocks of one size");
+            std::memcpy(reinterpret_cast<void *>(c.to),reinterpret_cast<const void *>(c.from),std::min(blocks[c.from],blocks[c.to]));
             used.insert(c.from); used.insert(c.to);
         }
     }
@@ -262,7 +285,7 @@ struct mp_engine {
         Flight f;
         for (int c = 0; c < count; ++c) { settings(parts[c].choice); f.chats.push_back(parts[c].chat); }
         need(flights.empty() || flights.back().chats == f.chats,"another group while a round is under way");
-        for (int c = 0; c < count; ++c) places(parts[c],std::min(int(about.rows),MP_ROWS/count)*(int(flights.size())+1));
+        for (int c = 0; c < count; ++c) places(parts[c],std::min(about.rows,most/count)*(int(flights.size())+1));
         copy(copies,n,f.places);
         const std::set<uint64_t> others(f.chats.begin(),f.chats.end());
         need(int(others.size()) == count,"a chat twice in a round");
@@ -289,7 +312,7 @@ struct mp_engine {
             Ids rows{g.token};
             for (int i = int(g.text.size())-1; i > 0 && i > int(g.text.size())-200; --i) {
                 if (g.text[i] != rows[0]) continue;
-                for (int k = i+1; k < int(g.text.size()) && int(rows.size()) < std::min(1+GUESSES,MP_ROWS/count); ++k) rows.push_back(g.text[k]);
+                for (int k = i+1; int(rows.size()) < std::min(1+GUESSES,most/count); ++k) rows.push_back(k < int(g.text.size()) ? g.text[k] : rows[k-g.text.size()]);      // a text that repeats goes on
                 break;
             }
             for (size_t i = 0; i < rows.size(); ++i) add(*held[c],rows[i],int(g.text.size()+i),true);
@@ -311,7 +334,7 @@ struct mp_engine {
             }
             first += int(rows.size());
             store(parts[c],g.text,rows);            // the wrong ones too
-            mixed(parts[c],int(g.text.size()),int(rows.size()));
+            mixed(parts[c],g.text,rows);
             held[c]->text.insert(held[c]->text.end(),rows.begin(),rows.end());
             g.text.insert(g.text.end(),rows.begin(),rows.begin()+gain.count);
             cut(*held[c],int(g.text.size()));
@@ -350,7 +373,7 @@ struct mp_engine {
             if (f.result.stopped) llama_memory_seq_rm(llama_get_memory(ctx.get()),at(s),p.stored ? p.stored : -1,-1);
             else {
                 s.text.insert(s.text.end(),piece.ids.begin(),piece.ids.end());
-                mixed(p,p.stored,count);
+                mixed(p,known,piece.ids);
                 mp_gain & gain = f.result.part[0];
                 const int prompt = count-piece.guesses;
                 if (piece.guesses) gain.rows = 1+piece.guesses;
@@ -375,6 +398,11 @@ struct mp_engine {
             std::fprintf(stderr,"more states than chats in a round, or more than 1 GB of them\n");        // nobody would notice the refusal
             std::abort();
         }
+        // MP_TEST_SYSTEM: MB that the system has for everything but running states
+        static const int64_t system = int64_t(number("MP_TEST_SYSTEM",0)) << 20;
+        int64_t all = bytes == about.state ? 0 : int64_t(bytes);
+        for (const auto & b : blocks) if (b.second != about.state) all += int64_t(b.second);
+        need(!system || all <= system || bytes == about.state,"the system has no more memory");
         to.at = std::malloc(bytes);
         need(to.at,"no memory");
         std::memset(to.at,0xee,bytes);
@@ -417,7 +445,7 @@ int mp_soon(mp_engine * e, const int32_t * tokens, int32_t known, int32_t count)
 int32_t mp_back(const mp_engine * e, uint64_t place, int32_t stored) {
     if (!e->about.state) return 1;
     const State & s = *reinterpret_cast<const State *>(place);
-    return !e->going.count(s.chat) && stored >= s.from && stored <= s.from+s.rows;
+    return e->is_state(place,true) && s.is == WRITTEN && !(e->is_state(place,false) && e->going.count(s.chat)) && stored >= s.from && stored <= s.from+s.rows;
 }
 int mp_round(mp_engine * e, const mp_part * p, int32_t parts, const mp_copy * c, int32_t n) { return guarded(e,[&] { e->round(p,parts,c,n); }); }
 int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to) { e->stop = stop; e->self = self; return guarded(e,[&] { e->wait(*to); }); }

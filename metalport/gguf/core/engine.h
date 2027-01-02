@@ -81,4 +81,9 @@ private:
 };
 size_t row_bytes(const std::string & type, int64_t values);
 
+// Faults for tests, which don't come by themselves. CORE_FAULT=rows: the n-gram rows of a piece can't be read. copy, first, round: the chip stops the copies in front of a round, the first guesses of an answer, a round
+inline bool fault(const char * name) { const char * f = getenv("CORE_FAULT"); return f && !strcmp(f, name); }
+inline bool spoiled(id<MTLCommandBuffer> b, const char * name) { return b && (b.status == MTLCommandBufferStatusError || fault(name)); }
+inline const char * reason(id<MTLCommandBuffer> b) { return b.error ? b.error.localizedDescription.UTF8String : "a test wants it"; }
+
 }  // namespace core

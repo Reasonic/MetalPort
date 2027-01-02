@@ -11,7 +11,7 @@ def run(what, **more):
     env = {**os.environ, "MP_NOTE_STEPS": "1", "MP_DRAFT_MODEL": draft, "MP_ALIVE_MS": "2000", **more}
     p = subprocess.Popen([worker + "/metalport-engine", model, "8192", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env=env)
     first = json.loads(p.stdout.readline())
-    if "MP_MODELS" in more: time.sleep(12)          # they load behind the start
+    if "MP_MODELS" in more: time.sleep(45)          # they load behind the start, which takes up to half a minute
     def ask(n, messages):
         p.stdin.write(json.dumps(dict(id=n, messages=messages, max_tokens=60, predictor="mtp", rounded=True, reasoning="auto", chats_mb=1024, stream=True, how=True)).encode() + b"\n"); p.stdin.flush()
         ids = []

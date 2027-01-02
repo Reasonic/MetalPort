@@ -34,7 +34,7 @@ namespace core {
 
 constexpr int ROWS = 16, CHATS = 8;     // most rows of a check, and chats among them
 constexpr int PIECE = 256;              // most rows of a piece of a prompt. It goes through the same parts, with other ways
-constexpr int WIDEST = 512;             // the same for a model whose ways can do more (Qwen4). How long a piece really gets, Model::most says
+constexpr int WIDEST = 1024;            // the same for a model whose ways can do more (Qwen4). How long a piece really gets, Model::most says
 constexpr int BLOCK = 256;              // tokens of a block of a chat's memory
 
 // Buffer 0 of every kernel (core.metal has the same struct). Of the whole check, which only has `rows` and `open`, or after Encoder::chat(i) of
@@ -69,7 +69,7 @@ struct Layer {
     const Tensor & operator[](const char * name) const { return weights.at(name); }
 };
 struct Places {
-    Span scratch;           // SCRATCH bytes for the part alone, four times that for a piece of a prompt. Its content is lost when the part ends
+    Span scratch;           // SCRATCH bytes for the part alone, four times that for a piece of a prompt and eight times for more than 512 rows. Its content is lost when the part ends
     Span lines;             // Line [ROWS], of all chats. Attention needs them only for a tree: for a chain the numbers in Check say the same
     Guest guests[CHATS];
     int chats = 1;

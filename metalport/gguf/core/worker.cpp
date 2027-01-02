@@ -7,15 +7,19 @@
 #include "machine.h"
 #include "chat_files.h"
 #include "turns.h"
+#include "gguf.h"
 #include "log.h"
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <cstring>
+#include <fstream>
 #include <deque>
 #include <filesystem>
 #include <mach-o/dyld.h>
 #include <map>
 #include <sys/resource.h>
+#include <sys/sysctl.h>
 
 using around::Chat;
 using around::Done;
@@ -30,7 +34,7 @@ constexpr int OPENING_MIN = 32;         // a shorter beginning is not worth a ch
 // beginning, so it is always read in the same way: otherwise they could differ from one start of the server to the next.
 constexpr int OPENING_PIECE = 128;
 const bool GUESS = !std::getenv("MP_MARKUP") || std::atoi(std::getenv("MP_MARKUP"));           // 0: an answer's silent beginning is never guessed
-constexpr size_t CHATS_AUTO = size_t(1) << 30;
+size_t chats_auto = size_t(1) << 30;    // bytes. Another number may lie beside this program, see chats-mb.txt in main()
 constexpr int FILE_MIN = 256;           // a file has to save at least so many tokens more than what is in memory
 constexpr int AHEAD_REST = 100;         // ms without a line before the engine reads ahead
 constexpr int AHEAD_MIN = 8;            // tokens of an answer that are worth it
@@ -89,8 +93,9 @@ struct Ask {
     int silent = 0;             // tokens of the answer before its first visible text
     int ahead = 0, filed = 0;   // tokens that were read ahead since the request before, and those that a file brought back
     double file_ms = 0;
+    size_t above = 0;           // bytes above the limit of kept chats that it was given
     int held = 0, guessed = 0, rounds = 0, shared = 0, rows = 0, breaks = 0, rests = 0, again = 0, widths[MP_ROWS+1] = {};
-    double prompt_ms = 0, first_ms = 0, decode_ms = 0, sent_ms = 0, seen_ms = 0;       // sent: when the engine got its first piece. seen: when its first visible text was ready
+    double prompt_ms = 0, rounds_ms = 0, first_ms = 0, decode_ms = 0, words_ms = 0, soon_ms = 0, sent_ms = 0, seen_ms = 0;       // words: when its tokens were there. soon: when the engine knew them. sent: when its chat had its memory and the engine gets its first piece. seen: when its first visible text was ready
 
     int whole() const { return int(input.size()+out.size()); }
     bool writes() const { return chat && given == whole(); }
@@ -100,6 +105,10 @@ struct Ask {
         return ids;
     }
 };
+
+// Rows of a round for all chats together. Older engines have no such limit of their own.
+template <class T> auto most_of(const T & i, int) -> decltype(i.most) { return i.most; }
+template <class T> int most_of(const T &, long) { return MP_ROWS; }
 
 struct Worker {
     Words words;
@@ -118,6 +127,8 @@ struct Worker {
     const Turn * last = nullptr;
     Clock::time_point slice = Clock::now(), chosen_at;
     double span = TurnRule::slice();            // ms, of this slice
+    Clock::time_point relieved;                 // when memory was looked at
+    int tight = 1, dropped = 0;                 // what macOS said, and chats that left for it since the start
     static constexpr int HUNGRY = 3;
     FILE * const trace = std::getenv("MP_TRACE") ? std::fopen(std::getenv("MP_TRACE"),"w") : nullptr;      // each piece and round with its time, for tests
     const Clock::time_point began = Clock::now();
@@ -157,7 +168,7 @@ struct Worker {
 
     // The first state is used once before the first question, which would wait for new memory otherwise.
     void warm() {
-        if (machine.continues()) return;
+        if (!info.state) return;
         Ids ids(8,0);
         try { Answer answer; int opening = 0; ids = words.tokenize({{"messages",Json::array({{{"role","user"},{"content","x"}}})}},answer,opening); } catch (const std::exception &) {}       // no template
         Chat & chat = *store.open(ids,std::string(1,0)).chat;
@@ -166,7 +177,7 @@ struct Worker {
             mp_choice best{};                   // always the best token
             best.top_p = 1;
             machine.read(chat,ids.data(),count,int(ids.size())-count,count == int(ids.size()),0,best,1);
-            machine.wait([] { return false; });
+            check(!machine.wait([] { return false; }).front().stopped,"a piece was given up");
         }
         machine.leave(chat);
         store.close(chat);
@@ -217,7 +228,7 @@ struct Worker {
             reply({{"beginning",!standing.is_null()}});
         } else if (req.contains("chats_folder")) {
             write_ms = req.value("rest_ms",5000);
-            if (!machine.continues()) return reply({{"invalid","chats of this model are not kept yet"}});
+            if (!machine.files()) return reply({{"invalid","chats of this model are not kept yet"}});
             files.use(req.at("chats_folder"),uint64_t(req.at("most_mb").get<int>()) << 20,around::made_with({made_of.model,made_of.draft},made_of.kernels)+" "+req.value("build",""));
             reply({{"chats_folder",files.list.size()},{"usable",std::count_if(files.list.begin(),files.list.end(),[](const auto & f) { return f.number != 0; })}});
         } else if (req.value("reset",false)) {
@@ -235,6 +246,7 @@ struct Worker {
         const auto refuse = [&](const char * why) { Json line = {{"invalid",why}}; if (!a->id.is_null()) line["request"] = a->id; send(line); };
         int opening = 0;
         a->input = words.tokenize(req,a->answer,opening);
+        a->words_ms = ms(a->started);
         a->limit = req.at("max_tokens");
         a->stream = req.value("stream",false);
         a->eos = req.value("stop_eos",true);
@@ -257,7 +269,7 @@ struct Worker {
         if (!(w.temperature >= 0 && w.top_p > 0 && w.top_p <= 1 && w.min_p >= 0 && w.min_p <= 1 && w.top_k >= 0)) return refuse("invalid temperature, top_k, top_p or min_p");
         if (a->input.empty() || a->limit <= 0 || int(a->input.size()) > context-a->limit) return refuse("prompt and output exceed context or empty input");
         for (int id : a->input) if (id < 0 || id >= info.vocab) return refuse("invalid input token");
-        if (room) wanted = room < 0 ? CHATS_AUTO : size_t(room) << 20;
+        if (room) wanted = room < 0 ? chats_auto : size_t(room) << 20;
         asked = true;
         a->how = req.value("how",false);
         if (req.contains("repeat")) for (const auto & s : req.at("repeat")) a->repeat.push_back({s.at(0).get<int>(),s.at(1).get<Ids>()});
@@ -392,15 +404,16 @@ struct Worker {
             {"stats",{
                 {"predictor","own"},{"asked",a.mode},{"prompt_n",n},{"cache_n",a.held},{"held_n",a.held},{"ahead_n",a.ahead},{"from_file",a.filed > 0},{"file_n",a.filed},{"file_ms",a.file_ms},{"fresh_n",n-a.held},{"predicted_n",made},{"again_n",a.again},{"markup_n",a.guessed},
                 {"draft_n",a.rows-a.rounds},{"accepted_n",accepted},{"widths",widths},{"rounds",a.rounds},{"shared_rounds",a.shared},{"breaks",a.breaks},{"rests",a.rests},{"aside_ms",a.aside_ms},{"unsent_n",a.unsent},
-                {"prompt_ms",a.prompt_ms},{"sent_ms",a.sent_ms},{"first_ms",a.first_ms},{"seen_ms",a.seen_ms},{"decode_ms",a.decode_ms},
+                {"prompt_ms",a.prompt_ms},{"rounds_ms",a.rounds_ms},{"words_ms",a.words_ms},{"soon_ms",a.soon_ms},{"sent_ms",a.sent_ms},{"first_ms",a.first_ms},{"seen_ms",a.seen_ms},{"decode_ms",a.decode_ms},
                 {"prompt_tps",!a.held && a.prompt_ms > 0 ? Json(1000.0*n/a.prompt_ms) : Json()},
                 {"decode_tps",made > 1 && a.decode_ms > 0 ? Json(1000.0*(made-1)/a.decode_ms) : Json()},
-                {"files_n",files.list.size()},{"chats_n",store.resting()},{"chats_bytes",store.total+machine.state_bytes()},{"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(a.started)}
+                {"files_n",files.list.size()},{"chats_n",store.resting()},{"chats_bytes",store.total+machine.state_bytes()},{"above_bytes",a.chat ? a.chat->above : a.above},{"pressure",tight},{"dropped_n",dropped},{"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(a.started)}
             }}
         };
         if (a.how && a.chat) { auto & how = line["how"] = Json::array(); for (const auto & s : a.chat->steps) if (s.at < n) how.push_back(Json::array({s.at,s.ids})); }
         if (a.answer.active) line["message"] = {{"reasoning_content",a.answer.reasoning},{"content",a.stops.list.empty() ? a.answer.content : a.shown}};
         if (trace) std::fprintf(trace,"%.0f ends %s: %d known, %d written, %d rounds\n",ms(began),a.id.dump().c_str(),a.held,made,a.rounds);
+        line["switched_off"] = switched_off();
         if (!a.id.is_null()) line["request"] = a.id;
         return line;
     }
@@ -420,18 +433,24 @@ struct Worker {
         if (told.size() > AHEAD_CHATS) told.pop_back();
     }
     void rest(Ask & a, bool keep) {
-        if (a.chat) machine.leave(*a.chat);
-        if (a.chat && keep && machine.continues() && a.chat->length()) {
-            if (a.given < int(a.input.size())) store.point(*a.chat);        // it stopped in its prompt and may go on from there
-            store.rest(*a.chat);
-        }
-        else if (a.chat) store.close(*a.chat);
+        if (!a.chat) return;
+        const size_t above = a.chat->above;
+        keep = keep && machine.continues() && a.chat->length();
+        if (keep && (a.out.empty() || a.given < int(a.input.size()))) machine.point(*a.chat);      // it stopped in its prompt and may go on from there
+        settled(*a.chat,keep);
+        a.above = above;
         a.chat = nullptr;
+    }
+    // Nothing of it is under way any more.
+    void settled(Chat & c, bool keep) {
+        machine.leave(c);
+        if (keep && !(info.state && c.points.empty())) store.rest(c); else store.close(c);
     }
 
     // ---- work
 
     void absorb(const std::function<bool()> & stop = {}) {
+        relieve();
         const auto whose = flights.front();
         const auto all = machine.wait(stop ? stop : [] { return false; });
         flights.pop_front();
@@ -443,6 +462,7 @@ struct Worker {
             const bool wrote = !reading;
             if (wrote) {
                 ++a.rounds;
+                a.rounds_ms += d.ms;            // of the whole round, also if others share it
                 a.rows += d.rows;
                 ++a.widths[std::min(d.rows,int(MP_ROWS))];
                 a.shared += all.size() > 1;
@@ -458,8 +478,8 @@ struct Worker {
             if (!wrote) {
                 take(a,a.given-had);
                 a.turn.left = a.whole()-a.given;
-                if (a.out.empty() && a.given == int(a.input.size())) store.point(*a.chat);
-                else if (a.fork && a.chat->length() == a.fork) store.point(*a.chat,true);
+                if (a.out.empty() && a.given == int(a.input.size())) machine.point(*a.chat);
+                else if (a.fork && a.chat->length() == a.fork) machine.point(*a.chat,true);
             }
             a.begins = true;
             for (size_t i = 0; i < d.tokens.size() && (!a.done || a.stops.found); ++i) emit(a,d.tokens[i],i+1 == d.tokens.size());
@@ -475,12 +495,62 @@ struct Worker {
         const Ids ids = a.part(a.chat->length(),count);
         store.accept(*a.chat,ids.data(),count);
     }
+    // macOS says when memory is short, also because of other programs: 1 normal, 2 a warning, 4 critical. MP_TEST_PRESSURE: a file with that number.
+    static int pressure() {
+        static const char * test = std::getenv("MP_TEST_PRESSURE");
+        int level = 1;
+        if (test) { std::ifstream(test) >> level; return level; }
+        size_t size = sizeof(level);
+        return sysctlbyname("kern.memorystatus_vm_pressure_level",&level,&size,nullptr,0) ? 1 : level;
+    }
+    // Then chats that rest go: one a second with a warning, all at once if it is critical. That is never silent, as their next questions take longer.
+    // The Neural Engine's models load behind the start. Only a longer piece shows that they are there, so the log says when, or that it took too long.
+    int neural_from = 0, neural_piece = 0;
+    Clock::time_point neural_since;
+    void await_neural(int from) { waits_for_it = true; neural_from = from; neural_piece = info.piece; neural_since = Clock::now(); }
+    void neural() {
+        mp_info now{};
+        mp_about(machine.engine.at,&now);
+        const double waited = ms(neural_since)/1e3;
+        if (now.piece > neural_piece) std::fprintf(stderr,"Neural Engine: ready for prompts from %d tokens, %.1f s after the start\n",neural_from,waited);
+        else if (waited > 60) std::fprintf(stderr,"Neural Engine: NOT ready 60 s after the start, the graphics chip reads alone\n");
+        else return;
+        neural_from = 0;
+        reads_along = now.piece > neural_piece;
+        machine.engine.info.piece = now.piece;
+    }
+    // The engine turns it off for good when it failed twice. Asked after every prompt. What is off stands in the last line of each answer.
+    bool waits_for_it = false, reads_along = false;
+    void look() {
+        if (!waits_for_it || neural_from) return;
+        mp_info now{};
+        mp_about(machine.engine.at,&now);
+        machine.engine.info.piece = now.piece;
+        reads_along = now.piece > neural_piece;
+    }
+    Json switched_off() const { return waits_for_it && !neural_from && !reads_along ? Json::array({"Neural Engine"}) : Json::array(); }
+    void relieve() {
+        static const double every = std::getenv("MP_TEST_PRESSURE") ? 20 : 1000;
+        if (ms(relieved) < every) return;
+        relieved = Clock::now();
+        if (neural_from) neural();
+        const int level = pressure();
+        if (level != tight) std::fprintf(stderr,"memory: macOS reports level %d, %d chats are kept in %.0f MB\n",level,store.resting(),double(store.total)/1e6);
+        tight = level;
+        if (level < 2) return;
+        int gone = 0;
+        if (level >= 4) { gone = store.resting(); store.clear(); }
+        else gone = store.thin();
+        if (!gone) return;
+        dropped += gone;
+        std::fprintf(stderr,"memory: %d of the kept chats left, %d stay in %.0f MB\n",gone,store.resting(),double(store.total)/1e6);
+    }
     void land() { while (!flights.empty()) absorb(); }
 
     // What a new request wants of the engine. It may come while the engine asks whether to stop a piece, and then the engine can't be called.
     void settle() {
         if (wanted) store.bound(std::exchange(wanted,0));
-        for (auto & a : asks) if (!std::exchange(a->told,true)) machine.soon(a->input,0);
+        for (auto & a : asks) if (!std::exchange(a->told,true)) { machine.soon(a->input,store.known(a->input,a->salt)); a->soon_ms = ms(a->started); }
     }
     // Ends and begins chats. Both only when nothing of them is under way.
     void arrange() {
@@ -648,7 +718,7 @@ struct Worker {
             check(machine.room(c,n) == Room::ready,"no room for these steps");
             if (!last) {
                 machine.read(c,s.ids.data(),n,1,false,0,a.choice,a.limit);
-                machine.wait([] { return false; });
+                check(!machine.wait([] { return false; }).front().stopped,"a piece was given up");
                 if (NOTE) c.steps.push_back(s);
                 store.accept(c,s.ids.data(),n);
                 continue;
@@ -676,8 +746,14 @@ struct Worker {
         int most = machine.cut(*a.chat,count+guesses,guesses);
         most = std::min(most,largest(a,waits,written));
         if (count+guesses > most) { count = std::min(count-(guesses > 0),most); guesses = 0; }      // the last piece keeps a token for them
-        for (Room room; (room = machine.room(*a.chat,count+guesses)) != Room::ready; count = std::max(1,count/2), guesses = 0) {       // fewer may still fit
+        for (Room room; (room = machine.room(*a.chat,count+guesses)) != Room::ready; count = count > 64 ? count/64*32 : std::max(1,count/2), guesses = 0) {       // fewer may still fit
             if (room == Room::later) return false;
+            if (count == 1 && a.chat->start) {      // the system itself has no more memory, not even for one more block. Without the copy that it begins with there is more, but then it has to be read again
+                store.anew(*a.chat);
+                a.given = a.held = a.fork = 0;
+                a.turn.left = a.whole();
+                return piece(a,others,written);
+            }
             if (count == 1) return refuse(a);
         }
         Ids ids = a.part(a.given,count);
@@ -703,6 +779,7 @@ struct Worker {
             return a.left || pressed(a,count);
         });
         reading = false;
+        look();
         if (a.breaks == broken) pieces.took(count,ms(t)); else a.turn.lost += ms(t);
         return true;
     }
@@ -728,7 +805,7 @@ struct Worker {
                 if (room == Room::ready) go.push_back(a);
                 else if (room == Room::never && !a->flying) refuse(*a);
             }
-            if (go.empty() || (!flights.empty() && go != flights.back())) break;       // another group begins when nothing is under way
+            if (go.empty() || (!flights.empty() && (go != flights.back() || machine.copies_wait()))) break;        // another group begins when nothing is under way, and so does a copy of a state
             std::vector<Machine::Next> chats;
             for (Ask * a : go) { chats.push_back({a->chat,&a->choice,a->out.back(),a->limit-int(a->out.size())}); ++a->flying; }
             flights.push_back(go);
@@ -799,9 +876,8 @@ struct Worker {
             ahead_n += count;
         }
         const bool whole = chat.length() == end;
-        if (chat.length() > got.kept) store.point(chat);        // the next question goes on from here
-        if (chat.points.empty()) store.close(chat);             // it only shares what another one has
-        else store.rest(chat);
+        if (chat.length() > got.kept) machine.point(chat);      // the next question goes on from here
+        settled(chat,!chat.points.empty());                     // or it only shares what another one has
         if (whole || !room) done();
     }
 
@@ -822,15 +898,16 @@ struct Worker {
         Chat & chat = *store.open(ids).chat;
         while (chat.length()+1 < int(ids.size())) {
             const int count = std::min(machine.cut(chat,int(ids.size())-1-chat.length()),OPENING_PIECE);
-            if (machine.room(chat,count) != Room::ready) { store.close(chat); return; }
+            if (machine.room(chat,count) != Room::ready) { settled(chat,false); return; }
             machine.read(chat,ids.data()+chat.length(),count,int(ids.size())-1-chat.length()-count,false,0,{},1);
-            machine.wait([] { return false; });
+            check(!machine.wait([] { return false; }).front().stopped,"a piece was given up");
             if (NOTE) chat.steps.push_back({chat.length(),Ids(ids.begin()+chat.length(),ids.begin()+chat.length()+count)});
             store.accept(chat,ids.data()+chat.length(),count);
         }
-        store.point(chat);
-        store.rest(chat);
-        chat.fixed = true;
+        machine.point(chat);
+        const bool there = !chat.points.empty();
+        settled(chat,there);
+        if (there) chat.fixed = true;
     }
     void forget_beginning() {
         tried.clear();
@@ -840,13 +917,17 @@ struct Worker {
     // Until a line comes: what makes later questions faster, each after its own rest, the soonest first.
     void idle() {
         const auto since = Clock::now();
+        double eased = 0;                       // for memory
+        double seen = 0;                        // for the Neural Engine
         double looked = 0;                      // for the template's beginning, whose date may change
         while (!lines.waiting(0)) {
             double next = INFINITY;
             const auto due = [&](double at) { next = std::min(next,at); return ms(since) >= at; };
             if (!told.empty() && due(AHEAD_REST)) read_ahead();
             else if (!standing.is_null() && due(looked+(!tried.empty() ? standing.value("every_ms",60000) : asked ? standing.value("rest_ms",500) : 0))) { prepare(); looked = ms(since); }
-            else if (unwritten() && due(write_ms)) write([&] { return lines.waiting(0); });
+            else if (unwritten() && due(tight > 1 ? 0 : write_ms)) write([&] { return lines.waiting(0); });
+            else if (neural_from && due(seen+500)) { neural(); seen = ms(since); }
+            else if (store.resting() && due(eased+(tight > 1 ? 1000 : 5000))) { relieve(); eased = ms(since); }
             else lines.waiting(next == INFINITY ? -1 : std::max(1,int(std::ceil(next-ms(since)))));
         }
     }
@@ -885,6 +966,24 @@ struct Worker {
 
 }  // namespace
 
+// A file beside this program that holds one whole number, with or without space around it. -1: no file. -2: something else is in it, or the number is outside.
+int number_in(const std::filesystem::path & file, int least, int most) {
+    std::ifstream f(file);
+    if (!f) return -1;
+    std::string word, more;
+    if (!(f >> word) || f >> more || word.size() > 9 || word.find_first_not_of("0123456789") != std::string::npos) return -2;
+    const int n = std::stoi(word);
+    return n >= least && n <= most ? n : -2;
+}
+bool is_qwen4(const char * model) {
+    gguf_init_params only{true,nullptr};
+    gguf_context * g = gguf_init_from_file(model,only);
+    const int64_t at = g ? gguf_find_key(g,"general.architecture") : -1;
+    const bool yes = at >= 0 && !std::strncmp(gguf_get_val_str(g,at),"qwen4",5);
+    if (g) gguf_free(g);
+    return yes;
+}
+
 int main(int argc, char ** argv) try {
     if (argc < 3) return 2;
     common_log_set_verbosity_thold(-1);         // its warnings may hold text of an answer, and the server logs what comes from here
@@ -898,12 +997,26 @@ int main(int argc, char ** argv) try {
         uint32_t size = sizeof self;
         check(!_NSGetExecutablePath(self,&size),"where is this program?");
         const auto here = std::filesystem::path(self).parent_path();
+        // chats-mb.txt: MB for kept chats, if nobody names another number. 64 to 65536
+        if (const int mb = number_in(here/"chats-mb.txt",64,65536); mb > 0) { chats_auto = size_t(mb)*1000*1000; std::fprintf(stderr,"chats: at most %d MB, by chats-mb.txt\n",mb); }
+        else if (mb == -2) std::fprintf(stderr,"chats: chats-mb.txt doesn't hold a number from 64 to 65536, so it's %.0f MB\n",double(chats_auto)/1e6);
+        // long-prompts.txt: from how many tokens on the Neural Engine helps to read a prompt of Qwen4. Only for that model, because Muse would obey the same setting.
+        std::string neural;
+        int from = 0;
+        if (is_qwen4(argv[1])) {
+            const int n = number_in(here/"long-prompts.txt",17,4096);
+            if (const char * set = std::getenv("CORE_LONG")) { from = std::atoi(set); neural = "prompts from "+std::string(set)+" tokens, by CORE_LONG"; }
+            else if (n > 0) { setenv("CORE_LONG",std::to_string(n).c_str(),1); from = n; neural = "prompts from "+std::to_string(n)+" tokens, by long-prompts.txt"; }
+            else neural = n == -1 ? "off, no long-prompts.txt" : "off, long-prompts.txt doesn't hold a number from 17 to 4096";
+            std::fprintf(stderr,"Neural Engine: %s\n",neural.c_str());
+        }
         const auto setting = [](const char * name, std::string usual) { const char * v = std::getenv(name); return v ? std::string(v) : usual; };
         Worker worker({setting("MP_KERNELS",here/"kernels"),argv[1],setting("MP_DRAFT_MODEL",""),setting("MP_MODELS",setting("MP_SHARE",""))},std::stoi(argv[2]));
         const auto & info = worker.info;
-        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",worker.machine.continues()},{"chats_folder",worker.machine.continues()},{"cancel",true},{"turns",true},{"alive",worker.alive_ms > 0},{"samples",true},{"stop_texts",true},{"together",info.together},{"rows",info.rows},
-              {"architecture",info.architecture},{"hybrid",false},{"vocab",info.vocab},{"plugin",info.drafts ? "dflash2" : "none"},{"mtp",info.drafts != 0},{"max_depth",15},
+        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",worker.machine.continues()},{"chats_folder",worker.machine.files()},{"cancel",true},{"turns",true},{"alive",worker.alive_ms > 0},{"samples",true},{"stop_texts",true},{"together",info.together},{"rows",info.rows},{"most",most_of(info,0)},
+              {"architecture",info.architecture},{"neural_engine",neural},{"hybrid",false},{"vocab",info.vocab},{"plugin",info.drafts ? "dflash2" : "none"},{"mtp",info.drafts != 0},{"max_depth",15},
               {"unproven_drafting","the fast engine"},{"load_ms",ms(t)}});
+        if (from) worker.await_neural(from);
         worker.run();
     }
     llama_backend_free();

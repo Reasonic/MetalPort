@@ -25,6 +25,10 @@ def install(backend, own, out):
     shutil.copy2(own / WORKER, fast / WORKER)
     shutil.rmtree(fast / "kernels", ignore_errors=True)         # of an older worker of ours
     shutil.copytree(own / "kernels", fast / "kernels")
+    for name in ("chats-mb.txt", "long-prompts.txt"):          # settings beside the program, one number each
+        (fast / name).unlink(missing_ok=True)
+        if (own / name).exists():
+            shutil.copy2(own / name, fast / name)
     (fast / (WORKER + ".json")).write_text(json.dumps({n: gguf.sha(fast / n) for n in (*LIBS, WORKER)}, sort_keys=True))
     label.update(architectures=["muse-glimmer", "qwen4exp"], sha256={n: gguf.sha(fast / n) for n in modes.BOUND})
     (fast / modes.LABEL).write_text(json.dumps(label, indent=2, sort_keys=True) + "\n")

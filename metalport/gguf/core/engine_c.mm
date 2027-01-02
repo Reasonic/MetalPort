@@ -253,8 +253,8 @@ static void sit(mp_engine * e, mp_engine::Seat & s, const mp_part & p, const Beg
     e->model->text(*s.chat, 0, p.text, p.stored);
 }
 static void states_of(mp_engine * e, size_t seat) { if (e->place) e->model->lend_states(*e->seats[seat].chat, {state_at(e, e->seats[seat].state, false), PAGE}); }
-// A check of this seat counts: its state is in the other place now
-static void counted(mp_engine * e, mp_engine::Seat & s, const Held & held) { auto & h = *head_of(state_at(e, s.state, false)); s.at ^= 1; h.last = s.at; h.place[s.at] = held; s.text = held.text[held.rows]; }
+// A check of this seat counts: its state is in place `at` now
+static void counted(mp_engine * e, mp_engine::Seat & s, int at, const Held & held) { auto & h = *head_of(state_at(e, s.state, false)); s.at = at; h.last = s.at; h.place[s.at] = held; s.text = held.text[held.rows]; }
 static void busy(mp_engine * e, const mp_engine::Seat & s, int more) { if (e->place) head_of(state_at(e, s.state, false))->busy += more; }
 static Wish wish_of(const mp_engine * e, const mp_choice & c) {
     need(c.ends_count >= 0 && c.ends_count <= MP_ENDS, "too many tokens that end an answer");
@@ -301,7 +301,7 @@ int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t co
         states_of(e, CHATS);
         busy(e, e->seats[CHATS], 1);
         e->seats[CHATS].text = mixed(b.text, tokens, e->place ? count : 0);
-        e->writer->start(chat, tokens, count, more, guesses);
+        e->writer->start(chat, tokens, count, more, guesses, last);
         e->reading = true; e->last = last; e->wish = w; e->count = count;
         e->sent = {{now(), made}};
         e->stopped = false;
@@ -379,7 +379,8 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
             busy(e, e->seats[CHATS], -1);
             if (e->place && wanted) {
                 Held held{1, chat.stored, 0, {e->seats[CHATS].text}};
-                counted(e, e->seats[CHATS], held);
+                // One piece moves the state to the other place, two that went through in turns (Model::read_together) bring it back to the first, and only the model knows how many they were
+                counted(e, e->seats[CHATS], fault("place") ? 1 - chat.turn : chat.turn, held);
                 // A longer piece may go through both places (Model::in_sets)
                 if (e->count > ROWS) head_of(state_at(e, e->seats[CHATS].state, false))->place[1 - e->seats[CHATS].at].good = 0;
             }
@@ -416,7 +417,7 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
                         // The check's rows that stay: the token that was the newest, and all new ones but the last
                         Held held{1, before[i], int32_t(r[i].kept), {s.text}};
                         for (int k = 0; k < held.rows; ++k) { held.text[k + 1] = mixed(held.text[k], s.token); s.token = int32_t(r[i].tokens[k]); }
-                        counted(e, s, held);
+                        counted(e, s, 1 - s.at, held);
                     }
                 }
                 to->part[i].count = int32_t(r[i].kept); to->part[i].rows = int32_t(r[i].rows); to->part[i].over = int32_t(r[i].done);
@@ -426,7 +427,7 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
         }
         if (id<MTLCommandBuffer> made = e->sent.front().copies) {         // in front of what has just ended, so it is over
             [made waitUntilCompleted];
-            if (made.status == MTLCommandBufferStatusError) fail("the chip stopped a copy: %s", made.error.localizedDescription.UTF8String);
+            if (spoiled(made, "copy")) fail("the chip stopped a copy: %s", reason(made));
         }
         const double at = now();
         to->ms = at - std::max(e->since, e->sent.front().at);

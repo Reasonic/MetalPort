@@ -272,6 +272,148 @@ template<short GROUPS, short QUADS, short HEADS> kernel void attention_look(cons
         out[h*WIDE/4 + place] = v/all/(1 + exp(-products[(h*2 + 1)*WIDE/4 + place]));
     }
 }
+// A piece's look with 8x8 matrices: a thread group has the 8 heads that share keys and values, for ROWS rows behind each other, and reads the groups of tokens that any of these rows looks at.
+// The rows' lists become one: a group's number, and above it a bit for each row that has it. The group that isn't complete yet belongs to its row's. In no order that means something. The first word is how many they are
+constant int JOINED = TOP + 1;                      // groups of a row, at most
+constant uint NUMBER = (1 << 24) - 1;
+// Groups: sets of ROWS rows
+template<int ROWS> kernel void attention_join(constant Check & c [[buffer(0)]], device const uint * list [[buffer(1)]], device uint * joined [[buffer(2)]],
+        uint at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]], ushort sgs [[simdgroups_per_threadgroup]]) {
+    threadgroup uchar who[ROWS][JOINED];            // the rows that have it, 0 if an earlier row has it too
+    threadgroup uint counts[32];
+    uint have[ROWS], open[ROWS];                    // complete groups of a row, and its group that isn't
+    EVERY (short r = 0; r < ROWS; ++r) {
+        const uint row = min(at*ROWS + r, c.rows - 1), total = c.stored + row + 1;
+        have[r] = list[row*LIST + TOP]; open[r] = total%FOUR ? total/FOUR : NUMBER;
+    }
+    joined += at*(ROWS*JOINED + 1);
+    const uint last = min(c.stored + at*ROWS + ROWS, c.stored + c.rows) - 1;
+    if ((last + 1)/FOUR <= uint(TOP)) {             // every row has all its groups: the same order as in a piece that doesn't choose
+        for (uint n = sg*32 + lane; n <= last/FOUR; n += sgs*32) joined[1 + n] = n | ~NUMBER;
+        if (sg == 0 && lane == 0) joined[0] = last/FOUR + 1;
+        return;
+    }
+    uint mine = 0;
+    EVERY (short r = 0; r < ROWS; ++r) {
+        device const uint * own = list + min(at*ROWS + r, c.rows - 1)*LIST;
+        for (uint n = sg*32 + lane; n < have[r] + 1; n += sgs*32) {
+            const uint g = n == have[r] ? open[r] : own[n];
+            uint bits = g == NUMBER ? 0 : 1 << r;
+            EVERY (short o = 0; o < ROWS; ++o) if (o != r && bits) {
+                device const uint * other = list + min(at*ROWS + o, c.rows - 1)*LIST;
+                uint low = 0, high = have[o];       // the first one that isn't before g
+                while (low < high) { const uint mid = (low + high)/2; if (other[mid] < g) low = mid + 1; else high = mid; }
+                if (g == open[o] || (low < have[o] && other[low] == g)) bits = o < r ? 0 : bits | 1 << o;
+            }
+            who[r][n] = bits; mine += bits != 0;
+        }
+    }
+    mine = simd_sum(mine);
+    if (lane == 0) counts[sg] = mine;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    uint place = 1, all = 0;
+    for (short i = 0; i < sgs; ++i) { place += i < sg ? counts[i] : 0; all += counts[i]; }
+    if (sg == 0 && lane == 0) joined[0] = all;
+    EVERY (short r = 0; r < ROWS; ++r) {
+        device const uint * own = list + min(at*ROWS + r, c.rows - 1)*LIST;
+        for (uint first = sg*32; first < have[r] + 1; first += sgs*32) {
+            const uint n = first + lane, bits = n < have[r] + 1 ? who[r][n] : 0, take = bits != 0, where = place + simd_prefix_exclusive_sum(take);
+            if (take) joined[where] = (n == have[r] ? open[r] : own[n]) | bits << 24;
+            place += simd_sum(take);
+        }
+    }
+}
+// The lanes that have the same queries of a matrix, and other tokens
+template<typename F> inline float2 over_tokens(float2 v, F f) { v = f(v, simd_shuffle_xor(v, 2)); v = f(v, simd_shuffle_xor(v, 4)); return f(v, simd_shuffle_xor(v, 16)); }
+struct Largest { float2 operator()(float2 a, float2 b) const { return max(a, b); } };
+struct Added { float2 operator()(float2 a, float2 b) const { return a + b; } };
+inline int line_of(short r, short h) { return (r*QUERIES + h)*2*WIDE/4; }          // where a query of a row begins
+inline uint entry_of(device const uint * joined, bool listed, uint n) { return listed ? joined[1 + n] : n | ~NUMBER; }
+inline device const half4 * keys_of(device const Block * table, uint at, uint g, uint side) { return (device const half4 *) (table[g*FOUR/BLOCK].at + at) + (g%(BLOCK/FOUR)*FOUR*SHARED + side)*WIDE/4; }
+// 8 SIMD groups take turns of TILES*8 tokens: the scores of their tokens, then all look for each query's largest score so far, then each adds 32 of the 256 values of all tokens of the turn. Writes the queries back as they are used.
+// Groups: SHARED x sets of ROWS rows
+template<short ROWS, short TILES> kernel void attention_look_joined(constant Check & c [[buffer(0)]], device float4 * products [[buffer(1)]], device const float4 * gamma [[buffer(2)]], device const Block * table [[buffer(3)]],
+        device const uint * joined [[buffer(4)]], device float4 * out [[buffer(5)]], constant Share & p [[buffer(30)]],
+        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]], ushort sg [[simdgroup_index_in_threadgroup]]) {
+    constexpr int TOKEN = SHARED*WIDE/4, SIDE = QUERIES/SHARED, ENTRIES = 2*TILES, TURN = 8*ENTRIES;
+    threadgroup float2 weight[8][TILES][ROWS][32], tops[8][ROWS][4];
+    const short fm = fm_of(lane), fn = fn_of(lane);
+    const uint row = at.y*ROWS, last = c.stored + c.rows - 1;
+    joined += at.y*(ROWS*JOINED + 1);
+    const uint count = p.groups ? joined[0] : min(c.stored + row + ROWS - 1, last)/FOUR + 1;
+    products += (row*QUERIES + at.x*SIDE)*2*WIDE/4; out += (row*QUERIES + at.x*SIDE)*WIDE/4;
+    EVERY (short i = 0; i < ROWS; ++i) {
+        const short n = sg*ROWS + i, r = n/SIDE;
+        device float4 * v = products + line_of(r, n%SIDE) + lane;
+        const float4 a = v[0], b = v[32];
+        const float f = 1/sqrt(simd_sum(dot(a, a) + dot(b, b))/WIDE + EPS)/sqrt(float(WIDE));
+        v[0] = turned(a*f*gamma[lane], lane, c.first + row + r); v[32] = b*(f*gamma[lane + 32]);
+    }
+    threadgroup_barrier(mem_flags::mem_device);
+    float2 top[ROWS], sum[ROWS];
+    simdgroup_float8x8 result[4][ROWS];             // values 4*fm + s of this SIMD group's 32, for two queries
+    EVERY (short r = 0; r < ROWS; ++r) { top[r] = NOTHING; sum[r] = 0; EVERY (short s = 0; s < 4; ++s) result[s][r] = zero(); }
+    for (uint first = 0; first < count; first += TURN) {
+        simdgroup_float8x8 score[TILES][ROWS];
+        device const half4 * key[TILES];
+        uint word[TILES];
+        EVERY (short t = 0; t < TILES; ++t) {
+            const uint n = first + sg*ENTRIES + t*2 + fm/4, e = entry_of(joined, p.groups, min(n, count - 1));
+            word[t] = n < count ? e : e & NUMBER;
+            key[t] = keys_of(table, p.at, e & NUMBER, at.x) + fm%4*TOKEN + fn;
+            EVERY (short r = 0; r < ROWS; ++r) score[t][r] = zero();
+        }
+        EVERY (short b = 0; b < WIDE/32; ++b) {
+            float4 q0[ROWS], q1[ROWS];
+            EVERY (short r = 0; r < ROWS; ++r) { q0[r] = products[line_of(r, fn) + b*8 + fm]; q1[r] = products[line_of(r, fn + 1) + b*8 + fm]; }
+            EVERY (short t = 0; t < TILES; ++t) {
+                const float4 k0 = float4(key[t][b*8]), k1 = float4(key[t][b*8 + 1]);
+                EVERY (short s = 0; s < 4; ++s) { const simdgroup_float8x8 k = held(k0[s], k1[s]); EVERY (short r = 0; r < ROWS; ++r) simdgroup_multiply_accumulate(score[t][r], k, held(q0[r][s], q1[r][s]), score[t][r]); }
+            }
+        }
+        float2 x[TILES][ROWS];
+        EVERY (short r = 0; r < ROWS; ++r) {
+            float2 most = NOTHING;
+            EVERY (short t = 0; t < TILES; ++t) {
+                const bool seen = (word[t] >> (24 + r) & 1) && (word[t] & NUMBER)*FOUR + fm%4 <= min(c.stored + row + r, last);
+                x[t][r] = seen ? float2(score[t][r].thread_elements()[0], score[t][r].thread_elements()[1]) : float2(NOTHING);
+                most = max(most, x[t][r]);
+            }
+            most = over_tokens(most, Largest());
+            if (fm == 0) tops[sg][r][fn/2] = most;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        EVERY (short r = 0; r < ROWS; ++r) {
+            float2 most = top[r];
+            EVERY (short i = 0; i < 8; ++i) most = max(most, tops[i][r][fn/2]);
+            const float2 less = exp(top[r] - most);
+            top[r] = most; sum[r] *= less;
+            EVERY (short s = 0; s < 4; ++s) { result[s][r].thread_elements()[0] *= less.x; result[s][r].thread_elements()[1] *= less.y; }
+            EVERY (short t = 0; t < TILES; ++t) { const float2 w = select(exp(x[t][r] - most), float2(0), x[t][r] == NOTHING); sum[r] += w; weight[sg][t][r][lane] = w; }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        for (short i = 0; i < 8; ++i) EVERY (short t = 0; t < TILES; ++t) {
+            const uint n = first + i*ENTRIES + t*2 + fn/4;
+            device const half4 * value = keys_of(table, p.at, entry_of(joined, p.groups, min(n, count - 1)) & NUMBER, at.x) + VALUES_AT/8 + fn%4*TOKEN + sg*8 + fm;
+            const float4 v0 = float4(value[0]), v1 = float4(value[TOKEN]);
+            simdgroup_float8x8 w[ROWS];
+            EVERY (short r = 0; r < ROWS; ++r) { const float2 y = weight[i][t][r][lane]; w[r] = held(y.x, y.y); }
+            EVERY (short s = 0; s < 4; ++s) { const simdgroup_float8x8 v = held(v0[s], v1[s]); EVERY (short r = 0; r < ROWS; ++r) simdgroup_multiply_accumulate(result[s][r], v, w[r], result[s][r]); }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    EVERY (short r = 0; r < ROWS; ++r) { const float2 all = over_tokens(sum[r], Added()); if (fm == 0) tops[sg][r][fn/2] = all; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    EVERY (short r = 0; r < ROWS; ++r) {
+        float2 all = 0;
+        EVERY (short i = 0; i < 8; ++i) all += tops[i][r][fn/2];
+        EVERY (short e = 0; e < 2; ++e) {
+            float4 v;
+            EVERY (short s = 0; s < 4; ++s) v[s] = result[s][r].thread_elements()[e];
+            out[(r*QUERIES + fn + e)*WIDE/4 + sg*8 + fm] = v/all[e]/(1 + exp(-products[line_of(r, fn + e) + WIDE/4 + sg*8 + fm]));
+        }
+    }
+}
 #define NAMED(NAME, KERNEL, ...) template [[host_name(NAME)]] kernel decltype(KERNEL<__VA_ARGS__>) KERNEL<__VA_ARGS__>;
 NAMED("attention_query", attention_product, 2048, 8192, 2, 8) NAMED("attention_shared", attention_product, 2048, 512, 2, 8)
 NAMED("attention_output", attention_product, 4096, 2048, 1, 16)
@@ -282,3 +424,5 @@ NAMED("attention_choose", attention_choose, false) NAMED("attention_piece_choose
 PIECE("q", half, Q8, 2048, 8192, 2) PIECE("shared", half, Q8, 2048, 512, 2) PIECE("index", half, B16, 2048, 128, 1) PIECE("scout", half, B16, 2048, 512, 2) PIECE("output", float, Q8, 4096, 2048, 2)
 #define LOOK(GROUPS, QUADS, HEADS) NAMED("attention_look_" #GROUPS "_" #QUADS "_" #HEADS, attention_look, GROUPS, QUADS, HEADS)
 LOOK(4, 2, 1) LOOK(4, 2, 2) LOOK(4, 2, 4) LOOK(8, 1, 2) LOOK(4, 1, 4)
+#define LOOK_JOINED(ROWS, TILES) NAMED("attention_join_" #ROWS, attention_join, ROWS) NAMED("attention_look_joined_" #ROWS, attention_look_joined, ROWS, TILES)
+LOOK_JOINED(2, 4) LOOK_JOINED(4, 2) LOOK_JOINED(8, 1)
