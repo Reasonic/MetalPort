@@ -13,7 +13,7 @@ Run a GGUF model on your own Mac, with faster reading of long prompts on an M5. 
 
 - **Use exact mode.** It is the default and gives the scores of llama.cpp. The check before this release used Qwen3.5 in Q4_K_M format. Test other models yourself with `--verify`, as shown below.
 - **Fast mode is an experiment.** It rounds numbers and its answer quality was only tested with Qwen4. In chats it was measurably farther from llama.cpp on an M5 (perplexity +0.75%, upper end with two standard errors +0.97%) and hardly on an M4 Max (+0.09%, upper end +0.21%), so use exact mode if you need the original's answers. [The measurements](NATIVE_ENGINE.md#accuracy-in-chats)
-- **One user, one Mac.** The server answers one request at a time (up to eight with [our own engine](NATIVE_ENGINE.md#metalports-own-engine), which fast mode takes for Muse Glimmer on an M4 Max once you have [added it](#our-own-engine-muse-glimmer-on-an-m4-max)), has no login and accepts connections from the same Mac only. Do not put it on a network.
+- **One user, one Mac.** The server answers one request at a time (up to eight with [our own engine](NATIVE_ENGINE.md#metalports-own-engine), which fast mode takes for Muse Glimmer and Qwen4 on an M4 Max once you have [added it](#our-own-engine-muse-glimmer-and-qwen4-on-an-m4-max)), has no login and accepts connections from the same Mac only. Do not put it on a network.
 
 ## Install
 
@@ -48,11 +48,11 @@ python -m validation.gguf.build_modes --source ~/metalport-build/llama.cpp-b1304
     --release ~/metalport-build/llama-b13044 --out "$backend"
 ```
 
-## Our own engine: Muse Glimmer on an M4 Max
+## Our own engine: Muse Glimmer and Qwen4 on an M4 Max
 
-**Without the steps in this section llama.cpp's engine answers, also in fast mode.** The build above does not hold [our own engine](NATIVE_ENGINE.md#metalports-own-engine). It is chosen by itself only for Muse Glimmer Q4_K on an M4 Max with macOS 26 or newer. On other Macs and for other models you can skip this.
+**Without the steps in this section llama.cpp's engine answers, also in fast mode.** The build above does not hold [our own engine](NATIVE_ENGINE.md#metalports-own-engine). It is chosen by itself only for Muse Glimmer Q4_K and Qwen4 35B-A3B IQ4_XS on an M4 Max with macOS 26 or newer. On other Macs and for other models you can skip this.
 
-**State on 1 January 2027:** steps 3 and 4 were run from a fresh copy of this version on an M5. They took 35 seconds and gave, byte for byte, the program and kernels of our own engine that we tested. Steps 1, 2 and 6 have not been run from a fresh copy yet. This version is on the branch `metalport/beta-0.34`: use `git clone --branch metalport/beta-0.34` above. All commands belong into the MetalPort folder, with the same `.venv`.
+**State on 1 January 2027:** these steps are being tried from a fresh copy on an M4 Max. Until that is done, only steps 3 and 4 have run that way, on an M5 and without Qwen4's models. This version is on the branch `metalport/beta-0.34`: use `git clone --branch metalport/beta-0.34` above. All commands belong into the MetalPort folder, with the same `.venv`.
 
 1. **Write the Core ML models** that read long prompts on the Neural Engine. They hold no weights of Muse. Each one is tried on this Mac, so it uses the Neural Engine for a while:
 
@@ -72,11 +72,11 @@ python -m validation.gguf.build_modes --source ~/metalport-build/llama.cpp-b1304
        --release ~/metalport-build/llama-b13044 --pieces build/share --out "$both"
    ```
 
-3. **Build llama.cpp's libraries without Metal.** Our engine takes only the tokenizer and the chat templates from them:
+3. **Build llama.cpp's libraries without Metal.** Our engine takes only the tokenizer and the chat templates from them. `GGML_NATIVE=OFF` lets the same files run on every Apple chip, not only on the one that builds them:
 
    ```sh
    cmake -S ~/metalport-build/llama.cpp-b13044 -B ~/metalport-build/words -G Ninja -DCMAKE_BUILD_TYPE=Release \
-       -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DGGML_METAL=OFF -DGGML_BLAS=OFF -DLLAMA_OPENSSL=OFF \
+       -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DGGML_NATIVE=OFF -DGGML_METAL=OFF -DGGML_BLAS=OFF -DLLAMA_OPENSSL=OFF \
        -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_SERVER=OFF
    cmake --build ~/metalport-build/words --target llama-common
    ```
@@ -85,11 +85,20 @@ python -m validation.gguf.build_modes --source ~/metalport-build/llama.cpp-b1304
 
    ```sh
    zsh validation/gguf/build_own.sh build/own ~/metalport-build/llama.cpp-b13044 ~/metalport-build/words/bin
+   zsh validation/gguf/build_qwen4_read_models.sh build/qwen4-read
    backend="$HOME/Library/Caches/MetalPort/engine-0.34.0b1-own"
-   python -m validation.gguf.install_own "$both" build/own "$backend"
+   python -m validation.gguf.install_own "$both" build/own "$backend" build/qwen4-read
    ```
 
-5. **Get two model files.** `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (15.7 GB) is in [Meta's GGUF release](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF). The draft model we tested is `dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (1.9 GB). We have no record of its source and licence here, so check both before you use it. MetalPort ships no model files.
+   The second line writes the seven Core ML models for long prompts of Qwen4 in a few seconds. They hold no weights, and no model file is read. For Muse Glimmer alone you can leave out this line and the last word of the last one.
+
+5. **Get two model files**, a model and its draft.
+
+   For Muse Glimmer: `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (15.7 GB) is in [Meta's GGUF release](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF). The draft model we tested is `dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (1.9 GB). We have no record of its source and licence here, so check both before you use it.
+
+   For Qwen4: `Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf` and its second part, 32 GB together ([checksums](QWEN4_BENCHMARK.md)), and a DFlash2 draft model that you [convert yourself](NATIVE_ENGINE.md#drafting-with-a-second-model). Our engine asks for about 23 GB of free memory and keeps 3 GB in reserve.
+
+   MetalPort ships no model files.
 
 6. **Start it with fast mode and the draft model.** The default is exact mode, which always uses llama.cpp:
 
@@ -98,6 +107,8 @@ python -m validation.gguf.build_modes --source ~/metalport-build/llama.cpp-b1304
        --plugin dflash2 --predictor draft --draft-model dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --port 8080
    curl http://127.0.0.1:8080/v1/engine
    ```
+
+   For Qwen4 only the two file names change: `--model Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf` and `--draft-model dflash2-Qwen4-35B-A3B-Q8_0.gguf`.
 
    `"engine": "metalport"` means that our own engine answers. With `"engine": "llama.cpp"` the field `reason` says why not.
 
