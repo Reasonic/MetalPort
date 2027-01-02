@@ -378,6 +378,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     if (int(closing.size()) < downs) closing.resize(size_t(downs));
     engine.ready->touch();
     neural_products = repeated = replaced = 0;
+    failed = false; rests = 0;
     neural.forget(); cores.forget();
 
     const auto began = std::chrono::steady_clock::now();
@@ -385,7 +386,7 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
     p.trace = trace; p.held = store.blocks;
     const auto ended = [&](bool whole) -> const float * {
         p.finish(); neural.finish(); cores.finish();
-        if (failed) fprintf(stderr, "the Neural Engine failed twice at a product of a prompt. The GPU reads this prompt again, and the next ones alone until the engine is opened again\n");
+        if (failed) { rests = clock(); fprintf(stderr, "the Neural Engine failed twice at a product of a prompt. The GPU reads this prompt again, and all others alone for the next ten minutes\n"); }
         return whole && !failed ? (const float *) scores.buffer.contents : nullptr;
     };
     for (int j = 0; j < count; ++j) {

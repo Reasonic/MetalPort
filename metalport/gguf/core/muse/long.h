@@ -13,6 +13,7 @@
 #include "../muse.h"
 #include "../units.h"
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <exception>
 #include <thread>
@@ -45,13 +46,13 @@ struct Long {
     Long(const Long &) = delete;
     // The models of the Neural Engine load in the background. loaded() never waits. Before that read() waits, and the GPU alone reads sooner. Also true if they are broken: settle() and read() say so.
     bool loaded() const { return done; }
-    bool works() const { return done && !broken && !failed; }
+    bool works() const { return done && !broken && rested(); }
     void settle();              // waits for them
     // A tiny product for the Neural Engine and one for the processor, so that both are awake when a prompt needs them. Never waits. For trials: nothing calls it yet
     void wake();
     static bool fits(const muse::Layer & layer, const muse::Layer & end);       // the large weights have an order that the kernels can read
     // Reads n tokens. Returns the scores of the last `rows` of them, at most 16. Null: stopped, and nothing is under way any more. Also null if the Neural
-    // Engine failed twice at a product: then works() is false from now on, so the GPU reads these tokens, which don't count, and all others alone until the engine is opened again.
+    // Engine failed twice at a product: then works() is false for ten minutes, so the GPU reads these tokens, which don't count, and all others alone. After that the Neural Engine gets another try.
     const float * read(const Store & store, const int32_t * ids, int n, int rows);
 
     std::function<void(int layer, int piece, const float * stream, int first, int n)> watch;    // for tests: the stream after each layer. Everything is then waited for
@@ -128,7 +129,10 @@ private:
     void build();
     void load(const std::string & models);
     std::thread loader;
-    std::atomic<bool> done{false}, failed{false};
+    std::atomic<bool> done{false}, failed{false};       // failed: twice at a product of this prompt
+    std::atomic<double> rests{0};                       // since when the Neural Engine is left alone, in seconds of steady_clock. 0: it isn't
+    static double clock() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+    bool rested() const { const double since = rests; return since == 0 || clock() - since > (getenv("CORE_NEURAL_REST") ? atof(getenv("CORE_NEURAL_REST")) : 600); }      // CORE_NEURAL_REST=seconds: for tests
     std::exception_ptr broken;
     Span looks_checks;          // the Check of each batch of tokens that looks over the stored ones [piece][PART]
     Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;

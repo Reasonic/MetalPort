@@ -191,7 +191,7 @@ struct Glimmer : Model {
         }();
         return first[size_t(left)];
     }
-    // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once to fewer tokens, and back to never if the Neural Engine fails
+    // Until the Neural Engine's models are loaded, the GPU answers alone: the system can need half a minute for them. So this can change between two pieces of a prompt, once to fewer tokens, and back to never for ten minutes if the Neural Engine fails
     int together_from(int stored) const override { return whole && whole->works() ? wished(stored) : NEVER; }
     int wished(int stored) const {
         if (!can_together()) return NEVER;
