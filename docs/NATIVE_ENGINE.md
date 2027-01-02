@@ -322,14 +322,18 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | The same: ended after 61 s, next answer from the same engine after 8.1 s (one run, another program used a processor core meanwhile) | M5 | 0ca8649 | dad8b93 |
 | The choice of engine through the real server: ours answers from the start, llama.cpp's goes on after ours was killed in an answer (next answer after 8.5 s), when a file of ours is damaged, and when it is chosen by hand (one run) | M4 Max | 0ca8649 | 3452fd5 |
 
-**The Neural Engine in long prompts, through the real server** on an M4 Max, with the build from commit 0ca8649. Time to the first word of a new question, medians of 3 (Qwen4) and 2 (Muse Glimmer). "Without" is the same build with this part turned off:
+**The Neural Engine in long prompts, through the real server**, with the build from commit 0ca8649. Time to the first word of a new question, medians of 3 (Qwen4) and 2 (Muse Glimmer). "Without" is the same build with this part turned off:
 
-| Model | Tokens | With the Neural Engine | Without |
-|---|---:|---:|---:|
-| Qwen4 35B-A3B IQ4_XS | 1,057 | 0.56 s | 0.70 s |
-| Qwen4 35B-A3B IQ4_XS | 3,857 | 2.06 s | 2.50 s |
-| Muse Glimmer Q4_K | 1,183 | 1.93 s | 4.68 s |
-| Muse Glimmer Q4_K | 3,983 | 5.19 s | 17.47 s |
+| Model | Mac | Tokens | With the Neural Engine | Without |
+|---|---|---:|---:|---:|
+| Qwen4 35B-A3B IQ4_XS | M4 Max | 1,057 | 0.56 s | 0.70 s |
+| Qwen4 35B-A3B IQ4_XS | M4 Max | 3,857 | 2.06 s | 2.50 s |
+| Muse Glimmer Q4_K | M4 Max | 1,183 | 1.93 s | 4.68 s |
+| Muse Glimmer Q4_K | M4 Max | 3,983 | 5.19 s | 17.47 s |
+| Muse Glimmer Q4_K | M5 | 1,183 | 2.17 s | 2.81 s |
+| Muse Glimmer Q4_K | M5 | 3,983 | 6.20 s | 10.86 s |
+
+On the M5 this is the second run. In the first one another program used about seven processor cores. Then it took 2.71 and 6.97 s with the Neural Engine, and 2.95 and 11.38 s without.
 
 `python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT long` repeats this on a new installation, and fails if the Neural Engine brings no gain. With the older set of Core ML models it did fail for Qwen4, as it should. The choice of engine passed for Qwen4 on an M4 Max too (one run, the same checks as for Muse Glimmer above).
 
