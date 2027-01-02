@@ -342,7 +342,7 @@ In the two words' scores the place is a near tie: they lie 0.0008 apart one way 
 
 1. The comparison fails with this build and passes completely once every round adds up in 16 parts. **As written, this failed:** with the 16 parts alone it still found differences. After the second cause was found, we widened the condition to both repairs, and so it is met. The reason: the question was whether anything unexplained is left, and with both repairs nothing is.
 2. The place where the answer changed is a near tie. This is met.
-3. The loss of shared rounds without the repairs is no larger than that of a chat alone, or passes a loss test of its own. This is still being measured.
+3. The loss of shared rounds without the repairs is small enough. We set the limit before reading any number: for one, two, three and four chats at once, the change against stock llama.cpp over four texts together, plus two standard errors, is below 1%. And for each text on its own, the change of shared rounds against a chat alone on the same passages, plus two standard errors, is below 1% too. This is still being measured.
 
 If the third condition and the other open tests pass, this build is turned on for Muse Glimmer on an M4 Max without the repairs, because they concern rounding at near ties and the loss decides whether that is acceptable in fast mode. Both repairs are planned for the build after it.
 
