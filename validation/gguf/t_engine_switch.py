@@ -138,7 +138,7 @@ def silent(backend, model, draft):
 
 
 LENGTHS = 1100, 3900
-LIMITS = {("M4 Max", "qwen4exp"): (0.75, 2.4)}      # seconds. Measured with the Neural Engine: about 0.6 and 2.0 to 2.2, without it 2.6 for the longer one
+LIMITS = {("M4 Max", "qwen4exp"): (0.64, 2.3)}      # seconds, between what was measured with the Neural Engine (0.56 and 2.06) and without it (0.70 and 2.50)
 
 
 def first_word(s, tokens, seed):

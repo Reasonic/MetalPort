@@ -318,6 +318,17 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | An engine that goes silent: it was ended after 61 s, that answer ended with an error, and the same engine started again and answered after 5.2 s (one run) | M4 Max | 0ca8649 | 3452fd5 |
 | The choice of engine through the real server: ours answers from the start, llama.cpp's goes on after ours was killed in an answer (next answer after 8.5 s), when a file of ours is damaged, and when it is chosen by hand (one run) | M4 Max | 0ca8649 | 3452fd5 |
 
+**The Neural Engine in long prompts, through the real server** on an M4 Max, with the build from commit 0ca8649. Time to the first word of a new question, medians of 3 (Qwen4) and 2 (Muse Glimmer). "Without" is the same build with this part turned off:
+
+| Model | Tokens | With the Neural Engine | Without |
+|---|---:|---:|---:|
+| Qwen4 35B-A3B IQ4_XS | 1,057 | 0.56 s | 0.70 s |
+| Qwen4 35B-A3B IQ4_XS | 3,857 | 2.06 s | 2.50 s |
+| Muse Glimmer Q4_K | 1,183 | 1.93 s | 4.68 s |
+| Muse Glimmer Q4_K | 3,983 | 5.19 s | 17.47 s |
+
+`python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT long` repeats this on a new installation, and fails if the Neural Engine brings no gain. With the older set of Core ML models it did fail for Qwen4, as it should. The choice of engine passed for Qwen4 on an M4 Max too (one run, the same checks as for Muse Glimmer above).
+
 **Rounds that several chats share were not compared until 1 January 2027.** When several chats are answered at once, our engine calculates their next tokens together. Until that day no test of the engine compared the values of such a shared round with those of a chat alone. A run with stopped answers on an M4 Max then found one answer of 200 that chose another word, and the first direct comparison failed. On an M4 Max, attention adds up in 8 parts when a round is shared and in 16 for a chat alone, so it rounds differently (found by reading the code). But also with the same number of parts, 22 of 24 chats had other values in memory than alone, and one of the 24 wrote another text. This second cause is not known yet.
 
 How it shows in answers was measured with one question on an M4 Max, asked 33 times beside one to three other chats, with nobody stopped. All differences were at the same place of the answer. Read in one piece as alone and without a shared round, it was as alone in 4 of 4. With shared rounds, 5 of 10 had another word there, and read in other pieces 19 of 19. The build from 5024d17 and the one from 0ca8649 changed the same five answers, so neither stops nor the newest repairs are the cause.
