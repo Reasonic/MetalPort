@@ -59,7 +59,7 @@ const char * mp_notes(const mp_engine *);       /* kernel files that don't compi
    has no more, and then mp_take has failed without harm. */
 typedef struct { void * at; uint64_t place; } mp_piece;
 int mp_take(mp_engine *, uint64_t bytes, mp_piece * to);
-int mp_give(mp_engine *, const mp_piece *);
+int mp_give(mp_engine *, const mp_piece *);     /* macOS has it back at once, or if something of the same chat is under way, when all of that has been waited for */
 
 /* A whole block, copied before anything else of the same piece or round happens, and after all that is under way.
    Several copies happen one after the other, as they stand here: a state can be saved and then get another chat's tokens in one call. What a copy of a state has written, no other one of the same call may touch.

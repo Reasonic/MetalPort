@@ -13,6 +13,7 @@ struct Writer : core::Writer {
     std::unique_ptr<core::Chat> chat(bool own = true) override;
     std::vector<core::Shelf> shelves() const override;
     void lend(core::Chat & chat, size_t shelf, core::Span table, const std::vector<id<MTLResource>> & blocks) override;
+    void let_go(core::Chat & chat, const Gone & gone) override;
     void text(core::Chat & chat, int at, const int32_t * tokens, int count) override;
     int rows() const override { return target.engine.chip.unit ? 16 : 8; }      // 16 rows cost the matrix unit of an M5 hardly more than 8
     bool drafts() const override { return true; }

@@ -54,6 +54,7 @@ struct mp_engine {
     double since = 0;                           // the last result
     struct Sent { double at; id<MTLCommandBuffer> copies; };
     std::vector<Sent> sent;                     // what is under way, with the copies that went in front of it (nil: none)
+    bool given = false;                         // blocks were given back while something was under way, and its seats may still name them
 };
 
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -153,13 +154,22 @@ static id<MTLBuffer> state_at(const mp_engine * e, uint64_t at, bool copies) {  
     const auto b = e->blocks.find(at);
     return e->place && b != e->blocks.end() && (b->second.length == PAGE + 2*e->place || (copies && b->second.length == PAGE + e->place)) ? b->second : nil;
 }
+// A seat names the blocks of its chat until the next one comes, which may be never: seat 7 is only used when eight chats write together. So what was given back leaves these lists, or macOS wouldn't get it. Not
+// those of a seat that is under way, as a piece doesn't keep its memory itself (commandBufferWithUnretainedReferences)
+static bool under_way(const mp_engine * e, size_t seat) { return e->reading ? seat == CHATS : e->writer->rounds.under_way() && seat < size_t(e->sitting); }
+static void let_go(mp_engine * e, const Writer::Gone & gone) { if (!fault("seats")) for (size_t i = 0; i <= CHATS; ++i) if (!under_way(e, i)) e->writer->let_go(*e->seats[i].chat, gone); }
 int mp_give(mp_engine * e, const mp_piece * p) {
     return guarded(e, [&] {
         if (id<MTLBuffer> b = state_at(e, p->place, false)) {
             need(!head_of(b)->busy, "this state is still written");
             for (auto & s : e->seats) if (s.state == p->place) { s.state = 0; e->model->lend_states(*s.chat, {}); }         // or its memory would stay until the seat's next chat
         }
-        need(e->blocks.erase(p->place) == 1, "this block is not from mp_take, or was given back before");
+        const auto b = e->blocks.find(p->place);
+        need(b != e->blocks.end(), "this block is not from mp_take, or was given back before");
+        const id<MTLBuffer> gone = b->second;
+        e->blocks.erase(b);
+        let_go(e, [&](id<MTLResource> r) { return r == gone; });
+        e->given = e->given || e->reading || e->writer->rounds.under_way();
     });
 }
 
@@ -457,6 +467,10 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
         to->ms = at - std::max(e->since, e->sent.front().at);
         e->since = at;
         e->sent.erase(e->sent.begin());
+        if (e->given && !e->reading && !e->writer->rounds.under_way()) {
+            let_go(e, [&](id<MTLResource> r) { const auto b = e->blocks.find(((id<MTLBuffer>) r).gpuAddress); return b == e->blocks.end() || b->second != r; });
+            e->given = false;
+        }
         e->stopped = false;
     });
 }
