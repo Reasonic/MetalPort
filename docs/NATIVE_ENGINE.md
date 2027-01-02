@@ -237,8 +237,10 @@ It cannot do score audits either, so `calibrate` and `--verify` need exact mode,
 
 ```sh
 zsh validation/gguf/build_own.sh "$own" "$src" "$libs"      # $src: sources of llama.cpp b13044, $libs: a build of them without Metal
-python -m validation.gguf.install_own "$backend" "$own" "$new_backend"
+python -m validation.gguf.install_own "$backend" "$own" "$new_backend" "$qwen4_models"
 ```
+
+The last folder holds the seven Core ML models that our engine takes for long prompts of Qwen4 on an M4 Max. Leave it out for Muse Glimmer alone. Three of them have the names of other models that llama.cpp's engine uses, so our engine gets its own set in `own/share`: a copy of the fast mode's models with these seven in front. That takes about 2 MB, and its label covers every file. Without the seven, answers stay right but long prompts are read more slowly, and the start says so.
 
 `metalport gguf install-modes` takes it with `--own "$own"`. It lies in a folder of its own, `own`, and nothing else in the backend changes. Its kernels are source files that macOS compiles at start.
 

@@ -41,6 +41,7 @@ def arguments(parser):
     both.add_argument("--fast", type=Path, required=True, help="Rounded build")
     both.add_argument("--stock", type=Path, help="Official release, for --verify")
     both.add_argument("--own", type=Path, help="Build of MetalPort's own engine (validation/gguf/build_own.sh), for fast mode")
+    both.add_argument("--own-models", type=Path, help="Core ML models that only MetalPort's own engine takes (Qwen4 on an M4 Max)")
     both.add_argument("--out", type=Path, required=True, help="New backend directory")
     serve = commands.add_parser("serve", help="Local text-only native chat completions")
     serve.add_argument("--port", type=int, default=8080)
@@ -440,7 +441,7 @@ def main(args):
             print(build_engine(args.source, args.backend, variant=args.variant))
             return
         if args.action == "install-modes":
-            print(modes.install(args.exact, args.fast, args.out, stock=args.stock, built_own=args.own))
+            print(modes.install(args.exact, args.fast, args.out, stock=args.stock, built_own=args.own, own_models=args.own_models))
             return
         if args.action != "build" and not args.model.is_file():
             raise ValueError("Missing model file")

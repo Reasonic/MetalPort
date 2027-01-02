@@ -1,4 +1,4 @@
-"""The choice between the two engines of fast mode with a real model, through the real server: python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT [silent]
+"""The choice between the two engines of fast mode with a real model, through the real server: python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT [silent | long]
 
 BACKEND holds both (install-modes --own, or install_own). If the line of this Mac and model in modes.OWN_LINES is still off, the servers
 of this trial alone have it on, and it says so. About two minutes, needs the graphics chip.
@@ -8,14 +8,19 @@ of this trial alone have it on, and it says so. About two minutes, needs the gra
   by hand   --fast-engine llama.cpp
 silent, alone, also about two minutes:
             its process is halted in the middle of an answer: the server ends it after a minute, this answer ends with an error, and our own engine starts again
+long, alone, one to four minutes:
+            long questions are read by all parts of the chip. The first word behind about 1,100 and 3,900 tokens, with the Neural Engine and without it (CORE_LONG beyond every prompt): without a gain it fails. Qwen4 has to
+            say that it is ready too, and on an M4 Max the times have a limit. Otherwise a delivery with missing models would pass, as its answers are right
 At no time may two workers run, and except for that the server may never have to end a silent one. Ends with 1 if anything is wrong.
 """
 import http.client
 import json
 import os
+import random
 import re
 import signal
 import socket
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -38,13 +43,13 @@ def check(good, what):
 
 
 class Server:
-    def __init__(self, backend, model, draft, *more):
+    def __init__(self, backend, model, draft, *more, env=None):
         self.log = tempfile.TemporaryFile("w+")
         with socket.create_server(("127.0.0.1", 0)) as free:
             port = free.getsockname()[1]
         start = time.monotonic()
         self.proc = subprocess.Popen([sys.executable, *start_with, "gguf", "serve", "--backend", backend, "--model", model, "--plugin", "dflash2", "--predictor", "draft",
-                                      "--draft-model", draft, "--context", "8192", "--mode", "fast", "--port", str(port), *more], stdout=subprocess.PIPE, stderr=self.log, text=True)
+                                      "--draft-model", draft, "--context", "8192", "--mode", "fast", "--port", str(port), *more], stdout=subprocess.PIPE, stderr=self.log, text=True, env={**os.environ, **(env or {})})
         line = self.proc.stdout.readline()
         self.said = [line.strip()]
         self.ready = time.monotonic() - start
@@ -132,6 +137,59 @@ def silent(backend, model, draft):
     return bool(faults)
 
 
+LENGTHS = 1100, 3900
+LIMITS = {("M4 Max", "qwen4exp"): (0.75, 2.4)}      # seconds. Measured with the Neural Engine: about 0.6 and 2.0 to 2.2, without it 2.6 for the longer one
+
+
+def first_word(s, tokens, seed):
+    """Seconds to the first token behind a new question of about so many, and how many it had."""
+    words, r = "river stone letter garden window market silver bridge winter doctor island candle mirror forest engine pocket".split(), random.Random(seed)
+    text = f"List {seed}. " + " ".join(r.choice(words) for _ in range(tokens - 80)) + ". Which word came last?"
+    c = http.client.HTTPConnection("127.0.0.1", s.port, timeout=100)
+    start = time.monotonic()
+    c.request("POST", "/v1/chat/completions", json.dumps(dict(messages=[dict(role="user", content=text)], max_tokens=4, stream=True, stream_options=dict(include_usage=True))), {"Content-Type": "application/json"})
+    r, took, count = c.getresponse(), None, 0
+    while line := r.readline().decode():
+        if took is None and re.search(r'"(reasoning_)?content": ?"[^"]', line):
+            took = time.monotonic() - start
+        if found := re.search(r'"prompt_tokens": ?(\d+)', line):
+            count = int(found[1])
+    c.close()
+    return took or 1e9, count
+
+
+def long(backend, model, draft):
+    from metalport.gguf import engine, modes
+    chip, arch = " ".join(engine._chip()[1:]), modes.architecture(model)
+    times = {}
+    for way, env in (("without", dict(CORE_LONG="100000")), ("with", {})):
+        with Server(backend, model, draft, env=env) as s:
+            check(s.status()["engine"] == "metalport", f"{way} the Neural Engine: our own engine answers. {[x for x in s.said if 'Neural' in x]}")
+            first_word(s, 300, 1)
+            if way == "with":                       # its models load behind the start
+                end = time.monotonic() + 62
+                if arch == "qwen4exp":
+                    while time.monotonic() < end and "Neural Engine: ready" not in s.errors():
+                        time.sleep(0.5)
+                    check("Neural Engine: ready" in s.errors(), "it says that the Neural Engine is ready")
+                else:                               # Muse doesn't say it: asked until it is faster, or too long
+                    seed = 50
+                    while time.monotonic() < end and first_word(s, LENGTHS[0], seed)[0] > 0.9*times["without", LENGTHS[0]]:
+                        seed += 1
+            for n in LENGTHS:
+                got = [first_word(s, n, 100*n + i) for i in range(3 if arch == "qwen4exp" else 2)]
+                times[way, n] = statistics.median(t for t, _ in got)
+                print(f"      {way}: {got[0][1]} tokens, first word after {', '.join(f'{t:.2f}' for t, _ in got)} s", flush=True)
+            if way == "with":
+                check(not s.status()["switched_off"], f"nothing is switched off: {s.status()}")
+    for i, n in enumerate(LENGTHS):
+        check(times["with", n] < 0.93*times["without", n], f"about {n} tokens: {times['with', n]:.2f} s with the Neural Engine, {times['without', n]:.2f} s without it")
+        if most := LIMITS.get((chip, arch)):
+            check(times["with", n] < most[i], f"about {n} tokens: under {most[i]} s")
+    print("FAULTS:", faults if faults else "none")
+    return bool(faults)
+
+
 def main(backend, model, draft):
     with Server(backend, model, draft) as s:
         now, text = s.status(), s.answer()
@@ -175,4 +233,4 @@ if __name__ == "__main__":
     elif why:
         sys.exit("Our own engine is not for this Mac and model: " + why)
     print("The line of this Mac and model is " + ("OFF, turned on for this trial only" if why else "on, as delivered"), flush=True)
-    sys.exit((silent if sys.argv[4:] == ["silent"] else main)(*sys.argv[1:4]))
+    sys.exit({(): main, ("silent",): silent, ("long",): long}[tuple(sys.argv[4:])](*sys.argv[1:4]))

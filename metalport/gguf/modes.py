@@ -47,6 +47,8 @@ OWN_LINES = (
 # before it where the chat can go on, each 9 blocks of 256 tokens), KiB a token in all layers, and the engine's usual limit for all chats in MiB (Qwen4: the 700 MB of chats-mb.txt). From the sizes of its blocks (core/muse.h, core/qwen4.h
 # and the drafts'), with a small margin. tests/test_own_chats_room.py checks it with the engine's own store
 OWN_CHATS = {"muse-glimmer": (13, 576, 72, 1024), "qwen4exp": (24, 96, 29, 667)}
+# The Core ML models that our own engine takes for long prompts of Qwen4, by core/qwen4/neural.mm. Three of these names are also those of other models, which llama.cpp's engine takes
+OWN_MODELS = tuple(f"read{n}-2048x12288.mlmodelc" for n in (512, 640, 768, 1024, 1280, 1536, 2048))
 OWN_MACOS = 26          # the oldest one it was tested on
 OWN = "own"
 OWN_LABEL = "metalport-own.json"
@@ -223,8 +225,9 @@ def why_not_own(model, chip, macos):
     return None
 
 
-def add_own(built, backend):
-    """Put a build of MetalPort's own engine (validation/gguf/build_own.sh) into a backend that has none. Nothing else in it changes."""
+def add_own(built, backend, models=None):
+    """Put a build of MetalPort's own engine (validation/gguf/build_own.sh) into a backend that has none. Nothing else in it changes.
+    models: a folder of Core ML models that only our own engine takes (Qwen4's). Some have names that llama.cpp's engine uses for models of another size, so our own gets a folder with its own set: the fast mode's, and these in front."""
     built, backend = Path(built), Path(backend)
     if label(backend / FAST) is None:
         raise ValueError("This backend has no fast mode, and our own engine needs it as the way back")
@@ -232,15 +235,23 @@ def add_own(built, backend):
         raise ValueError("Expected a folder made by build_own.sh")
     if (backend / OWN).exists():
         raise ValueError("This backend has an engine of our own already. Use a new directory")
+    added = [] if models is None else sorted(Path(models).glob("*.mlmodelc"))
+    if models is not None and (not added or not (backend / FAST / "share").is_dir() or (built / "share").exists()):
+        raise ValueError("Expected a folder with Core ML models, a fast mode that has some too, and a build without any")
     with tempfile.TemporaryDirectory(dir=backend) as tmp:
         root = Path(tmp) / OWN
         shutil.copytree(built, root, symlinks=True)
+        if added:
+            shutil.copytree(backend / FAST / "share", root / "share")
+        for model in added:
+            shutil.rmtree(root / "share" / model.name, ignore_errors=True)
+            shutil.copytree(model, root / "share" / model.name)
         (root / OWN_LABEL).write_text(json.dumps(dict(engine=OWN, sha256=_contents(root)), indent=2, sort_keys=True) + "\n")
         root.rename(backend / OWN)
     return backend
 
 
-def install(exact, fast, out, *, stock=None, built_own=None, architectures=("muse-glimmer", "qwen4exp")):
+def install(exact, fast, out, *, stock=None, built_own=None, own_models=None, architectures=("muse-glimmer", "qwen4exp")):
     """Copy two built workers into one backend, and our own engine if it is given. Links and hashes stay as they were."""
     from .engine import LIBS, WORKER
 
@@ -277,6 +288,6 @@ def install(exact, fast, out, *, stock=None, built_own=None, architectures=("mus
         )
         (root / FAST / LABEL).write_text(json.dumps(data, indent=2, sort_keys=True))
         if built_own is not None:
-            add_own(built_own, root)
+            add_own(built_own, root, own_models)
         root.rename(out)
     return out

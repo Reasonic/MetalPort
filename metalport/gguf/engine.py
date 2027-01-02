@@ -664,11 +664,13 @@ class Engine:
             raise
 
     def _prepare_own(self, fast):
-        """The same as _prepare for our own engine. fast: the folder of llama.cpp's, which holds the Core ML models for long prompts."""
+        """The same as _prepare for our own engine. fast: the folder of llama.cpp's, which holds the Core ML models for long prompts if our own has no set of them."""
         root = modes.own(self._settings["backend"])
+        self._share = None
         env = {k: v for k, v in os.environ.items() if k in OWN_SWITCHES or not k.startswith(("MP_", "LLAMA_"))}
         self._switches = [k + "=" + env[k] for k in sorted(env) if k in OWN_SWITCHES or k.startswith("CORE_")]
-        env.update({k: v for k, v in _pieces(fast, {}).items() if k == "MP_SHARE"})
+        env.update({k: v for k, v in _pieces(root if (root / "share").is_dir() else fast, {}).items() if k == "MP_SHARE"})
+        self._share = env.get("MP_SHARE")
         env["MP_DRAFT_MODEL"] = str(self._settings["draft_model"])
         env["MP_ALIVE_MS"] = str(ALIVE*1000)
         return root, env, False
@@ -890,6 +892,16 @@ class Engine:
         )
 
     @property
+    def _reads_alone(self):
+        """Our own engine with Qwen4 would read long prompts on the Neural Engine too, but this installation lacks the models for it. Anything else that keeps them from working the engine itself reports after a minute."""
+        if self.engine_name != modes.METALPORT or not str(self.capabilities.get("neural_engine") or "").startswith("prompts from"):
+            return None
+        missing = [n for n in modes.OWN_MODELS if not (Path(self._share or "/nowhere") / n).is_dir()]
+        if not missing:
+            return None
+        return f"Long prompts are read without the Neural Engine or with less of it, so more slowly: {len(missing)} of its {len(modes.OWN_MODELS)} Core ML models for Qwen4 are missing in this installation."
+
+    @property
     def notices(self):
         """What a user should read at start: parts of this mode that are off here."""
         test = "Test switches are set: " + ", ".join(self._switches) if self._switches else None
@@ -902,7 +914,7 @@ class Engine:
         if self.engine_name == modes.METALPORT and self._own_chats[1]:
             more = (f"Chats may take up to {self._own_chats[1]} MiB" + (f" instead of {self.chats_mb}" if self.chats_mb else "") +
                     f": one chat alone may need that at a context of {self.context} tokens. A smaller context needs less.")
-        return [n for n in (self._choice, who, more, self.capabilities.get("notice"), self.drafting_off, test) if n]
+        return [n for n in (self._choice, who, self._reads_alone, more, self.capabilities.get("notice"), self.drafting_off, test) if n]
 
     def _exchange(self, req, result=None, stop=None):
         lanes = self._lanes

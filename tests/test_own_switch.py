@@ -5,6 +5,7 @@ import http.client
 import json
 import os
 import re
+import shutil
 import threading
 import time
 from unittest.mock import patch
@@ -330,6 +331,62 @@ def test_by_hand_it_starts_again_after_a_stop(made):
             engine.generate("die", max_tokens=5)
         notes(made).unlink()
         assert engine.reopen() and engine.engine_name == "metalport" and engine.generate("x", max_tokens=1) == "own" and len(starts(made)) == 1
+
+
+def test_its_own_core_ml_models(made):
+    """Qwen4's have names that llama.cpp's engine uses for others. Each engine gets its own set, and a changed model is found."""
+    fast, more = made["root"] / "fast/share", made["tmp"] / "more"
+    for f, text in ((fast / "6656x19968.mlmodelc/model.mil", "muse"), (fast / "m5/6656x19968.mlmodelc/model.mil", "muse m5"), (fast / "read640-2048x12288.mlmodelc/model.mil", "old"), (fast / "read640-2048x12288.mlmodelc/left", "over"),
+                    (more / "read640-2048x12288.mlmodelc/model.mil", "new"), (more / "read512-2048x12288.mlmodelc/model.mil", "new 512")):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text)
+
+    def texts(share):
+        return {str(f.relative_to(share)): f.read_text() for f in share.rglob("*") if f.is_file()}
+
+    def given(**options):
+        with start(made, **options) as engine:
+            assert engine.engine_name == "metalport"
+            share = starts(made)[0]["env"].get("MP_SHARE")
+        notes(made).unlink()
+        return share
+    before = texts(fast)
+    assert given() == str(fast)                     # without a set of its own it takes the other's
+    shutil.rmtree(made["root"] / "own")
+    for bad in (made["tmp"] / "nothing", made["own"]):
+        with pytest.raises(ValueError, match="Core ML"):
+            modes.add_own(made["own"], made["root"], bad)
+    modes.add_own(made["own"], made["root"], more)
+    share = made["root"] / "own/share"
+    assert texts(fast) == before and texts(share) == {"6656x19968.mlmodelc/model.mil": "muse", "m5/6656x19968.mlmodelc/model.mil": "muse m5",
+                                                      "read640-2048x12288.mlmodelc/model.mil": "new", "read512-2048x12288.mlmodelc/model.mil": "new 512"}
+    assert given() == str(share)
+    with patch("metalport.gguf.engine._macos", return_value=15):
+        assert given(fast_engine="metalport") is None           # the Neural Engine only from macOS 26 on, as before
+    with patch("metalport.gguf.engine._chip", return_value=MACS["M5"]):
+        assert given(fast_engine="metalport") == str(share / "m5")
+    (share / "read512-2048x12288.mlmodelc/model.mil").write_text("damaged")
+    with start(made) as engine:
+        assert engine.engine_name == "llama.cpp" and "read512" in engine.engine_reason
+
+
+def test_missing_core_ml_models_are_named(made):
+    """Otherwise long prompts would only be slower, and nobody would know why. With Muse, or where the Neural Engine isn't used, nothing is said."""
+    share, f = made["root"] / "own/share", made["root"] / "own" / WORKER
+    share.mkdir()
+    plain = f.read_text()
+    for name in modes.OWN_MODELS[:3]:
+        (share / name).mkdir()
+    for says, more, want in (("", (), 0), ("off, no long-prompts.txt", (), 0), ("prompts from 600 tokens, by long-prompts.txt", (), 1), ("prompts from 600 tokens, by long-prompts.txt", modes.OWN_MODELS[3:], 0)):
+        for name in more:
+            (share / name).mkdir()
+        f.write_text(plain.replace("vocab=8", f"vocab=8, neural_engine={says!r}"))
+        relabel(made["root"])
+        with start(made) as engine:
+            assert engine.engine_name == "metalport"
+            said = [n for n in engine.notices if "Neural Engine" in n]
+        assert len(said) == want and all("4 of its 7 Core ML models" in n and "more slowly" in n for n in said)
+        notes(made).unlink()
 
 
 def test_what_reaches_it_from_the_environment(made):
