@@ -175,7 +175,7 @@ with Engine(model, backend=backend, mode="fast") as engine:     # or "auto"
 
 In fast mode two engines can answer. One is built on llama.cpp, and exact mode always uses it. The other is our own, written from scratch for Metal. It runs the model, the draft and the chats itself, and takes only the tokenizer and the chat templates from llama.cpp.
 
-**This is not released yet.** It is the state of the branch `metalport/new-engine`. It becomes the default for a chip and a model when [all checks below](#what-is-checked-and-what-is-not) have passed there.
+**This is not released yet.** It is the state of the branch `metalport/new-engine`. It becomes the default for each chip and model by itself, as soon as it is better there than llama.cpp's engine and these have passed: right answers, nothing mixed between chats, no crash or hang after stopped answers, memory within its limit, the way back, and the older server tests. What else is missing is [named below](#what-is-checked-and-what-is-not).
 
 | `--fast-engine` | What answers in fast mode |
 |---|---|
@@ -183,25 +183,37 @@ In fast mode two engines can answer. One is built on llama.cpp, and exact mode a
 | `metalport` | Our own engine, on any chip. If it does not start, the command ends with the reason |
 | `llama.cpp` | The engine of the releases until now |
 
-| On the list for `auto` | M4 Max | M5 |
+| Taken by `auto`, from macOS 26 on | M4 Max | M5 |
 |---|---|---|
-| Muse Glimmer Q4_K, macOS 26 or later | yes | yes |
-| Qwen4 IQ4_XS | no: it reads a whole chat again for each question | no: the same, and it reads long prompts far slower than llama.cpp's engine (19 against about 2.8 s for 3,900 tokens) |
+| Muse Glimmer Q4_K | not yet | not yet |
+| Qwen4 IQ4_XS | not yet | no: it reads long prompts slower than llama.cpp's engine (measured with an earlier build: 19 against about 2.8 s for 3,900 tokens) |
 
-Everything else stays with llama.cpp's engine: exact mode, other models, other files of these models, other chips, and macOS 13 to 15.
+Each entry is one line in `OWN_LINES` in `metalport/gguf/modes.py`, turned on or off alone.
+
+Everything else stays with llama.cpp's engine: exact mode, other models, other files of these models and other chips.
+
+**Before macOS 26** it stays with llama.cpp's engine too, until somebody has really run ours there. We have no Mac with macOS 13 to 15 to do that. Compiling the kernels for these systems is not enough.
+
+**It needs a separate DFlash2 draft model**, because it has no other way to draft: `--plugin dflash2 --predictor draft --draft-model FILE`. Without one, llama.cpp's engine answers, and the start message says what to add.
 
 **Which one answers** is in the start message with the reason if it isn't our own, and in `GET /v1/engine`:
 
 ```json
-{"object": "engine", "engine": "llama.cpp", "mode": "fast", "reason": "it was not tested with this muse-glimmer file on this chip (M2)", "left_out": []}
+{"object": "engine", "engine": "llama.cpp", "mode": "fast", "reason": "it was not tested with this muse-glimmer file on this chip (M2)", "left_out": [], "switched_off": [], "hangs": 0, "message": null}
 ```
 
-`left_out` names kernel files of our own engine that this Mac cannot compile. It then uses slower ways for these parts.
+- `left_out` names kernel files of our own engine that this Mac cannot compile. It then uses slower ways for these parts.
+- `switched_off` names parts that it has switched off while it runs, for example after an error, if the worker reports them.
+- `hangs` is how often the server ended it because it gave no sign of life.
+- `message` is the last thing it reported, with `text` and `time`. It stays after a change to llama.cpp's engine.
+
+The server writes each of these messages to its own log as it comes, with "MetalPort's own engine:" in front. After 20 in a minute it only writes how many more there were. They hold no text of a chat. Messages of llama.cpp's engine are not in the log, only its reason if it stops. **That reason can hold a piece of an answer:** if the worker of llama.cpp's engine dies, up to 1,024 bytes of its last output appear in this log on your Mac, and llama.cpp's chat parser writes answers there that it cannot read.
 
 **The way back.** Our own engine is given up in these cases:
 - Its files are damaged, missing or changed. Their hashes are compared before it starts.
 - It refuses to start, for example because memory is short, or it ends without a word.
 - It is not ready after 120 seconds.
+- It gives no sign of life for 60 seconds while there are requests. Then the server ends it, and the requests under way end with an error. With the next question it starts again. If that happens twice within 10 minutes, llama.cpp's engine answers from then on. The log notes a silence from 15 seconds on. Only time in which the Mac is awake and the server runs counts, so sleep never ends a healthy worker. This needs a worker that shows that it gets on, which its first line says with `"alive": true`.
 - It stops later. The answers under way end with an error. From the next question on llama.cpp's engine answers, until you start the program again. One answer never holds text of both.
 
 Its process has always ended before llama.cpp's engine loads the model, so the model is never in memory twice.
@@ -243,7 +255,11 @@ On the M5 the first 16 tokens of an answer are clearly a little worse turn by tu
 
 These were measured on builds of the morning of 1 January 2027, not repeated with the build that is packed.
 
-**Not measured:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
+**Accuracy of Qwen4 35B-A3B IQ4_XS**, against stock llama.cpp b13044 on an M4 Max, with the version that reads long prompts on the Neural Engine and the GPU together. Behind 3,000 tokens, perplexity changes by -0.12%, or +0.42% with two standard errors (6,000 tokens counted). The limit of 1% counts for all four texts together. By themselves, the documents (+1.34%) and the German text (+1.64%) are above it with two errors. The number comes from a run made for another purpose, with the same rule.
+
+Not measured for this version: the loss behind 300 tokens and prompts that are read in two calls. With the cuts before its last repair they were between +0.37% and +0.81% with two errors. In an earlier version, Thai behind 300 tokens was 1.2 to 1.9% worse in three runs on the same text. That is above the limit, and a check with more Thai text is still open.
+
+**Not measured with either model, unless named above:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
 
 **Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
 

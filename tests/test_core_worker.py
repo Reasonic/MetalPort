@@ -748,6 +748,31 @@ def test_words_templates_and_reasoning_through_the_server(own, folder, name):   
     assert told[0] == told[1]
 
 
+def test_an_answer_that_nobody_can_read_is_not_in_the_log(own, folder, tmp_path):        # noqa: F811
+    """llama.cpp's chat parser writes such an answer to its log, which the server would copy into its own. Without the worker's line it does come, so this case is the right one."""
+    core, line = ROOT / "metalport/gguf/core", "    common_log_set_verbosity_thold(-1);"
+    source = (core / "worker.cpp").read_text()
+    assert source.count(line) == 1
+    (tmp_path / "worker.cpp").write_text(source.replace(line, "    //"))
+    include = [f"-I{PIN / d}" for d in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")]
+    subprocess.run(["clang++", "-O1", "-std=c++17", "-Wno-deprecated-declarations", *include, f"-I{core}", tmp_path / "worker.cpp", ROOT / "validation/gguf/core/machine_llama.cpp", f"-L{LIBS}",
+                    "-lllama-common", "-lllama", "-lggml", "-lggml-base", "-lggml-cpu", f"-Wl,-rpath,{LIBS}", "-o", tmp_path / "talkative"], check=True)
+    for program, tells in ((tmp_path / "talkative", True), (own / "metalport-engine", False)):
+        with open(tmp_path / "log", "w+b") as log, subprocess.Popen([program, folder / "muse-odd.gguf", "4096", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log) as p:
+            assert json.loads(p.stdout.readline())["engine"] == "own"
+            p.stdin.write(json.dumps(dict(id=1, messages=HELLO, max_tokens=8, stream=True)).encode() + b"\n")
+            p.stdin.flush()
+            lines = [json.loads(p.stdout.readline())]
+            while "stats" not in lines[-1]:
+                lines.append(json.loads(p.stdout.readline()))
+            time.sleep(0.5)         # llama.cpp writes its log from a thread of its own
+            p.stdin.close()
+            assert p.wait(20) == 0
+            text = (tmp_path / "log").read_text()
+        assert "Yes" in json.dumps(lines)       # the user gets it in any case
+        assert ("unparsed" in text and "Yes" in text) if tells else text == "", text
+
+
 @pytest.mark.parametrize("name", ["muse", "muse-direct", "harmony"])
 def test_an_answers_silent_beginning_is_guessed(own, folder, name):        # noqa: F811
     """What came before the last answer's first visible text is checked with the next prompt. It changes no answer, right or wrong."""
