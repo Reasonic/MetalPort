@@ -302,7 +302,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Same values in the chat's memory and same tokens through the worker's interface as with the model called directly, also beside other chats and after stops | M4 Max, M5 | a9eae85, an earlier commit | none |
 | Recall behind 600 tokens | M4 Max | the build before (own-q2b). Six questions asked again gave the same tokens with the one that ships | not noted |
 | Recall behind 3,000 tokens, leaks between chats, 36 questions side by side | M4 Max | 5024d17 | 5024d17 |
-| Recall behind 600 tokens, leaks between chats | M5 | 5024d17 | 5024d17 |
+| Recall behind 600 and 3,000 tokens (12 and 6 questions), leaks between chats | M5 | 5024d17 | 5024d17 |
 | Answers stopped at any point | M4 Max | two runs with the build before (own-q2c), one with 5024d17. That one stopped only 4 answers while they were being read, too few by itself, so it counts together with the others | none |
 | No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
 | The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
