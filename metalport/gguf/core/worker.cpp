@@ -119,9 +119,16 @@ struct Worker {
     Clock::time_point slice = Clock::now(), chosen_at;
     double span = TurnRule::slice();            // ms, of this slice
     static constexpr int HUNGRY = 3;
+    FILE * const trace = std::getenv("MP_TRACE") ? std::fopen(std::getenv("MP_TRACE"),"w") : nullptr;      // each piece and round with its time, for tests
+    const Clock::time_point began = Clock::now();
     const bool NOTE = std::getenv("MP_NOTE_STEPS");         // chats remember how they were read: {"how":true} says it, {"repeat":[[at,[ids]],...]} reads in the same steps. Only for tests
     Clock::time_point shared_at = Clock::now();
     const bool HAND_OUT = !std::getenv("MP_HAND_OUT") || std::atoi(std::getenv("MP_HAND_OUT"));        // 0: no text ever waits
+    // MP_ALIVE_MS: so long there may be no line while a request is open. Then {"alive":N} goes out. N is how many tokens have been
+    // read and written in all, and only grows when a piece or a round has really ended. So the server sees whether anything gets on. Without it, as for older servers: never
+    const double alive_ms = std::getenv("MP_ALIVE_MS") ? std::atof(std::getenv("MP_ALIVE_MS")) : 0;
+    void alive() const { if (alive_ms > 0 && ms(said_at) >= alive_ms) send({{"alive",handled}}); }
+    uint64_t handled = 0;
     bool ahead = false;                         // these rounds are ahead: their text waits
     double round_ms = 40;                       // of one round, about
     double large_ms = 0, short_ms = 0;          // of the last large piece, and of the short ones behind it
@@ -175,7 +182,7 @@ struct Worker {
             if (!lines.next(line)) return;
             if (!line.compare(0,9,"{\"cancel\"")) {
                 const Json id = Json::parse(line).at("cancel");
-                for (auto & a : asks) if (a->id == id && !a->done) a->left = true;
+                for (auto & a : asks) if (a->id == id && !a->done) { a->left = true; if (trace) std::fprintf(trace,"%.0f cancel %s\n",ms(began),id.dump().c_str()); }
                 for (auto i = later.begin(); i != later.end(); ++i) {
                     const Json req = Json::parse(*i);
                     if (!req.contains("max_tokens") || req.value("id",Json()) != id) continue;
@@ -256,6 +263,8 @@ struct Worker {
         if (req.contains("repeat")) for (const auto & s : req.at("repeat")) a->repeat.push_back({s.at(0).get<int>(),s.at(1).get<Ids>()});
         a->turn.left = int(a->input.size());
         a->ahead = std::exchange(ahead_n,0);
+        if (asks.empty()) said_at = Clock::now();           // until now nobody waited for a line
+        if (trace) std::fprintf(trace,"%.0f comes %s: %zu tokens, %d wanted\n",ms(began),a->id.dump().c_str(),a->input.size(),a->limit);
         asks.push_back(std::move(a));
     }
 
@@ -391,6 +400,7 @@ struct Worker {
         };
         if (a.how && a.chat) { auto & how = line["how"] = Json::array(); for (const auto & s : a.chat->steps) if (s.at < n) how.push_back(Json::array({s.at,s.ids})); }
         if (a.answer.active) line["message"] = {{"reasoning_content",a.answer.reasoning},{"content",a.stops.list.empty() ? a.answer.content : a.shown}};
+        if (trace) std::fprintf(trace,"%.0f ends %s: %d known, %d written, %d rounds\n",ms(began),a.id.dump().c_str(),a.held,made,a.rounds);
         if (!a.id.is_null()) line["request"] = a.id;
         return line;
     }
@@ -440,7 +450,9 @@ struct Worker {
                 a.prompt_ms += d.ms;
                 if (d.rows) { a.rows += d.rows-1; a.guessed = int(d.tokens.size())-1; }
                 if (d.stopped) { a.given = had; ++a.breaks; a.turn.left = a.whole()-a.given; continue; }
+                handled += a.given-had;
             }
+            handled += d.tokens.size();
             if (!wrote && NOTE) a.chat->steps.push_back({had,a.sent});
             if (a.left) { if (!wrote) take(a,a.given-had); continue; }
             if (!wrote) {
@@ -509,6 +521,7 @@ struct Worker {
 
     // One piece or one round of whoever has the turn. False: nobody could go on.
     bool step() {
+        alive();
         struct Player { Turn * turn; Ask * reader; };
         std::vector<Player> players;
         std::vector<Ask *> writing;
@@ -542,6 +555,7 @@ struct Worker {
             a->turn.share += std::min(passed,ms(a->started))/double(there);
             const double alone = pieces.alone(a->whole()-a->held);
             a->turn.hurry = a->whole()-a->held > TurnRule::SHORT && alone && a->turn.share > TurnRule::HURRY*alone;
+            if (a->turn.hurry) a->turn.behind = (a->turn.share+pieces.alone(a->whole()-a->given))/alone;
             hurry = hurry || a->turn.hurry;
         }
         hand_out(!readers);
@@ -579,6 +593,12 @@ struct Worker {
                 continue;
             }
             if (reads) p.reader->hungry = 0;
+            if (trace) {
+                std::fprintf(trace,"%.0f %s %.0f ms, %zu there, %zu write",ms(began)-ms(t),reads ? "piece" : burst ? "ahead" : "round",ms(t),asks.size(),writing.size());
+                if (reads) std::fprintf(trace,", %s: %d of %d left, %.2f of its time alone%s",p.reader->id.dump().c_str(),p.turn->left,p.reader->whole(),p.turn->behind,p.turn->hurry ? ", late" : "");
+                std::fputc('\n',trace);
+                std::fflush(trace);
+            }
             if (large) { large_ms = ms(t); short_ms = 0; }
             else if (reads) short_ms += ms(t);
             else round_ms = (3*round_ms+ms(t))/4;
@@ -679,6 +699,7 @@ struct Worker {
             listen();
             for (auto & w : asks) if (w->left && !w->done && !w->flying) finish(*w);        // at once, not behind the piece
             hand_out();
+            alive();
             return a.left || pressed(a,count);
         });
         reading = false;
@@ -880,7 +901,7 @@ int main(int argc, char ** argv) try {
         const auto setting = [](const char * name, std::string usual) { const char * v = std::getenv(name); return v ? std::string(v) : usual; };
         Worker worker({setting("MP_KERNELS",here/"kernels"),argv[1],setting("MP_DRAFT_MODEL",""),setting("MP_MODELS",setting("MP_SHARE",""))},std::stoi(argv[2]));
         const auto & info = worker.info;
-        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",worker.machine.continues()},{"chats_folder",worker.machine.continues()},{"cancel",true},{"turns",true},{"samples",true},{"stop_texts",true},{"together",info.together},{"rows",info.rows},
+        send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",worker.machine.continues()},{"chats_folder",worker.machine.continues()},{"cancel",true},{"turns",true},{"alive",worker.alive_ms > 0},{"samples",true},{"stop_texts",true},{"together",info.together},{"rows",info.rows},
               {"architecture",info.architecture},{"hybrid",false},{"vocab",info.vocab},{"plugin",info.drafts ? "dflash2" : "none"},{"mtp",info.drafts != 0},{"max_depth",15},
               {"unproven_drafting","the fast engine"},{"load_ms",ms(t)}});
         worker.run();

@@ -23,6 +23,7 @@ struct Turn {
     bool firm = false;          // it waited long, so nobody cuts this slice short
     double lost = 0;            // ms of its pieces that were broken off
     bool hurry = false;         // it reads and is late
+    double behind = 0;          // then: when it would end if only it were read from now on, in times of its time alone. Whoever has the most goes first
     double share = 0;           // ms of the chip that were its fair part until now, as long as it reads
 };
 
@@ -57,7 +58,7 @@ struct TurnRule {
             const Turn & t = *all[i];
             if (i == me) continue;
             if (read && !t.left && longer(i,writer)) writer = i;
-            if ((t.waited >= n-1+EXTRA || (t.hurry && t.waited >= 1+2*writes)) && !(shorts && t.left > SHORT) && longer(i,late)) late = i;
+            if ((t.waited >= n-1+EXTRA || (t.hurry && t.waited >= 1+2*writes)) && !(shorts && t.left > SHORT) && (late >= 0 && t.hurry && all[late]->hurry ? t.behind > all[late]->behind : longer(i,late))) late = i;
             if (!t.left && longer(i,other)) other = i;
             if (t.left && (reader < 0 || t.left < all[reader]->left)) reader = i;
         }

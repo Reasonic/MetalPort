@@ -264,6 +264,52 @@ def test_an_answer_may_end_while_its_text_waits(own, folder, talks, name):      
         assert waited >= 8, waited
 
 
+@pytest.mark.parametrize("every", [0, 50])
+def test_the_worker_says_that_it_is_at_work(own, pairs, today, every):       # noqa: F811
+    """Long questions that are read for a while, when nobody writes: a short line comes again and again, so the server can tell work from a fault. None while nothing is open, and none unless the server asks for it."""
+    with Side(own, pairs, MP_TEST_TOGETHER=4, **({"MP_ALIVE_MS": every} if every else {}), **{**AHEAD, "MP_TEST_FIXED": 400}) as w:
+        w.reset()
+        time.sleep(0.3)
+        for n in (1, 2): w.start(n, LONG[n:n + 1900], 1)
+        last, gaps, alive, ends = time.monotonic(), [], [], {}
+        while len(ends) < 2:
+            event = w.line()
+            gaps.append(time.monotonic() - last)
+            last += gaps[-1]
+            if "alive" in event:
+                assert [*event] == ["alive"]
+                alive.append(event["alive"])
+            if "stats" in event: ends[event["request"]] = event["tokens"]
+        assert all(ends[n] == today(2048, LONG[n:n + 1900], 1) for n in ends)
+        assert w.info["alive"] == bool(every)
+        # it grows when a piece has ended, not because time passes
+        assert len(alive) >= 5 and max(gaps) < 0.1 and alive == sorted(alive) and 1 < len({*alive}) < len(alive) if every else not alive and max(gaps) > 0.3
+        w.reset()
+
+
+@pytest.mark.parametrize("others", [False, True])
+def test_a_piece_that_the_engine_gives_up_is_read_again(own, pairs, today, others):       # noqa: F811
+    """The engine may give a piece up although nobody asked, as when the Neural Engine fails, and wants smaller ones from then on. Nothing is lost or read twice, and the next long question is right as well."""
+    with Side(own, pairs, MP_TEST_TOGETHER=4, MP_TEST_PLACES=8, MP_TEST_PIECE=2048, MP_TEST_FAIL=1, MP_NOTE_STEPS=1) as w:
+        w.reset()
+        asked = {1: (LONG[1:1501], 20), 2: (LONG[2:1802], 20)}
+        if others: asked[3] = (LONG[3:90], 200)
+        for n in [*asked][2:] + [1]: w.start(n, *asked[n], how=True)
+        ends = {}
+        while 1 not in ends:
+            e = w.line()
+            if "stats" in e: ends[e["request"]] = e
+        w.start(2, *asked[2], how=True)
+        while len(ends) < len(asked):
+            e = w.line()
+            if "stats" in e: ends[e["request"]] = e
+        for n, e in ends.items(): assert e["tokens"] == today(2048, *asked[n])
+        assert ends[1]["stats"]["breaks"] == 1 and ends[2]["stats"]["breaks"] == 0
+        steps = ends[1]["how"]
+        assert sum(len(ids) for at, ids in steps if at < 1500) == 1500 and max(len(ids) for _, ids in steps) <= 200
+        w.reset()
+
+
 @pytest.mark.parametrize("together", [1, 4])
 def test_a_text_can_be_read_again_in_the_same_steps(own, pairs, today, together):       # noqa: F811
     """With MP_NOTE_STEPS the worker says how each text was read, also what it took from another chat, and reads a question again in exactly these steps. The stop test needs that:
