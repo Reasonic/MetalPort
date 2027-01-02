@@ -274,6 +274,8 @@ Not measured for this version: the loss behind 300 tokens and prompts that are r
 
 Each group had 8 to 12 answers, and 35 whole ones, so these are rough numbers. Answers had at most 120 tokens.
 
+**Starting it on an M5 with Muse Glimmer.** It was ready after 7.4 s with a new copy of the engine and 6.5 s later on (medians of 8 starts), with the model probably still in macOS's file memory. A start from a cold disk was not measured. Before it loads, the engine checks the memory: this model needs 17.5 GB. In 12 starts, each right after the one before had been ended, it was never refused. If there is too little memory, llama.cpp's engine answers and the status gives both numbers.
+
 **Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
 
 #### Comparing it with Splash
