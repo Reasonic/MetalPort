@@ -52,7 +52,7 @@ python -m validation.gguf.build_modes --source ~/metalport-build/llama.cpp-b1304
 
 **Without the steps in this section llama.cpp's engine answers, also in fast mode.** The build above does not hold [our own engine](NATIVE_ENGINE.md#metalports-own-engine). It is chosen by itself only for Muse Glimmer Q4_K and Qwen4 35B-A3B IQ4_XS on an M4 Max with macOS 26 or newer. On other Macs and for other models you can skip this.
 
-**State on 1 January 2027:** these steps are being tried from a fresh copy on an M4 Max. Until that is done, only steps 3 and 4 have run that way, on an M5 and without Qwen4's models. This version is on the branch `metalport/beta-0.34`: use `git clone --branch metalport/beta-0.34` above. All commands belong into the MetalPort folder, with the same `.venv`.
+**State on 1 January 2027:** we followed all steps word for word from a fresh copy on an M4 Max with macOS 26.5.1 and 36 GB. Building took about two and a half minutes. Then our own engine answered a short and a long question with each of the two models. The program and its kernels were, byte for byte, those that we tested. Not covered: the downloads and `pip install`, because that Mac was offline and had copies of these packages, without PyTorch. This version is on the branch `metalport/beta-0.34`: use `git clone --branch metalport/beta-0.34` above. All commands belong into the MetalPort folder, with the same `.venv`.
 
 1. **Write the Core ML models** that read long prompts on the Neural Engine. They hold no weights of Muse. Each one is tried on this Mac, so it uses the Neural Engine for a while:
 
