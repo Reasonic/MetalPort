@@ -760,7 +760,7 @@ def test_an_answer_that_nobody_can_read_is_not_in_the_log(own, folder, tmp_path)
     for program, tells in ((tmp_path / "talkative", True), (own / "metalport-engine", False)):
         with open(tmp_path / "log", "w+b") as log, subprocess.Popen([program, folder / "muse-odd.gguf", "4096", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log) as p:
             assert json.loads(p.stdout.readline())["engine"] == "own"
-            p.stdin.write(json.dumps(dict(id=1, messages=HELLO, max_tokens=8, stream=True)).encode() + b"\n")
+            p.stdin.write(json.dumps(dict(id=1, messages=HELLO, max_tokens=8, stream=True, reasoning="auto")).encode() + b"\n")
             p.stdin.flush()
             lines = [json.loads(p.stdout.readline())]
             while "stats" not in lines[-1]:

@@ -209,6 +209,8 @@ Everything else stays with llama.cpp's engine: exact mode, other models, other f
 
 The server writes each of these messages to its own log as it comes, with "MetalPort's own engine:" in front. After 20 in a minute it only writes how many more there were. They hold no text of a chat. Messages of llama.cpp's engine are not in the log, only its reason if it stops. **That reason can hold a piece of an answer:** if the worker of llama.cpp's engine dies, up to 1,024 bytes of its last output appear in this log on your Mac, and llama.cpp's chat parser writes answers there that it cannot read.
 
+For our own engine these parser messages are turned off. In a check with Muse Glimmer on an M4 Max, 10 invented words were in the chats, and none of them was in the server's log, in the worker's own output or in any file that had changed in the folders searched: temporary files, crash reports and the caches of macOS's graphics software and of this engine. The check had whole and continued answers, 100 answers cut one token apart, a client that hung up, a stop text, refused requests and a worker ended in the middle of an answer. If our worker dies without a reason, the server would print the end of its output too; in this check that was empty.
+
 **The way back.** Our own engine is given up in these cases:
 - Its files are damaged, missing or changed. Their hashes are compared before it starts.
 - It refuses to start, for example because memory is short, or it ends without a word.
