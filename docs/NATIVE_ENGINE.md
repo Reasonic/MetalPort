@@ -329,6 +329,17 @@ These were measured on builds of the morning of 1 January 2027, not repeated wit
 
 **Thai was the worst of the four texts**, so it got larger tests of its own. Behind 3,000 tokens it changed by +1.06 ± 0.58% and +1.39 ± 0.85% (one standard error) in the test above, which is over the limit by itself. A larger test with 22,000 new tokens doesn't confirm that: -0.12 ± 0.22%, or +0.32% with two errors. Behind 300 tokens an earlier version was 1.2 to 1.9% worse in three runs on the same Thai text. Two larger tests of this version don't confirm that either: -0.04 ± 0.12% over 40,000 new tokens of help and legal texts (+0.20% with two errors), and +0.06 ± 0.27% over 31 pieces of everyday Thai (+0.59%). The everyday texts of both tests were written by an AI model. [All numbers](METAL_ENGINE.md#qwen4-reads-long-prompts-with-both-chips).
 
+**German was worse in an earlier test.** With four other texts and earlier builds, German lost this much behind 3,000 tokens (1,500 scored tokens, one standard error):
+
+| German, earlier test | Prompt read whole | Read in two parts |
+|---|---:|---:|
+| GPU alone | +0.59 ± 0.52% | +1.12 ± 0.27% |
+| With the Neural Engine, another build | +0.29 ± 0.69% | +1.53 ± 0.59% |
+| All four texts, GPU alone | -0.26 ± 0.26% | -0.36 ± 0.34% |
+| All four texts, with the Neural Engine | -0.25 ± 0.31% | +0.13 ± 0.31% |
+
+So all four texts together were within our limit, which holds for all texts together, but German by itself was not. There we had only one reading of llama.cpp, so we haven't measured how much of the German loss is llama.cpp's own rounding. The second German text, read with the build that is turned on, didn't confirm the loss behind 3,000 tokens: +0.11 ± 0.26% read whole and -0.05 ± 0.18% in two parts. Behind 300 tokens it was at +0.76 ± 0.55%, which is over the limit by itself with two errors (+1.86%). German has had no larger test like the one for Thai.
+
 **Not measured with either model, unless named above:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
 
 **Six requests at once, Muse Glimmer on an M4 Max.** Our engine answers several requests side by side, llama.cpp's answers one after the other. So short questions no longer wait for long ones, but long new questions wait longer. One run each, with six requests open at every moment for 100 s and the same questions in the same order. Median and longest:
