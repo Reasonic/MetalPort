@@ -53,6 +53,8 @@ def falls_back(name, backend, model, draft, wanted, started=None, **env):
             t.check(now["engine"] == "llama.cpp" and wanted in (now["reason"] or ""), f"{name}: ready after {s.ready:.1f} s: {now}")
             t.check(len(text) > 60, f"{name}: llama.cpp answers in {now['mode']} mode: {text[:70]!r}")
             t.check(len(s.workers()) == 1, f"{name}: one worker is left")
+            line = next((x for x in s.said if "llama.cpp's engine answers, not MetalPort's own: " in x), "")
+            t.check(wanted in line, f"{name}: the server's log says so: {line!r}")
     except TimeoutError:
         t.check(False, f"{name}: every step within {STEP} s, all within {ALL} s")
         subprocess.run(["pkill", "-P", str(os.getpid())])          # the server. Its worker ends with it
