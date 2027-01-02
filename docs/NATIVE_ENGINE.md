@@ -513,6 +513,22 @@ After such a refusal, the server still loads llama.cpp's engine, and what the us
 
 **Muse Glimmer takes more memory after long questions, on an M5.** By our calculation, our engine takes 17.6 GB after loading and up to 20.6 to 20.8 GB once it has read long questions and keeps as many chats as its limit allows. Of that, 1.0 to 2.0 GB are for reading with the Neural Engine and up to 1.07 GB for kept chats. The check before loading asks for 17.5 GB and keeps 3 GB in reserve, so if only just enough is free, this growth can use up the whole reserve and more. That is a known fault, see [the weak points](#muse-weak-points). Measurements are still to come, also of long chats on a Mac filled up to the check's limit, with 3 and with 5 GB in reserve. **On an M4 Max**, the only chip where we measured this, with contexts of up to 8,192 tokens: 19.3 GB after the start, 20.4 GB after long questions of many lengths with all chats deleted, and 21.5 GB with eight long chats kept. These figures were read after the answers, not while the engine was working. The memory for a new length is taken once: the same questions again added nothing.
 
+<a id="muse-memory-kinds"></a>**What grows, by kind of memory.** Muse Glimmer on an M4 Max with the build that is turned on, and with the one before it, one run each. After every answer all chats were deleted, and the memory was read a second later:
+
+| Memory at rest | Before the first question | After a first short one | After questions of five lengths | After the same again |
+|---|---:|---:|---:|---:|
+| The model and work memory of the graphics chip (calculated: the rest) | not split | 16.94 GB | 17.43 GB | 17.43 GB |
+| Memory that the graphics chip and the Neural Engine share | not split | 0.63 GB | 0.91 GB | 0.91 GB |
+| Large blocks on the processor's side | not split | 1.24 GB | 1.24 GB | 1.24 GB |
+| Other graphics memory | not split | 0.39 GB | 0.39 GB | 0.39 GB |
+| Small blocks | not split | 0.11 GB | 0.11 GB | 0.11 GB |
+| **Together** | **17.67 GB** | **19.32 GB** | **20.09 GB** | **20.09 GB** |
+
+- The first question brings 1.6 GB, because the Neural Engine's models are loaded with it. Longer questions bring 0.8 GB more, each new length once. After that nothing was added, also not by six more short answers.
+- **Both builds hold the same.** At 32 readings the new one was at most 1 MB higher. The highest reading before chats were deleted was 20.48 GB.
+- **Two earlier runs failed their memory limit, and we changed the limit's starting point after that.** They allowed 1.0 GB from the start of the engine on, and the growth was 1.65 to 2.64 GB. The run above allows 1.0 GB from the first short question on, when the models are loaded (0.77 GB came), then 0.06 GB for the same questions again (none came), and 21.5 GB in all.
+- Read after the answers, for one request at a time, with questions of 155 to 3,047 tokens and answers of up to 4,000. The kinds are macOS's own (`footprint`), and what stands behind the large blocks was not looked into.
+
 **Qwen4 needs much free memory on a Mac with 36 GB.** It asks for about 23 GB, and with the reserve about 5 GB beside its weights stay free. By our calculation, our engine therefore doesn't start when other programs use more than roughly 14 GB. llama.cpp's engine answers then, more slowly, and the status gives the reason. Closing other programs and starting MetalPort again helps.
 
 <a id="qwen4-memory-fault"></a>**Repaired: Qwen4's engine kept the memory of chats that had gone.** With the build from commit aa1a07b, in mixed use with several chats at once on an M4 Max, the memory at rest grew from 37 to 68 GB within minutes, and the limit was 0.2 GB. No answer was wrong. The worker asks for the values of a chat, and each such question kept the chat's memory alive after the chat had gone. That build was never turned on.
