@@ -8,7 +8,7 @@ namespace core {
 
 struct Resident::State {
     id<MTLDevice> device;
-    dispatch_queue_t queue = dispatch_queue_create("core.resident", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0));
+    dispatch_queue_t queue = dispatch_queue_create("core.resident", dispatch_queue_attr_make_with_autorelease_frequency(dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INITIATED, 0), DISPATCH_AUTORELEASE_FREQUENCY_WORK_ITEM));
     NSMutableArray * sets = [NSMutableArray new];       // this and held only on the queue
     bool held = false;
     std::atomic<bool> wanted{false};                    // asked for, and somebody watches for the end

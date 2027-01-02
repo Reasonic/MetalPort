@@ -36,7 +36,7 @@ private:
     std::condition_variable news;
     uint64_t last = 0, ended = 0;
     std::atomic<bool> stop{false};
-    std::thread thread;                         // the last member: it uses all others
+    std::thread thread;                         // the last member: it uses all others. Has a pool for each job. The engine's own queues empty theirs behind each block
 };
 
 // The GPU's submissions of one prompt, in order. Each one waits for the engine's fence and updates it, so they don't overlap and no memory has to be tracked.
