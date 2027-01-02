@@ -298,7 +298,7 @@ Our time to the first word is shorter partly because the beginning that the chat
   | A third time | 0.02 | 0.86 | 0.02 | 2.86 |
   | The chat's next question | 0.04 | 0.14 | 0.04 | 0.14 |
 
-  For our engine the server's log says how much was known. For llama.cpp it does not, so that it reads everything again is concluded from the times.
+  For our engine the server's log says how much was known. For llama.cpp it does not, so that it reads everything again is concluded from the times. That engine came from a test build, not from the one that is packed.
 
 Each point is described below. `--fast-engine llama.cpp` brings the engine before back.
 
