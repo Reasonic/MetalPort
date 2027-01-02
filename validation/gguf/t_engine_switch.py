@@ -1,6 +1,7 @@
 """The choice between the two engines of fast mode with a real model, through the real server: python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT [silent]
 
-BACKEND holds both (install-modes --own, or install_own). The line of this Mac and model in modes.OWN_LINES has to be on. About two minutes, needs the graphics chip.
+BACKEND holds both (install-modes --own, or install_own). If the line of this Mac and model in modes.OWN_LINES is still off, the servers
+of this trial alone have it on, and it says so. About two minutes, needs the graphics chip.
   auto      our own engine answers, and the status says so
   killed    its process is ended in the middle of an answer: this answer ends with an error, the next one comes from llama.cpp's engine, and the status says why
   broken    a kernel file is damaged: llama.cpp's engine answers from the start
@@ -24,6 +25,10 @@ from pathlib import Path
 
 ASK = "Name three uses of a hammer, one sentence each."
 faults = []
+PLAIN = ["-m", "metalport"]
+# The same program with every line of modes.OWN_LINES on: what a line will do can be tried before it is turned on
+ALL_ON = ["-c", "import sys\nfrom metalport.gguf import modes\nmodes.OWN_LINES = tuple((*line[:3], True) for line in modes.OWN_LINES)\nfrom metalport.__main__ import main\nsys.exit(main())"]
+start_with = PLAIN
 
 
 def check(good, what):
@@ -38,7 +43,7 @@ class Server:
         with socket.create_server(("127.0.0.1", 0)) as free:
             port = free.getsockname()[1]
         start = time.monotonic()
-        self.proc = subprocess.Popen([sys.executable, "-m", "metalport", "gguf", "serve", "--backend", backend, "--model", model, "--plugin", "dflash2", "--predictor", "draft",
+        self.proc = subprocess.Popen([sys.executable, *start_with, "gguf", "serve", "--backend", backend, "--model", model, "--plugin", "dflash2", "--predictor", "draft",
                                       "--draft-model", draft, "--context", "8192", "--mode", "fast", "--port", str(port), *more], stdout=subprocess.PIPE, stderr=self.log, text=True)
         line = self.proc.stdout.readline()
         self.said = [line.strip()]
@@ -163,4 +168,11 @@ def main(backend, model, draft):
 
 
 if __name__ == "__main__":
+    from metalport.gguf import engine, modes
+    why = modes.why_not_own(sys.argv[2], " ".join(engine._chip()[1:]), engine._macos())
+    if why and "not released yet" in why:
+        start_with = ALL_ON
+    elif why:
+        sys.exit("Our own engine is not for this Mac and model: " + why)
+    print("The line of this Mac and model is " + ("OFF, turned on for this trial only" if why else "on, as delivered"), flush=True)
     sys.exit((silent if sys.argv[4:] == ["silent"] else main)(*sys.argv[1:4]))
