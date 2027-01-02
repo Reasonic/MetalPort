@@ -86,8 +86,16 @@ def test_one_chat_is_never_refused_with_what_the_server_gives(life, arch, contex
 
 
 def test_the_usual_limit_is_enough_for_the_usual_context(life):
-    """Without an option nothing changes for it: Muse 1,024 MiB, Qwen4 700."""
+    """Without an option nothing changes for it: Muse 1,024 MiB, Qwen4 667, which are the 700 MB of chats-mb.txt."""
     for arch in KINDS:
         with patch.object(modes, "architecture", return_value=arch):
             least, usual = modes.room_for_a_chat("model", 18432)
         assert least <= usual and life(usual, 18432, 20, arch) == 0
+
+
+def test_the_limit_of_qwen4_is_the_one_beside_the_engine():
+    """chats-mb.txt counts in millions of bytes, the server in MiB."""
+    with patch.object(modes, "architecture", return_value="qwen4exp"):
+        for context in (24_000, 24_300, 25_000, 25_800, 26_500):
+            least, usual = modes.room_for_a_chat("model", context)
+            assert usual * 2**20 <= 700e6 < (usual + 1) * 2**20 and (least > usual) == (context >= 25_000), (context, least)
