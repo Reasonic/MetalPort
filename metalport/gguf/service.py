@@ -256,9 +256,11 @@ class ChatHandler(BaseHTTPRequestHandler):
             )
             return
         try:
+            before = engine.engine_name
             if engine.reopen():
                 why = f". MetalPort's own engine does not: {engine.engine_reason}" if engine.engine_reason else ""
-                print(f"The engine had stopped. Now {engine.engine_name} answers{why}", file=sys.stderr, flush=True)
+                again = " and was started again" if engine.engine_name == before else ""
+                print(f"The engine had stopped{again}. Now {engine.engine_name} answers{why}", file=sys.stderr, flush=True)
         except (RuntimeError, ValueError, OSError) as exc:
             self.failed(exc, 503, "The engine stopped and could not start again")
             return

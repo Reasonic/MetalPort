@@ -337,7 +337,7 @@ def test_the_server_says_who_answers_and_goes_on_after_a_stop(served, capsys):
     status, text = chat(served, "x", temperature=0.5)        # llama.cpp's takes the best token only
     assert status == 400 and "temperature" in text
     err = capsys.readouterr().err
-    assert "Now llama.cpp answers. MetalPort's own engine does not: it stopped while it ran" in err
+    assert "The engine had stopped. Now llama.cpp answers. MetalPort's own engine does not: it stopped while it ran" in err
     assert err.splitlines().count("MetalPort's own engine: the chip gave up") == 1
 
 
@@ -443,7 +443,7 @@ def test_a_worker_that_goes_silent_is_ended_and_gets_one_more_chance(silent, wat
     assert "twice within 10 minutes" in status()["reason"]
     err = capsys.readouterr().err
     assert err.count("so it is ended") == 2 and err.count("no sign of life for 0.3 seconds") == 2
-    assert "Now metalport answers\n" in err and "Now llama.cpp answers. MetalPort's own engine does not: it gave no sign of life" in err
+    assert "The engine had stopped and was started again. Now metalport answers\n" in err and "Now llama.cpp answers. MetalPort's own engine does not: it gave no sign of life" in err
 
 
 def test_who_works_for_long_is_left_alone_and_who_turns_in_circles_is_not(silent, watched):
