@@ -229,7 +229,7 @@ Its process has always ended before llama.cpp's engine loads the model, so the m
 - drafting with a model's own predictor (`--plugin qwen4-mtp`), lookup, or no drafting
 - `--depth`, `--draft-sure`, `--batch`, `--cache-mb`, `--shared-mb`, `--gpu-select`
 
-**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). On an M4 Max that was really short of memory, with the engine from 0ca8649, macOS gave its first warning after the test had taken 10.5 GB. Kept chats then went about one a second, from 566 to 226 MB, and no request failed (one run). Whether the answers were right was not shown, because the test itself had a fault. It is being repeated. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
+**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). On an M4 Max that was really short of memory, with the engine from 0ca8649, macOS gave its first warning after the test had taken 10.5 GB. Kept chats then went about one a second, from 566 to 226 MB. All 11 answers before, during and after the warning were right: each named its own chat's word and no other chat's (one run). Chats that had left were read again from the start. How much slower that is was not measured. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
 
 It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
 
@@ -311,7 +311,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Answers stopped at any point: no wrong answer in two runs, but both had pauses above 0.5 s, see below | M5 | 5024d17 | none |
 | No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
 | The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
-| The way back again, and on an M4 Max 12 of 12 quick restarts | M4 Max, M5 | 0ca8649 | the test's own |
+| The way back again, and on an M4 Max 12 of 12 quick restarts. A start takes 3.20 s as before, the first one of a new copy 4.53 s instead of 4.44 s (medians of 3) | M4 Max, M5 | 0ca8649 | the test's own |
 | Six questions alone: the same 6,557 tokens as with 5024d17 | M4 Max | 0ca8649 | none |
 | Leaks between chats: the same 48 tokens behind a long chat full of secrets as in a new engine, for three questions | M4 Max, M5 | 0ca8649 | none |
 | 2,000 damaged model files | M5 | an earlier build | none |
