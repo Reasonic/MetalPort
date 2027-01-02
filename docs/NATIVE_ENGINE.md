@@ -338,7 +338,7 @@ These were measured on builds of the morning of 1 January 2027, not repeated wit
 | All four texts, GPU alone | -0.26 ± 0.26% | -0.36 ± 0.34% |
 | All four texts, with the Neural Engine | -0.25 ± 0.31% | +0.13 ± 0.31% |
 
-So all four texts together were within our limit, which holds for all texts together, but German by itself was not. There we had only one reading of llama.cpp, so we haven't measured how much of the German loss is llama.cpp's own rounding. The second German text, read with the build that is turned on, didn't confirm the loss behind 3,000 tokens: +0.11 ± 0.26% read whole and -0.05 ± 0.18% in two parts. Behind 300 tokens it was at +0.76 ± 0.55%, which is over the limit by itself with two errors (+1.86%). German has had no larger test like the one for Thai.
+So all four texts together were within our limit, which holds for all texts together, but German by itself was not. There we had only one reading of llama.cpp, so we haven't measured how much of the German loss is llama.cpp's own rounding. The second German text, read with the build that is turned on, didn't confirm the loss behind 3,000 tokens: +0.11 ± 0.26% read whole and -0.05 ± 0.18% in two parts. Behind 300 tokens it was at +0.76 ± 0.55% with the Neural Engine, which is over the limit by itself with two errors (+1.86%). The program reads prompts that short with the GPU alone, and there it was +0.19 ± 0.38% (+0.95%). German has had no larger test like the one for Thai.
 
 **Not measured with either model, unless named above:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
 
