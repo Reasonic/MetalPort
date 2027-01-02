@@ -256,7 +256,7 @@ The last folder holds the seven Core ML models that our engine takes for long pr
 | First word, 178 to 286 tokens, one of 1,002 | 0.38 s | 1.05 s |
 | Whole answer | 3.15 to 3.18 s | 4.44 s |
 
-Our time to the first word is shorter partly because the beginning that the chat template adds to every question, 149 tokens, is already in memory. These rounds ran with an early build of that morning. With the build that is turned on, rounds like these were not repeated. Long questions were measured with it, see [the table below](#long-prompts-neural-engine).
+Our time to the first word is shorter partly because the beginning that the chat template adds to every question, 149 tokens, is already in memory. These rounds ran with an early build of that morning. With the build that is turned on, rounds like these were not repeated. Long questions were measured with an earlier one, see [the table below](#long-prompts-neural-engine). On 2 January 2027 the build that is turned on was compared with the version before it, in two visits with the order changed, and is level within our limit of 1%: new questions of about 200, 1,100 and 4,000 tokens had their first text after 0.73, 1.98 and 5.23 s (-1.1, +0.2 and +0.1%), and it wrote 0.6% slower, at 90.2 tokens/s. All 40 texts were the same word for word.
 
 <a id="muse-weak-points"></a>**Known weak points there:**
 - Long new questions wait longer than with llama.cpp's engine when several requests run at once: with six at once, 32 s instead of 17 s (medians).
@@ -283,6 +283,18 @@ Our time to the first word is shorter partly because the beginning that the chat
 
 **Writing is level to slightly faster:** 175.5 against 172.2 tokens/s over 24 texts of 256 tokens. Text by text that is +2.4% (95% range +0.1 to +4.7%), and the three rounds gave -0.1, +3.6 and +3.6%. By our rule, set before, that isn't enough to say that either is faster. In eight more texts, only code and edits, it was 202.1 against 190.1 tokens/s (+2.4%, range -4.1 to +9.4%).
 
+**Against llama.cpp's engine, which answered Qwen4 there before**, both in fast mode with DFlash2, in two visits on 2 January 2027 with the order changed. The same questions for both, medians, and the mean change question by question:
+
+| | Our own engine | llama.cpp's engine | Change |
+|---|---:|---:|---:|
+| First word, about 50 tokens (12 questions) | 93 ms | 179 ms | 48% less time |
+| First word, about 190 tokens (12 questions) | 167 ms | 274 ms | 39% less time |
+| First word, about 1,100 tokens (4 questions) | 619 ms | 1,073 ms | 42% less time |
+| First word, about 3,900 tokens (4 questions) | 2,001 ms | 3,984 ms | 50% less time |
+| Writing, 256 tokens (24 texts) | 167 tokens/s | 114 tokens/s | 37% more |
+
+No question waited longer for its first word than before. In writing the gain depends on the text, from none to 84%.
+
 **Known weak points with Qwen4:**
 - It needs much free memory: about 23 GB, and 3 GB stay free beside that. With 36 GB of memory it doesn't start if other programs use more than roughly 14 GB (calculated). llama.cpp's engine answers then.
 - **Known fault: the check before the start asks for a little too little.** It asks for 22.46 GB on an M4 Max, and the most we measured is 22.74 GB, about 0.3 GB more. The 3 GB that stay free cover that, unlike [with Muse Glimmer](#muse-weak-points). A `--chats-mb` above 700 takes more, and the check doesn't count that either.
@@ -293,6 +305,7 @@ Our time to the first word is shorter partly because the beginning that the chat
 - If a long question is stopped while it is being read, the chip finishes the part it is at. That can take up to 1.3 s, and others wait for it.
 - The Neural Engine helps from 600 tokens on. Shorter questions are read by the graphics chip alone.
 - The same long question can be answered in other words when it is asked again, because the graphics chip and the Neural Engine round differently. The graphics chip reads alone right after the start, until the Neural Engine is ready (0.5 s after the start in one trial), while macOS reports that memory is short, and for ten minutes after the Neural Engine has failed.
+- Still running: a test with 1,080 questions whose answers are known, against stock llama.cpp. 46 of its 60 texts are through with our engine on an M4 Max, and it isn't evaluated before the end, so there's no result yet. It uses the engine from commit aa1a07b, before the repair, which gives the same values as the one that is turned on.
 - Asking exactly the same question again, as a "try again" button does, reads the whole text a second time. Qwen4 can't go on from the very end of a prompt, only from a state that was kept before it. The second reading leaves such a state, so from the third time on it goes on: on an M4 Max, a question of 941 tokens had 0, 0 and 940 tokens known. The next question of the same chat isn't affected, it had all 941. The second answer can have other words, as its text is read in other pieces. It is no step back in time: llama.cpp's engine, which answered Qwen4 before, took as long for every repetition as for the new question (M4 Max, two texts of each length, one run, the slower of the two):
 
   | Seconds to the first text | 1,092 tokens, our engine | llama.cpp | 3,892 tokens, our engine | llama.cpp |
