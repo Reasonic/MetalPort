@@ -2,7 +2,7 @@
 
 29 December 2026 · Muse Glimmer 1.5 30B, Meta's INT4 Q4_K file · sources at the end
 
-For this study we read Splash's public documentation, release notes and change descriptions, and used our own runs of the released program from 27 December. We opened no source file of Splash for it, and none of its code is in MetalPort. Our own INT8 tests were added the same night.
+For this study we read Splash's public documentation, release notes and change descriptions, and used our own runs of the released program from 27 December. We opened no source file of Splash for it, and none of its code is in MetalPort. Our own INT8 tests were added the same night. This is true for this study of 29 December. MetalPort's own engine of 1 January was also informed by a written description of Splash 1.9.3's public source, see [How it was designed](NATIVE_ENGINE.md#how-it-was-designed).
 
 **Splash has no single trick. On the M5 it multiplies in INT8, gives part of each layer to the Neural Engine, and checks drafts at close to memory speed. On the M4 the Neural Engine is the main one.** INT8 inputs need care: with one scale per token, as in Meta's training, our results got measurably worse. With finer scales they did not.
 
