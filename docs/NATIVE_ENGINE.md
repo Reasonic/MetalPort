@@ -334,6 +334,8 @@ So here too, long new questions and the longest waits get worse. In both loads o
 
 Both causes are rounding, not one chat reading another's memory. In a test build with both repaired, 12 chats in 180 shared rounds had the same values as alone in all 255,836,160 places compared, and the same texts. With either repair taken out on purpose, the test saw the difference. This was measured for Muse Glimmer on an M4 Max. The repairs are in no build that is used yet, and what they cost in speed is still to be measured.
 
+The engine from 0ca8649, without the repairs, had a test of its own: each chat was calculated again in rounds of the same shape, but beside other texts. On an M4 Max, 12 chats in 180 shared rounds had the same values in all 255,836,160 places, and on an M5, 5 chats in 69 shared rounds in all 91,201,536. So what the other chats say changes nothing, only how many chats and guesses a round has.
+
 How it shows in answers was measured with one question on an M4 Max, asked 33 times beside one to three other chats, with nobody stopped. All differences were at the same place of the answer. Read in one piece as alone and without a shared round, it was as alone in 4 of 4. With shared rounds, 5 of 10 had another word there, and read in other pieces 19 of 19. The build from 5024d17 and the one from 0ca8649 changed the same five answers, so neither stops nor the newest repairs are the cause.
 
 In the two words' scores the place is a near tie: they lie 0.0008 apart one way and 0.0003 the other. So with the build from 0ca8649, an answer can choose another word at a near tie when other chats are answered at the same time.
@@ -342,11 +344,20 @@ In the two words' scores the place is a near tie: they lie 0.0008 apart one way 
 
 1. The comparison fails with this build and passes completely once every round adds up in 16 parts. **As written, this failed:** with the 16 parts alone it still found differences. After the second cause was found, we widened the condition to both repairs, and so it is met. The reason: the question was whether anything unexplained is left, and with both repairs nothing is.
 2. The place where the answer changed is a near tie. This is met.
-3. The loss of shared rounds without the repairs is small enough. We set the limit before reading any number: for one, two, three and four chats at once, the change against stock llama.cpp over four texts together, plus two standard errors, is below 1%. And for each text on its own, the same four cases, all with wrong guesses among the rows, are compared with a chat alone without wrong guesses on the same passages. There too, the change plus two standard errors is below 1%. This is still being measured.
+3. The loss of shared rounds without the repairs is small enough. We set the limit before reading any number: for one, two, three and four chats at once, the change against stock llama.cpp over four texts together, plus two standard errors, is below 1%. And for each text on its own, the same four cases, all with wrong guesses among the rows, are compared with a chat alone without wrong guesses on the same passages. There too, the change plus two standard errors is below 1%. **This is met**, on an M4 Max with the engine from 0ca8649 and four passages of 1,024 tokens for each text:
 
-If the third condition and the other open tests pass, this build is turned on for Muse Glimmer on an M4 Max without the repairs, because they concern rounding at near ties and the loss decides whether that is acceptable in fast mode. Both repairs are planned for the build after it.
+| Chats at once | Rows for each | All texts against stock, with two standard errors | Highest text against a chat alone, with two standard errors |
+|---|---:|---:|---:|
+| 1 | 8 | -0.020%, +0.097% | +0.030%, +0.273% (code) |
+| 2 | 8 | +0.000%, +0.096% | +0.026%, +0.280% (code) |
+| 3 | 5 | -0.020%, +0.095% | -0.034%, +0.251% (documents) |
+| 4 | 4 | -0.021%, +0.095% | -0.111%, +0.242% (Thai) |
 
-Our engine is not turned on for Muse Glimmer or Qwen4 on any Mac yet. For Muse Glimmer on an M5 and for Qwen4, the comparison of shared rounds itself is still to be made.
+   The chat alone that these are compared with was read in one piece. Against stock it changed by at most +0.099% for one text, and with two standard errors by at most +0.683% (documents). With only four passages a text, the errors are rough. **Not measured:** the loss with five and more chats at once, when each has only 3 or 2 rows.
+
+If the other open tests pass too, this build is turned on for Muse Glimmer on an M4 Max without the repairs, because they concern rounding at near ties and the loss decides whether that is acceptable in fast mode. Both repairs are planned for the build after it.
+
+Our engine is not turned on for Muse Glimmer or Qwen4 on any Mac yet. On an M5, the differing answer of a run with stopped answers was at a near tie too: the two words lie 0.0018 apart, and 3 of 8 random mixes with other chats chose the other word. The loss of shared rounds on an M5 isn't measured. For Qwen4, the comparison of shared rounds is still to be made.
 
 **Failed: memory of chats that have gone.** With Muse Glimmer on an M4 Max, none of 112 answers in mixed use was wrong, but the memory that the engine holds at rest grew by 245 MB in 220 s, from 19.81 to 20.06 GB. The limit was 200 MB. The cause: each of the eight places for running chats keeps the memory of its last chat after that chat has gone. With chats of 8,000 tokens that can be up to about 1.7 GB beyond the limit for chats (calculated). So the build from commit 5024d17 is not turned on for any Mac. The next build, from commit 0ca8649, has a repair, and a test of just this has passed. With four long chats at once, at most 15 MB stayed at rest behind chats that had gone, against 330 MB before (one run each). Runs with more chats and longer mixed use are still to come.
 
@@ -360,7 +371,7 @@ Our engine is not turned on for Muse Glimmer or Qwen4 on any Mac yet. For Muse G
 
 **Pauses while answers are stopped, on an M5.** In a run with 163 requests, most of them stopped at a random point, 4 answers went more than 0.5 s without new text, the longest 0.58 s. So our goal of 0.5 s was missed. No answer was wrong, nothing hung, no request was older than 60 s and memory stayed within its limit. We decided after this result that the run counts as passed, because the pause is a goal for waiting times and not a condition for turning the engine on. A planned change, in which writing goes on between the steps of a long prompt, is meant to end these pauses.
 
-A second run with the same build, 119 requests, had two such pauses, 0.55 s and 1.16 s. Again no answer was wrong, no request was older than 60 s, and the chats took at most 1,038 MB of 1,074. By its own rule this run failed. With the build from 0ca8649, one run passed. Another failed by its own rule: five pauses of 0.52 to 0.55 s, and one answer differed after shared rounds. The pauses miss a goal. The cause of the other answer is still being measured, so Muse Glimmer stays off on an M5.
+A second run with the same build, 119 requests, had two such pauses, 0.55 s and 1.16 s. Again no answer was wrong, no request was older than 60 s, and the chats took at most 1,038 MB of 1,074. By its own rule this run failed. With the build from 0ca8649, one run passed. Another failed by its own rule: five pauses of 0.52 to 0.55 s, and one answer differed after shared rounds. The pauses miss a goal. The other answer was at a near tie, as described above. Muse Glimmer stays off on an M5 until its other tests have passed.
 
 **A chat that goes on over midnight was not tested with our own engine.** The templates name the date, so the beginning of the chat changes then. By reading the code, everything from the date on is read again and nothing old is used. llama.cpp's engine has tests for this, ours will get one.
 
