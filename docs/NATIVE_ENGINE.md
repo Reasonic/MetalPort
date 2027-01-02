@@ -233,6 +233,8 @@ llama.cpp's engine in this delivery is the build `backend30c` of 1 January 2027:
 
 **It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). On an M4 Max that was really short of memory, with the engine from 0ca8649, macOS gave its first warning after the test had taken 10.5 GB. Kept chats then went about one a second, from 566 to 226 MB. All 11 answers before, during and after the warning were right: each named its own chat's word and no other chat's (one run). That run had no Neural Engine, which takes memory of its own, so it was repeated with it. Then the warning came after 8.5 GB, kept chats went from 763 to 226 MB, and again all 11 answers were right (one run). Chats that had left were read again from the start. How much slower that is was not measured. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
 
+**If the Neural Engine fails twice at one calculation** of a long question to Muse Glimmer on an M4 Max, the processor does it instead. The answer stays the same, but it takes longer, and no message tells you. A failure was seen once in about 10,000 calculations, and there the second try worked.
+
 It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
 
 **Build and add it** to an installed backend that has both modes:
@@ -264,6 +266,7 @@ Our time to the first word is shorter partly because the beginning that the chat
 - A second large model in memory: our engine then refuses to start, and what llama.cpp's engine does in that place was not measured to the end.
 - With `--chats-mb 0` and a context above about 35,000 tokens, it could refuse a very long question.
 - If a Core ML model for long questions is damaged, the graphics chip should read alone. That is read from the code, not tested.
+- If the Neural Engine fails twice at one calculation of a long question, the processor does it: the same answer, but slower and without a message.
 - If the chip ever makes an error in the middle of a long question and that question is then stopped, nobody notices at first. The next chat in that memory then ends with an error instead of an answer, together with all others that are being answered, and llama.cpp's engine goes on. That it is an error and not a wrong answer is read from the code and was seen with memory spoiled on purpose, not with a real error of the chip.
 - Not tested: a chat that goes on over midnight, mixed use of more than four minutes, a Mac that sleeps during an answer, a test with questions whose answers are known.
 
@@ -344,6 +347,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Older server tests: 245 passed, one failed and 3 were skipped | M5, counts for both | a stand-in for the model | 5024d17 |
 | All other older tests, the failed one and the skipped ones again: 272 passed, none failed or skipped. The failed one had shown that the log no longer said that the same engine was started again | M5, counts for both | a stand-in for the model | 4d0f350 |
 | The same part of the older tests again, with the repairs of the server: 285 passed, none failed or skipped | M5, counts for both | a stand-in for the model | 4142555 |
+| All older server tests together, except four test files that need the graphics chip, with our own engine turned on for the M4 Max: 2,779 passed and 264 were skipped. 13 tests of the CUDA compiler part fail with and without the switch, because the package llvmlite isn't installed on this Mac. 4 tests of our worker failed while another program used five processor cores, and passed when they ran alone. One of them had a fault of its own: the stand-in had room for 6 chats and announced 8. The other three need an answer that still goes on when the next question comes | M5, counts for both | a stand-in for the model | ff20f3d |
 | An engine that goes silent: it was ended after 61 s, that answer ended with an error, and the same engine started again and answered after 5.2 s (one run) | M4 Max | 0ca8649 | 3452fd5 |
 | The same: ended after 61 s, next answer from the same engine after 8.1 s (one run, another program used a processor core meanwhile) | M5 | 0ca8649 | dad8b93 |
 | The choice of engine through the real server: ours answers from the start, llama.cpp's goes on after ours was killed in an answer (next answer after 8.5 s), when a file of ours is damaged, and when it is chosen by hand (one run) | M4 Max | 0ca8649 | 3452fd5 |

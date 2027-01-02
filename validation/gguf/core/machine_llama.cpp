@@ -78,7 +78,7 @@ struct mp_engine {
         mp.n_gpu_layers = 0;
         model.reset(llama_model_load_from_file(path,mp));
         need(bool(model),"failed to load model");
-        seqs.resize(number("MP_TEST_PLACES",6));
+        seqs.resize(number("MP_TEST_PLACES",std::max(6,number("MP_TEST_TOGETHER",4))));        // a round may have that many chats, and each needs a place
         auto cp = llama_context_default_params();
         cp.n_ctx = uint32_t((context+256)*seqs.size());
         cp.n_batch = cp.n_ubatch = 2048;
