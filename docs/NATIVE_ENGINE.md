@@ -229,7 +229,7 @@ Its process has always ended before llama.cpp's engine loads the model, so the m
 - drafting with a model's own predictor (`--plugin qwen4-mtp`), lookup, or no drafting
 - `--depth`, `--draft-sure`, `--batch`, `--cache-mb`, `--shared-mb`, `--gpu-select`
 
-**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). It was tested with a stand-in for the model only, never on a Mac that was really short of memory. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
+**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). On an M4 Max that was really short of memory, with the engine from 0ca8649, macOS gave its first warning after the test had taken 10.5 GB. Kept chats then went about one a second, from 566 to 226 MB, and no request failed (one run). Whether the answers were right was not shown, because the test itself had a fault. It is being repeated. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
 
 It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
 
@@ -311,6 +311,9 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Answers stopped at any point: no wrong answer in two runs, but both had pauses above 0.5 s, see below | M5 | 5024d17 | none |
 | No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
 | The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
+| The way back again, and on an M4 Max 12 of 12 quick restarts | M4 Max, M5 | 0ca8649 | the test's own |
+| Six questions alone: the same 6,557 tokens as with 5024d17 | M4 Max | 0ca8649 | none |
+| Leaks between chats: the same 48 tokens behind a long chat full of secrets as in a new engine, for three questions | M4 Max, M5 | 0ca8649 | none |
 | 2,000 damaged model files | M5 | an earlier build | none |
 | Older server tests: 245 passed, one failed and 3 were skipped | M5, counts for both | a stand-in for the model | 5024d17 |
 | All other older tests, the failed one and the skipped ones again: 272 passed, none failed or skipped. The failed one had shown that the log no longer said that the same engine was started again | M5, counts for both | a stand-in for the model | 4d0f350 |
@@ -367,7 +370,7 @@ Our engine is not turned on for Muse Glimmer or Qwen4 on any Mac yet. On an M5, 
 
 **Being repaired: a second large model in memory.** Before it loads, our engine checks whether enough memory can be freed. With the build from 5024d17, on an M4 Max with 36 GB it started although another engine held a second Muse Glimmer at rest. The first answer then failed because the graphics chip had no memory left, and llama.cpp's engine could not start either, so the request ended with an error. The check had counted memory as free that a resting engine doesn't give back. Since commit 0ca8649 it no longer does, and 3 GB stay reserved. If neither engine has room, the program that asked gets status 503 and a message that says what helps. The test with a real second model is still to come.
 
-**Muse Glimmer takes more memory after long questions, on an M5.** By our calculation, our engine takes 17.6 GB after loading and up to 20.6 to 20.8 GB once it has read long questions and keeps as many chats as its limit allows. Of that, 1.0 to 2.0 GB are for reading with the Neural Engine and up to 1.07 GB for kept chats. The check before loading asks for 17.5 GB and keeps 3 GB in reserve, so if only just enough is free, this growth can use up the whole reserve. A measurement is still to come.
+**Muse Glimmer takes more memory after long questions, on an M5.** By our calculation, our engine takes 17.6 GB after loading and up to 20.6 to 20.8 GB once it has read long questions and keeps as many chats as its limit allows. Of that, 1.0 to 2.0 GB are for reading with the Neural Engine and up to 1.07 GB for kept chats. The check before loading asks for 17.5 GB and keeps 3 GB in reserve, so if only just enough is free, this growth can use up the whole reserve. Measurements are still to come, also of long chats on a Mac filled up to the check's limit, with 3 and with 5 GB in reserve.
 
 **Qwen4 needs much free memory on a Mac with 36 GB.** It asks for about 23 GB, and with the reserve about 5 GB beside its weights stay free. By our calculation, our engine therefore doesn't start when other programs use more than roughly 14 GB. llama.cpp's engine answers then, more slowly, and the status gives the reason. Closing other programs and starting MetalPort again helps.
 
