@@ -44,7 +44,8 @@ struct Engine {
     int prepared = 0, late = 0;                     // how many it prepared, and how many were needed that nobody had prepared
 
     // A chip with a matrix unit first calculates known numbers, as our kernels would otherwise give wrong answers without an error on a chip or system that spreads its matrices differently (unit_check.h). It does that in
-    // the background from the start on, and no kernel is given out before the result is right. CORE_UNIT_CHECK, for tests: 1 checks any chip, 2 loads the numbers wrong
+    // the background from the start on, and no kernel is given out before the result is right. CORE_UNIT_CHECK, for tests: 1 checks any chip, 2 loads the numbers wrong,
+    // 3 and 4 load each number where the unit says, which is right on any chip, but the first try doesn't run, or neither does
     void certain();                                 // it's an error if the result is wrong
     std::future<std::string> checking;
     std::string unfit;

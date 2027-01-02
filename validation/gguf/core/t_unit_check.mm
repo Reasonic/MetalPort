@@ -2,7 +2,8 @@
 // 1. Every combination as our kernels load it, with each number where the unit says, in a wrong order, and with one wrong number: how many sums are wrong. The second must be right on any chip, the last two must be found.
 //    With a matrix unit the first must be right too. On an M4 Max it is not for FP16 x FP16, as the matrices lie differently there: that is the control which nobody made up.
 // 2. Its time, first and again. For a first start that the system hasn't seen, give a copy of CORE_FOLDER with another name for `rows` (t_start.mm).
-// 3. Engines that must refuse: CORE_UNIT_CHECK=2, and =1 where the chip has no matrix unit. With a MODEL also through mp_open.
+// 3. Engines that must refuse: CORE_UNIT_CHECK=2, 4, and =1 where the chip has no matrix unit. And one that must go on though its check didn't run at the first try: 3. With a MODEL 1 and 2 also through mp_open.
+//    OPEN_ONLY=1: only mp_open with the MODEL. With CORE_LATE=1 it says how long it waited for the check, which counts at a first start, where the check's kernels are made beside all others.
 // 4. Descriptors, number types and tiles in our kernels that the check doesn't have.
 #include "../../../metalport/gguf/core/engine.h"
 #include "../../../metalport/gguf/core/engine_c.h"
@@ -27,6 +28,15 @@ static bool in(const std::vector<std::string> & all, const std::string & one) { 
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 2) fail("usage: CORE_FOLDER [MODEL [DRAFT]]");
     setvbuf(stdout, nullptr, _IOLBF, 0);
+    if (getenv("OPEN_ONLY")) {
+        need(argc > 2, "OPEN_ONLY needs a MODEL");
+        char error[512] = "";
+        const double from = now();
+        mp_engine * e = mp_open(argv[1], argv[2], argc > 3 ? argv[3] : nullptr, nullptr, 4096, error, sizeof(error));
+        printf("mp_open %.0f ms: %s\n", now() - from, e ? "good" : error);
+        if (e) mp_close(e);
+        return e ? 0 : 1;
+    }
     bool good = true;
     unsetenv("CORE_UNIT_CHECK");
     const double began = now();
@@ -55,15 +65,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
 
     const bool lies = unit_check(engine).size();          // our way is wrong on this chip
     fail_throws = true;
-    for (const char * how : {"2", "1"}) {
+    for (const char * how : {"2", "1", "3", "4"}) {
         setenv("CORE_UNIT_CHECK", how, 1);
-        const bool must = *how == '2' || lies;
+        const bool must = *how == '2' || *how == '4' || (*how == '1' && lies);
         std::string said, mp;
         try { Engine e({argv[1]}); e.certain(); } catch (const Failure & f) { said = f.what(); }
         try { Engine e({argv[1]}); e.pipeline("unit_check_look", 16); } catch (const Failure & f) { mp = f.what(); }
         printf("CORE_UNIT_CHECK=%s: %s\n", how, said.empty() ? "goes on" : said.c_str());
         if (said.empty() == must || mp != said) { printf("NOT GOOD: it %s\n", mp != said ? "gave a kernel out" : must ? "had to refuse" : "refused"); good = false; }
-        if (argc < 3) continue;
+        if (argc < 3 || *how > '2') continue;
         char error[512] = "";
         const double from = now();
         mp_engine * e = mp_open(argv[1], argv[2], argc > 3 ? argv[3] : nullptr, nullptr, 4096, error, sizeof(error));
