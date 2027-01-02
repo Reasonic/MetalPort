@@ -11,7 +11,7 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
 
-from .engine import CHOICE, REASONING, Silent, Stop, _messages, _positive, token_choice
+from .engine import CHOICE, NO_ROOM, REASONING, Silent, Stop, _messages, _positive, no_room, token_choice
 
 
 # Settings that many programs send with every request, with the values that change nothing here.
@@ -184,7 +184,9 @@ class ChatHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def failed(self, exc, code, message, started=False):
-        """The reason goes to the terminal of the server, not to the client."""
+        """The reason goes to the terminal of the server, not to the client. Only that the memory is taken is told there too: the user can do something about it."""
+        if no_room(exc):
+            code, message = 503, NO_ROOM
         print(message + ": " + str(exc), file=sys.stderr, flush=True)
         error = dict(error=dict(message=message, type="server_error"))
         try:

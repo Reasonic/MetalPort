@@ -279,6 +279,51 @@ def test_if_it_stops_that_answer_fails_and_llama_cpp_goes_on(made):
         assert engine.engine_name == "metalport"
 
 
+MEMORY = "a submission failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)"
+
+
+@pytest.mark.parametrize("stream", (False, True))
+def test_when_neither_engine_has_room_the_user_reads_it(made, capsys, stream):
+    """Another large model is loaded: our own runs out of memory in an answer, and then llama.cpp's can't start either."""
+    with start(made) as engine, service.make_server(engine, 0) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            f = made["root"] / "own" / WORKER
+            own, other = f.read_text(), made["root"] / "fast" / WORKER
+            engine.close()
+            f.write_text(own.replace("the chip gave up", MEMORY))
+            relabel(made["root"])
+            engine._begin("fast", engine._prepare("fast"))
+            status, text = chat(server, "die", stream=stream)
+            assert service.NO_ROOM in text and "kIOGPU" not in text and status == (200 if stream else 503)
+            whole = other.read_text()
+            with patch.object(engine, "_prepare", lambda mode, untested=False, real=engine._prepare: (real(mode, untested), other.write_text("#!/bin/sh\necho no buffer >&2\nexit 1\n"))[0]):
+                status, text = chat(server, "x", stream=stream)
+            assert status == 503 and json.loads(text)["error"]["message"] == service.NO_ROOM
+            assert "no buffer" in capsys.readouterr().err         # the technical reason is in the server's log
+            # The other model has been ended: the same server answers again
+            other.write_text(whole)
+            status, text = chat(server, "x")
+            assert status == 200 and engine.engine_name == "llama.cpp"
+        finally:
+            server.shutdown()
+
+
+def test_other_faults_are_not_called_a_lack_of_memory(made):
+    (made["root"] / "own" / WORKER).write_text("#!/bin/sh\nexit 1\n")
+    relabel(made["root"])
+    real = Engine._prepare
+
+    def prepared(self, *a):
+        try:
+            return real(self, *a)
+        finally:
+            (made["root"] / "fast" / WORKER).write_text("#!/bin/sh\necho another fault >&2\nexit 1\n")
+    with patch.object(Engine, "_prepare", prepared), pytest.raises(RuntimeError, match="another fault") as e:
+        start(made)
+    assert service.NO_ROOM not in str(e.value)
+
+
 def test_by_hand_it_starts_again_after_a_stop(made):
     with start(made, fast_engine="metalport") as engine:
         with pytest.raises(RuntimeError):
