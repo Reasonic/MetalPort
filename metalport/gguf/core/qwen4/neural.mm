@@ -98,15 +98,15 @@ bool Neural::begin(const std::vector<int> & pieces) {
     if (!all) { for (auto & s : sets) s = {}; return false; }
     busy = true; ++prompts;
     products = repeated = replaced = 0;
-    broken = false;
+    broken = false; rest.end();
     lane.forget();
     return true;
 }
 void Neural::end() {
     lane.finish();
     if (broken) {
-        fprintf(stderr, "the Neural Engine failed twice at a product. The GPU has calculated the rest of this part of the prompt, and reads alone until the engine is opened again\n");
-        good = false;
+        fprintf(stderr, "the Neural Engine failed twice at a product. The GPU has calculated the rest of this part of the prompt, and reads alone for the next ten minutes\n");
+        rest.begin();
     }
     uint64_t now;
     { std::lock_guard hold(lock); busy = false; now = prompts; }

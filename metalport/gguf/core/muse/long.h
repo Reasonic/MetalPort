@@ -13,7 +13,6 @@
 #include "../muse.h"
 #include "../units.h"
 #include <atomic>
-#include <chrono>
 #include <cstdlib>
 #include <exception>
 #include <thread>
@@ -46,7 +45,7 @@ struct Long {
     Long(const Long &) = delete;
     // The models of the Neural Engine load in the background. loaded() never waits. Before that read() waits, and the GPU alone reads sooner. Also true if they are broken: settle() and read() say so.
     bool loaded() const { return done; }
-    bool works() const { return done && !broken && rested(); }
+    bool works() const { return done && !broken && rest.over(); }
     void settle();              // waits for them
     // A tiny product for the Neural Engine and one for the processor, so that both are awake when a prompt needs them. Never waits. For trials: nothing calls it yet
     void wake();
@@ -130,9 +129,7 @@ private:
     void load(const std::string & models);
     std::thread loader;
     std::atomic<bool> done{false}, failed{false};       // failed: twice at a product of this prompt
-    std::atomic<double> rests{0};                       // since when the Neural Engine is left alone, in seconds of steady_clock. 0: it isn't
-    static double clock() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-    bool rested() const { const double since = rests; return since == 0 || clock() - since > (getenv("CORE_NEURAL_REST") ? atof(getenv("CORE_NEURAL_REST")) : 600); }      // CORE_NEURAL_REST=seconds: for tests
+    core::Rest rest;
     std::exception_ptr broken;
     Span looks_checks;          // the Check of each batch of tokens that looks over the stored ones [piece][PART]
     Span checks, scores, text, text_sizes, factor, sums, q, k, v, gate, seen, ends, mid, mid_factor, mid_sums;

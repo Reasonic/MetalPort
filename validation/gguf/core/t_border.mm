@@ -9,7 +9,7 @@
 //   wait     the longest call, as nobody else gets the chip before it ends
 //   fault    with two pieces in turns: one of them fails (CORE_FAULT=turn). An error within LIMIT_MS, and every later call fails
 //   product  with the Neural Engine: it fails twice at the first product of a prompt (CORE_FAULT=product), in an engine opened anew. The GPU reads alone from then on, also the rest of this prompt. The values as from the model
-//            directly with the same fault. Qwen4: the longest prompt, and the processor calculates that product. Muse: the second one, whose piece is given up, so all of it is as read by the GPU alone.
+//            directly with the same fault. Qwen4: the longest prompt, and the GPU calculates this product and all that follow. Muse: the second one, whose piece is given up. So both are as read by the GPU alone.
 //            After its rest the Neural Engine works again
 // Controls: a prompt with one other token has to have other values. CONTROL=place: the engine notes the wrong place of the state on purpose, which has to be seen.
 // CORE_TWO=N: two pieces in turns on the GPU from N tokens on. CORE_LONG=N with CORE_MODELS=FOLDER: with the Neural Engine, both sides. WAIT=SECONDS: most time for its models to load, 60. Ends with 1 if anything differs.
@@ -339,20 +339,17 @@ int main(int argc, char ** argv) { @autoreleasepool {
             check(same(is, right[prompts.size()]) && same_words(is, right[prompts.size()]), "every value and the answer as from the model directly with the same fault");
             check(!same(is, right[hurt], false), "the values aren't those without a fault");
             const Left & alone = right[prompts.size() + 2];
-            if (moe) printf("  as read by the GPU alone from the start: %s\n", same(is, alone, false) ? "yes" : "no, as the processor calculated a product");
-            else check(same(is, alone) && same_words(is, alone), "every value and the answer as read by the GPU alone from the start");
+            check(same(is, alone) && same_words(is, alone), "every value and the answer as read by the GPU alone from the start");
             Talker behind(prompts[next]);
             const Left then = whole(behind);
             check(same(then, right[prompts.size() + 1]) && same_words(then, right[prompts.size() + 1]), "the next prompt, too");
-            if (!moe) {
-                setenv("CORE_NEURAL_REST", "0", 1);         // as if the ten minutes were over
-                mp_about(e, &info);
-                check(info.piece > WIDEST, "after its rest the Neural Engine gets another try");
-                Talker later(prompts[hurt]);
-                const Left good = whole(later);
-                check(same(good, right[hurt]) && same_words(good, right[hurt]), "and then every value and the answer are as before the fault");
-                unsetenv("CORE_NEURAL_REST");
-            }
+            setenv("CORE_NEURAL_REST", "0", 1);         // as if the ten minutes were over
+            mp_about(e, &info);
+            check(info.piece > WIDEST, "after its rest the Neural Engine gets another try");
+            Talker later(prompts[hurt]);
+            const Left good = whole(later);
+            check(same(good, right[hurt]) && same_words(good, right[hurt]), "and then every value and the answer are as before the fault");
+            unsetenv("CORE_NEURAL_REST");
         }
         mp_close(e);
     }

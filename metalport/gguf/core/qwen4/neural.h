@@ -20,7 +20,7 @@ public:
     static bool fits(const core::Chip & chip, const core::Tensor & weight);
     void prepare();                 // once, when all weights are there
     void settle();                  // for tests: until works() says how it is
-    bool works() const { return done && good; }
+    bool works() const { return done && good && rest.over(); }
     bool has(int layer) const { return works() && weights[size_t(layer)]; }
     int most() const { return works() ? models.back().rows : 0; }       // tokens of a product
     std::vector<int> all() const { std::vector<int> v; if (works()) for (const auto & m : models) v.push_back(m.rows); return v; }
@@ -35,7 +35,7 @@ public:
     // 3. out: [rows][outputs of this layer] FP32. The GPU gets two ways encoded, adding the sums and its own product from the same x, and the lane says which of them has any groups. So x has to stay as it is until then
     void add(core::Encoder & e, int set, core::Span out);
     core::Lane lane;
-    // If a product fails twice, the GPU calculates it and all that follow until `end`. Then works() is false until the engine is opened again
+    // If a product fails twice, the GPU calculates it and all that follow until `end`. Then works() is false for ten minutes
     bool failed() const { return broken; }
     std::atomic<int> products{0}, repeated{0}, replaced{0};         // replaced: given to the GPU
     std::function<bool(int product, int attempt)> spoil;            // for tests: true lets an attempt fail
@@ -56,6 +56,7 @@ private:
     core::Span scales;              // [layer][OUTPUTS] the INT8 step of each output's weights
     template<class F> void alone(const core::Tensor & w, int rows, F f) const;       // the steps of the GPU's own product: f(kernel, first row, groups)
     std::atomic<bool> done{false}, good{false}, broken{false};
+    core::Rest rest;
     std::thread loader;
     mutable std::mutex lock;        // who has the shared memory: a prompt, or the one that drops it
     bool busy = false;
