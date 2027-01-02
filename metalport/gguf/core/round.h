@@ -16,6 +16,10 @@ std::vector<Allowed> allowed(const float * scores, const Wish & wish);
 // place: position of the new token in the text
 int choose(const float * scores, const Wish & wish, uint32_t place);
 
+// Zeros where attention multiplies rows that nobody has written, see Blank. For the chat whose Check is in buffer 0 (Encoder::chat) and one of its tables, whose layers begin each block with layer 0. Any step of the same submission
+// that writes or reads these rows has to wait for it. CORE_FAULT=blank leaves it out, and CORE_FAULT=front that in front: for the tests
+void blank(Encoder & e, Span table, int layers, int stretches, const Blank & how);
+
 // Work places for all rows of a check, whoever's they are.
 struct Chooser {
     Span picks, cuts, bins;

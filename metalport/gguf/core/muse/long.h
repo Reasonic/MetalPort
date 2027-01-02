@@ -11,6 +11,7 @@
 #include "../engine.h"
 #include "../lanes.h"
 #include "../muse.h"
+#include "../round.h"
 #include "../units.h"
 #include <atomic>
 #include <cstdlib>
@@ -37,6 +38,12 @@ struct Store {
     int from = 0;
     std::function<bool()> stop;             // asked before each step: true if nobody wants the prompt any more
 };
+
+// What round_blank writes behind a chat's rows: one entry for the layers that see everything and one for those with a window. layer: the first of its kind
+struct Zeros { int layer, layers, stretches; core::Blank how; };
+inline const Zeros blanks[2] = {
+    {0, LAYERS - LAYERS/4, 2*SHARED, {uint32_t(core::BLOCK), HEAD*2, uint32_t(SHARE), TOGETHER, core::BLANK_BEHIND, 0}},
+    {3, LAYERS/4, 2*SHARED, {uint32_t(core::BLOCK), HEAD*2, uint32_t(SHARE), TOGETHER, core::BLANK_BEHIND, 0}}};
 
 struct Long {
     // start: the embedding, end: the output's norm and table. They have to outlive this.

@@ -151,6 +151,15 @@ void Draft::look(Memory & m, int stored) const {
     m.few = words_used == FEW || (words_used == BY_TEXT && rare <= (m.few ? HIGH : LOW));
 }
 
+// Keys, then values, of each head. Attention takes 32 tokens at once
+static_assert(SHARE == size_t(BLOCK)*2*SHARED*HEAD*2);
+static Blank zeros(BlankWhat what, int from = 0) { return {uint32_t(BLOCK), HEAD*2, uint32_t(SHARE), 32, uint32_t(what), uint32_t(from)}; }
+void Draft::front(Encoder & e, const Memory & memory, int from) {
+    e.chat(0);
+    blank(e, memory.table, LAYERS, 2*SHARED, zeros(BLANK_FRONT, from));
+    e.chat(-1);
+}
+
 void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats) {
     need(each <= PLACES, "this draft guesses at most 7 tokens");
     Places p = places;
@@ -163,6 +172,8 @@ void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vecto
         p.next = lines + size_t(i)*size_t(each)*sizeof(Line);
         e.counts[i + 1] = PLACES;
         e.chat(i);
+        blank(e, p.table[i], LAYERS, 2*SHARED, zeros(BLANK_STORED));
+        if (!skip) e.wait();
         Encoder::Gate gate;
         if (skip && !engine.trace) {
             gate.wanted = {gates, size_t((turn*CHATS + i)*2)*STEPS*12}; gate.real = gate.wanted + STEPS*12; gate.most = STEPS;

@@ -3,6 +3,7 @@
 #include "model.h"
 #include "muse/long.h"
 #include "plain.h"
+#include "round.h"
 
 namespace muse {
 using namespace core;
@@ -246,6 +247,13 @@ struct Glimmer : Model {
         auto skip = [&](Places & p) {
             skipped = rows - pass.wanted; const size_t n = size_t(skipped);
             p.stream = p.stream + n*WIDTH*F; p.owed = p.owed + n*WIDTH*F; p.input = p.input + n*WIDTH*F; p.input16 = p.input16 + n*WIDTH*F/2; p.factor = p.factor + n*F; p.sums = p.sums + n*(WIDTH/256)*F;
+        };
+        pass.beside = [&](Encoder & e) {
+            for (size_t c = 0; c < parts.size(); ++c) {
+                const auto & talk = static_cast<Talk &>(*parts[c].chat);
+                e.chat(int(c));
+                for (const auto & z : blanks) blank(e, talk.keep(z.layer).table, z.layers, z.stretches, z.how);
+            }
         };
         pass.part(embed, start, p);
         auto before = [&](const Choice * next, const Choice * joined, const Layer & l, const Tensor & post, const Tensor & norm, Span to = {}) {

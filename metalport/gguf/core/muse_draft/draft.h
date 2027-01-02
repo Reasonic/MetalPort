@@ -32,6 +32,8 @@ struct Draft : core::Model {
     void guess(core::Encoder & e, const core::Trip & trip, int each, const std::vector<Memory *> & chats);
     // Only the guesses: for the first round after a prompt
     void aim(core::Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats);
+    // Beside `store`, for a long prompt whose first rows it leaves out: zeros in front of token `from` of the chat, which is its first one. Nothing if another piece has that token
+    void front(core::Encoder & e, const Memory & memory, int from);
 
     // The small table of small.mm, made after the draft was opened: numbers as they stand in a file, asks FP16 [numbers][WIDTH], table Q4_K [TOKENS][columns].
     // Not while a round is under way. Another table may follow later. False: this chip has no way for it, then everything stays as it was

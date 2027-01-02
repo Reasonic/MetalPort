@@ -31,6 +31,8 @@ struct Draft : core::Model {
     void store(core::Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip = 0, const Span * from = nullptr);
     void guess(core::Encoder & e, const core::Trip & trip, int each, const std::vector<Memory *> & chats);
     void aim(core::Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats);
+    // Beside `store`, for a long prompt whose first rows it leaves out: zeros in front of token `from` of the chat, which is its first one. Nothing if another piece has that token
+    void front(core::Encoder & e, const Memory & memory, int from);
 
     struct Luck { uint32_t cold = 0, seed[2] = {0, 0}; } luck[CHATS];
     ChainRule rule = {};                        // rows is set for each round. ms: what a round takes on this chip

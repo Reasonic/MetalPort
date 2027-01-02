@@ -33,6 +33,15 @@ struct Pick { int value; uint token; };
 struct Cut { int peak; uint limit, prefix, count; ulong share, whole; };        // of a row: best score, last gap that stays, and the search for it
 struct Pass { uint shift, width, by_share; };
 struct Settle { uint block, bytes; };       // keys and values: tokens in a block, bytes of a token in one stretch of a layer
+// Attention takes the stored tokens in groups, and multiplies all of a group, those that a row doesn't see with the weight 0. Of the last group nobody may have written the rest yet, and what lies there can be anything: 0 times no
+// number, or times one without a limit, is no number. So it gets zeros, before the first step that writes or reads there. share: bytes from one layer to the next. group: tokens
+enum BlankWhat {
+    BLANK_BEHIND,                           // behind the check's rows
+    BLANK_ALL,                              // and these rows themselves: of a piece that attention takes in sets, a set can see rows of the next one that are not written yet
+    BLANK_STORED,                           // behind the stored tokens, for a draft, which keeps only these
+    BLANK_FRONT                             // in front of token `from`, if it is one of the check's: a draft leaves out the beginning of a long prompt
+};
+struct Blank { uint block, bytes, share, group, what, from; };
 
 #define ROUND_CHUNK 16384                   // scores a thread group looks at
 #define ROUND_BINS 1024
@@ -233,7 +242,23 @@ kernel void round_settle(constant Check & check [[buffer(0)]], device const Reco
     }
 }
 
-// The same for whatever a model keeps row by row outside of the blocks, such as the open rows of a state. Groups: entries of the list x parts of a row, 32 threads each
+// The zeros of Blank for one chat. Groups: stretches of a layer, one behind the other, x layers. 32 threads each
+kernel void round_blank(constant Check & check [[buffer(0)]], device const RoundBlock * table [[buffer(1)]], constant Blank & b [[buffer(30)]], uint2 at [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
+    if (!check.rows) return;                            // this answer is over
+    const uint last = check.stored + check.rows;
+    uint token = b.what == BLANK_BEHIND ? last : check.stored, end = ((b.what == BLANK_STORED ? check.stored : last) + b.group - 1)/b.group*b.group;
+    if (b.what == BLANK_FRONT) {
+        if (b.from < check.stored || b.from >= last) return;
+        token = b.from/b.group*b.group; end = b.from;
+    }
+    const size_t stretch = size_t(at.y)*b.share + size_t(at.x)*b.block*b.bytes;
+    for (; token < end; ++token) {
+        device uint2 * to = (device uint2 *) (table[token/b.block].at + stretch + token%b.block*b.bytes);
+        for (uint i = lane; i < b.bytes/8; i += 32) to[i] = 0;
+    }
+}
+
+// As round_settle, for whatever a model keeps row by row outside of the blocks, such as the open rows of a state. Groups: entries of the list x parts of a row, 32 threads each
 struct RoundRows { device uint4 * at; ulong bytes; };       // address of the check's row 0, and bytes of a row: a multiple of 16 times the parts
 kernel void round_settle_rows(device const Record & record [[buffer(1)]], device const RoundRows * list [[buffer(2)]], uint2 at [[threadgroup_position_in_grid]], uint2 grid [[threadgroups_per_grid]],
         uint lane [[thread_index_in_threadgroup]]) {

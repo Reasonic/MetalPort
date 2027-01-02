@@ -135,7 +135,7 @@ void Long::wake() {
 
 // Its kernels, in the background. Otherwise the first long prompt would make them one after the other.
 void Long::build() {
-    std::vector<std::string> all = {"long_embed", "long_taken", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add"};
+    std::vector<std::string> all = {"long_embed", "long_taken", "long_join", "long_join_first", "mu_prompt_store", "mu_prompt_attend_copy", "mu_prompt_gate_sums", "long_sizes", "long_peaks", "long_widest", "long_pick", "long_add", "long_glu_add", "round_blank"};
     const bool rows32 = output.rows32, panels = kinds[0].cores || kinds[1].cores;
     for (const char * name : {"long_table", "long_rows", "long_apart"}) all.push_back(std::string(name) + (rows32 ? "_32" : ""));
     if (panels) { all.push_back(rows32 ? "long_rows_panels_32" : "long_rows_panels"); all.push_back("long_codes_panels"); }
@@ -389,6 +389,11 @@ const float * Long::read(const Store & store, const int32_t * ids, int n, int ro
         if (failed) { rest.begin(); fprintf(stderr, "the Neural Engine failed twice at a product of a prompt. The GPU reads this prompt again, and all others alone for the next ten minutes\n"); }
         return whole && !failed ? (const float *) scores.buffer.contents : nullptr;
     };
+    for (int j = 0; j < count && !core::fault("blank"); ++j) {        // behind each piece, before anybody writes there
+        p.check = checks + size_t(j)*sizeof(core::Check);
+        for (const auto & z : blanks) p.step("zeros", "round_blank", {store.keep(z.layer).table}, MTLSizeMake(size_t(z.stretches), size_t(z.layers), 1), lanes, z.how);
+    }
+    p.check = {};
     for (int j = 0; j < count; ++j) {
         const auto & c = pieces[size_t(j)];
         p.step("embed", "long_embed", {{[engine.chip.device newBufferWithBytes:ids + c.first length:size_t(c.n)*4 options:MTLResourceStorageModeShared], 0}, table, c.stream}, each(c.n), lanes, Args{WIDTH, 0, c.n, 0, 0, 0, 0});

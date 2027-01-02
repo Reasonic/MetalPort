@@ -153,6 +153,15 @@ void Draft::guess(Encoder & e, const Trip & trip, int each, const std::vector<Me
     aim(e, trip.next_checks, trip.next_lines, each, chats);
 }
 
+// Keys, then values, of each head. Attention takes 32 tokens at once
+static_assert(SHARE == size_t(BLOCK)*2*SHARED*HEAD*2);
+static Blank zeros(BlankWhat what, int from = 0) { return {uint32_t(BLOCK), HEAD*2, uint32_t(SHARE), 32, uint32_t(what), uint32_t(from)}; }
+void Draft::front(Encoder & e, const Memory & memory, int from) {
+    e.chat(0);
+    blank(e, memory.table, LAYERS, 2*SHARED, zeros(BLANK_FRONT, from));
+    e.chat(-1);
+}
+
 void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vector<Memory *> & chats) {
     Places p = places;
     p.guesses = each;
@@ -165,6 +174,8 @@ void Draft::aim(Encoder & e, Span checks, Span lines, int each, const std::vecto
         p.next = lines + size_t(i)*size_t(each)*sizeof(Line);
         e.counts[i + 1] = count;
         e.chat(i);
+        blank(e, p.table[i], LAYERS, 2*SHARED, zeros(BLANK_STORED));
+        if (!skip) e.wait();
         Encoder::Gate gate;
         if (skip && !engine.trace) {                // each submission under way has its own numbers
             gate.wanted = {gates, size_t((turn*CHATS + i)*2)*STEPS*12}; gate.real = gate.wanted + STEPS*12; gate.most = STEPS;

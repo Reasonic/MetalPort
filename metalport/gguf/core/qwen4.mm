@@ -2,6 +2,7 @@
 #include "qwen4.h"
 #include "model.h"
 #include "plain.h"
+#include "round.h"
 #include "qwen4/grams.h"
 #include "qwen4/neural.h"
 #include <chrono>
@@ -340,6 +341,10 @@ struct Exp : Model {
             for (int r = 0; r < int(n); ++r) grams->row(text[old + size_t(r)], older(r, 1), older(r, 2), to + size_t(r)*WIDTH);
         }
         times.fetched = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+        pass.beside = [this, &w](Encoder & e) {                         // the two stretches of a layer: keys and values. The keys for choosing groups, and the groups, are only read where they are complete
+            const Blank how = {uint32_t(BLOCK), uint32_t(VALUES_AT/BLOCK), uint32_t(SHARE), uint32_t(FOUR), uint32_t(w.pass.rows > ROWS ? BLANK_ALL : BLANK_BEHIND), 0};
+            for (size_t c = 0; c < w.parts.size(); ++c) { e.chat(int(c)); blank(e, w.parts[c].chat->tables[0], whole, 2, how); }
+        };
         pass.part(embed, start, p);
     }
     // In front of a block: n-gram embeddings where a layer has them, then the mix. False: the piece is over, as no later token sees what would follow

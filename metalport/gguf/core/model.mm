@@ -286,6 +286,7 @@ void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool
     const Span all = e.checks;
     const int counts[2] = {e.counts[0], e.counts[1]};
     const auto other = [&](Span checks, int whole, int chat) { e.checks = checks; e.counts[0] = whole; e.counts[1] = chat; e.chat(-1); };
+    if (beside) { beside(e); beside = nullptr; }
     if (sets) {
         int from = 0, turn = p.guests[0].turn;
         size_t number = 0;
