@@ -138,7 +138,7 @@ Engine::Engine(const std::vector<std::string> & folders) {
     const int test = getenv("CORE_UNIT_CHECK") ? atoi(getenv("CORE_UNIT_CHECK")) : 0;
     if (chip.unit || test) checking = std::async(std::launch::async, [this, test] {
         const auto from = std::chrono::steady_clock::now();
-        auto wrong = unit_check(*this, test == 2 ? UnitLoad::turned : UnitLoad::ours);
+        auto wrong = unit_check(*this, test == 2 ? UnitLoad::turned : test > 2 ? UnitLoad::each : UnitLoad::ours, std::max(0, test - 2));
         checked = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
         return wrong;
     });

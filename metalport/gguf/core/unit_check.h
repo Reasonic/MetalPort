@@ -16,6 +16,6 @@ struct UnitSums { std::string name; int wrong = 0, of = 0; };       // one combi
 enum class UnitLoad { ours, each, turned, other };
 // Empty, and `error` says why, if it couldn't run. On any thread
 std::vector<UnitSums> unit_sums(const Engine & engine, UnitLoad load, std::string & error);
-// Empty: everything is right. Otherwise a few words for the log
-std::string unit_check(const Engine & engine, UnitLoad load = UnitLoad::ours);
+// Empty: everything is right. Otherwise a few words for the log. If it couldn't run, it is tried once more. failing, for tests: so many tries don't run
+std::string unit_check(const Engine & engine, UnitLoad load = UnitLoad::ours, int failing = 0);
 }  // namespace core

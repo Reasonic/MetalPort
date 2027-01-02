@@ -99,10 +99,13 @@ std::vector<UnitSums> unit_sums(const Engine & engine, UnitLoad load, std::strin
     return result;
 }
 
-std::string unit_check(const Engine & engine, UnitLoad load) { @autoreleasepool {
+std::string unit_check(const Engine & engine, UnitLoad load, int failing) { @autoreleasepool {
     std::string error, text;
+    std::vector<UnitSums> sums;
+    // the system can also end a command buffer because of another program's fault, so only a second failure counts. Wrong sums count at once
+    for (int i = 0; i < 2 && sums.empty(); ++i) { error.clear(); if (i < failing) error = "a test lets it fail"; else sums = unit_sums(engine, load, error); }
     int wrong = 0;
-    for (const auto & s : unit_sums(engine, load, error)) if (s.wrong && ++wrong <= 3) text += (wrong > 1 ? ", " : "") + s.name + ": " + std::to_string(s.wrong) + " of " + std::to_string(s.of);
+    for (const auto & s : sums) if (s.wrong && ++wrong <= 3) text += (wrong > 1 ? ", " : "") + s.name + ": " + std::to_string(s.wrong) + " of " + std::to_string(s.of);
     if (!error.empty()) return "its matrix unit can't be checked: " + error;
     if (!wrong) return {};
     return "its matrix unit gives wrong sums (" + text + (wrong > 3 ? ", and " + std::to_string(wrong - 3) + " other kinds" : "") + ")";
