@@ -107,7 +107,11 @@ struct Glimmer : Model {
     Glimmer(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
         expect("muse-glimmer.", {{"block_count", LAYERS}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED},
             {"attention.key_length", HEAD}, {"attention.value_length", HEAD}, {"attention.sliding_window", WINDOW}, {"attention.layer_norm_rms_epsilon", PRE}, {"rope.freq_base", ROPE},
-            {"rope.dimension_count", HEAD}, {"logit_scale", SCALE}, {"final_logit_softcapping", CAP}});
+            {"rope.dimension_count", HEAD}, {"logit_scale", SCALE}, {"final_logit_softcapping", CAP}, {"rope.freq_base_swa", ROPE}});
+        std::vector<double> windows;
+        for (int i = 0; i < LAYERS; ++i) windows.push_back(i%4 != 3);
+        expect("muse-glimmer.", "attention.sliding_window_pattern", windows);
+        no_more({"token_embd.", "output"}, LAYERS);
         shelves = {{LAYERS/4*SHARE/BLOCK, 0}, {(LAYERS - LAYERS/4)*SHARE/BLOCK, WINDOW}};
         std::vector<core::Layer *> all;
         for (auto & l : layers) all.push_back(&l);
@@ -263,6 +267,7 @@ struct Glimmer : Model {
             for (size_t c = 0; c < parts.size(); ++c) p.keep[c] = static_cast<Talk *>(parts[c].chat)->keep(i);
             pass.part(attention[i], l, p);
             pass.show("attn_o_proj", i, p.owed, WIDTH);
+            if (i == LAYERS - 1 && pass.silent) return;            // what follows, no later token sees
             if (few && i == depth - 1) skip(p);
             p.second = true;
             before(feed[i], join[i], l, l["post_attention_norm"], l["ffn_norm"]);

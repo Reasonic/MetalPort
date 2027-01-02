@@ -139,6 +139,23 @@ def usage(result):
     )
 
 
+def log_line(stats):
+    """One answer in numbers for the server's log, never its text. Empty for the worker on llama.cpp, which doesn't time its rounds."""
+    if "rounds_ms" not in stats:
+        return ""
+    made, rounds = stats["predicted_n"], stats["rounds"]
+    rows = sum(int(k) * n for k, n in stats["widths"].items())
+    right = max(0, stats["accepted_n"] - stats["markup_n"])  # without the silent beginning, which is checked with the prompt
+    each = max(rounds, 1)
+    return (
+        f"answer: prompt={stats['prompt_n']} kept={stats['cache_n']} first_ms={stats['first_ms']:.0f} tokens={made} rounds={rounds} "
+        f"rows_a_round={rows / each:.2f} ms_a_round={stats['rounds_ms'] / each:.2f} "
+        f"from_draft={right / max(made, 1):.1%} guesses_right={right / max(rows - rounds, 1):.1%} "
+        f"shared_rounds={stats['shared_rounds']} write_ms={stats['decode_ms']:.0f} "
+        f"above_limit_mb={stats['above_bytes'] / 1e6:.0f}\n"
+    )
+
+
 class UntilGone(Stop):
     """Stops an answer when its client hangs up, also while the prompt is read and nothing is sent yet. close() ends the watch."""
 
@@ -340,6 +357,8 @@ class ChatHandler(BaseHTTPRequestHandler):
         finally:
             stop.close()
             engine.last_result = None
+            sys.stderr.write(log_line(result.get("stats", {})))
+            sys.stderr.flush()
 
 
 # The address the server listens on.

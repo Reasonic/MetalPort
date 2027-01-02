@@ -54,6 +54,7 @@ struct mp_engine {
     double since = 0;                           // the last result
     struct Sent { double at; id<MTLCommandBuffer> copies; };
     std::vector<Sent> sent;                     // what is under way, with the copies that went in front of it (nil: none)
+    bool given = false;                         // blocks were given back while something was under way, and its seats may still name them
 };
 
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -136,6 +137,7 @@ void mp_about(const mp_engine * e, mp_info * to) {
     to->kinds = int32_t(e->shelves.size());
     for (size_t k = 0; k < e->shelves.size(); ++k) { to->window[k] = e->shelves[k].window; to->bytes[k] = e->shelves[k].bytes; }
     if (e->place) { to->state = PAGE + 2*e->place; to->saved = PAGE + e->place; }
+    to->neural = e->model->neural_helps();
 }
 
 int mp_take(mp_engine * e, uint64_t bytes, mp_piece * to) {
@@ -152,13 +154,22 @@ static id<MTLBuffer> state_at(const mp_engine * e, uint64_t at, bool copies) {  
     const auto b = e->blocks.find(at);
     return e->place && b != e->blocks.end() && (b->second.length == PAGE + 2*e->place || (copies && b->second.length == PAGE + e->place)) ? b->second : nil;
 }
+// A seat names the blocks of its chat until the next one comes, which may be never: seat 7 is only used when eight chats write together. So what was given back leaves these lists, or macOS wouldn't get it. Not
+// those of a seat that is under way, as a piece doesn't keep its memory itself (commandBufferWithUnretainedReferences)
+static bool under_way(const mp_engine * e, size_t seat) { return e->reading ? seat == CHATS : e->writer->rounds.under_way() && seat < size_t(e->sitting); }
+static void let_go(mp_engine * e, const Writer::Gone & gone) { if (!fault("seats")) for (size_t i = 0; i <= CHATS; ++i) if (!under_way(e, i)) e->writer->let_go(*e->seats[i].chat, gone); }
 int mp_give(mp_engine * e, const mp_piece * p) {
     return guarded(e, [&] {
         if (id<MTLBuffer> b = state_at(e, p->place, false)) {
             need(!head_of(b)->busy, "this state is still written");
             for (auto & s : e->seats) if (s.state == p->place) { s.state = 0; e->model->lend_states(*s.chat, {}); }         // or its memory would stay until the seat's next chat
         }
-        need(e->blocks.erase(p->place) == 1, "this block is not from mp_take, or was given back before");
+        const auto b = e->blocks.find(p->place);
+        need(b != e->blocks.end(), "this block is not from mp_take, or was given back before");
+        const id<MTLBuffer> gone = b->second;
+        e->blocks.erase(b);
+        let_go(e, [&](id<MTLResource> r) { return r == gone; });
+        e->given = e->given || e->reading || e->writer->rounds.under_way();
     });
 }
 
@@ -276,8 +287,8 @@ static void sit(mp_engine * e, mp_engine::Seat & s, const mp_part & p, const Beg
     e->model->text(*s.chat, 0, p.text, p.stored);
 }
 static void states_of(mp_engine * e, size_t seat) { if (e->place) e->model->lend_states(*e->seats[seat].chat, {state_at(e, e->seats[seat].state, false), PAGE}); }
-// A check of this seat counts: its state is in the other place now
-static void counted(mp_engine * e, mp_engine::Seat & s, const Held & held) { auto & h = *head_of(state_at(e, s.state, false)); s.at ^= 1; h.last = s.at; h.place[s.at] = held; s.text = held.text[held.rows]; }
+// A check of this seat counts: its state is in place `at` now
+static void counted(mp_engine * e, mp_engine::Seat & s, int at, const Held & held) { auto & h = *head_of(state_at(e, s.state, false)); s.at = at; h.last = s.at; h.place[s.at] = held; s.text = held.text[held.rows]; }
 static void busy(mp_engine * e, const mp_engine::Seat & s, int more) { if (e->place) head_of(state_at(e, s.state, false))->busy += more; }
 static Wish wish_of(const mp_engine * e, const mp_choice & c) {
     need(c.ends_count >= 0 && c.ends_count <= MP_ENDS, "too many tokens that end an answer");
@@ -324,7 +335,7 @@ int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t co
         states_of(e, CHATS);
         busy(e, e->seats[CHATS], 1);
         e->seats[CHATS].text = mixed(b.text, tokens, e->place ? count : 0);
-        e->writer->start(chat, tokens, count, more, guesses);
+        e->writer->start(chat, tokens, count, more, guesses, last);
         e->reading = true; e->last = last; e->wish = w; e->count = count;
         e->sent = {{now(), made}};
         e->stopped = false;
@@ -402,7 +413,8 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
             busy(e, e->seats[CHATS], -1);
             if (e->place && wanted) {
                 Held held{1, chat.stored, 0, {e->seats[CHATS].text}};
-                counted(e, e->seats[CHATS], held);
+                // One piece moves the state to the other place, two that went through in turns (Model::read_together) bring it back to the first, and only the model knows how many they were
+                counted(e, e->seats[CHATS], fault("place") ? 1 - chat.turn : chat.turn, held);
                 // A longer piece may go through both places (Model::in_sets)
                 if (e->count > ROWS) head_of(state_at(e, e->seats[CHATS].state, false))->place[1 - e->seats[CHATS].at].good = 0;
             }
@@ -439,7 +451,7 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
                         // The check's rows that stay: the token that was the newest, and all new ones but the last
                         Held held{1, before[i], int32_t(r[i].kept), {s.text}};
                         for (int k = 0; k < held.rows; ++k) { held.text[k + 1] = mixed(held.text[k], s.token); s.token = int32_t(r[i].tokens[k]); }
-                        counted(e, s, held);
+                        counted(e, s, 1 - s.at, held);
                     }
                 }
                 to->part[i].count = int32_t(r[i].kept); to->part[i].rows = int32_t(r[i].rows); to->part[i].over = int32_t(r[i].done);
@@ -449,12 +461,16 @@ int mp_wait(mp_engine * e, int32_t (*stop)(void *), void * self, mp_result * to)
         }
         if (id<MTLCommandBuffer> made = e->sent.front().copies) {         // in front of what has just ended, so it is over
             [made waitUntilCompleted];
-            if (made.status == MTLCommandBufferStatusError) fail("the chip stopped a copy: %s", made.error.localizedDescription.UTF8String);
+            if (spoiled(made, "copy")) fail("the chip stopped a copy: %s", reason(made));
         }
         const double at = now();
         to->ms = at - std::max(e->since, e->sent.front().at);
         e->since = at;
         e->sent.erase(e->sent.begin());
+        if (e->given && !e->reading && !e->writer->rounds.under_way()) {
+            let_go(e, [&](id<MTLResource> r) { const auto b = e->blocks.find(((id<MTLBuffer>) r).gpuAddress); return b == e->blocks.end() || b->second != r; });
+            e->given = false;
+        }
         e->stopped = false;
     });
 }

@@ -7,7 +7,7 @@ using namespace core;
 static Target borrow(Model & m) {
     const auto l = m.lend();
     need(l.start && l.taken, "this model lends nothing to a draft");
-    return {static_cast<const qwen4::Layer &>(*l.start), static_cast<const qwen4::Layer &>(*l.end), l.table};
+    return {static_cast<const qwen4::Layer &>(*l.start), static_cast<const qwen4::Layer &>(*l.end), l.table, l.scratch};
 }
 static Memory & memory(Chat & c) { return static_cast<Memory &>(*c.extra); }
 
@@ -25,6 +25,7 @@ void Writer::lend(Chat & chat, size_t shelf, Span table, const std::vector<id<MT
     if (shelf < target.shelves.size()) return core::Writer::lend(chat, shelf, table, blocks);
     memory(chat).table = table; memory(chat).held = blocks;
 }
+void Writer::let_go(Chat & chat, const Gone & gone) { core::Writer::let_go(chat, gone); std::erase_if(memory(chat).held, gone); }
 void Writer::text(Chat & chat, int at, const int32_t * tokens, int count) {
     target.text(chat, at, tokens, count);
     std::copy(tokens, tokens + count, memory(chat).tokens() + at);
@@ -73,7 +74,7 @@ void Writer::first(const std::vector<Start> &) { @autoreleasepool {
     draft.aim(e, rounds.coming().checks, rounds.coming().lines, each, memories);
     [e.enc updateFence:engine.fence];
     [e.enc endEncoding];
-    [cb encodeSignalEvent:rounds.begun value:rounds.starts];
+    if (!fault("first")) [cb encodeSignalEvent:rounds.begun value:rounds.starts];
     [cb commit];
     rounds.opening = cb;
 } }

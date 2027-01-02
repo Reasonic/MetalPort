@@ -61,14 +61,14 @@ void Writer::walk() {
     });
 }
 
-void Writer::start(Chat & chat, const int32_t * tokens, int count, int more, int guesses) {
+void Writer::start(Chat & chat, const int32_t * tokens, int count, int more, int guesses, bool scores) {
     need(!rounds.under_way(), "a prompt can't be read while rounds are under way");
-    target.start(chat, tokens, count, follow(chat, count, more - guesses), guesses);      // the draft's window has to be full without the guesses too
+    target.start(chat, tokens, count, follow(chat, count, more - guesses), guesses, scores);      // the draft's window has to be full without the guesses too
 }
 const float * Writer::read(Chat & chat, const int32_t * tokens, int count) {
     text(chat, chat.stored, tokens, count);
     const float * scores = nullptr;
-    for (int at = 0, n; at < count; at += n) { n = target.piece(count - at, chat.stored); start(chat, tokens + at, n, count - at - n); scores = target.finish(); }
+    for (int at = 0, n; at < count; at += n) { n = target.piece(count - at, chat.stored); start(chat, tokens + at, n, count - at - n, 0, at + n == count); scores = target.finish(); }
     return scores;
 }
 

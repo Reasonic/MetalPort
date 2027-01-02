@@ -1,6 +1,7 @@
 #include "draft.h"
 #include <algorithm>
 #include <cstddef>
+#include <cstring>
 
 namespace qwen4_draft {
 using namespace core;
@@ -18,6 +19,9 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     expect("dflash.", {{"block_count", LAYERS}, {"block_size", PLACES}, {"embedding_length", WIDTH}, {"feed_forward_length", INNER}, {"attention.head_count", HEADS}, {"attention.head_count_kv", SHARED}, {"attention.key_length", HEAD},
         {"attention.value_length", HEAD}, {"attention.sliding_window", WINDOW}, {"attention.layer_norm_rms_epsilon", EPS}, {"attention.causal", 1}, {"rope.freq_base", ROPE}, {"conv_group_size", GROUP}, {"conv_kernel_size", 2},
         {"selector_rank", RANK}, {"selector_top_k", BEST}});
+    expect("dflash.", "target_layers", std::vector<double>(TAKEN_LAYERS, TAKEN_LAYERS + TAKEN));
+    expect("dflash.", "attention.sliding_window_pattern", std::vector<double>(LAYERS, 1));
+    no_more({""}, LAYERS);
     need(file.numbers["tokenizer.ggml.mask_token_id"] == MASK, "the draft has another mask token");
     need(t.start["token_embd"].order == "file", "the draft reads the embedding in the order of the file");
     std::vector<core::Layer *> all;
@@ -41,6 +45,8 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     }
     fuse = choose("qdraft.fuse", end);
     take = choose("qdraft.take", end);
+    prompt = choose("qdraft.prompt", end, "qdraft.take");
+    for (const auto & l : layers) for (const char * w : {"attn_k", "attn_v"}) if (l[w].type != "Q8_0" || l[w].order != "file") prompt = take;
     start = choose("qdraft.start", end);
     join[2*LAYERS] = choose("qdraft.join", end);
     words = choose("qdraft.words", end);
@@ -91,8 +97,10 @@ void Draft::fresh(Encoder & e, int rows, const Places & given) {
 
 void Draft::store(Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip, const Span * given) {
     const std::vector<int> counts(e.counts, e.counts + CHATS + 1);
-    for (int i = 0; i < check.chats; ++i) for (int from = skip; from < check.guests[i].rows; from += ROWS) {
-        const int n = std::min(ROWS, check.guests[i].rows - from);
+    const bool once = whole && target.scratch.buffer && !strcmp(prompt->part, "qdraft.prompt");
+    const int most = once ? WIDEST : ROWS;
+    for (int i = 0; i < check.chats; ++i) for (int from = skip; from < check.guests[i].rows; from += most) {
+        const int n = std::min(most, check.guests[i].rows - from);
         const size_t row = size_t(check.guests[i].row + from);
         const Span all = e.checks;
         Places p = places;
@@ -105,8 +113,8 @@ void Draft::store(Encoder & e, const core::Places & check, const std::vector<Mem
         p.from = from;
         e.checks = all + size_t(i)*sizeof(Check);
         e.counts[0] = e.counts[1] = n;
-        fresh(e, n, p);
-        part(e, take, n, end, p);
+        if (once) { e.chat(-1); p.wide = target.scratch; p.layers = layers; part(e, prompt, n, end, p); }       // chat: a new encoder knows no rows yet, and `walk` would prepare kernels for 0 of them
+        else { fresh(e, n, p); part(e, take, n, end, p); }
         e.checks = all;
     }
     std::copy(counts.begin(), counts.end(), e.counts);

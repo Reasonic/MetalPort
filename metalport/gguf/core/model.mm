@@ -46,6 +46,20 @@ void Model::expect(const char * front, const std::map<std::string, double> & val
     }
 }
 
+void Model::expect(const char * front, const char * key, const std::vector<double> & list) const {
+    const auto it = file.lists.find(std::string(front) + key);
+    if (it == file.lists.end() || it->second.size() < list.size() || !std::equal(list.begin(), list.end(), it->second.begin())) fail("This model file is not one the new engine was made for: it has another %s", key);
+}
+// What nobody asks for would be left out without a word, and the answers could be nonsense
+void Model::no_more(const std::vector<std::string> & fronts, int layers) const {
+    for (const auto & [name, p] : file.tensors) {
+        int n = -1, used = 0;
+        const bool inside = sscanf(name.c_str(), "blk.%d.%n", &n, &used) == 1 && used;
+        if (inside ? n < 0 || n >= layers : std::none_of(fronts.begin(), fronts.end(), [&name = name](const std::string & f) { return name.rfind(f, 0) == 0; }))
+            fail("This model file is not one the new engine was made for: it also has %s", name.c_str());
+    }
+}
+
 static std::string name_in_layer(std::string name) {
     for (const std::string tail : {".weight", ".bias"}) if (name.size() > tail.size() && name.compare(name.size() - tail.size(), std::string::npos, tail) == 0) { name.resize(name.size() - tail.size()); break; }
     return name;
@@ -221,11 +235,32 @@ void Model::Pass::halt() {
     [buffer encodeWaitForEvent:model.brought value:++model.halts];
     if (!model.engine.stamps) open(nullptr);
 }
+void Model::Pass::pause(id<MTLSharedEvent> tell, uint64_t value) {
+    if (e.enc) { [e.enc updateFence:model.engine.fence]; [e.enc endEncoding]; e.enc = nil; }
+    const bool gone = fault("turn");
+    lost = lost || gone;
+    if (!gone) [buffer encodeSignalEvent:tell value:value];
+    [buffer addCompletedHandler:^(id<MTLCommandBuffer> b) { if (gone || b.error) tell.signaledValue = uint64_t(1) << 62; }];
+    [buffer commit];
+    model.engine.ready->touch();
+    sent.push_back(buffer);
+    buffer = nil;
+}
+void Model::Pass::resume(id<MTLSharedEvent> until, uint64_t value) {
+    buffer = [model.engine.queue commandBufferWithUnretainedReferences];
+    if (until) [buffer encodeWaitForEvent:until value:value];
+    open(nullptr);
+}
 void Model::Pass::finish() {
     if (model.engine.trace) return;
-    [buffer waitUntilCompleted];
-    if (buffer.error) fail("a check failed: %s", buffer.error.localizedDescription.UTF8String);
-    model.times.chip += (buffer.GPUEndTime - buffer.GPUStartTime)*1e3;
+    if (buffer) sent.push_back(buffer);
+    for (id<MTLCommandBuffer> b : sent) [b waitUntilCompleted];
+    for (id<MTLCommandBuffer> b : sent) {
+        if (b.error) fail("a check failed: %s", b.error.localizedDescription.UTF8String);
+        model.times.chip += (b.GPUEndTime - b.GPUStartTime)*1e3;
+    }
+    sent.clear();
+    need(!lost, "a part of a piece was lost: a test wants it");
     if (stamped.empty()) return;
     NSData * data = [model.engine.stamps resolveCounterRange:NSMakeRange(0, 2*stamped.size())];
     const auto * s = (const MTLCounterResultTimestamp *) data.bytes;
@@ -299,37 +334,42 @@ void Chat::own(Engine & engine, const std::vector<Shelf> & shelves) {
 
 void Model::settle(std::initializer_list<const Choice *> last) {
     if (const char * v = getenv("CORE_PIECE"); v && in_sets()) { most = atoi(v); need(most >= ROWS && most <= WIDEST, "CORE_PIECE is a number of rows"); return; }
-    most = PIECE;
-    for (const auto & c : choices) if (std::find(last.begin(), last.end(), c.get()) == last.end()) for (int rows = 1; rows <= PIECE; ++rows) if (!c->at[rows]) { most = ROWS; return; }
+    // the most that every part can do in one
+    const auto all_can = [&](int upto) {
+        for (const auto & c : choices) if (std::find(last.begin(), last.end(), c.get()) == last.end()) for (int rows = 1; rows <= upto; ++rows) if (!c->at[rows]) return false;
+        return true;
+    };
+    most = all_can(WIDEST) ? WIDEST : all_can(PIECE) ? PIECE : ROWS;
 }
 
 void Model::walk() {
     engine.walk([&] {
         const auto one = chat(false);
         one->tables.resize(shelves.size());
-        const auto check = [&](int chats, int rows, int wanted, bool open) {
+        const auto check = [&](int chats, int rows, int wanted, bool open, int front = 0) {
             Pass pass{*this, {}, rows, wanted, 0, nil, {}};
             Places guests;
             std::vector<Part> parts;
             const int each = rows/chats;
             pass.e.engine = &engine; pass.e.counts[0] = rows; guests.chats = chats;
-            for (int i = 0; i < chats; ++i) { pass.e.counts[i + 1] = each; guests.guests[i] = {i*each, each, each, 0, open}; parts.push_back({one.get(), nullptr, each, open}); }
+            for (int i = 0; i < chats; ++i) { pass.e.counts[i + 1] = each; guests.guests[i] = {i*each, each, front + each, 0, open}; parts.push_back({one.get(), nullptr, each, open}); }
             encode(pass, parts, guests);
         };
         for (int chats = 1; chats <= CHATS; ++chats) for (int each : {ROWS/chats, 1}) check(chats, chats*each, chats*each, true);        // rounds come first: every answer needs them
         for (int rows = 1; rows <= ROWS; ++rows) check(1, rows, rows, true);
         for (int rows = 1; rows <= most; ++rows) check(1, rows, 1, false);
+        // Behind many tokens some parts take other steps: Qwen4's attention chooses among more than 2,048. Before this, the first long prompt and the first round behind it had to wait for these kernels
+        const int front = std::min(room, 4096) - PIECE;
+        if (front <= 0) return;
+        for (int chats = 1; chats <= CHATS; ++chats) for (int each : {ROWS/chats, 1}) check(chats, chats*each, chats*each, true, front);
+        for (int rows = 1; rows <= ROWS; ++rows) check(1, rows, rows, true, front);
+        for (int rows = 1; rows <= std::min(most, 64); ++rows) check(1, rows, 1, false, front);
     });
 }
 
-void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow) {
+Places Model::number(Pass & pass, id<MTLBuffer> __strong & checks, const std::vector<Part> & parts, int wanted) {
     need(!parts.empty() && parts.size() <= CHATS, "number of chats");
-    need(reading.empty() && !going, "a piece of a prompt is still under way");
-    const double began = now();
-    times = {};
     if (!checks) checks = engine.room(SET_LINES + WIDEST*sizeof(Line));
-    auto sending = std::make_unique<Pass>(Pass{*this, {}, 0, 0, began, nil, {}});
-    Pass & pass = *sending;
     Places guests;
     guests.chats = int(parts.size());
     guests.lines = {checks, LINES};
@@ -372,6 +412,16 @@ void Model::send(const std::vector<Part> & parts, int wanted, const Follow & fol
     }
     pass.e.engine = &engine; pass.e.checks = {checks, 0}; pass.e.counts[0] = pass.rows;
     hold(parts, pass.e.held);
+    return guests;
+}
+void Model::send(const std::vector<Part> & parts, int wanted, const Follow & follow, bool silent) {
+    need(reading.empty() && !going, "a piece of a prompt is still under way");
+    const double began = now();
+    times = {};
+    auto sending = std::make_unique<Pass>(Pass{*this, {}, 0, 0, began, nil, {}});
+    Pass & pass = *sending;
+    pass.silent = silent && !watch;
+    const Places guests = number(pass, checks, parts, wanted);
     pass.begin();
     encode(pass, parts, guests);
     if (follow.steps) {
@@ -433,14 +483,14 @@ const float * Model::check(const std::vector<Part> & parts) {
     count(parts);
     return s;
 }
-void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow, int guesses) {
+void Model::start(Chat & chat, const int32_t * ids, int count, Follow follow, int guesses, bool scores) {
     need(reading.empty(), "a piece of a prompt is still under way");
     need(count > 0 && count <= piece(count, chat.stored), "number of tokens in a piece");
     need(chat.stored + count <= chat.room, "no room in the chat for this prompt");
     need(!guesses || (can_guess() && guesses > 0 && guesses < std::min(count, ROWS)), "number of guesses");
     guessed = guesses;
     if (count >= long_from(chat.stored)) { tokens.assign(ids, ids + count); ids = tokens.data(); later = std::move(follow); }
-    else send({{&chat, ids, count, false}}, 1 + guesses, follow);
+    else send({{&chat, ids, count, false}}, 1 + guesses, follow, !scores && !guesses);
     reading = {{&chat, ids, count, false}};
 }
 const float * Model::finish(const Stop & stop) {
@@ -468,22 +518,26 @@ const float * Model::finish(const Stop & stop) {
 const float * Model::read(Chat & chat, const int32_t * ids, int all) {
     const float * s = nullptr;
     soon(chat, ids, all);
-    for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n); s = finish(); }
+    for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n, {}, 0, at + n == all); s = finish(); }
     return s;
+}
+Places Model::rows_behind(Encoder & e, id<MTLBuffer> numbers, int first, int rows) {
+    auto * c = (Check *) numbers.contents;
+    c[0] = c[1] = Check{uint32_t(rows), uint32_t(first), uint32_t(first), 0, 0, 0, 0, 0};
+    auto * line = (Line *) ((char *) numbers.contents + 1024);
+    for (int r = 0; r < rows; ++r) line[r] = {0, uint32_t(r), uint32_t(std::max(0, r - 1)), ~0u};
+    Places guests;
+    guests.lines = {numbers, 1024};
+    guests.guests[0] = {0, rows, first + rows, 0};
+    e.checks = {numbers, 0}; e.counts[0] = e.counts[1] = rows;
+    return guests;
 }
 void Model::behind(Chat & chat, int first, int rows, const std::map<int, Span> & streams, const Follow & follow) {
     need(rows > 0 && !going, "rows behind a piece");
     id<MTLBuffer> b = [engine.chip.device newBufferWithLength:1024 + size_t(rows)*sizeof(Line) options:MTLResourceStorageModeShared];
-    auto * c = (Check *) b.contents;
-    c[0] = Check{uint32_t(rows), uint32_t(chat.stored + first), uint32_t(chat.stored + first), 0, 0, 0, 0, 0};
-    c[1] = c[0];
-    auto * line = (Line *) ((char *) b.contents + 1024);
-    for (int r = 0; r < rows; ++r) line[r] = {0, uint32_t(r), uint32_t(std::max(0, r - 1)), ~0u};
-    Places guests;
-    guests.lines = {b, 1024};
-    guests.guests[0] = {0, rows, chat.stored + first + rows, 0};
     Pass pass{*this, {}, rows, rows, now(), nil, {}};
-    pass.e.engine = &engine; pass.e.checks = {b, 0}; pass.e.counts[0] = pass.e.counts[1] = rows;
+    pass.e.engine = &engine;
+    const Places guests = rows_behind(pass.e, b, chat.stored + first, rows);
     pass.begin();
     if (!pass.e.enc && !engine.trace) pass.open("prompt: draft");
     pass.e.chat(-1);
