@@ -276,6 +276,19 @@ Not measured for this version: the loss behind 300 tokens and prompts that are r
 
 Each group had 8 to 12 answers, and 35 whole ones, so these are rough numbers. Answers had at most 120 tokens.
 
+**With three requests at once** the same kind of load gives this, again one run each, with 36 answers:
+
+| | llama.cpp's engine | Our own |
+|---|---|---|
+| First text, short new question | 5.7 / 11.8 s | 2.0 / 2.1 s |
+| First text, chat that goes on | 5.9 / 12.1 s | 1.9 / 16.8 s |
+| First text, long new question | 8.9 / 14.4 s | 11.4 / 19.2 s |
+| Whole answer, all kinds | 6.9 / 15.0 s | 5.5 / 23.2 s |
+| Longest pause within an answer | 0.1 / 0.2 s | 0.3 / 0.6 s |
+| Tokens/s of all whole answers together | 23.3 | 23.8 |
+
+So here too, long new questions and the longest waits get worse. In both loads our engine misses two goals that we set for it: first text for a short question within 1 s (missed by the median with three, by the longest with six), and no pause above 0.5 s.
+
 **Starting it on an M5 with Muse Glimmer.** It was ready after 7.4 s with a new copy of the engine and 6.5 s later on (medians of 8 starts), with the model probably still in macOS's file memory. A start from a cold disk was not measured. Before it loads, the engine checks the memory: this model needs 17.5 GB. In 12 starts, each right after the one before had been ended, it was never refused. If there is too little memory, llama.cpp's engine answers and the status gives both numbers.
 
 **Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
