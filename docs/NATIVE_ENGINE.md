@@ -313,13 +313,16 @@ Each point is described below. `--fast-engine llama.cpp` brings the engine befor
 | 64 prompts of 1,024 tokens (code, documents, German, Thai), GPU only, in pieces of 33 to 256 | M5 | -0.06% | +0.23% |
 | The same 64 prompts with the Neural Engine | M5 | +0.25% | +0.36% |
 | 8 prompts of 3,072 tokens (code, documents) with the Neural Engine | M5 | +0.18% | +0.39% |
+| 64 prompts of 1,024 tokens, the four kinds of text, with the Neural Engine | M4 Max | +0.11% | +0.20% |
+| 8 prompts of 3,072 tokens (code, documents) with the Neural Engine | M4 Max | +0.09% | +0.16% |
 | 1,024 tokens behind 1,024 stored ones, the four kinds of text | M4 Max | +0.09% | +0.17% |
 | Answers inside 12 chats, read in one go / turn by turn | M5 | not noted | +0.20% / +0.22% |
-| Answers inside chats, read in one go / turn by turn | M4 Max | +0.07% / +0.04% | not noted |
+| Answers inside 12 chats, read in one go / turn by turn | M4 Max | +0.07% / +0.04% | +0.16% / +0.09% |
+| The same 12 chats, scored in checks of 8 as when it writes | M4 Max | +0.01% | +0.04% |
 
 On the M5 the first 16 tokens of an answer are clearly a little worse turn by turn than in llama.cpp's fast mode. On the M4 Max, chats read in one go are further from stock than there (mean KL 8.8e-4 against 7.8e-4).
 
-These were measured on builds of the morning of 1 January 2027, not repeated with the build that is packed.
+These were measured on several builds of the night and morning of 1 January 2027, not repeated with the build that is packed. Files for long prompts changed since then.
 
 **Accuracy of Qwen4 35B-A3B IQ4_XS**, against stock llama.cpp b13044 on an M4 Max, with the build that is turned on. Prompts from 600 tokens on are read by the Neural Engine and the GPU together. Change of perplexity over four kinds of text together (code, documents, German, Thai), texts that no earlier test had read, each read once:
 
