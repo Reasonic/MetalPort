@@ -115,7 +115,7 @@ def begin(model, draft, **env):
     log = tempfile.TemporaryFile()
     clean = {k: v for k, v in os.environ.items() if not k.startswith(("MP_", "CORE_"))}
     began = time.monotonic()
-    p = running = subprocess.Popen([FOLDER/"metalport-engine", model, "4096", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env={**clean, "MP_DRAFT_MODEL": draft, **env})
+    p = running = subprocess.Popen([FOLDER/"metalport-engine", model, "4096", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env={**clean, "MP_DRAFT_MODEL": draft, "MP_ALIVE_MS": "2000", **env})
     p.lines = Lines(p.stdout)
     line = p.lines.next(began + STEP)
     return p, line or b"", time.monotonic() - began, log
@@ -163,6 +163,8 @@ def answers(name, same=None, left_out=None, **env):
                 why = f"{'nothing more' if line is None else 'the worker ended'} after {time.monotonic() - asked:.1f} s and {pieces} pieces of text"
                 break
             event = json.loads(line)
+            if set(event) == {"alive"}:         # with MP_ALIVE_MS the worker says now and then that it still works. An older one never does
+                continue
             if "bytes" not in event:
                 result = event
                 break
