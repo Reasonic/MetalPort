@@ -320,7 +320,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const auto right = read(NEURAL, 0, n, true), today = read(TODAY, 0, n, true);
         const auto check = [&](const char * what, const Read & r, const Read & should, int repeated, bool replaced) {
             const bool bits = same(r.scores, should.scores) && same(r.kept, should.kept) && same(r.next, should.next), fine = bits && neural->repeated == repeated && (neural->replaced > 0) == replaced;
-            printf("faults: %s: %s, %s bits (%.1f ms, %d repeated, %d for the GPU, KL %.1e)\n", what, fine ? "fine" : "NOT GOOD", bits ? "the same" : "other", r.ms, neural->repeated.load(), neural->replaced.load(), distance(r.scores, should.scores));
+            printf("faults: %s: %s, %s bits (%.1f ms, %d repeated, %d for the GPU, KL %.1e)\n", what, fine ? "fine" : "NOT GOOD", bits ? "the same" : same(r.scores, should.scores) ? "other, but the scores' are the same," : "other", r.ms, neural->repeated.load(), neural->replaced.load(), distance(r.scores, should.scores));
             good = good && fine;
         };
         neural->spoil = [](int product, int attempt) { return product == 7 && !attempt; };
@@ -339,7 +339,15 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const auto fails = [&](int number) { neural->rest.end(); neural->spoil = [number](int product, int) { return product == number; }; auto r = read(NEURAL, 0, n, true); neural->spoil = nullptr; return r; };
         const auto off = [&](const char * what) { const bool is = !neural->works(); printf("faults: %s: the Neural Engine %s\n", what, is ? "isn't used any more" : "IS STILL USED"); good = good && is; };
         // The first one: then everything is the GPU's, with its bits. The counts are those of the first part, as the second one never began with the Neural Engine
-        check("the first product fails twice", fails(0), today, 1, true);
+        // A state has two places, and the one that isn't in use still has what was there before the last cut. So all that is kept can only be compared with the same cuts: 1,952 tokens in two pieces, and the rest as
+        // the GPU alone takes it. What counts for the answer is the same with any cuts at multiples of 32
+        need(n == 3900, "this part knows the cuts of 3,900 tokens only");
+        const std::vector<int> cuts{992, 960, 1024, 924};
+        const auto first_one = fails(0);
+        check("the first product fails twice, beside the GPU alone with the same cuts", first_one, read(GPU, 0, n, true, cuts), 1, true);
+        const bool scores = same(first_one.scores, today.scores), next = same(first_one.next, today.next);
+        printf("faults: the same beside the GPU alone as it cuts itself: scores %s, next token %s\n", scores ? "the same" : "OTHER", next ? "the same" : "OTHER");
+        good = good && scores && next;
         off("behind it");
         check("the prompt behind that one", read(NEURAL, 0, n, true, plain(n)), today, 1, true);
         // One in the middle: those in front of it are the Neural Engine's. No bits to compare with but its own, whenever the lane finds out
