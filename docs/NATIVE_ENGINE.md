@@ -211,7 +211,7 @@ The server writes each of these messages to its own log as it comes, with "Metal
 - Its files are damaged, missing or changed. Their hashes are compared before it starts.
 - It refuses to start, for example because memory is short, or it ends without a word.
 - It is not ready after 120 seconds.
-- It gives no sign of life for 60 seconds while there are requests. Then the server ends it, and the requests under way end with an error. With the next question it starts again. If that happens twice within 10 minutes, llama.cpp's engine answers from then on. The log notes a silence from 15 seconds on. This needs a worker that shows that it gets on, which its first line says with `"alive": true`.
+- It gives no sign of life for 60 seconds while there are requests. Then the server ends it, and the requests under way end with an error. With the next question it starts again. If that happens twice within 10 minutes, llama.cpp's engine answers from then on. The log notes a silence from 15 seconds on. Only time in which the Mac is awake and the server runs counts, so sleep never ends a healthy worker. This needs a worker that shows that it gets on, which its first line says with `"alive": true`.
 - It stops later. The answers under way end with an error. From the next question on llama.cpp's engine answers, until you start the program again. One answer never holds text of both.
 
 Its process has always ended before llama.cpp's engine loads the model, so the model is never in memory twice.

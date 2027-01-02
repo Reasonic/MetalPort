@@ -378,6 +378,8 @@ def silent(made):
     if said == "hang":
         print(json.dumps(dict(n, bytes=[111])), flush=True)
         time.sleep(60)
+    if said == "pause":
+        time.sleep(1)
     if said in ("long", "circles"):
         for i in range(20):
             print(json.dumps(dict(alive=i if said == "long" else 7)), flush=True)
@@ -430,6 +432,15 @@ def test_who_works_for_long_is_left_alone_and_who_turns_in_circles_is_not(silent
     time.sleep(1.5)     # nobody asks, so silence is right
     assert content(chat(watched, "long")) == (200, "own") and status()["hangs"] == 0 and status()["message"] is None
     assert chat(watched, "circles")[0] == 500 and status()["hangs"] == 1
+
+
+def test_time_in_which_the_server_was_halted_does_not_count(silent):
+    """As when the whole Mac was: the clock is hours ahead all at once, while the worker is silent for a moment."""
+    ahead, real = [0.0], time.monotonic
+    clock = type("Clock", (), dict(monotonic=staticmethod(lambda: real() + ahead[0]), sleep=staticmethod(time.sleep)))
+    with patch("metalport.gguf.engine.QUIET", 5), patch("metalport.gguf.engine.time", clock), start(silent) as engine:
+        threading.Timer(0.5, lambda: ahead.__setitem__(0, 7200.0)).start()
+        assert engine.generate("pause", max_tokens=5) == "own" and ahead[0] == 7200 and engine.hangs == 0
 
 
 def test_a_worker_that_cannot_show_life_is_not_ended(silent):
