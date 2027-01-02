@@ -246,7 +246,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
             ms[2].push_back(read(NEURAL, 0, n, false).ms);
             neural->spoil = nullptr;
             good = good && !neural->works();
-            neural->good = true;
+            neural->rest.end();
         }
         printf("spoiled: %4d tokens: GPU alone %.1f ms, with the Neural Engine %.1f, if its first product fails %.1f\n", n, middle(ms[0]), middle(ms[1]), middle(ms[2]));
     }
@@ -335,8 +335,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
             printf("faults: the control, %s way%s of every product taken: %s (%.1f ms)\n", wrong == 1 ? "both" : "neither", wrong == 1 ? "s" : "", seen ? "seen" : "NOT SEEN", r.ms);
             good = good && seen;
         }
-        // A product that fails twice goes to the GPU, and so do all behind it. The Neural Engine is then off for good: for the next part of this prompt, too
-        const auto fails = [&](int number) { neural->good = true; neural->spoil = [number](int product, int) { return product == number; }; auto r = read(NEURAL, 0, n, true); neural->spoil = nullptr; return r; };
+        // A product that fails twice goes to the GPU, and so do all behind it. The Neural Engine then rests, also for the next part of this prompt
+        const auto fails = [&](int number) { neural->rest.end(); neural->spoil = [number](int product, int) { return product == number; }; auto r = read(NEURAL, 0, n, true); neural->spoil = nullptr; return r; };
         const auto off = [&](const char * what) { const bool is = !neural->works(); printf("faults: %s: the Neural Engine %s\n", what, is ? "isn't used any more" : "IS STILL USED"); good = good && is; };
         // The first one: then everything is the GPU's, with its bits. The counts are those of the first part, as the second one never began with the Neural Engine
         check("the first product fails twice", fails(0), today, 1, true);
@@ -347,7 +347,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         off("behind one in the middle");
         check("the same again", fails(7), middle_one, 1, true);
         printf("faults: one product in the middle moves the last token by KL %.1e. Not judged\n", distance(middle_one.scores, right.scores));
-        neural->good = true;
+        neural->rest.end();
         // only for comparison, nothing is judged by it: how far other cuts alone move the last token, on the GPU
         printf("faults: on the GPU alone, other cuts move the last token by KL");
         for (const auto & cuts : std::vector<std::vector<int>>{{n/4, n/4, n/4, n - n/4*3}, {n/4 + 10, n/4 - 10, n/4 + 10, n - n/4*3 - 10}, {n/4 - 7, n/4 + 7, n/4 - 7, n - n/4*3 + 7}, {n/4 + 21, n/4 + 2, n/4 - 30, n - n/4*3 + 7}})
