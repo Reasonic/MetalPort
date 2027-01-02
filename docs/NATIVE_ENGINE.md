@@ -180,7 +180,7 @@ In fast mode two engines can answer. One is built on llama.cpp, and exact mode a
 | `--fast-engine` | What answers in fast mode |
 |---|---|
 | `auto` (default) | Our own engine where it is on the list below and has all settings you gave. Otherwise, or if it does not start, llama.cpp's |
-| `metalport` | Our own engine, on any chip. If it does not start, the command ends with the reason |
+| `metalport` | Our own engine, on any chip, from macOS 26 on. Older systems were not tested. If it does not start, the command ends with the reason |
 | `llama.cpp` | The engine of the releases until now |
 
 | Taken by `auto`, from macOS 26 on | M4 Max | M5 |
@@ -237,7 +237,7 @@ llama.cpp's engine in this delivery is the build `backend30c` of 1 January 2027:
 
 It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
 
-**Build and add it** to an installed backend that has both modes:
+**Build and add it** to an installed backend that has both modes. Without this step llama.cpp's engine answers in fast mode too. [All steps in order](BETA.md#our-own-engine-muse-glimmer-on-an-m4-max), also the build without Metal and the Core ML models for long prompts of Muse Glimmer:
 
 ```sh
 zsh validation/gguf/build_own.sh "$own" "$src" "$libs"      # $src: sources of llama.cpp b13044, $libs: a build of them without Metal
