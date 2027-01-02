@@ -1,0 +1,138 @@
+"""The choice between the two engines of fast mode with a real model, through the real server: python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT
+
+BACKEND holds both (install-modes --own, or install_own). The Mac and the model have to be on the list modes.OWN_TESTED. About two minutes, needs the graphics chip.
+  auto      our own engine answers, and the status says so
+  killed    its process is ended in the middle of an answer: this answer ends with an error, the next one comes from llama.cpp's engine, and the status says why
+  broken    a kernel file is damaged: llama.cpp's engine answers from the start
+  by hand   --fast-engine llama.cpp
+At no time may two workers run. Ends with 1 if anything is wrong.
+"""
+import http.client
+import json
+import os
+import re
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+ASK = "Name three uses of a hammer, one sentence each."
+faults = []
+
+
+def check(good, what):
+    print(("ok    " if good else "FAULT ") + what, flush=True)
+    if not good:
+        faults.append(what)
+
+
+class Server:
+    def __init__(self, backend, model, draft, *more):
+        self.log = tempfile.TemporaryFile("w+")
+        with socket.create_server(("127.0.0.1", 0)) as free:
+            port = free.getsockname()[1]
+        start = time.monotonic()
+        self.proc = subprocess.Popen([sys.executable, "-m", "metalport", "gguf", "serve", "--backend", backend, "--model", model, "--plugin", "dflash2", "--predictor", "draft",
+                                      "--draft-model", draft, "--context", "8192", "--mode", "fast", "--port", str(port), *more], stdout=subprocess.PIPE, stderr=self.log, text=True)
+        line = self.proc.stdout.readline()
+        self.said = [line.strip()]
+        self.ready = time.monotonic() - start
+        found = re.search(r":(\d+)/v1", line)
+        if not found:
+            self.proc.wait()
+            sys.exit("The server did not start: " + self.errors())
+        self.port = int(found[1])
+        threading.Thread(target=lambda: self.said.extend(x.strip() for x in self.proc.stdout), daemon=True).start()
+        self.most, self.over = 0, threading.Event()
+        threading.Thread(target=self.count, daemon=True).start()
+
+    def workers(self):
+        rows = subprocess.run(["pgrep", "-P", str(self.proc.pid), "-f", "metalport-engine"], capture_output=True, text=True).stdout.split()
+        return [int(x) for x in rows]
+
+    def count(self):
+        while not self.over.wait(0.1):
+            self.most = max(self.most, len(self.workers()))
+
+    def errors(self):
+        self.log.seek(0)
+        return self.log.read()[-2000:]
+
+    def ask(self, path, body=None, on_first=None):
+        """Status and text of the answer. on_first is called once as soon as some of it is there."""
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=200)
+        c.request("POST" if body else "GET", path, json.dumps(body) if body else None, {"Content-Type": "application/json"} if body else {})
+        r = c.getresponse()
+        text = ""
+        while line := r.readline():
+            text += line.decode()
+            if on_first and text.count('"content"') + text.count("reasoning_content") > 3:
+                on_first()
+                on_first = None
+        c.close()
+        return r.status, text
+
+    def answer(self, text=ASK):
+        status, body = self.ask("/v1/chat/completions", dict(messages=[dict(role="user", content=text)], max_tokens=48))
+        if status != 200:
+            return ""
+        message = json.loads(body)["choices"][0]["message"]
+        return (message.get("reasoning_content") or "") + (message.get("content") or "")
+
+    def status(self):
+        return json.loads(self.ask("/v1/engine")[1])
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.over.set()
+        self.proc.send_signal(signal.SIGINT)
+        try:
+            self.proc.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
+            check(False, "the server ends when asked to")
+
+
+def main(backend, model, draft):
+    with Server(backend, model, draft) as s:
+        now, text = s.status(), s.answer()
+        check(now["engine"] == "metalport" and now["reason"] is None, f"auto: our own engine, ready after {s.ready:.1f} s: {now}")
+        check(len(text) > 60, f"auto: it answers: {text[:80]!r}")
+        check("MetalPort's own engine answers." in " ".join(s.said), f"auto: the start message names it: {s.said}")
+        first = s.workers()
+        check(len(first) == 1, f"one worker: {first}")
+        status, text = s.ask("/v1/chat/completions", dict(messages=[dict(role="user", content="Write a long story.")], max_tokens=512, stream=True), on_first=lambda: os.kill(first[0], signal.SIGKILL))
+        check('"error"' in text and "[DONE]" not in text, f"killed: this answer ends with an error: {text.strip().splitlines()[-1][:120]}")
+        start = time.monotonic()
+        text = s.answer()
+        check(len(text) > 60, f"killed: the next answer came after {time.monotonic() - start:.1f} s: {text[:80]!r}")
+        now = s.status()
+        check(now["engine"] == "llama.cpp" and "stopped while it ran" in (now["reason"] or ""), f"killed: {now}")
+        check("Now llama.cpp answers" in s.errors(), "killed: the log says so")
+        check(len(s.answer("What is a saw for?")) > 20, "killed: and it goes on answering")
+        check(s.most == 1, f"never more than one worker at once: {s.most}")
+    with tempfile.TemporaryDirectory(dir=Path(backend).parent) as tmp:
+        broken = Path(tmp) / "backend"
+        subprocess.run(["cp", "-Rc", backend, broken], check=True)
+        kernel = next((broken / "own/kernels").rglob("*.metal"))
+        kernel.write_text(kernel.read_text()[:-20])
+        with Server(str(broken), model, draft) as s:
+            now, text = s.status(), s.answer()
+            check(now["engine"] == "llama.cpp" and kernel.name in (now["reason"] or ""), f"broken: ready after {s.ready:.1f} s: {now}")
+            check(len(text) > 60, f"broken: it answers: {text[:80]!r}")
+    with Server(backend, model, draft, "--fast-engine", "llama.cpp") as s:
+        now, text = s.status(), s.answer()
+        check(now["engine"] == "llama.cpp" and now["reason"] is None and len(text) > 60, f"by hand: ready after {s.ready:.1f} s: {now}")
+    print("FAULTS:", faults if faults else "none")
+    return bool(faults)
+
+
+if __name__ == "__main__":
+    sys.exit(main(*sys.argv[1:4]))

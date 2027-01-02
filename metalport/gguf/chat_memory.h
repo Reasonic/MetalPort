@@ -12,26 +12,43 @@
 // No model names here.
 #pragma once
 
+#include <sys/mman.h>
+#include <unistd.h>
+
 // Large states, written once and then only read. So a copy shares them, and new memory is not filled with zeros first.
+// The memory comes straight from the system, because what malloc gets back in such sizes still counts as used by this process. Only pages
+// that were written take memory: those up to used. Behind them is some room, because the same chat will have grown a little.
 struct Bytes {
-    std::shared_ptr<uint8_t> held;
-    size_t n = 0, room = 0;
+    struct Block {
+        uint8_t * at;
+        size_t used, room;
+        ~Block() { munmap(at,room); }
+    };
+    std::shared_ptr<Block> held;
+    size_t n = 0;
+    static size_t pages(size_t n) { const size_t page = getpagesize(); return (n+page-1)/page*page; }
+    static void * map(void * at, size_t n) { return mmap(at,n,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANON|(at ? MAP_FIXED : 0),-1,0); }
     size_t size() const { return n; }
-    size_t capacity() const { return room; }
+    size_t capacity() const { return held ? held->used : 0; }       // what it really takes
     bool empty() const { return !n; }
-    uint8_t * data() const { return held.get(); }
-    uint8_t & operator[](size_t i) const { return held.get()[i]; }
-    // What was in there is lost. Memory that nobody else uses serves again, unless it is much too large.
+    uint8_t * data() const { return held ? held->at : nullptr; }
+    uint8_t & operator[](size_t i) const { return held->at[i]; }
+    // What was in there is lost. Memory that nobody else uses serves again, and the system gets back what is too much.
     void resize(size_t want) {
-        if (want && want <= room && want >= room/2 && held.use_count() == 1) { n = want; return; }
+        const size_t use = pages(want);
+        n = want;
+        if (want && held.use_count() == 1 && use <= held->room && (use >= held->used || map(held->at+use,held->used-use) != MAP_FAILED)) {
+            held->used = use;
+            return;
+        }
         held.reset();
-        n = room = 0;
+        n = 0;
         if (!want) return;
-        const size_t more = want+want/8;        // the same chat will have grown a little
-        auto * p = static_cast<uint8_t *>(std::malloc(more));
-        if (!p) throw std::bad_alloc();
-        held.reset(p,std::free);
-        n = want; room = more;
+        const size_t room = pages(want+want/8);
+        void * at = map(nullptr,room);
+        if (at == MAP_FAILED) throw std::bad_alloc();
+        held.reset(new Block{static_cast<uint8_t *>(at),use,room});
+        n = want;
     }
 };
 
@@ -90,23 +107,27 @@ struct ChatMemory {
     }
 
     // n tokens of a prompt were just read, perhaps with the first tokens of its answer behind them, and up to most tokens will follow.
-    void mark(Context & target, ProposalSource * draft, bool hybrid, int n, int most, bool fork = false) {
+    // space(bytes) makes room for what comes on top of this chat's own memory. False: there is not enough, and then no mark that needs a copy.
+    template <class F> void mark(Context & target, ProposalSource * draft, bool hybrid, int n, int most, F space, bool fork = false) {
+        // The older ones leave first, so there are never more than MARKS and one of a fork.
+        while (!marks.empty() && marks.back().pos >= n) marks.pop_back();
+        const auto plain = [](const Mark & x) { return !x.fork; };
+        const auto older = std::find_if(marks.begin(),marks.end(),[&](const Mark & x) { return x.fork == fork; });
+        if (fork ? older != marks.end() : std::count_if(marks.begin(),marks.end(),plain) >= MARKS) marks.erase(older);
         Mark m;
         m.pos = n;
         m.fork = fork;
         auto * ctx = target.ctx.get();
         const int window = llama_model_n_swa(llama_get_model(ctx));
         // A saved chat keeps only the window before its end, and a long answer overwrites older rows.
-        if (hybrid || (window && n+most > window)) {
-            const size_t size = llama_state_seq_get_size_ext(ctx,0,PARTS);
+        const size_t size = hybrid || (window && n+most > window) ? llama_state_seq_get_size_ext(ctx,0,PARTS) : 0;
+        const size_t text = (size_t(n)+most)*sizeof(llama_token), old = ids.capacity()*sizeof(llama_token);      // it grows by the end of the answer
+        if (!space(Bytes::pages(size)+(text > old ? text-old : 0)) && size) return;
+        if (size) {
             m.target.resize(size);
             if (llama_state_seq_get_data_ext(ctx,m.target.data(),size,0,PARTS) != size) return;
         }
         if (draft && !draft->save_mark(m.draft)) return;
-        while (!marks.empty() && marks.back().pos >= n) marks.pop_back();
-        const auto plain = [](const Mark & x) { return !x.fork; };
-        const auto older = std::find_if(marks.begin(),marks.end(),[&](const Mark & x) { return x.fork == fork; });
-        if (fork ? older != marks.end() : std::count_if(marks.begin(),marks.end(),plain) >= MARKS) marks.erase(older);
         marks.push_back(std::move(m));
     }
 
@@ -176,7 +197,12 @@ struct SavedChats {
         for (const auto & c : list) n += c.bytes();
         return n;
     }
-    void trim(size_t budget) { while (!list.empty() && bytes() > budget) list.pop_back(); }
+    // The oldest leave. Returns the memory of the last one to go.
+    Bytes make_room(size_t budget) {
+        Bytes old;
+        while (!list.empty() && bytes() > budget) { old = std::move(list.back().target); list.pop_back(); }
+        return old;
+    }
 
     // Copies the chat in memory. The oldest others make room.
     void save(Context & target, ProposalSource * draft, ChatMemory & now, size_t budget) {
@@ -199,10 +225,10 @@ struct SavedChats {
         ChatMemory chat = now;  // its marks are the same memory
         const auto * model = llama_get_model(ctx);
         if (llama_model_is_hybrid(model) || llama_model_is_recurrent(model)) chat.last_mark_only();
-        const size_t n = llama_state_seq_get_size(ctx,0), extra = drafted ? draft->checkpoint_size() : 0, need = n+extra+chat.bytes();
+        const size_t n = llama_state_seq_get_size(ctx,0), extra = drafted ? draft->checkpoint_size() : 0, need = Bytes::pages(n)+extra+chat.bytes();
         now.saved = true;       // or too large: no need to try again
         if (!n || need > budget) return;
-        trim(budget-need);
+        if (Bytes old = make_room(budget-need); c.target.empty()) c.target = std::move(old);      // new memory takes longer to fill
         lap("room");
         c.target.resize(n);
         c.draft.resize(extra);

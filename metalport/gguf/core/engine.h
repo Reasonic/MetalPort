@@ -2,7 +2,9 @@
 #pragma once
 #include "core.h"
 #include "resident.h"
+#include <algorithm>
 #include <atomic>
+#include <future>
 #include <mutex>
 #include <set>
 #include <stdexcept>
@@ -37,12 +39,24 @@ struct Engine {
     using Need = std::pair<std::string, int>;       // function and rows
     template<class F> void walk(F f) { walking = true; try { f(); } catch (...) { walking = false; throw; } walking = false; prepare({}); }
     void prepare(const std::vector<Need> & more);   // these too
-    void wait();                                    // until all of them are there. For tests
+    void wait();                                    // until all of them are there
+    void sure();                                    // the same, and it's an error if one of them can't be made on this chip. Otherwise that would only show in the middle of an answer
     bool walking = false;
-    void note(const char * function, int rows) { if (seen.insert({function, rows}).second) wanted.push_back({function, rows}); }
+    void note(const char * function, int rows, size_t threads = 0) { if (seen.insert({function, rows}).second) wanted.push_back({function, rows}); auto & most = in_group[{function, rows}]; most = std::max(most, threads); }
     int prepared = 0, late = 0;                     // how many it prepared, and how many were needed that nobody had prepared
 
+    // A chip with a matrix unit first calculates known numbers, as our kernels would otherwise give wrong answers without an error on a chip or system that spreads its matrices differently (unit_check.h). It does that in
+    // the background from the start on, and no kernel is given out before the result is right. CORE_UNIT_CHECK, for tests: 1 checks any chip, 2 loads the numbers wrong,
+    // 3 and 4 load each number where the unit says, which is right on any chip, but the first try doesn't run, or neither does
+    void certain();                                 // it's an error if the result is wrong
+    std::future<std::string> checking;
+    std::string unfit;
+    double checked = 0, waited = 0;                 // ms that the check took, and that somebody had to wait for it
+
     id<MTLBuffer> room(size_t bytes);               // shared memory, filled with 0
+    void enough(size_t bytes) const;                // an error if so many more surely don't fit: more than the graphics chip may use, or more than the other programs can make room for
+    size_t later = 0;                               // bytes that another model will need after this one
+    std::string notes;                              // what is missing here, though the engine works without it: kernel files that don't compile, ways without kernels
     void report(int checks);                        // times by name, for each check
 
     std::string models;                             // CORE_MODELS: folder of the Core ML models for long prompts. Empty: without the Neural Engine
@@ -51,6 +65,7 @@ struct Engine {
 
     struct Coming { Need need; std::once_flag once; id<MTLComputePipelineState> state = nil; std::string error; };
     std::set<Need> seen;
+    std::map<Need, size_t> in_group;                // most threads of a group that were asked for
     std::vector<Need> wanted;
     std::map<Need, std::shared_ptr<Coming>> coming;
     dispatch_group_t makers = dispatch_group_create();

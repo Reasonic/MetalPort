@@ -21,7 +21,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_DRAFT_TABLES", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_CACHE_PAGE", "MP_M2_TRY")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_M2_TRY")
 # Whether the engine reads the chat template's own beginning while it has nothing to do, see Engine.
 BEGINNINGS = ("auto", "on", "off")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
@@ -184,9 +184,12 @@ def _pieces(root, env):
 
 
 def _limits(metal, env):
-    """Parts of the fast library and its drafting that are off on chips where nobody measured them, or where they did not gain.
-    Their switches in the environment replace this choice. The exact library has none of them."""
+    """Parts that are off on chips where nobody measured them, or where they did not gain. Their switches in the environment replace this choice.
+    The exact library has only one of them, FRONT: a convolution and two norms in one step. An M4 Max reads 0.3 to 0.6% faster with it, but writes 0.4% slower with MTP,
+    with equal answers. Writing takes longer than reading there, so it stays off."""
     more = {}
+    if b"FRONT" in metal and _is_m4_max():
+        more["MP_M2_NO"] = "FRONT"
     if b"STREAMGATE" in metal and not _is_m4_max():
         # For Qwen4's checks of a few rows: the gate in one kernel and experts two rows at a time (both also measured on an M5), and the matrix before the delta net for 2 and 3 rows. HALF: the delta net of long prompts in 16 bits, measured on an M5 only.
         more["MP_M2_NO"] = "NET2" if _is_m5() else "STREAMGATE,EXPERTS,NET2,HALF"
@@ -195,15 +198,18 @@ def _limits(metal, env):
     return {k: v for k, v in more.items() if k not in env}
 
 
-def _without_graphs(env, useful=False):
-    """llama.cpp builds a graph again when the number of checked rows changes. Qwen4 with DFlash2 keeps one for each number, build_t_qwen4_graphs: about
-    12% more tokens a second on an M4 Max and 4% on an M5, for about 0.5 GB in a worker in use. With MTP it gave 0 to 0.3%, and nobody has measured other models, so they do
-    without: GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 always keeps the graphs, MP_GRAPHS=0 never."""
+def _without_graphs(env):
+    """Both modes build a graph again when the number of checked rows changes. Keeping one for each number, build_t_qwen4_graphs, saves that time,
+    but when one of them needs a larger buffer while drafted steps are queued, the old one goes too early and the request fails. Until that is solved
+    GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs, for trials."""
     off = env.get("MP_M2_NO", "")
-    wish = env.get("MP_GRAPHS")
-    if "GRAPHS" in off.split(",") or wish == "1" or (wish is None and useful):
+    if env.get("MP_GRAPHS") == "1" or "GRAPHS" in off.split(","):
         return {}
     return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
+
+
+OWN_START = 120         # seconds that our own engine may take until it is ready. Then llama.cpp's takes over
+OWN_SWITCHES = ("MP_MARKUP", "MP_TURN_MS")
 
 
 class Stop:
@@ -246,6 +252,30 @@ def token_choice(asked):
     if not given.get("temperature"):
         return {}
     return dict(given, seed=given.get("seed", secrets.randbits(64)))
+
+
+class _Late:
+    """Ends a worker that is not ready in time."""
+
+    def __init__(self, proc, seconds):
+        self.why = f"it was not ready after {seconds} seconds"
+        self._proc, self._lock, self._over, self._killed = proc, threading.Lock(), False, False
+        self._timer = threading.Timer(seconds, self._end)
+        self._timer.daemon = True
+        self._timer.start()
+
+    def _end(self):
+        with self._lock:
+            if not self._over:
+                self._killed = True
+                self._proc.kill()
+
+    def stop(self):
+        """Ends the watch. Whether the worker was ended by it."""
+        with self._lock:
+            self._over = True
+        self._timer.cancel()
+        return self._killed
 
 
 class _Lanes:
@@ -315,6 +345,11 @@ class _Lanes:
         return self._end is not None
 
     @property
+    def why(self):
+        """What the worker said at its end."""
+        return " ".join((self._end or "").split())[-300:].rstrip(".")
+
+    @property
     def running(self):
         with self._lock:
             return len(self._lanes) + len(self._plain)
@@ -333,6 +368,14 @@ class Engine:
     so answers can differ. It is limited to tested models unless allow_untested.
     mode="auto" takes fast where its loss of quality was measured on this chip with
     this model and is small, else exact. The attribute mode says which one runs.
+
+    fast_engine says what answers in fast mode. "metalport" is MetalPort's own engine,
+    "llama.cpp" the one that exact mode always uses. "auto" takes our own where it
+    was tested, see modes.OWN_TESTED, and where it has all settings. If it does not start,
+    llama.cpp's starts instead. If it stops later, the answers under way end with an
+    error and reopen() goes on with llama.cpp's. One answer never comes from both.
+    "metalport" has no such way back. engine_name says which one runs and engine_reason
+    why it isn't our own.
 
     plugin="dflash2" with draft_model=PATH and predictor="draft" proposes tokens
     from a separate DFlash2 GGUF. draft_sure is an optional minimum probability.
@@ -362,8 +405,9 @@ class Engine:
     no more is used than the graphics chip has left. They stay in the worker's memory,
     never on disk, and reset() forgets them. Only fast mode does this, because the
     batches differ from those of a new chat. 0, the default here, reads every prompt in
-    full. None takes half of what the graphics chip has left, at most 1 GiB. When macOS
-    runs short of memory, the saved chats go first.
+    full. None keeps chats only for models where that was tested, see modes.keeps_chats, or
+    with chats_dir or read_ahead. It then takes half of what the graphics chip has left, at
+    most 768 MiB. When macOS runs short of memory, the saved chats go first.
 
     chats_dir is a folder for the same chats, so that they outlive the worker and that
     more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the
@@ -377,6 +421,10 @@ class Engine:
 
     mode = "exact"
     _choice = None      # why mode="auto" took this mode
+    engine_name = modes.LLAMA
+    engine_reason = None        # in fast mode: why MetalPort's own engine does not answer
+    _fast_engine = modes.LLAMA
+    _left = None        # why our own engine was given up while it ran
 
     _switches = ()
     _lanes = None       # for a worker that answers several requests at once
@@ -408,6 +456,7 @@ class Engine:
         batch=0,
         mode="exact",
         allow_untested=False,
+        fast_engine=modes.AUTO,
     ):
         if (
             variant not in gguf.VARIANTS
@@ -443,6 +492,7 @@ class Engine:
             or type(replay) is not bool
             or type(retain_first) is not bool
             or (retain_first and not replay)
+            or fast_engine not in modes.ENGINES
         ):
             raise ValueError("Invalid native engine settings")
         path = Path(model).absolute()
@@ -493,11 +543,56 @@ class Engine:
         self._lock = threading.Lock()
         self._proc = None
         self._allow_untested = allow_untested
+        self._fast_engine = fast_engine
         if mode == modes.AUTO:
             if allow_untested is not False:
                 raise ValueError("allow_untested applies to fast mode only")
             mode, self._choice = modes.choose(backend, variant, path, " ".join(_chip()[1:]))
-        self._start(mode, self._prepare(mode, allow_untested))
+        if fast_engine == modes.METALPORT and mode != "fast":
+            raise ValueError("MetalPort's own engine has fast mode only. " + (self._choice or 'Use mode="fast"'))
+        self._begin(mode, self._prepare(mode, allow_untested))
+
+    def _own_lacks(self):
+        """What was asked for that our own engine does not have, or None."""
+        opt = self._settings
+        if self.plugin != "dflash2" or self.predictor not in ("mtp", "draft"):
+            return "it drafts with a DFlash2 model only (--plugin dflash2 --predictor draft --draft-model FILE)"
+        more = [n for n in ("depth", "cache_mb", "shared_mb", "gpu_select", "draft_sure", "draft_costs", "batch") if opt[n]]
+        return "it has no setting " + ", ".join(more) if more else None
+
+    def _why_not_own(self):
+        """Why our own engine is not even started, or None."""
+        lacks = self._own_lacks()
+        if self._fast_engine == modes.METALPORT:
+            return lacks
+        return self._left or lacks or modes.why_not_own(self.model, " ".join(_chip()[1:]), _macos())
+
+    def _begin(self, mode, prepared):
+        """Starts the engine that answers in this mode. prepared is llama.cpp's, which is checked first, so the way back is ready."""
+        self.engine_name, self.engine_reason = modes.LLAMA, None
+        if mode == "fast" and self._fast_engine != modes.LLAMA:
+            by_hand, switches = self._fast_engine == modes.METALPORT, self._switches
+            try:
+                why = self._why_not_own()
+                if not why:
+                    self._start(mode, self._prepare_own(prepared[0]), own=True)
+                    self.engine_name = modes.METALPORT
+                    return
+            except (OSError, ValueError, TypeError, RuntimeError) as exc:       # TypeError: a first line that is JSON and no answer
+                why = " ".join(str(exc).split()).rstrip(".") or type(exc).__name__
+            if by_hand:
+                raise RuntimeError("MetalPort's own engine did not start: " + why)
+            self.engine_reason, self._switches = why, switches
+        self._start(mode, prepared)
+
+    def _prepare_own(self, fast):
+        """The same as _prepare for our own engine. fast: the folder of llama.cpp's, which holds the Core ML models for long prompts."""
+        root = modes.own(self._settings["backend"])
+        env = {k: v for k, v in os.environ.items() if k in OWN_SWITCHES or not k.startswith(("MP_", "LLAMA_"))}
+        self._switches = [k + "=" + env[k] for k in sorted(env) if k in OWN_SWITCHES or k.startswith("CORE_")]
+        env.update({k: v for k, v in _pieces(fast, {}).items() if k == "MP_SHARE"})
+        env["MP_DRAFT_MODEL"] = str(self._settings["draft_model"])
+        return root, env, False
 
     def _prepare(self, mode, allow_untested=False):
         """Check the library of a mode against all settings. Starts nothing."""
@@ -520,8 +615,6 @@ class Engine:
             for k, v in os.environ.items()
             if k in SWITCHES or not k.startswith(("MP_", "LLAMA_"))
         }
-        if mode != "fast":
-            env.pop("MP_CACHE_PAGE", None)      # a longer row may be added up in another order, build_t_cache_page
         self._switches = [k + "=" + env[k] for k in SWITCHES if k in env]
         if opt["gpu_select"]:
             env["MP_ENGINE_GPU_SELECT"] = "1"
@@ -551,11 +644,7 @@ class Engine:
             env["MP_MTP_RETAIN_FIRST"] = "1"
         env.update(_limits(metal, env))
         env.update(_pieces(root, env))
-        try:
-            useful = self.plugin == "dflash2" and modes.architecture(self.model) == "qwen4exp"
-        except ValueError:      # the worker says what is wrong with the file
-            useful = False
-        env.update(_without_graphs(env, useful))
+        env.update(_without_graphs(env))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH
@@ -570,8 +659,8 @@ class Engine:
                 env["MP_DRAFT_COSTS"] = ",".join(map(str, opt["draft_costs"]))
         return root, env, can_verify
 
-    def _start(self, mode, prepared):
-        """Load the model in a new worker."""
+    def _start(self, mode, prepared, own=False):
+        """Load the model in a new worker. Our own engine has a time limit. If it fails, its process has ended when this returns, so that two never hold the model."""
         root, env, self.can_verify = prepared
         self._log = tempfile.TemporaryFile()
         self._proc = self._lanes = None
@@ -583,6 +672,7 @@ class Engine:
         self.depth = self._depth or usual
         self._routes = {}
         self._route_depths = {}
+        late = None
         try:
             self._proc = subprocess.Popen(
                 [
@@ -597,8 +687,10 @@ class Engine:
                 stderr=self._log,
                 env=env,
             )
+            if own:
+                late = _Late(self._proc, OWN_START)
             self.capabilities = self._read()
-            if self.capabilities.get("protocol") != 2:
+            if not isinstance(self.capabilities, dict) or self.capabilities.get("protocol") != 2 or (own and self.capabilities.get("engine") != "own"):
                 raise RuntimeError("Incompatible native engine")
             self.capabilities["mode"] = mode
             # Qwen4 leaves little room on a 32 GB Mac. Its own predictor needs no second model.
@@ -611,10 +703,9 @@ class Engine:
                 )
             if self.chats_dir and mode == "fast":
                 if not self.capabilities.get("chats_folder"):
-                    own = self.capabilities.get("engine") == "own"
-                    raise RuntimeError("Chats of this model cannot be kept in files yet" if own else "Rebuild the worker to keep chats in files")
+                    raise RuntimeError("Chats of this model cannot be kept in files yet" if self.capabilities.get("engine") == "own" else "Rebuild the worker to keep chats in files")
                 # The worker's manifest holds the hashes of all its libraries. Files of another build are not loaded.
-                build = gguf.sha(Path(root) / (WORKER + ".json"))
+                build = gguf.sha(Path(root) / (modes.OWN_LABEL if own else WORKER + ".json"))
                 self._tell(dict(chats_folder=str(self.chats_dir), most_mb=self.chats_disk_mb, build=build))
             if self.beginning == "on" or (
                 self.beginning == "auto" and (mode == "fast" or modes.keeps_scores_when_split(self.model, " ".join(_chip()[1:])))
@@ -624,9 +715,22 @@ class Engine:
             if self.capabilities.get("turns"):
                 proc = self._proc
                 self._lanes = _Lanes(proc, lambda: self._read(proc))
-        except BaseException:
+            if late and late.stop():
+                raise RuntimeError(late.why)
+        except BaseException as exc:
+            if late and late.stop():
+                self.close()
+                raise RuntimeError(late.why) from exc
             self.close()
             raise
+
+    def _chats_limit(self):
+        """MiB for kept chats as the worker takes it, -1 for its own choice."""
+        if self.mode != "fast":
+            return 0
+        if self.chats_mb is not None:
+            return self.chats_mb
+        return -1 if self.engine_name == modes.METALPORT or self.chats_dir or self.read_ahead or modes.keeps_chats(self.model, " ".join(_chip()[1:])) else 0
 
     def _ask_beginning(self, ask):
         """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
@@ -687,14 +791,19 @@ class Engine:
     def notices(self):
         """What a user should read at start: parts of this mode that are off here."""
         test = "Test switches are set: " + ", ".join(self._switches) if self._switches else None
-        return [n for n in (self._choice, self.capabilities.get("notice"), self.drafting_off, test) if n]
+        who = None
+        if self.engine_name == modes.METALPORT:
+            who = "MetalPort's own engine answers." + (f" Kernels that this Mac cannot make, so slower ways are used: {', '.join(self.left_out)}." if self.left_out else "")
+        elif self.engine_reason:
+            who = f"llama.cpp's engine answers, not MetalPort's own: {self.engine_reason}."
+        return [n for n in (self._choice, who, self.capabilities.get("notice"), self.drafting_off, test) if n]
 
     def _exchange(self, req, result=None, stop=None):
         lanes = self._lanes
         if lanes:
             yield from self._beside(lanes, req, result, stop or Stop())
             return
-        if not self._lock.acquire(blocking=False):
+        if not self._lock.acquire(blocking=bool(self._left)):       # those who asked our own engine side by side now wait for each other
             raise RuntimeError("Engine is busy")
         completed = running = False
         stop = stop or Stop()
@@ -812,7 +921,7 @@ class Engine:
             predictor=mode,
             cache_mb=self.cache_mb,
             shared_mb=self.shared_mb,
-            chats_mb=0 if self.mode != "fast" else -1 if self.chats_mb is None else self.chats_mb,
+            chats_mb=self._chats_limit(),
             read_ahead=self.read_ahead,
             rounded=self.mode == "fast",
             exact=self.mode == "exact",
@@ -847,6 +956,11 @@ class Engine:
                 raise ValueError("This engine knows no stop texts")
             req["stop_texts"] = list(stop_texts)
         return dict(req, **choice)
+
+    @property
+    def left_out(self):
+        """Kernel files of our own engine that this Mac cannot compile. It uses slower ways instead."""
+        return [str(n) for n in self.capabilities.get("left_out") or []]
 
     @property
     def samples(self):
@@ -974,7 +1088,7 @@ class Engine:
             prepared = self._prepare(mode, allow_untested)
             if mode != self.mode:
                 self.close()
-                self._start(mode, prepared)
+                self._begin(mode, prepared)
             self._allow_untested = allow_untested
             self._choice = None     # the user's own choice now
         finally:
@@ -983,16 +1097,19 @@ class Engine:
     def reopen(self):
         """Load the model again if the worker stopped. Returns whether it had to.
 
-        Checks the library again. Drops saved prompts and measured routes.
+        Checks the library again. Drops saved prompts and measured routes. If it was MetalPort's own engine and
+        fast_engine is "auto", llama.cpp's goes on from here until this Engine ends.
         """
         # With several requests at once the first of them starts it, and the others wait for that.
-        if not self._lock.acquire(blocking=bool(self.capabilities.get("turns"))):
+        if not self._lock.acquire(blocking=bool(self.capabilities.get("turns") or self._left)):
             raise RuntimeError("Engine is busy")
         try:
             if self._proc is not None and self._proc.poll() is None and not (self._lanes and self._lanes.ended):
                 return False
+            if self._proc is not None and self.engine_name == modes.METALPORT and self._fast_engine == modes.AUTO:
+                self._left = "it stopped while it ran" + (f" ({self._lanes.why})" if self._lanes and self._lanes.why else "")
             self.close()
-            self._start(self.mode, self._prepare(self.mode, self._allow_untested))
+            self._begin(self.mode, self._prepare(self.mode, self._allow_untested))
             return True
         finally:
             self._lock.release()

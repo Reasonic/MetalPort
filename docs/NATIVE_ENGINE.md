@@ -57,7 +57,7 @@ curl http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/jso
 
 The loopback API implements text-only chat completions and `GET /v1/models`. It is unauthenticated, serial and intended for a trusted local client. Requests that arrive together wait for each other. Sampling, tools, images, parallel requests and remote deployment are outside this version.
 
-**MetalPort's own engine** (on trial, Muse Glimmer only, a worker folder made with `validation/gguf/install_own.py`) answers up to eight requests at once and can choose tokens with a temperature:
+**[MetalPort's own engine](#metalports-own-engine)** answers up to eight requests at once and can choose tokens with a temperature:
 
 | Setting | Range | If it is not named |
 |---|---|---|
@@ -81,17 +81,31 @@ An answer ends before the first stop text, also when that text spans several tok
 
 **The model's own system prompt.** Muse's chat template puts about 150 tokens before the first user message, with today's date. In fast mode the server reads them when it has nothing to do, and again when the date changes. On an M4 Max a question of 190 tokens then starts after 0.35 instead of 0.70 s. Longer prompts gain nothing. Exact mode does it only where the score digests were shown to stay the same: Muse Glimmer Q4_K on an M4 Max and an M5. `--beginning off` turns it off.
 
-**Chats in memory.** In fast mode the next question of a chat reads only what is new, also when other chats came between. After an answer the chat is copied, and another one can use the engine. Chats with the same system prompt read it once. Measured on an M4 Max with Muse Glimmer and two chats in turns, about 120 new tokens each time:
+**Chats in memory.** On by default in fast mode for Qwen4, and for Muse Glimmer on an M4 Max ([its checks](#muses-kept-chats)). Off for Muse Glimmer on other chips and for other models. `--chats-mb 1024` turns it on there. With it the next question of a chat reads only what is new, also when other chats came between. After an answer the chat is copied, and another one can use the engine. Chats with the same system prompt read it once. Measured on an M4 Max with Muse Glimmer and two chats in turns, about 120 new tokens each time:
 
 | Chat length | First text, read in full | First text, chat kept | Copy | Bring back | Memory for two chats |
 |---|---:|---:|---:|---:|---:|
 | 1,000 to 1,300 tokens | 2.1 to 2.2 s | 0.6 to 0.7 s | 2 to 6 ms | 7 to 31 ms | 0.2 GB |
 | 3,700 to 3,900 tokens | 5.2 to 5.5 s | 0.6 to 0.7 s | 5 to 17 ms | 11 to 37 ms | 0.5 to 0.7 GB |
 
-- The copies take half of the memory that the graphics chip has left after the model, at most 1 GiB. `--chats-mb` sets another limit, also a higher one, which also never goes beyond what is left. The oldest chats leave first. When macOS runs short of memory, all copies go, within about a second while an answer is written and within 5 seconds otherwise. A Mac with little memory left keeps fewer chats or none. 0 reads every prompt in full.
-- **With reasoning on, a follow-up takes longer.** The chat templates of Muse Glimmer and Qwen4 leave out the reasoning of earlier answers, so the last visible answer has to be read again with the new question. Qwen4 with DFlash2 on an M5, chats of 1,000 and 4,000 tokens, first text: 217 to 228 ms with 40 new tokens, 255 to 304 ms with 102 and 351 to 396 ms with 189 (measured with a build before this release, other chats in between). Read in full it took about 0.8 and 2.5 s. An answer of 200 visible tokens alone therefore adds about 0.15 s, a longer one more.
+- The copies take half of the memory that the graphics chip has left after the model, at most 768 MiB. `--chats-mb` sets another limit, also a higher one, which also never goes beyond what is left. The points from which the running chat can go on count as well, 80 MB each for Qwen4 and up to three of them. The oldest chats leave first, and their memory goes back to macOS at once. When macOS runs short of memory, all copies go, within about a second while an answer is written and within 5 seconds otherwise. A Mac with little memory left keeps fewer chats or none. Qwen4 with DFlash2 on an M4 Max with 36 GB: the last three of eight chats of 3,800 tokens went on from memory with `--chats-mb 1024`, all eight with `--chats-mb 8192`, and nothing was swapped out. 0 reads every prompt in full.
+- **With reasoning on, a follow-up takes longer.** Most programs send only the visible text of earlier answers back. The prompt is then no longer the one the kept chat ends with, so the last visible answer has to be read again with the new question. Qwen4 with DFlash2 on an M5, chats of 1,000 and 4,000 tokens, first text: 217 to 228 ms with 40 new tokens, 255 to 304 ms with 102 and 351 to 396 ms with 189 (measured with a build before this release, other chats in between). Read in full it took about 0.8 and 2.5 s. An answer of 200 visible tokens alone therefore adds about 0.15 s, a longer one more. A program can send the reasoning back in `reasoning_content`: the chat templates of Muse Glimmer and Qwen4 then keep it in the prompt, which makes the prompt longer.
+- <a id="muses-kept-chats"></a>**Muse Glimmer's checks on an M4 Max** with 36 GB, Q4_K, at most 768 MiB of copies, all with the build `backend30c`:
+  - Chats stay apart: after another chat with secrets, 9 of 9 answers were the same for 48 tokens as from an engine that never saw it, and none held a secret. In fast mode 149 tokens came from memory, all of them the chat template's own beginning. Two earlier runs failed because the test did not allow for that beginning.
+  - A prompt read in the same pieces without keeping gave the same answer in 8 of 8 chats, up to 64 tokens, with DFlash2 and without drafting. So did a prompt read in full.
+  - What a chat remembers: a first check had too little to say. Its answers were cut off while the model was still thinking, and only six runs asked a kept chat for something. In all six the right fact stood in the thinking. A second check, which asked for finished answers, with prompts of up to 599 tokens, **failed**: 7 of 8 were finished, and one was still thinking after 1,500 tokens. Long thinking also happens without kept chats: the same question, read in full in exact mode, was not finished after 1,500 tokens either. A third check, with a control and up to 4,000 tokens per answer, **passed**: six chats with four follow-up questions each, prompts of 609 to 701 tokens, asked with kept chats and read in full. All 24 answers were finished and right both ways, none named another chat's secret, and all 24 went on from the kept chat. Word for word only 2 of 24 were equal, which is fast mode's usual way. In exact mode, which keeps no chats, all 6 answers were the same to the last token with the option on and off.
+  - Memory: the engine took 20.54 GB at most, against 19.73 GB with nothing kept, and nothing was swapped out. Of eight chats of 3,784 tokens two fit (0.30 GB each). The others were read again in about 5.1 s.
+  - Accuracy of the answers, measured with an earlier build (`backend30b`) and a test program that reads like a kept chat: perplexity +0.04% against stock llama.cpp, upper end with two standard errors +0.08%. With each chat read in one go it was +0.05% and +0.11%. These are 12 chats with code, manual pages, German and Thai of about 2,150 tokens each, 9,216 tokens in the answers of turns 2 to 4, at most 256 per answer, with the reasoning left in the chat.
+  - Not tested with questions yet: what a chat of more than about 700 tokens remembers. Not measured yet: whether keeping delays the first question of another chat, as [measured for Qwen4](#first-question-cost).
+  - Not measured yet: the accuracy with `backend30c`, with longer texts, with longer answers, and when a program sends back only the visible text, as most do.
 - `--read-ahead 32` reads that answer right after the answer, 32 tokens at a time, and stops when a request comes. Another chat then waits for one such piece at most. A program that sends the reasoning back for the first time in a chat gains nothing: that answer is read once more. Off by default, because it is not measured yet.
-- The batches differ from those of a new chat, so an answer can differ slightly where two words are practically tied. Exact mode does not keep chats.
+- **Exact mode keeps no chats. It reads the whole chat again for every question.**
+- The batches differ from those of a new chat, so an answer can differ in fast mode's usual way. What comes back from memory is what was read. On an M4 Max two chats took turns, and each was compared with the same prompt read in the same batches without keeping anything. The state of the model and of its draft, all scores, all tokens (up to 800) and every check of drafted tokens had the same bits. This holds for Muse Glimmer with DFlash2 and for Qwen4 with DFlash2 and with MTP, prompts of 438 to 599 tokens. Changing one token of the prompt was noticed each time. An earlier run of this test **failed** for Muse: its scores and, after 610 tokens, its words were others. There the last kept token had been read together with two guesses, and in the comparison by itself. That alone changes the last bits. Not compared this way on an M5 or with longer chats.
+- **In fast mode the same question can get another answer the second time**, with and without kept chats. Seen with Muse Glimmer on an M4 Max. The engine remembers the markup that the last answers began with and reads it together with the end of the next prompt, which saves a few steps. The first answer after a start has no such markup, so its last batch has other rows and rounds differently. In the case we looked at, the two best tokens had 49.9 and 49.3% at one place, and the first answer went on with another one than the second. The second and the third were the same. Qwen4 and exact mode do not use this markup.
+- After an answer of a single token (`max_tokens` 1) the draft has not read the chat, because such an answer is made without it. In the case measured, the next answer was the same but needed more checks: 227 instead of 201 for 800 tokens with Muse Glimmer.
+- <a id="first-question-cost"></a>**What keeping costs the first question of another chat.** Qwen4 with DFlash2 on an M4 Max, questions of 50, 100 and 190 tokens, medians with kept chats against without: 2 to 4 ms later right behind the answer of a long chat (limit 10 ms), and within 2 ms one second after it (limit 5 ms). The first of three runs **failed** the second limit with +8 and +10 ms, most likely because its first questions ran with kept chats and the first ones are slower in any case ([new texts](#new-texts)). In the third run they ran without kept chats, and then the questions without were the slower ones. The figures here are from runs 2 and 3, and from runs 1 and 3 they are the same within 3 ms.
+- **On an M5 a kept chat rarely gives word for word the answer of a prompt read in full.** Without drafting 2 of 16 answers of up to 64 tokens were equal, with DFlash2 1 of 16. On an M4 Max it was 16 of 16. What is kept has no fault: a prompt that is read in the same pieces without keeping gives the same answer in 16 of 16. The M5 rounds differently when it reads many tokens at once. [What this does to the accuracy](#accuracy-in-chats)
+- Memory of the whole Mac at its highest, Qwen4 with MTP and the default limit, against the same without kept chats: 0.65 GB more on an M4 Max and 0.41 GB more on an M5 (medians of three visits, limit 1.0 GB). With 1 GiB of copies it was 1.29 GB more on the M4 Max, over the limit.
 - Chats stay in the engine's memory and are not written to a file. `curl -X DELETE http://127.0.0.1:8080/v1/chats` forgets them, and so does the end of the server. Web pages cannot call it.
 - `--chats-dir FOLDER` also keeps the chats in files, so that they outlive the server and more of them fit. **The text of the chats is then on the disk, and the files are not encrypted.** Only your user can read them, but a backup of the folder, for example with Time Machine, contains the chats. A folder that the server creates is for your user only too. One that was there before keeps its rights. Files are written after five seconds without a request. They take at most 8 GiB, or `--chats-disk-mb`, and the oldest leave first. Files of another model or build are not loaded. They count for the limit too. `DELETE /v1/chats` deletes the files of every model in that folder.
 - Answer times show whether a text was read before. Programs that serve several people can send a `cache_salt` with each request: different salts share no chat. Only the model's own system prompt stays shared.
@@ -157,6 +171,92 @@ with Engine(model, backend=backend, mode="fast") as engine:     # or "auto"
   Stock's differences are tiny: at most 0.002 per score, KL at most 1.1e-11, and always the same most likely token. Exact mode was slower than stock here from 5 tokens on: 48 ms against 33 for 8 tokens.
 - On the M5 Max, fast mode read a 16K prompt at 5,899 tokens/s and exact mode at 4,221. See [the M5 Max results](M5_MAX_FINAL.md) for quality and complete request times. Those numbers come from separate builds. The [check before the beta](../evidence/beta/README.md) used exact mode only.
 
+### MetalPort's own engine
+
+In fast mode two engines can answer. One is built on llama.cpp, and exact mode always uses it. The other is our own, written from scratch for Metal. It runs the model, the draft and the chats itself, and takes only the tokenizer and the chat templates from llama.cpp.
+
+**This is not released yet.** It is the state of the branch `metalport/new-engine`. It becomes the default for a chip and a model when [all checks below](#what-is-checked-and-what-is-not) have passed there.
+
+| `--fast-engine` | What answers in fast mode |
+|---|---|
+| `auto` (default) | Our own engine where it is on the list below and has all settings you gave. Otherwise, or if it does not start, llama.cpp's |
+| `metalport` | Our own engine, on any chip. If it does not start, the command ends with the reason |
+| `llama.cpp` | The engine of the releases until now |
+
+| On the list for `auto` | M4 Max | M5 |
+|---|---|---|
+| Muse Glimmer Q4_K, macOS 26 or later | yes | yes |
+| Qwen4 IQ4_XS | no: it reads a whole chat again for each question | no: the same, and it reads long prompts far slower than llama.cpp's engine (19 against about 2.8 s for 3,900 tokens) |
+
+Everything else stays with llama.cpp's engine: exact mode, other models, other files of these models, other chips, and macOS 13 to 15.
+
+**Which one answers** is in the start message with the reason if it isn't our own, and in `GET /v1/engine`:
+
+```json
+{"object": "engine", "engine": "llama.cpp", "mode": "fast", "reason": "it was not tested with this muse-glimmer file on this chip (M2)", "left_out": []}
+```
+
+`left_out` names kernel files of our own engine that this Mac cannot compile. It then uses slower ways for these parts.
+
+**The way back.** Our own engine is given up in these cases:
+- Its files are damaged, missing or changed. Their hashes are compared before it starts.
+- It refuses to start, for example because memory is short, or it ends without a word.
+- It is not ready after 120 seconds.
+- It stops later. The answers under way end with an error. From the next question on llama.cpp's engine answers, until you start the program again. One answer never holds text of both.
+
+Its process has always ended before llama.cpp's engine loads the model, so the model is never in memory twice.
+
+**What is new with it**
+- Up to eight requests at once. With llama.cpp's engine they wait for each other.
+- `temperature`, `top_p`, `top_k`, `seed` and `stop` in a request.
+- Muse's chats are kept in memory on an M5 too, in up to 1 GiB.
+
+**What it does not have.** With one of these settings `auto` takes llama.cpp's engine:
+- drafting with a model's own predictor (`--plugin qwen4-mtp`), lookup, or no drafting
+- `--depth`, `--draft-sure`, `--batch`, `--cache-mb`, `--shared-mb`, `--gpu-select`
+
+It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
+
+**Build and add it** to an installed backend that has both modes:
+
+```sh
+zsh validation/gguf/build_own.sh "$own" "$src" "$libs"      # $src: sources of llama.cpp b13044, $libs: a build of them without Metal
+python -m validation.gguf.install_own "$backend" "$own" "$new_backend"
+```
+
+`metalport gguf install-modes` takes it with `--own "$own"`. It lies in a folder of its own, `own`, and nothing else in the backend changes. Its kernels are source files that macOS compiles at start.
+
+#### What is checked and what is not
+
+**Accuracy of Muse Glimmer Q4_K**, against stock llama.cpp b13044. It is fast mode: scores are rounded and answers can differ. Change of perplexity, where more is worse. The limit was set before: the change plus two standard errors must stay below 1%.
+
+| What was read | Mac | Change | With two standard errors |
+|---|---|---|---|
+| 64 prompts of 1,024 tokens (code, documents, German, Thai), GPU only, in pieces of 33 to 256 | M5 | -0.06% | +0.23% |
+| The same 64 prompts with the Neural Engine | M5 | +0.25% | +0.36% |
+| 8 prompts of 3,072 tokens (code, documents) with the Neural Engine | M5 | +0.18% | +0.39% |
+| 1,024 tokens behind 1,024 stored ones, the four kinds of text | M4 Max | +0.09% | +0.17% |
+| Answers inside 12 chats, read in one go / turn by turn | M5 | not noted | +0.20% / +0.22% |
+| Answers inside chats, read in one go / turn by turn | M4 Max | +0.07% / +0.04% | not noted |
+
+On the M5 the first 16 tokens of an answer are clearly a little worse turn by turn than in llama.cpp's fast mode. On the M4 Max, chats read in one go are further from stock than there (mean KL 8.8e-4 against 7.8e-4).
+
+These were measured on builds of the morning of 1 January 2027, not repeated with the build that is packed.
+
+**Not measured:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
+
+**Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
+
+#### Comparing it with Splash
+
+The comparison of Muse Glimmer with Splash 1.9.3 on an M5 is not complete, so there is no result here yet. It asks both programs 24 questions, each twice in three rounds with the order changed, 256 tokens for each answer.
+
+**How to read it.** Both programs get the same question, but mostly don't write the same answer. In the first 3 of 12 jobs (interim), 29 of 36 pairs part ways somewhere and 7 are the same word for word. A single text therefore doesn't compare the same work. Only the mean over all 24 texts counts, and its range comes from the spread between the texts.
+
+#### How it was designed
+
+The code is our own. Parts of the design were informed by a written description of the public source of Splash 1.9.3 (Apache-2.0). Its author wrote no code of the engine, and the description held no code. Those who wrote the engine did not open that source, and no code was copied. By mistake, one of them once saw nine lines of this description in a search result. They wrote no new kernels from then on. The comparisons with Splash used its public program from outside only.
+
 ### Drafting with a second model
 
 `--plugin dflash2 --draft-model FILE --predictor draft` drafts with a DFlash2 GGUF, up to 7 tokens at a time in exact mode and 15 in fast mode.
@@ -177,8 +277,8 @@ You need not set `--depth`. In every step the engine compares the draft's own ch
 
 | Chip | Exact mode | Fast mode |
 |---|---|---|
-| M5 family | Full speed: uses the GPU matrix unit. With macOS 26, Q4_K prompts of 512 tokens or more are read by a faster exact method: 53, 55 and 57% more tokens/s with Muse Glimmer at 2K (three rounds against stock llama.cpp). `MP_PAIR_WALK=0` turns it off | Full speed |
-| M1 to M4 | Runs on an M2 (16 GB, macOS 15.7) on five models, with the tokens of official llama.cpp and the score bits of its Metal library. An M4 Max gives llama.cpp's scores and tokens with Qwen3.5 0.8B and Muse. M1, M3 and other M4 are not tested | No use on the M2: its 60 extra kernels need the matrix unit and stay off, and the score bits equal exact mode |
+| M5 family | Full speed: uses the GPU matrix unit. With macOS 26, Q4_K prompts of 512 tokens or more are read by a faster exact method: 53, 55 and 57% more tokens/s with Muse Glimmer at 2K (three rounds against stock llama.cpp). `MP_PAIR_WALK=0` turns it off | Full speed. It rounds more than on an M4 Max, see [the measurements](#accuracy-in-chats) |
+| M1 to M4 | Runs on an M2 (16 GB, macOS 15.7) on five models, with the tokens of official llama.cpp and the score bits of its Metal library. An M4 Max gives llama.cpp's scores and tokens with Qwen3.5 0.8B and Muse. M1, M3 and other M4 are not tested | **M4 Max:** it rounds, so answers can differ slightly from llama.cpp, see [the measurements](#accuracy-in-chats). **M2:** no use. The 60 extra kernels of the build tested there need the matrix unit and stay off, and its score bits equalled exact mode |
 
 Builds target macOS 13.3, the same minimum as the official llama.cpp release. ggml compiles every shader file on every Mac, so a single kernel that names the matrix unit outside `GGML_METAL_HAS_TENSOR` stops the engine on M1 to M4. That was the case for both M5 Max builds of 27 December and for the optional `q6-q8-joint` build before this fix. [portable.py](../metalport/gguf/portable.py) now guards such kernels in every build and refuses what it cannot guard. The default verification build was not affected.
 
@@ -209,16 +309,53 @@ Two more parts came with it on the evening of 30 December, first on the M4 Max:
   - First run, 4,000 tokens of each of six texts, each text by itself: documents, code, JSON, prose and Thai help pages passed. Our own Thai text **missed** the limit with +0.43 ± 1.06%. It also missed without the experts, with +0.26 ± 0.83%.
   - Second run, 12,000 other Thai tokens, with a rule written down before it: all tokens together instead of each text. It passed with -0.20 ± 0.41%, and with 0.00 ± 0.20% without the experts. This rule is easier to pass than the first.
   - On the M5 they start at 6 rows. Real checks of 8 rows take 2.8 ms less on code and 1.3 ms on documents, of 6 rows 1.3 and 0.7 ms. At 4 rows they were 0.5 ms slower on documents. Accuracy: see the delta net below, both were tested together.
+  - Writing on the M5 with both new parts of 31 December (experts from 6 rows, and the long prompts below), against the build before: with MTP +0.22% tokens/s over 16 different texts (95% interval -1.70 to +2.15%). In the twelve texts of the step timing alone 54.5 instead of 54.2 tokens/s, 47.72 instead of 48.22 ms per check, but 2.60 instead of 2.62 tokens per check. With DFlash2, the same twelve texts, 62.8 instead of 62.6 tokens/s, 44.59 instead of 46.02 ms per check and 2.80 instead of 2.88 tokens per check. So a check is faster, but the tokens per second are level.
+  - **The limit for MTP was changed after first results were known.** At first the chat test was to decide, with at most 1% less over three visits. After two visits its four short texts showed about -3%. The repeats use the same four texts, so they show how times scatter and not what other texts do. Therefore the rule became: every different text counts once, a mean from -1% passes, below -3% fails, and in between 24 more texts decide. It was written down before the twelve texts of the step timing ran, and the first losses stayed in the count.
   - `MP_M2_NO=EXPERTS` turns them off.
-- **Long Qwen4 prompts**, 31 December. Two parts, measured on an M5, both on by default:
-  - Convolution and the norms of query and key in one step ([builder](../validation/gguf/build_t_prompt_front.py)), in both modes, on every chip that has the kernels. Same bits. 14 to 24 ms less at 2,048 tokens (four rounds). `MP_M2_NO=FRONT` turns it off.
+- **Long Qwen4 prompts**, 31 December. Two parts, both on by default on an M5:
+  - Convolution and the norms of query and key in one step ([builder](../validation/gguf/build_t_prompt_front.py)), in both modes. Same bits. On an M5 14 to 24 ms less at 2,048 tokens (four rounds). `MP_M2_NO=FRONT` turns it off.
+    **Off by default on an M4 Max**, in both modes: it reads 0.3 to 0.6% faster there, but writes 0.36% slower with MTP (95% interval 0.21 to 0.50%), 115.9 instead of 116.4 tokens/s and 22.67 instead of 22.59 ms per check at 2.63 tokens per check. Twelve texts with equal answers, two visits in turns. The rule was written down before: off if the whole interval is below zero. `MP_M2_NO=` with an empty value turns it on.
   - The delta net in 16 bits from 256 tokens on ([builder](../validation/gguf/build_t_delta_half.py)), only in fast mode and only on an M5. Another 47 to 57 ms less at 2,048 tokens: 1,249 to 1,277 instead of 1,306 to 1,324 ms. It rounds. `MP_M2_NO=HALF` turns it off.
   - Accuracy of the delta net and the M5's experts together, against exact mode, upper end with two standard errors, limit 1%, each text by itself: code -0.11% (upper end +0.31%), documents -0.14% (+0.46%), German -0.53% (+0.11%), Thai +0.30% (**+0.95%, so only just**). 7,670 to 12,272 tokens per text, read 2,048 at a time and then scored in checks of 5 to 8 rows. The most likely next word differs in 1.4% of the positions on code and 5.4% on German. Texts, windows and limit were written down before the first run. **Thai leaves almost no room for another part that rounds on the M5.** The next one is measured on Thai first, together with all the others.
 - **Qwen4's short prompts in one pass**, 31 December, in fast mode without a cache. The engine no longer stops four tokens before the end of a prompt, and the first word is sent before the draft reads the prompt. The first visible text with MTP on an M4 Max, new questions after a pause of 0.3 s, medians of 20, builds in turns:
   - About 47 tokens: 156 instead of 261 ms. About 65 tokens: 166 instead of 270 ms. About 190 tokens: 246 instead of 335 ms. Without the pause it takes 128, 140 and 218 ms.
+  - <a id="new-texts"></a>**Texts that the engine has not read before take longer,** not only right after the start, as we first thought. Qwen4 has a lookup table of 11.5 GB that stays on the SSD, and a new text needs rows of it that are not in memory yet. Three rounds with DFlash2, 1 January 2027, the table removed from memory before each start, medians of the first reading against the same text again: at 50 tokens 166 and 163 ms on an M4 Max, 209 and 208 on an M5. At 190 tokens 264 and 241, 337 and 318 ms. At 3,900 tokens 3,908 and 2,915, 2,804 and 2,476 ms. It happens right after the start and also after at least 20 other questions, there somewhat less. Kept chats are not the cause. [All lengths, beside Splash](INFERENCE_COMPARISONS.md#qwen4-against-splash-193-on-an-m4-max-and-an-m5).
   - Answers can differ from the build before, because the rounding differs. Perplexity against stock llama.cpp, upper end with two standard errors, limit 1%: 96 prompts of 41 tokens +0.95%, of 190 tokens +0.28%. The 96 prompts of 65 tokens **missed** it with +0.65 ± 0.76%, upper end +1.42%. A second run with 288 new prompts of 65 tokens, with its rule written down before, passed with -0.41 ± 0.35%. Both runs weighted together give about -0.1% (calculated).
   - Exact mode still stops there and keeps the score bits.
 - **These parts together**, fast mode as it is set by default on an M4 Max against exact mode, Qwen4, perplexity of 4,000 tokens each: documents -0.06 ± 0.40%, code -0.15 ± 0.28%, JSON 0.00 ± 0.11%, prose +0.18 ± 0.44%, Thai help pages -0.30 ± 0.44%. Only the Thai tokens were new. Help pages are easier text than our own Thai, of which no unused text was left.
+- <a id="accuracy-in-chats"></a>**Answers in chats with several turns**, 1 January 2027, Qwen4 (IQ4_XS), fast mode as it is set by default on each Mac against stock llama.cpp b13044 on the same Mac. **On an M4 Max the loss is very small. On an M5 it is small but real, and only just within our limit. If you need the answers of the original, use exact mode.** 12 chats with code, documents, German and Thai, 30,769 tokens in the answers of turns 2 to 4. Change of perplexity and its upper end with two standard errors, limit 1% for the total:
+
+  | | M4 Max | Upper end | M5 | Upper end |
+  | --- | ---: | ---: | ---: | ---: |
+  | **All, each prompt read in full** | **+0.09%** | **+0.21%** | **+0.75%** | **+0.97%** |
+  | **All, with kept chats** | **+0.09%** | **+0.21%** | **+0.61%** | **+0.90%** |
+  | Prompts above 2,048 tokens, in full | +0.10% | +0.32% | +0.66% | **+1.13%** |
+  | Prompts above 2,048 tokens, kept chats | +0.10% | +0.32% | +0.68% | **+1.18%** |
+  | Most likely next word differs | 2.0% | | 4.0 to 4.3% | |
+
+  - **M5, prompts above 2,048 tokens:** a loss of more than 1% cannot be excluded there. These are 16 answers of 10 chats.
+  - **M5, by kind of text**, read in full, three chats each: Thai +1.09% and German +0.92% lose most, documents +0.57%, code +0.42% least. All 12 chats came out worse, and the mean is 7 standard errors above zero. On plain texts we had seen no such loss.
+  - **Not new on the M5:** the build before this release (`backend29`) gives the same score at every one of these tokens, in both ways of reading.
+  - Kept chats are not the cause: with them the M5 comes out 0.15% ± 0.11 better than without. Most likely it is the M5's rounding when it reads many tokens at once, because its scores differ from the first token behind the prompt on. On plain texts we have measured [what each rounding costs and saves](#m5-rounding-price), inside chats we have not.
+  - On the M4 Max reading the prompt did not round in our tests: in pieces of 41, 100, 190 and 2,048 tokens, all 2,047 scores of a document had the bits of stock. Smaller groups of tokens do round, as in the checks of drafted tokens, and so answers differ slightly.
+  - **What was scored:** stock's own answers, always with its most likely next word, up to 1,024 tokens each. They were read in groups of 8 tokens, from the 129th on of 128, and not written. On such answers almost any change counts as a loss, so this is no proof of worse answers. Programs that send the reasoning of all earlier answers back are not covered.
+  - **Right answers, M5:** on the same Mac and in the same mode, 1,080 questions on 60 English texts of about 4,000 tokens lost none that we can see. Fast mode answered 653 correctly and stock 643 (43 lost, 53 won): 0.93 points better ± 0.75, and with 95% confidence at most 0.34 points worse. The limit, set before, was 3 points. Every answer is a single word or number, so this says nothing about long chats, long answers, reasoning, German or Thai. Stock's answers are from the M4 Max.
+  - Measured with a build that allows kept chats 1 GiB instead of 768 MiB and is otherwise the same.
+- <a id="m5-rounding-price"></a>**What fast mode gives up on an M5 when it reads a prompt**, 1 January 2027, Qwen4 (IQ4_XS), M5 with 10 GPU cores. Four parts round there, and the M4 Max has none of them. **Without them, fast mode would be about as close to stock llama.cpp as stock's own ways of calculating are to each other, but reading would take 56% longer. So they stay on.** A trial build turned them off one by one:
+
+  | Turned off | Distance from stock, mean KL | Most likely next word differs | Time for 2,048 tokens | Time for 4,096 tokens |
+  | --- | ---: | ---: | ---: | ---: |
+  | Nothing, as it is today | 0.0433 | 7.1% | | |
+  | Window attention in 16 bits | 0.0449 | 6.7% | +11.5% | +16.3% |
+  | Residual streams in 8 and 12 bits | 0.0433 | 6.8% | +15.7% | +12.0% |
+  | Experts in 8 bits | 0.0413 | 6.6% | +10.7% | +10.1% |
+  | Large projections in 8 bits | 0.0341 | 6.4% | +18.6% | +16.6% |
+  | **All four** | **0.0177** | **4.2%** | **+56.6%** | **+56.3%** |
+  | For comparison: stock without the matrix unit | 0.0183 | | | |
+
+  - **No single part is worth turning off.** Each costs more than 10% of the time, which was our limit, and only the large projections help clearly. So there is no switch for them. Exact mode rounds nothing.
+  - **Measured:** the distance over 6,141 places of three plain texts (documents, code, Thai), 2,048 tokens at once, one run. The time is the median of 6 readings from two engine starts, each against today's setting in the same run.
+  - KL says how far all scores move, not whether answers get worse. Whether the loss inside chats would shrink in the same way was not measured.
 - **[Qwen4 prompts on the Neural Engine](QWEN4_NEURAL_ENGINE.md)**, 31 December, M4 Max with macOS 26 only, in fast mode. It rounds and changes the most likely next word in 4.7% of the positions on documents and 1.5% on code. 1,080 questions showed no loss of right answers. Off by default until longer tests have passed. `MP_READ_NE=1` turns it on.
 
 **On the M5** the same build works since 31 December: the GPU's matrix unit and the Neural Engine read long prompts, checks and the tree help with writing. The processor cores are left out, and Muse reads up to 2,048 tokens at once, because a Mac with 32 GB began to swap with 4,096. [Results for both chips](SPLASH_MUSE.md#where-we-are-faster-than-splash-and-where-not). Only the M5 with 10 GPU cores is tested.

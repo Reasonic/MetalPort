@@ -208,6 +208,9 @@ class ChatHandler(BaseHTTPRequestHandler):
                     ],
                 ),
             )
+        elif self.path == "/v1/engine":
+            engine = self.server.engine
+            self.reply(200, dict(object="engine", engine=engine.engine_name, mode=engine.mode, reason=engine.engine_reason, left_out=engine.left_out))
         else:
             self.send_error(404)
 
@@ -253,7 +256,8 @@ class ChatHandler(BaseHTTPRequestHandler):
             return
         try:
             if engine.reopen():
-                print("The engine had stopped and was started again", file=sys.stderr)
+                why = f". MetalPort's own engine does not: {engine.engine_reason}" if engine.engine_reason else ""
+                print(f"The engine had stopped. Now {engine.engine_name} answers{why}", file=sys.stderr, flush=True)
         except (RuntimeError, ValueError, OSError) as exc:
             self.failed(exc, 503, "The engine stopped and could not start again")
             return

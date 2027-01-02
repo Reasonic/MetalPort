@@ -23,6 +23,13 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     std::vector<core::Layer *> all;
     for (auto & l : layers) all.push_back(&l);
     fill(all, end, "");
+    agree({&end}, {{"selector_hidden", {WIDTH, RANK}, "BF16"}, {"selector_predecessor", {RANK, TOKENS}, "BF16"}, {"selector_successor", {RANK, TOKENS}, "BF16"}, {"fc", {TAKEN*WIDTH, WIDTH}, "Q4_K"},
+        {"enc.output_norm", {WIDTH}, "F32"}, {"output_norm", {WIDTH}, "F32"}});
+    agree(all, {{"attn_conv_base", {WIDTH, 2, 2}, "F32"}, {"attn_conv_proj", {WIDTH, 4*GROUPS}, "BF16"}, {"ffn_conv_base", {WIDTH, 2, 2}, "F32"}, {"ffn_conv_proj", {WIDTH, 4*GROUPS}, "BF16"},
+        {"attn_norm", {WIDTH}, "F32"}, {"ffn_norm", {WIDTH}, "F32"}, {"attn_q_norm", {HEAD}, "F32"}, {"attn_k_norm", {HEAD}, "F32"}, {"attn_q", {WIDTH, HEADS*HEAD}, "Q4_K"}, {"attn_k", {WIDTH, SHARED*HEAD}, "Q4_K"},
+        {"attn_v", {WIDTH, SHARED*HEAD}, "Q4_K"}, {"attn_output", {HEADS*HEAD, WIDTH}, "Q4_K"}, {"ffn_gate", {WIDTH, INNER}, "Q4_K"}, {"ffn_up", {WIDTH, INNER}, "Q4_K"}, {"ffn_down", {INNER, WIDTH}, "Q4_K"}});
+    engine.later = 0;
+    engine.enough(filled);
     for (int i = 0; i < LAYERS; ++i) {
         auto & l = layers[i];
         keys[i] = choose("draft.keys", l);

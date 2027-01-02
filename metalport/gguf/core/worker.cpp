@@ -116,11 +116,18 @@ struct Worker {
     uint64_t single = 0;                        // requests that go on from no chat
 
     Worker(const around::Files & f, int context):
-        words(f.model.c_str()), context(context), machine(f,context+AHEAD), store(machine.store), info(machine.info), made_of(f) {
+        words(looked_at(f)), context(context), machine(f,context+AHEAD), store(machine.store), info(machine.info), made_of(f) {
         check(info.vocab == words.size(),"the engine and the words come from different models");
         markup = words.silent();
         markup.resize(std::min(markup.size(),size_t(MP_ROWS-1)));
         warm();
+    }
+
+    // Before anything is loaded, so that a damaged or unknown file is refused at once and with a reason
+    static const char * looked_at(const around::Files & f) {
+        char why[1024] = "";
+        if (mp_look(f.model.c_str(),f.draft.empty() ? nullptr : f.draft.c_str(),why,sizeof why) != MP_OK) throw std::runtime_error(why);
+        return f.model.c_str();
     }
 
     // The first state is used once before the first question, which would wait for new memory otherwise.
@@ -703,7 +710,7 @@ int main(int argc, char ** argv) try {
         const auto & info = worker.info;
         send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",worker.machine.continues()},{"chats_folder",worker.machine.continues()},{"cancel",true},{"turns",true},{"samples",true},{"stop_texts",true},{"together",info.together},{"rows",info.rows},
               {"architecture",info.architecture},{"hybrid",false},{"vocab",info.vocab},{"plugin",info.drafts ? "dflash2" : "none"},{"mtp",info.drafts != 0},{"max_depth",15},
-              {"unproven_drafting","the fast engine"},{"load_ms",ms(t)}});
+              {"unproven_drafting","the fast engine"},{"left_out",worker.machine.left_out()},{"load_ms",ms(t)}});
         worker.run();
     }
     llama_backend_free();

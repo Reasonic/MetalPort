@@ -43,6 +43,7 @@ struct Engine {
 struct Machine {
     Engine engine;
     const mp_info & info = engine.info;
+    std::string left_out() const { return mp_notes(engine.at); }        // kernel files that don't compile on this Mac
     Chats store;
     struct Next {
         Chat * chat;

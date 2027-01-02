@@ -147,6 +147,11 @@ protected:
 
     void expect(const char * front, const std::map<std::string, double> & values) const;        // the file's keys have to have these values
     void fill(std::vector<Layer *> layers, Layer & end, const char * last);                     // each layer's list of weights. `last`: front of the names after the layers
+    // What fill has found has to be exactly this: kernels read a weight without asking for its size or format, and one that nobody reads would be left out of the answer silently. types: "Q4_K" or
+    // "Q8_0,Q5_K". group 0: every layer has it. 1 and 2: every layer has all of one of them and nothing of the other. 3: a layer has all of it or nothing
+    struct Weight { const char * name; std::vector<int64_t> ne; const char * types; int group = 0; };
+    void agree(const std::vector<Layer *> & layers, const std::vector<Weight> & wanted) const;
+    size_t filled = 0;                                          // bytes of all weights that fill has found
     const Choice * choose(const char * part, Layer & layer, const char * other = nullptr);    // before load: it decides the order of the weights. other: the part to take if there is no way for this one
     void load(Layer & layer);
     void settle(std::initializer_list<const Choice *> last);    // after the last choose: sets `most`. `last`: parts that only see the wanted rows

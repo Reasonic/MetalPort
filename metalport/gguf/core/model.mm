@@ -14,7 +14,7 @@ std::vector<Kind> & kinds() { static std::vector<Kind> list; return list; }
 std::unique_ptr<Model> open_model(Engine & engine, const std::string & path, int room, bool exact) {
     const std::string name = File(path).texts["general.architecture"];
     for (const auto & k : kinds()) if (name == k.architecture) return k.make(engine, path, room, exact);
-    fail("this engine has no model for %s", name.c_str());
+    fail("The new engine can't do models of the kind \"%s\" yet", name.c_str());
 }
 
 // CORE_NO and CORE_ONLY, see core.h
@@ -42,7 +42,7 @@ static const Order & order_of(const std::string & name) {
 void Model::expect(const char * front, const std::map<std::string, double> & values) const {
     for (const auto & [key, value] : values) {
         auto it = file.numbers.find(front + key);
-        if (it == file.numbers.end() || std::abs(it->second - value) > 1e-6*std::abs(value)) fail("this engine doesn't fit the file: %s", key.c_str());
+        if (it == file.numbers.end() || std::abs(it->second - value) > 1e-6*std::abs(value)) fail("This model file is not one the new engine was made for: it has another %s", key.c_str());
     }
 }
 
@@ -59,7 +59,26 @@ void Model::fill(std::vector<Layer *> layers, Layer & end, const char * last) {
         const bool inside = sscanf(name.c_str(), "blk.%d.%n", &n, &used) == 1 && used;
         if (inside ? n >= int(layers.size()) : name.rfind(last, 0) != 0) continue;
         Tensor t; t.type = p.type; std::copy(p.ne, p.ne + 3, t.ne);
-        (inside ? *layers[size_t(n)] : end).weights[name_in_layer(name.substr(size_t(used)))] = t;
+        if (!(inside ? *layers[size_t(n)] : end).weights.emplace(name_in_layer(name.substr(size_t(used))), t).second) fail("The model file has %s twice", name.c_str());
+        filled += p.bytes;
+    }
+}
+void Model::agree(const std::vector<Layer *> & layers, const std::vector<Weight> & wanted) const {
+    for (const Layer * l : layers) {
+        const std::string front = l->number < 0 ? "" : "blk." + std::to_string(l->number) + ".";
+        int have[4] = {}, all[4] = {};
+        for (const auto & w : wanted) {
+            ++all[w.group];
+            const auto it = l->weights.find(w.name);
+            if (it == l->weights.end()) { if (!w.group) fail("This model file is not one the new engine was made for: it has no %s%s", front.c_str(), w.name); continue; }
+            ++have[w.group];
+            const Tensor & t = it->second;
+            if (("," + std::string(w.types) + ",").find("," + t.type + ",") == std::string::npos) fail("This model file is not one the new engine was made for: %s%s has the format %s, not %s", front.c_str(), w.name, t.type.c_str(), w.types);
+            for (size_t d = 0; d < 3; ++d) if (t.ne[d] != (d < w.ne.size() ? w.ne[d] : 1)) fail("This model file is not one the new engine was made for: %s%s has another size", front.c_str(), w.name);
+        }
+        for (const auto & [name, t] : l->weights) if (std::none_of(wanted.begin(), wanted.end(), [&](const Weight & w) { return name == w.name; })) fail("This model file is not one the new engine was made for: it also has %s%s", front.c_str(), name.c_str());
+        const bool one = have[1] == all[1] && !have[2], other = have[2] == all[2] && !have[1];
+        if ((have[3] && have[3] != all[3]) || ((all[1] || all[2]) && !one && !other)) fail("This model file is not one the new engine was made for: layer %d is incomplete", l->number);
     }
 }
 const File::Place & Model::place(const Layer & layer, const std::string & name) const {
@@ -97,7 +116,7 @@ const Choice * Model::choose(const char * part, Layer & layer, const char * othe
         break;
     }
     if (!leader && other) { choices.pop_back(); return choose(other, layer); }
-    if (!leader) fail("no way for %s in layer %d", part, layer.number);
+    if (!leader) fail("The new engine has no kernels for %s on this Mac%s%s", part, engine.notes.empty() ? "" : ". These don't compile: ", engine.notes.c_str());
     for (const auto & [name, order] : leader->orders) if (auto it = layer.weights.find(name); it != layer.weights.end()) it->second.order = order;
     return &c;
 }

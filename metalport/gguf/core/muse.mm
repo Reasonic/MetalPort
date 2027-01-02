@@ -113,6 +113,13 @@ struct Glimmer : Model {
         for (auto & l : layers) all.push_back(&l);
         fill({}, start, "token_embd");
         fill(all, end, "output");
+        agree({&start}, {{"token_embd", {WIDTH, TOKENS}, "Q4_K"}});
+        agree({&end}, {{"output", {WIDTH, TOKENS}, "Q4_K"}, {"output_norm", {WIDTH}, "F32"}});
+        constexpr int ALL = HEADS*HEAD, FEW = SHARED*HEAD;
+        agree(all, {{"attn_q", {WIDTH, ALL}, "Q4_K"}, {"attn_k", {WIDTH, FEW}, "Q4_K"}, {"attn_v", {WIDTH, FEW}, "Q4_K"}, {"attn_gate", {WIDTH, ALL}, "Q4_K"}, {"attn_output", {ALL, WIDTH}, "Q4_K"},
+            {"ffn_gate", {WIDTH, INNER}, "Q4_K"}, {"ffn_up", {WIDTH, INNER}, "Q4_K"}, {"ffn_down", {INNER, WIDTH}, "Q4_K"}, {"attn_norm", {WIDTH}, "F32"}, {"ffn_norm", {WIDTH}, "F32"},
+            {"post_attention_norm", {WIDTH}, "F32"}, {"post_ffw_norm", {WIDTH}, "F32"}, {"attn_q_norm", {HEAD}, "F32"}, {"attn_k_norm", {HEAD}, "F32"}});
+        engine.enough(filled);
         embed = choose("muse.embed", start);
         load(start);
         join[LAYERS] = choose("muse.join", end);
