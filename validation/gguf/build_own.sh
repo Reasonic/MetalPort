@@ -13,5 +13,7 @@ for l in llama-common llama ggml ggml-base ggml-cpu; do cp -a $libs/lib$l.*dylib
 clang++ $mac $out/o/*.o -L$out -lllama-common -lllama -lggml -lggml-base -lggml-cpu -Wl,-rpath,@executable_path \
     -framework Metal -framework Foundation -framework IOKit -framework CoreML -framework CoreVideo -framework IOSurface -o $out/metalport-engine || exit 1
 rm -rf $out/o
+# Settings that the worker reads beside itself, only for Qwen4: MB for kept chats, and from how many tokens on the Neural Engine reads prompts along (M4 Max). Measured with these numbers
+print 700 > $out/chats-mb.txt; print 600 > $out/long-prompts.txt
 for f in **/*.(metal|metalh|h)~tests/*; do mkdir -p $out/kernels/${f:h}; cp $f $out/kernels/$f || exit 1; done
 print "built $out"
