@@ -3,6 +3,7 @@
 #define EVERY(x) _Pragma("clang loop unroll(full)") for (x)
 constant int HEAD = 128, KEYS = 16, VALUES = 32, CHANNELS = 8192, PRODUCTS = CHANNELS + VALUES*HEAD, WINDOW = 3, ROWS = 16, SET = 8, FOURS = HEAD/4;
 constant float EPS = 1e-6f;
+#include "qwen4/tiles.metalh"
 
 // A lane's four channels of row t, which is negative before the piece
 inline float4 channels(device const float4 * products, device const float4 * old, int kept, int t, int column) { return t < 0 ? old[(kept + WINDOW + t)*CHANNELS/4 + column] : products[t*PRODUCTS/4 + column]; }
@@ -21,6 +22,12 @@ kernel void delta_piece_heads(constant Check & c [[buffer(0)]], device const flo
         else if (head < 2*KEYS) keys[(t*KEYS + head - KEYS)*FOURS + lane] = r;
         else values[(t*VALUES + head - 2*KEYS)*FOURS + lane] = r;
         a = b; b = d; d = now;
+    }
+    // delta_piece_blocks takes whole sets
+    for (int t = end; t < first + SET; ++t) {
+        if (head < KEYS) queries[(t*KEYS + head)*FOURS + lane] = 0;
+        else if (head < 2*KEYS) keys[(t*KEYS + head - KEYS)*FOURS + lane] = 0;
+        else values[(t*VALUES + head - 2*KEYS)*FOURS + lane] = 0;
     }
     if (at.y == 0) EVERY (int j = 0; j < WINDOW; ++j) window[j*CHANNELS/4 + column] = channels(products, old, c.kept, int(c.rows) + j - WINDOW, column);       // the next check's older rows
 }
@@ -51,6 +58,104 @@ kernel void delta_piece_state(constant Check & c [[buffer(0)]], device const flo
         if (lane == 0) sums[(t*VALUES + h)*FOURS + four] = r/sqrt(float(HEAD));
     }
     EVERY (short j = 0; j < 4; ++j) after[place + j*FOURS] = s[j];
+}
+// The same for SET tokens at once, so that nearly everything is a product of 8x8 matrices. For a row s of a head's state before the set, token t = 0 to 7 with key k, value v, decay d and beta b:
+//     u[t] = b[t]*(v[t] - d[t]*(s after t - 1)*k[t])           what token t adds is u[t]*k[t]
+// s after t is s*gone[t] + the sum over j <= t of u[j]*k[j]*left[j][t], where gone[t] is the product of all decays up to t, and left[j][t] of those behind j up to t. So u is a linear function of
+// r[t] = v[t] - gone[t]*(s*k[t]), and the same one for all 128 rows of the state: u = r*SOLVE. It follows from the decays, the betas and the products of the keys with each other. In the same way the
+// outputs are gone[t]*(s*q[t]) + u*SEEN. delta_piece_plan calculates both matrices for each head and set, [row i][column t].
+// A plan: SOLVE [8][8], SEEN [8][8], gone [8], left up to the last token [8]. Two sets in front are for the kept rows of the check before, and only count if there are any. A token that
+// doesn't exist has decay 1 and beta 0, so it changes nothing
+constant int SOLVE = 0, SEEN = 64, GONE = 128, LEFT = 136, PLAN = 144, OLD = ROWS/SET;
+// Where a lane finds its parts of SET keys or queries of a head, 32 of the 128 channels at a time
+struct Across {             // [channel][token], the right side of a product
+    device const float4 * at[2];
+    Across(device const float4 * all, int first, int head, ushort lane) { EVERY (short e = 0; e < 2; ++e) at[e] = all + ((first + fn_of(lane) + e)*KEYS + head)*FOURS + fm_of(lane); }
+};
+inline device const float4 * along(device const float4 * all, int first, int head, ushort lane) { return all + ((first + fm_of(lane))*KEYS + head)*FOURS + fn_of(lane); }          // [token][channel]
+// Groups: 16 heads of keys x sets
+kernel void delta_piece_plan(constant Check & c [[buffer(0)]], device const float4 * old_keys [[buffer(1)]], device const float * old_gates [[buffer(2)]], device const float4 * queries [[buffer(3)]], device const float4 * keys [[buffer(4)]],
+        device const float2 * gates [[buffer(5)]], device float * plans [[buffer(6)]], uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    threadgroup float kk[64], kq[64];
+    const bool old = at.y < uint(OLD);
+    if (old && !c.kept) return;
+    const int first = (int(at.y) - (old ? 0 : OLD))*SET, count = old ? c.kept : c.rows;
+    device const float4 * from = old ? old_keys : keys;
+    {
+        const Across k(from, first, at.x, lane), q(queries, old ? 0 : first, at.x, lane);
+        device const float4 * left = along(from, first, at.x, lane);
+        simdgroup_float8x8 a = zero(), b = zero();
+        EVERY (short i = 0; i < 4; ++i) {
+            const float4 l0 = left[8*i], l1 = left[8*i + 1], k0 = k.at[0][8*i], k1 = k.at[1][8*i], q0 = q.at[0][8*i], q1 = q.at[1][8*i];
+            EVERY (short s = 0; s < 4; ++s) { const simdgroup_float8x8 l = held(l0[s], l1[s]); simdgroup_multiply_accumulate(a, l, held(k0[s], k1[s]), a); simdgroup_multiply_accumulate(b, l, held(q0[s], q1[s]), b); }
+        }
+        const short place = fm_of(lane)*8 + fn_of(lane);
+        EVERY (short e = 0; e < 2; ++e) { kk[place + e] = a.thread_elements()[e]; kq[place + e] = b.thread_elements()[e]; }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (lane >= 2*SET) return;
+    // A lane has a row of both matrices for one of the two heads that share the keys
+    const int i = lane%SET, h = at.x + lane/SET*KEYS;
+    device float * plan = plans + (at.y*VALUES + h)*PLAN;
+    float u[SET], gone = 1, left = 1;                   // u[j]: SOLVE[i][j]*left[j][t]
+    for (int t = 0; t < SET; ++t) {
+        const int row = first + t;
+        const float2 g = row >= count ? float2(1, 0) : old ? float2(old_gates[row*VALUES + h], old_gates[(ROWS + row)*VALUES + h]) : gates[row*VALUES + h];
+        gone *= g.x;
+        if (i == 0) plan[GONE + t] = gone;
+        float sum = t == i;
+        for (int j = i; j < t; ++j) { u[j] *= g.x; sum -= u[j]*kk[j*SET + t]; }
+        u[t] = t < i ? 0 : sum*g.y;
+        plan[SOLVE + i*SET + t] = u[t];
+        if (t > i) left *= g.x;
+        plan[SEEN + i*SET + t] = t < i ? 0 : left*kq[i*SET + t];
+    }
+    plan[LEFT + i] = left;
+}
+// s: 8 rows of a head's state, a lane's float4 of them for each 32 channels: channel 4*j + n of matrix n is its column j
+template<bool OUT> inline void add_set(thread float4 (& s)[4][2], device const float4 * keys, device const float4 * queries, device const float * values, device const float * plan, device float * sums, int first, int h, int row, ushort lane) {
+    const short fn = fn_of(lane), fm = fm_of(lane);
+    const int shared = h%KEYS, head = (first*VALUES + h)*HEAD + row, next = VALUES*HEAD;
+    const Across k(keys, first, shared, lane), q(queries, OUT ? first : 0, shared, lane);
+    simdgroup_float8x8 sk = zero(), sq = zero();
+    EVERY (short i = 0; i < 4; ++i) {
+        const float4 k0 = k.at[0][8*i], k1 = k.at[1][8*i], q0 = OUT ? q.at[0][8*i] : 0, q1 = OUT ? q.at[1][8*i] : 0;
+        EVERY (short n = 0; n < 4; ++n) {
+            const simdgroup_float8x8 m = held(s[i][0][n], s[i][1][n]);
+            simdgroup_multiply_accumulate(sk, m, held(k0[n], k1[n]), sk);
+            if (OUT) simdgroup_multiply_accumulate(sq, m, held(q0[n], q1[n]), sq);
+        }
+    }
+    const float2 gone(plan[GONE + fn], plan[GONE + fn + 1]), left(plan[LEFT + fn], plan[LEFT + fn + 1]);
+    const float2 r = float2(values[head + fn*next], values[head + (fn + 1)*next]) - gone*float2(sk.thread_elements()[0], sk.thread_elements()[1]);
+    const simdgroup_float8x8 u = held(r.x, r.y)*held(plan[SOLVE + fm*SET + fn], plan[SOLVE + fm*SET + fn + 1]);
+    const float2 added(u.thread_elements()[0], u.thread_elements()[1]);
+    if (OUT) {
+        const simdgroup_float8x8 seen = u*held(plan[SEEN + fm*SET + fn], plan[SEEN + fm*SET + fn + 1]);
+        EVERY (short e = 0; e < 2; ++e) sums[head + (fn + e)*next] = (gone[e]*sq.thread_elements()[e] + seen.thread_elements()[e])/sqrt(float(HEAD));
+    }
+    const simdgroup_float8x8 add = held(added.x*left.x, added.y*left.y);
+    const float all = plan[GONE + SET - 1];
+    device const float4 * kept = along(keys, first, shared, lane);
+    EVERY (short i = 0; i < 4; ++i) {
+        const float4 k0 = kept[8*i], k1 = kept[8*i + 1];
+        EVERY (short n = 0; n < 4; ++n) {
+            simdgroup_float8x8 m = held(s[i][0][n]*all, s[i][1][n]*all);
+            simdgroup_multiply_accumulate(m, add, held(k0[n], k1[n]), m);
+            s[i][0][n] = m.thread_elements()[0]; s[i][1][n] = m.thread_elements()[1];
+        }
+    }
+}
+// Groups: 16 times 8 rows of a head's state x 32 heads. Writes up to 7 rows of sums behind the last one
+kernel void delta_piece_blocks(constant Check & c [[buffer(0)]], device const float4 * before [[buffer(1)]], device float4 * after [[buffer(2)]], device const float4 * old_keys [[buffer(3)]], device const float * old_values [[buffer(4)]],
+        device const float4 * queries [[buffer(5)]], device const float4 * keys [[buffer(6)]], device const float * values [[buffer(7)]], device const float * plans [[buffer(8)]], device float * sums [[buffer(9)]],
+        uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
+    const int h = at.y, row = at.x*8 + fm_of(lane), place = (h*HEAD + row)*FOURS + fn_of(lane);
+    float4 s[4][2];
+    EVERY (short i = 0; i < 4; ++i) EVERY (short e = 0; e < 2; ++e) s[i][e] = before[place + 8*i + e];
+    if (c.kept) for (int b = 0; b < OLD; ++b) add_set<false>(s, old_keys, queries, old_values, plans + (b*VALUES + h)*PLAN, sums, b*SET, h, row, lane);
+    for (int b = 0; b < (int(c.rows) + SET - 1)/SET; ++b) add_set<true>(s, keys, queries, values, plans + ((OLD + b)*VALUES + h)*PLAN, sums, b*SET, h, row, lane);
+    EVERY (short i = 0; i < 4; ++i) EVERY (short e = 0; e < 2; ++e) after[place + 8*i + e] = s[i][e];
 }
 // Norm of a head, and its gate. Groups: 32 heads x sets of SET rows
 kernel void delta_piece_gate(constant Check & c [[buffer(0)]], device const float4 * sums [[buffer(1)]], device const float4 * gamma [[buffer(2)]], device const float4 * products [[buffer(3)]], device half4 * out [[buffer(4)]],

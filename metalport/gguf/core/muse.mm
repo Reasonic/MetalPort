@@ -263,6 +263,7 @@ struct Glimmer : Model {
             for (size_t c = 0; c < parts.size(); ++c) p.keep[c] = static_cast<Talk *>(parts[c].chat)->keep(i);
             pass.part(attention[i], l, p);
             pass.show("attn_o_proj", i, p.owed, WIDTH);
+            if (i == LAYERS - 1 && pass.silent) return;            // what follows, no later token sees
             if (few && i == depth - 1) skip(p);
             p.second = true;
             before(feed[i], join[i], l, l["post_attention_norm"], l["ffn_norm"]);

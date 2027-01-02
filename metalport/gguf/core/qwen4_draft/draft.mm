@@ -1,6 +1,7 @@
 #include "draft.h"
 #include <algorithm>
 #include <cstddef>
+#include <cstring>
 
 namespace qwen4_draft {
 using namespace core;
@@ -41,6 +42,8 @@ Draft::Draft(Engine & engine, const std::string & path, int room, Target t, int 
     }
     fuse = choose("qdraft.fuse", end);
     take = choose("qdraft.take", end);
+    prompt = choose("qdraft.prompt", end, "qdraft.take");
+    for (const auto & l : layers) for (const char * w : {"attn_k", "attn_v"}) if (l[w].type != "Q8_0" || l[w].order != "file") prompt = take;
     start = choose("qdraft.start", end);
     join[2*LAYERS] = choose("qdraft.join", end);
     words = choose("qdraft.words", end);
@@ -91,8 +94,10 @@ void Draft::fresh(Encoder & e, int rows, const Places & given) {
 
 void Draft::store(Encoder & e, const core::Places & check, const std::vector<Memory *> & chats, int skip, const Span * given) {
     const std::vector<int> counts(e.counts, e.counts + CHATS + 1);
-    for (int i = 0; i < check.chats; ++i) for (int from = skip; from < check.guests[i].rows; from += ROWS) {
-        const int n = std::min(ROWS, check.guests[i].rows - from);
+    const bool once = whole && target.scratch.buffer && !strcmp(prompt->part, "qdraft.prompt");
+    const int most = once ? WIDEST : ROWS;
+    for (int i = 0; i < check.chats; ++i) for (int from = skip; from < check.guests[i].rows; from += most) {
+        const int n = std::min(most, check.guests[i].rows - from);
         const size_t row = size_t(check.guests[i].row + from);
         const Span all = e.checks;
         Places p = places;
@@ -105,8 +110,8 @@ void Draft::store(Encoder & e, const core::Places & check, const std::vector<Mem
         p.from = from;
         e.checks = all + size_t(i)*sizeof(Check);
         e.counts[0] = e.counts[1] = n;
-        fresh(e, n, p);
-        part(e, take, n, end, p);
+        if (once) { e.chat(-1); p.wide = target.scratch; p.layers = layers; part(e, prompt, n, end, p); }       // chat: a new encoder knows no rows yet, and `walk` would prepare kernels for 0 of them
+        else { fresh(e, n, p); part(e, take, n, end, p); }
         e.checks = all;
     }
     std::copy(counts.begin(), counts.end(), e.counts);

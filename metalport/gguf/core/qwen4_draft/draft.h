@@ -10,7 +10,7 @@
 namespace qwen4_draft {
 
 using muse_draft::Copy;
-struct Target { const Layer & start, & end; const core::Choice * table; };
+struct Target { const Layer & start, & end; const core::Choice * table; core::Span scratch = {}; };         // scratch: room for a piece of a prompt behind the target's own steps. Without it, sets of ROWS
 constexpr core::Shelf SHELF = {LAYERS*SHARE/BLOCK, WINDOW};
 struct Memory : core::Chat::Extra {
     core::Span table;
@@ -35,6 +35,7 @@ struct Draft : core::Model {
     struct Luck { uint32_t cold = 0, seed[2] = {0, 0}; } luck[CHATS];
     ChainRule rule = {};                        // rows is set for each round. ms: what a round takes on this chip
     bool skip = true, copies = true;
+    bool whole = true;                          // a piece of a prompt at once, if there is a way for it. false, for tests: in sets of ROWS
     // The vocabulary goes from common to rare. While the newest RECENT tokens of a chat have at most LOW of the rare part, its draft scores the first FIRST tokens only, until there
     // are more than HIGH. It changes guesses at most, as the check scores all. Asked for each round, with the tokens that the processor knows by then.
     static constexpr int FIRST = 98304, RECENT = 192, LOW = 1, HIGH = 3;
@@ -50,7 +51,7 @@ private:
     int turn = 0;
     Layer layers[LAYERS], end;
     Target target;
-    const core::Choice * fuse, * keys[LAYERS], * take, * start, * join[2*LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * words, * pairs;
+    const core::Choice * prompt, * fuse, * keys[LAYERS], * take, * start, * join[2*LAYERS + 1], * attention[LAYERS], * feed[LAYERS], * words, * pairs;
     void part(core::Encoder & e, const core::Choice * c, int rows, const core::Layer & l, const Places & p);
     void fresh(core::Encoder & e, int rows, const Places & p);
 

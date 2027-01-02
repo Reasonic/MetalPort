@@ -3,6 +3,7 @@
 #include "model.h"
 #include "plain.h"
 #include "qwen4/grams.h"
+#include "qwen4/neural.h"
 #include <chrono>
 #include <cstring>
 
@@ -199,6 +200,12 @@ struct Exp : Model {
     std::unique_ptr<Grams> grams;
     std::map<int, Span> taken;              // layers whose first mixed input the draft reads, and its places for it [ROWS][WIDTH]
     int whole = 0;                          // layers with attention
+    int grams_at = 0;                       // the layer with n-gram embeddings
+    std::unique_ptr<Neural> neural;         // for long prompts, see read_together. Null: this Mac can't do it
+    Places second;                          // where the second of two pieces has its values. Made for the first long prompt
+    std::map<int, Span> second_taken;       // the same for the draft's
+    Span products;                          // the input product of a delta net from the Neural Engine, at the end of the scratch memory: of the ways for long pieces none gets that far
+    std::unique_ptr<Lane> reader;           // brings the n-gram rows of the pieces
 
     Exp(Engine & engine, const std::string & path, int room, bool exact) : Model(engine, path, room, exact) {
         expect("qwen4exp.", {{"embedding_length", WIDTH}, {"hyper_connection.count", STREAMS}, {"hyper_connection.low_rank", LOW}, {"ssm.state_size", HEAD}, {"ssm.group_count", KEYS}, {"ssm.time_step_rank", VALUES},
@@ -225,26 +232,39 @@ struct Exp : Model {
         // Before anything is loaded: its table may be missing or another one
         if (std::any_of(layers.begin(), layers.end(), [](const auto & l) { return l.weights.count("ple_key"); })) grams = std::make_unique<Grams>(file);
         engine.enough(filled);
+        // All is chosen before anything is loaded, so that the kernels can be made meanwhile: else the first prompt waits for them
         embed = choose("qwen4.embed", start);
-        load(start);
         for (auto & l : layers) {
             l.attention = l.weights.count("attn_q");
             l.grams = l.weights.count("ple_key");
             whole += l.attention;
-            if (l.grams) { need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); }
+            if (l.grams) { grams_at = int(&l - layers.data()); need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); }
             mixes.push_back(choose("qwen4.mix", l));
             blocks.push_back(choose(l.attention ? "qwen4.attention" : "qwen4.delta", l));
             experts.push_back(choose("qwen4.experts", l));
-            load(l);
+            raw.clear();                        // what an order has looked at would be taken for the next layer's
         }
         shelves = {{size_t(whole)*SHARE/BLOCK, 0}};
         last = choose("qwen4.last", end);
         table = choose("qwen4.table", end);
-        load(end);
+        raw.clear();
         settle({last, table});
         const size_t n = size_t(most);
         plan({{&first.streams, n*STREAMS*WIDTH*F}, {&first.added, n*STREAMS*WIDTH*F}, {&first.owed, n*WIDTH*F}, {&first.amount, n*STREAMS*F}, {&first.next, n*STREAMS*F},
-            {&first.input, n*WIDTH*F}, {&first.input16, n*WIDTH*F/2}, {&first.grams, n*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, n*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH*(most > ROWS ? 4 : 1)}});
+            {&first.input, n*WIDTH*F}, {&first.input16, n*WIDTH*F/2}, {&first.grams, n*WIDTH*F}, {&first.scores, size_t(ROWS)*TOKENS*F}, {&first.chosen, n*CHOSEN*F}, {&first.scratch, core::Places::SCRATCH*size_t(most > ROWS ? std::max(4, most/128) : 1)}});
+        walk();
+        load(start);
+        for (auto & l : layers) load(l);
+        load(end);
+        // Only ways for long pieces know products of somebody else, and only from the M4 on the Neural Engine is fast enough
+        if (const char * v = getenv("CORE_TWO")) { trial.gpu = true; together = atoi(v); }          // for tests, from so many tokens on: two pieces in turns as below, but all on the GPU, which has to give the same bits
+        // As long as it's off by default, only CORE_LONG asks for it: otherwise every start would load the models for nothing
+        if (getenv("CORE_LONG") && !exact && !engine.models.empty() && can_together() && cores_ready()) {
+            std::vector<const Tensor *> weights;
+            bool all = true;
+            for (const auto & l : layers) { const Tensor * w = l.attention ? nullptr : &l["attn_qkv_gate"]; all = all && (!w || Neural::fits(engine.chip, *w)); weights.push_back(w); }
+            if (all) { neural = std::make_unique<Neural>(engine, std::move(weights)); neural->prepare(); }
+        }
     }
     std::unique_ptr<Chat> chat(bool own) override { return std::make_unique<Talk>(*this, own); }
     int vocabulary() const override { return TOKENS; }
@@ -253,19 +273,42 @@ struct Exp : Model {
         for (const auto & p : parts) { list.insert(list.end(), p.chat->held.begin(), p.chat->held.end()); if (auto * s = static_cast<Talk *>(p.chat)->states.buffer) list.push_back(s); }
     }
 
-    void encode(Pass & pass, const std::vector<Part> & parts, const core::Places & guests) override {
-        Places p = first;
+    // A check, or a piece of a prompt, on its way through the layers: enter, then mix and block in turns until all layers are through, then leave. In between another piece may have its turn
+    struct Walk {
+        Pass & pass;
+        const std::vector<Part> & parts;
+        const Places & at;                      // where its values begin
+        const std::map<int, Span> & taken;      // see Exp::taken
+        Places p = at;                          // where they are by now: mixes swap the places
+        Keep keep[CHATS] = {};
+        size_t layer = 0;
+        int half = 0;                           // 0: delta or attention comes next, 1: the experts
+        bool later = false;                     // the n-gram rows come while the chip works
+        bool few = false;                       // the places begin at the wanted rows by now
+        size_t skipped() const { return size_t(pass.rows - pass.wanted)*F; }
+        Walk(Pass & pass, const std::vector<Part> & parts, const Places & at, const std::map<int, Span> & taken) : pass(pass), parts(parts), at(at), taken(taken) {}
+        Walk(const Walk &) = delete;            // `p` has the address of `keep`
+        // Of a piece of a prompt only the last rows give scores. So behind the keys, values and states of the last layer only these go on. A test that looks at every part sees all rows
+        void skip() {
+            few = true;
+            const size_t n = skipped();
+            p.streams = p.streams + n*STREAMS*WIDTH; p.added = p.added + n*STREAMS*WIDTH; p.owed = p.owed + n*WIDTH; p.amount = p.amount + n*STREAMS; p.next = p.next + n*STREAMS;
+            p.chosen = p.chosen + n*CHOSEN; p.lines = p.lines + n/F*sizeof(Line);
+            p.guests[0].rows = pass.wanted;
+        }
+    };
+    void enter(Walk & w, const core::Places & guests) {
+        auto & [pass, parts, at, all, p, keep, layer, half, later, few] = w;
         std::copy(guests.guests, guests.guests + CHATS, p.guests);
-        p.chats = guests.chats; p.lines = guests.lines;
-        const int rows = pass.rows;
+        p.chats = guests.chats; p.lines = guests.lines; p.keep = keep;
         const auto began = std::chrono::steady_clock::now();
         // For a long piece the processor fetches them while the chip has layer 0
-        const bool later = ngram && rows > ROWS && parts[0].tokens && pass.buffer && !watch;
+        later = ngram && pass.rows > ROWS && parts[0].tokens && pass.buffer && !watch;
         if (later) {
             auto * talk = static_cast<Talk *>(parts[0].chat);
             const size_t old = size_t(talk->stored), n = size_t(parts[0].count);
             this->text(*talk, int(old), parts[0].tokens, int(n));
-            pass.later = [this, talk, old, n] { grams->rows(talk->text.data(), old, n, values(first.grams)); };
+            pass.later = [this, talk, old, n, to = values(at.grams)] { need(!fault("rows"), "the n-gram rows can't be read: a test wants it"); grams->rows(talk->text.data(), old, n, to); };
         } else if (ngram) for (size_t c = 0; c < parts.size(); ++c) if (parts[c].tokens) {
             auto & text = static_cast<Talk *>(parts[c].chat)->text;
             const size_t old = size_t(parts[c].chat->stored), n = size_t(parts[c].count);
@@ -278,61 +321,265 @@ struct Exp : Model {
             for (int r = 0; r < int(n); ++r) grams->row(text[old + size_t(r)], older(r, 1), older(r, 2), to + size_t(r)*WIDTH);
         }
         times.fetched = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
-        Keep keep[CHATS];
-        p.keep = keep;
         pass.part(embed, start, p);
-        // Of a piece of a prompt only the last rows give scores. So behind the keys, values and states of the last layer only these go on. A test that looks at every part sees all rows
-        const size_t skipped = size_t(rows - pass.wanted)*F;
-        bool few = false;                       // the places begin at the wanted rows by now
-        const auto skip = [&] {
-            few = true;
-            p.streams = p.streams + skipped*STREAMS*WIDTH; p.added = p.added + skipped*STREAMS*WIDTH; p.owed = p.owed + skipped*WIDTH; p.amount = p.amount + skipped*STREAMS; p.next = p.next + skipped*STREAMS;
-            p.chosen = p.chosen + skipped*CHOSEN; p.lines = p.lines + skipped/F*sizeof(Line);
-            p.guests[0].rows = pass.wanted;
-        };
-        for (size_t i = 0; i < layers.size(); ++i) {
-            const auto & l = layers[i];
-            for (size_t c = 0; c < parts.size(); ++c) { const auto & t = *static_cast<Talk *>(parts[c].chat); keep[c] = t.keep[i]; if (l.attention) keep[c].table = t.tables[0]; }
-            if (l.grams) {
-                if (pass.e.pause) pass.e.pause(pass.e);
-                if (later) pass.halt();
-                pass.part(ngram, l, p);
-                std::swap(p.streams, p.added);
-                if (inside) pass.show("grams", int(i), p.streams, STREAMS*WIDTH);
-            }
-            for (int half = 0; half < 2; ++half) {
-                const Choice * block = half ? experts[i] : blocks[i];
-                const auto wanted = half ? taken.end() : taken.find(int(i));
-                if (half && i + 1 == layers.size() && skipped && !watch) skip();
-                const int now = few ? pass.wanted : rows;
-                const size_t ahead = few ? skipped*WIDTH : 0;
-                p.input = (wanted == taken.end() ? first.input : wanted->second) + ahead;
-                need(wanted == taken.end() || p.input.buffer.length >= p.input.at + size_t(rows)*WIDTH*F, "the draft's place for a layer's input is too small for this piece");
-                p.second = half;
-                // Which formats of its input the block reads. A way for long pieces only reads the one it asks for, the others may read both
-                bool halves = false, full = wanted != taken.end() || watch || now <= ROWS || sets(block, now);
-                for (const int n : sets(block, now) ? sets_of(now) : std::vector<int>{now}) if (const Way * w = block->at[n]) (w->input16 ? halves : full) = true;
-                p.input16 = first.input16 + ahead/2;
-                if (!halves) p.input16.buffer = nil;
-                p.input32 = full;
-                pass.part(mixes[i], l, p, few);
-                std::swap(p.streams, p.added);
-                std::swap(p.amount, p.next);
-                if (!half && i && !l.grams) pass.show("l_last", int(i) - 1, p.streams, STREAMS*WIDTH);
-                if (inside) { pass.show(half ? "streams_2" : "streams", int(i), p.streams, STREAMS*WIDTH); pass.show(half ? "input_2" : "input", int(i), p.input, WIDTH); }
-                pass.part(block, l, p, few);
-                if (half) pass.show("experts", int(i), p.chosen, CHOSEN);           // these are int. In front of ffn_out, so that a test knows by then where the choice differs
-                pass.show(half ? "ffn_out" : l.attention ? "attn_output" : "linear_attn_out", int(i), p.owed, WIDTH);
-            }
+    }
+    // In front of a block: n-gram embeddings where a layer has them, then the mix. False: the piece is over, as no later token sees what would follow
+    bool mix(Walk & w) {
+        auto & [pass, parts, at, all, p, keep, i, half, later, few] = w;
+        const auto & l = layers[i];
+        const int rows = pass.rows;
+        if (!half) for (size_t c = 0; c < parts.size(); ++c) { const auto & t = *static_cast<Talk *>(parts[c].chat); keep[c] = t.keep[i]; if (l.attention) keep[c].table = t.tables[0]; }
+        if (!half && l.grams) {
+            if (pass.e.pause) pass.e.pause(pass.e);
+            if (later) pass.halt();
+            pass.part(ngram, l, p);
+            std::swap(p.streams, p.added);
+            if (inside) pass.show("grams", int(i), p.streams, STREAMS*WIDTH);
         }
-        if (!few && skipped) skip();
-        p.input = first.input + skipped*WIDTH;
-        p.input16 = first.input16 + skipped*WIDTH/2;
-        if (const Way * w = table->at[pass.wanted]; !w || !w->input16) p.input16.buffer = nil;
+        const Choice * block = half ? experts[i] : blocks[i];
+        const auto wanted = half ? all.end() : all.find(int(i));
+        if (half && i + 1 == layers.size() && pass.silent) return false;
+        if (half && i + 1 == layers.size() && w.skipped() && !watch) w.skip();
+        const int now = few ? pass.wanted : rows;
+        const size_t ahead = few ? w.skipped()*WIDTH : 0;
+        p.input = (wanted == all.end() ? at.input : wanted->second) + ahead;
+        need(wanted == all.end() || p.input.buffer.length >= p.input.at + size_t(rows)*WIDTH*F, "the draft's place for a layer's input is too small for this piece");
+        p.second = half;
+        // Which formats of its input the block reads. A way for long pieces only reads the one it asks for, the others may read both
+        bool halves = false, full = wanted != all.end() || watch || now <= ROWS || sets(block, now);
+        for (const int n : sets(block, now) ? sets_of(now) : std::vector<int>{now}) if (const Way * way = block->at[n]) (way->input16 ? halves : full) = true;
+        p.input16 = at.input16 + ahead/2;
+        if (!halves) p.input16.buffer = nil;
+        p.input32 = full;
+        pass.part(mixes[i], l, p, few);
+        std::swap(p.streams, p.added);
+        std::swap(p.amount, p.next);
+        if (!half && i && !l.grams) pass.show("l_last", int(i) - 1, p.streams, STREAMS*WIDTH);
+        if (inside) { pass.show(half ? "streams_2" : "streams", int(i), p.streams, STREAMS*WIDTH); pass.show(half ? "input_2" : "input", int(i), p.input, WIDTH); }
+        return true;
+    }
+    void block(Walk & w) {
+        auto & [pass, parts, at, all, p, keep, i, half, later, few] = w;
+        const auto & l = layers[i];
+        pass.part(half ? experts[i] : blocks[i], l, p, few);
+        if (half) pass.show("experts", int(i), p.chosen, CHOSEN);           // these are int. In front of ffn_out, so that a test knows by then where the choice differs
+        pass.show(half ? "ffn_out" : l.attention ? "attn_output" : "linear_attn_out", int(i), p.owed, WIDTH);
+        if (half) ++i;
+        half ^= 1;
+    }
+    void leave(Walk & w) {
+        auto & [pass, parts, at, all, p, keep, layer, half, later, few] = w;
+        if (!few && w.skipped()) w.skip();
+        p.input = at.input + w.skipped()*WIDTH;
+        p.input16 = at.input16 + w.skipped()*WIDTH/2;
+        if (const Way * way = table->at[pass.wanted]; !way || !way->input16) p.input16.buffer = nil;
         p.input32 = true;
         pass.part(last, end, p, true);
-        if (pass.wanted == rows) pass.show("result_norm", -1, p.input, WIDTH);
+        if (pass.wanted == pass.rows) pass.show("result_norm", -1, p.input, WIDTH);
         pass.part(table, end, p, true);
+    }
+    void encode(Pass & pass, const std::vector<Part> & parts, const core::Places & guests) override {
+        Walk w(pass, parts, first, taken);
+        enter(w, guests);
+        while (w.layer < layers.size()) { if (!mix(w)) return; block(w); }
+        leave(w);
+    }
+
+    // ---- A long prompt with two pieces under way
+    // Where a delta net comes next, a piece stops behind the mix, and the other one has its turn. Meanwhile the Neural Engine calculates the delta net's input product. Each piece goes one turn further at a time, and
+    // the older one is always ahead, so in every layer a piece finds what those before it have left. Only the last piece has nobody beside it at its end: then the GPU does these products, too.
+    struct Turn {
+        std::vector<Part> parts;
+        core::Places guests;
+        id<MTLBuffer> numbers = nil, behind = nil;
+        std::unique_ptr<Pass> pass;
+        std::unique_ptr<Walk> walk;
+        int first = 0;                          // its first token's place in the prompt
+        uint64_t product = 0;                   // what the Neural Engine's count has to reach before it goes on. 0: nothing
+        bool begun = false;
+        struct Sent { uint64_t number, product; };
+        std::vector<Sent> sent;                 // for trial.segments: of each submission its number and the product it waited for
+    };
+    bool can_together() const override { return !exact && most > ROWS && !engine.trace && !engine.stamps && !watch; }
+    int together_from(int) const override { static const int from = getenv("CORE_LONG") ? atoi(getenv("CORE_LONG")) : NEVER; return can_together() && neural && neural->works() ? std::max(ROWS + 1, from) : NEVER; }
+    // At most two pieces at once. A chat with states can't go back, so a prompt that is given up ends behind them. It costs next to nothing, as pairs don't overlap anyway. Equal shares, see pieces_of
+    int longest_of(int left) const override {
+        const bool unit = !trial.gpu && neural && neural->works();
+        if (!trial.pieces.empty() || (!unit && !trial.gpu)) return std::min(left, LONGEST);
+        const int both = std::min(LONGEST, 2*std::min(trial.widest ? std::min(trial.widest, most) : most, unit ? neural->most() : most)), times = (left + both - 1)/both;
+        return times > 1 ? even((left + times - 1)/times) : left;
+    }
+    // Rows that are neighbours in a piece go through the chip's steps together, and other neighbours round differently. So every cut is at a multiple of 32, as with pieces of 256, 512 and 1,024: then a prompt has the
+    // same bits however it is divided. Up, so that the last piece is never the longest
+    static int even(int rows) { return (rows + 31)/32*32; }
+    // One after the other: whole pieces and the rest, which gets some tokens of the one before it if it would be shorter than what one check can do.
+    // Two in turns: an even number of equal pieces, as the Neural Engine only helps a piece that has another one beside it
+    static std::vector<int> pieces_of(int n, int widest, bool two) {
+        constexpr int LEAST = 128;
+        std::vector<int> all;
+        if (two) {
+            int count = (n + widest - 1)/widest;
+            if (count%2 && n/(count + 1) >= LEAST) ++count;
+            for (; count > 1; --count) { all.push_back(std::min(even((n + count - 1)/count), widest)); n -= all.back(); }
+            all.push_back(n);
+            return all;
+        }
+        for (; n > 0; n -= widest) all.push_back(std::min(n, widest));
+        if (all.size() > 1 && all.back() <= ROWS) { all[all.size() - 2] -= 2*ROWS; all.back() += 2*ROWS; }
+        return all;
+    }
+    // The product only helps where the delta nets take the whole piece at once, and not in sets
+    bool whole_deltas(const std::vector<int> & sizes) {
+        for (size_t i = 0; i < layers.size(); ++i) if (!layers[i].attention) for (const int n : sizes) if (n > ROWS && !blocks[i]->at[n]) return false;
+        return true;
+    }
+    const float * read_together(Chat & chat, const int32_t * tokens, int n, int scores, const Follow & follow, const Stop &) override {
+        need(can_together() && n > ROWS && scores == 1, "this model can't read this prompt with two pieces at once");
+        const int room = trial.widest ? std::min(trial.widest, most) : most;
+        const auto divided = [&](bool two, int widest) { return trial.pieces.empty() ? pieces_of(n, widest, two) : trial.pieces; };
+        bool unit = false;
+        std::vector<int> sizes;
+        if (!trial.off && !trial.gpu && neural && neural->works()) {
+            sizes = divided(true, std::min(room, neural->most()));
+            unit = sizes.size() > 1 && *std::max_element(sizes.begin(), sizes.end()) <= neural->most() && whole_deltas(sizes) && neural->begin(sizes);
+        }
+        struct End { Neural * n; ~End() { if (n) n->end(); } } end_of{unit ? neural.get() : nullptr};
+        const bool two = unit || trial.gpu;
+        if (unit) neural->wake(); else sizes = divided(two, room);
+        int sum = 0;
+        for (const int s : sizes) { sum += s; need(s > ROWS && s <= most, "size of a piece"); }
+        need(sum == n, "the pieces are not the whole prompt");
+        if (two) room_for_two(*std::max_element(sizes.begin(), sizes.end()));
+        if (!reader) reader = std::make_unique<Lane>(engine.chip.device);
+        if (!brought) brought = [engine.chip.device newSharedEvent];
+        static_cast<Talk &>(chat).text.reserve(size_t(chat.stored + n));       // the reader looks at the front while later pieces write behind it
+
+        const int stored = chat.stored, turn = chat.turn;
+        id<MTLSharedEvent> chip = [engine.chip.device newSharedEvent];
+        uint64_t sent = 0, rows = halts, free[2] = {};         // free: when the chip has read the n-gram rows of the piece before in this place
+        std::exception_ptr wrong;
+        std::unique_ptr<Turn> under[2];
+        std::vector<std::unique_ptr<Turn>> through;
+        size_t next = 0;
+        int at = 0;
+        const auto go = [&](Turn & t, size_t place, bool beside) {
+            auto & pass = *t.pass;
+            pass.resume(t.product ? neural->lane.count : nil, t.product);
+            t.sent.push_back({sent + 1, t.product});
+            if (!t.begun) {
+                t.begun = true;
+                enter(*t.walk, t.guests);
+                need(bool(pass.later) == (ngram != nullptr), "n-gram rows of a long piece");
+                if (ngram) reader->add(chip, free[place], "rows", [this, &wrong, get = std::move(pass.later), number = ++rows] {
+                    try { get(); } catch (...) { wrong = std::current_exception(); }
+                    brought.signaledValue = number;             // in any case, as the chip waits for it
+                });
+                pass.later = nullptr;
+                free[place] = 0;
+                count(t.parts);
+            } else {
+                if (t.product) { neural->add(pass.e, int(place), products); pass.e.wait(); t.walk->p.products = products; }
+                block(*t.walk);
+                t.walk->p.products = {};
+                t.product = 0;
+            }
+            auto & w = *t.walk;
+            bool over = false;
+            while (!(over = w.layer == layers.size())) {
+                if (!mix(w)) { over = true; break; }
+                if (beside && !w.half && !layers[w.layer].attention) break;
+                block(w);
+            }
+            if (!over) {
+                const bool give = unit && w.p.input16.buffer;
+                if (give) neural->open(pass.e, int(place), int(w.layer), w.p.input16, pass.rows);
+                pass.pause(chip, ++sent);
+                if (give) t.product = neural->start(int(place), chip, sent);
+                if (!free[place] && (!grams_at || int(w.layer) >= grams_at)) free[place] = sent;
+                return false;
+            }
+            if (w.layer == layers.size()) leave(w);
+            // The draft's steps for the rows of this piece that it wants. They use the scratch memory
+            const int from = std::max(t.first, follow.from), behind = t.first + pass.rows - from;
+            if (follow.steps && behind > 0) {
+                t.behind = [engine.chip.device newBufferWithLength:1024 + size_t(behind)*sizeof(Line) options:MTLResourceStorageModeShared];
+                const auto guests = rows_behind(pass.e, t.behind, stored + from, behind);
+                std::map<int, Span> streams;
+                for (const auto & [layer, s] : w.taken) streams[layer] = s + size_t(from - t.first)*WIDTH*F;
+                pass.e.chat(-1);
+                follow.steps(pass.e, guests, streams, follow.from);
+            }
+            pass.pause(chip, ++sent);
+            if (!free[place]) free[place] = sent;
+            return true;
+        };
+        try {
+            for (size_t place = 0;; place ^= size_t(two)) {
+                auto & t = under[place];
+                if (!t) {
+                    if (next == sizes.size()) { if (!under[place ^ 1]) break; continue; }
+                    t = std::make_unique<Turn>();
+                    const int some = sizes[next++];
+                    t->parts = {{&chat, tokens + at, some, false}};
+                    t->first = at; at += some;
+                    t->pass = std::make_unique<Pass>(Pass{*this, {}, 0, 0, 0, nil, {}});
+                    t->pass->silent = next < sizes.size();
+                    t->guests = number(*t->pass, t->numbers, t->parts, 1);
+                    t->walk = std::make_unique<Walk>(*t->pass, t->parts, place ? second : first, place ? second_taken : taken);
+                }
+                if (go(*t, place, two && (under[place ^ 1] || next < sizes.size()))) through.push_back(std::move(t));
+            }
+            if (trial.segments) segments(through, unit);
+            for (auto & t : through) t->pass->finish();
+        } catch (...) {
+            // the chip still works with buffers that nobody else keeps
+            for (auto * list : {&under[0], &under[1]}) if (*list) through.push_back(std::move(*list));
+            for (auto & t : through) for (id<MTLCommandBuffer> b : t->pass->sent) [b waitUntilCompleted];
+            reader->finish();
+            halts = rows;                                   // the next prompt must not take these for its own
+            chat.stored = stored; chat.turn = turn;         // as after any failed check. What the chat knew is lost if more than one piece was under way
+            throw;
+        }
+        reader->finish();
+        halts = rows;
+        if (wrong) std::rethrow_exception(wrong);
+        // Model::finish counts the whole prompt, with one change of the place
+        chat.stored = stored; chat.turn = turn ^ int(sizes.size()%2) ^ 1;
+        return this->scores();
+    }
+    void segments(const std::vector<std::unique_ptr<Turn>> & turns, bool unit) {
+        std::map<uint64_t, Segment> all;
+        std::map<uint64_t, uint64_t> wanted;
+        for (size_t i = 0; i < turns.size(); ++i) for (size_t k = 0; k < turns[i]->sent.size(); ++k) {
+            id<MTLCommandBuffer> b = turns[i]->pass->sent.at(k);
+            [b waitUntilCompleted];
+            const auto & s = turns[i]->sent[k];
+            auto & to = all[s.number] = {int(turns[i]->first), b.GPUStartTime, b.GPUEndTime};
+            if (!s.product) continue;
+            to.waits = true; to.asked = all.at(turns[i]->sent.at(k - 1).number).to; wanted[s.number] = s.product;
+        }
+        if (unit) {
+            neural->lane.finish();
+            const auto & times = neural->lane.times;
+            const uint64_t last = neural->lane.count.signaledValue;         // of the last job
+            for (const auto & [number, product] : wanted) { const auto & t = times.at(times.size() - 1 - size_t(last - product)); all[number].job_from = t.from; all[number].job_to = t.to; }
+        }
+        trial.segments->clear();
+        for (const auto & [number, s] : all) trial.segments->push_back(s);
+    }
+    int second_rows = 0;                    // what the second places have room for
+    void room_for_two(int rows) {
+        if (rows <= second_rows) return;
+        need(!second_rows || trial.widest || !trial.pieces.empty(), "the room for the second piece has to be right at once");
+        second_rows = std::max(rows, neural ? std::min(most, neural->most()) : most);
+        const size_t n = size_t(second_rows);
+        std::vector<std::pair<Span *, size_t>> list = {{&second.streams, n*STREAMS*WIDTH*F}, {&second.added, n*STREAMS*WIDTH*F}, {&second.owed, n*WIDTH*F}, {&second.amount, n*STREAMS*F}, {&second.next, n*STREAMS*F},
+            {&second.input, n*WIDTH*F}, {&second.input16, n*WIDTH*F/2}, {&second.grams, n*WIDTH*F}, {&second.chosen, n*CHOSEN*F}};
+        for (const auto & t : taken) list.push_back({&second_taken[t.first], n*WIDTH*F});
+        plan(list);
+        second.scratch = first.scratch; second.scores = first.scores;
+        const size_t all = core::Places::SCRATCH*size_t(std::max(4, most/128)), need = n*(CHANNELS + VALUES*HEAD)*F;
+        products = first.scratch + (all - need);
     }
     bool in_sets() const override { return true; }
     bool stops() const override { return false; }
@@ -392,7 +639,7 @@ struct Exp : Model {
         }
     }
     void lend_states(core::Chat & chat, Span states) override { static_cast<Talk &>(chat).lie(*this, states); }
-    Lent lend() override { return {&start, &end, table, &taken}; }
+    Lent lend() override { return {&start, &end, table, &taken, first.scratch}; }
     void gather(Encoder & e, core::Chat & chat, Span record) override {
         const auto & talk = static_cast<Talk &>(chat);
         // Chat::turn is that of the check whose rows these are
@@ -457,4 +704,5 @@ std::vector<std::pair<char *, size_t>> Talk::memory() const {
 Known known({"qwen4exp", [](Engine & e, const std::string & path, int room, bool exact) { return std::make_unique<Exp>(e, path, room, exact); }});
 
 }  // namespace
+Neural * neural_of(Model & model) { auto * m = dynamic_cast<Exp *>(&model); return m ? m->neural.get() : nullptr; }
 }  // namespace qwen4
