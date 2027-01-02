@@ -227,6 +227,8 @@ Its process has always ended before llama.cpp's engine loads the model, so the m
 - drafting with a model's own predictor (`--plugin qwen4-mtp`), lookup, or no drafting
 - `--depth`, `--draft-sure`, `--batch`, `--cache-mb`, `--shared-mb`, `--gpu-select`
 
+**It keeps its chats when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Our own doesn't react to that yet. It only stays within its own limit for chats, 1 GiB by itself. A version that lets chats go is written but not tested.
+
 It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
 
 **Build and add it** to an installed backend that has both modes:
