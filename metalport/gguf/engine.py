@@ -139,6 +139,19 @@ def _is_m4_max():
 
 # How Metal and llama.cpp report too little memory in the worker's log.
 OUT_OF_MEMORY = (b"kIOGPUCommandBufferCallbackErrorOutOfMemory", b"Insufficient Memory", b"failed to allocate")
+# The same in the words of this file and of our own worker's check at the start (Engine::enough in core/engine.mm).
+NO_ROOM_WORDS = ("ran out of unified memory", "for lack of memory", "can be freed at the moment")
+# For people, also for the client: it names no program and nothing from a log.
+NO_ROOM = "There is not enough free memory for this model at the moment. Other programs hold too much of it, perhaps another large model. End that one, then ask again"
+
+
+class NoRoom(RuntimeError):
+    """No engine could answer because the memory is taken."""
+
+
+def no_room(why):
+    """Whether an error, or the reason of a stop, is about memory that is taken."""
+    return isinstance(why, NoRoom) or any(x in str(why) for x in (*NO_ROOM_WORDS, *(sign.decode() for sign in OUT_OF_MEMORY)))
 
 
 def _memory_left():
@@ -642,7 +655,12 @@ class Engine:
             if by_hand:
                 raise RuntimeError("MetalPort's own engine did not start: " + why)
             self.engine_reason, self._switches = why, switches
-        self._start(mode, prepared)
+        try:
+            self._start(mode, prepared)
+        except RuntimeError as exc:
+            if no_room(exc) or no_room(self.engine_reason or ""):       # the first had no room, and now this one doesn't start
+                raise NoRoom(f"{NO_ROOM}. {exc}") from exc
+            raise
 
     def _prepare_own(self, fast):
         """The same as _prepare for our own engine. fast: the folder of llama.cpp's, which holds the Core ML models for long prompts."""
