@@ -255,7 +255,11 @@ On the M5 the first 16 tokens of an answer are clearly a little worse turn by tu
 
 These were measured on builds of the morning of 1 January 2027, not repeated with the build that is packed.
 
-**Not measured:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
+**Accuracy of Qwen4 35B-A3B IQ4_XS**, against stock llama.cpp b13044 on an M4 Max, with the version that reads long prompts on the Neural Engine and the GPU together. Behind 3,000 tokens, perplexity changes by -0.12%, or +0.42% with two standard errors (6,000 tokens counted). The limit of 1% counts for all four texts together. By themselves, the documents (+1.34%) and the German text (+1.64%) are above it with two errors. The number comes from a run made for another purpose, with the same rule.
+
+Not measured for this version: the loss behind 300 tokens and prompts that are read in two calls. With the cuts before its last repair they were between +0.37% and +0.81% with two errors. In an earlier version, Thai behind 300 tokens was 1.2 to 1.9% worse in three runs on the same text. That is above the limit, and a check with more Thai text is still open.
+
+**Not measured with either model, unless named above:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
 
 #### Comparing it with Splash
 
