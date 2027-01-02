@@ -261,6 +261,19 @@ Not measured for this version: the loss behind 300 tokens and prompts that are r
 
 **Not measured with either model, unless named above:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
 
+**Six requests at once, Muse Glimmer on an M4 Max.** Our engine answers several requests side by side, llama.cpp's answers one after the other. So short questions no longer wait for long ones, but long new questions wait longer. One run each, with six requests open at every moment for 100 s and the same questions in the same order. Median and longest:
+
+| | llama.cpp's engine | Our own |
+|---|---|---|
+| First text, short new question | 15 / 22 s | 0.5 / 3.4 s |
+| First text, chat that goes on | 15 / 20 s | 4.5 / 26 s |
+| First text, long new question (about 1,850 or 3,300 tokens) | 17 / 24 s | 32 / 47 s |
+| Whole answer, all kinds | 16 / 25 s | 8 / 48 s |
+| Longest pause within an answer | 0.1 / 0.2 s | 0.3 / 0.7 s |
+| Tokens/s of all whole answers together | 21.2 | 19.9 |
+
+Each group had 8 to 12 answers, and 35 whole ones, so these are rough numbers. Answers had at most 120 tokens.
+
 #### Comparing it with Splash
 
 The comparison of Muse Glimmer with Splash 1.9.3 on an M5 is not complete, so there is no result here yet. It asks both programs 24 questions, each twice in three rounds with the order changed, 256 tokens for each answer.
