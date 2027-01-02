@@ -1,7 +1,9 @@
 // Chip, kernels, the list of ways, and the encoder.
 #include "engine.h"
+#include "unit_check.h"
 #import <IOKit/IOKitLib.h>
 #include <algorithm>
+#include <chrono>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -133,8 +135,25 @@ Engine::Engine(const std::vector<std::string> & folders) {
     bool known = chip.unit;
     if (@available(macOS 26.0, *)) known = known || !language;
     if (missing && known) fail("These kernel files of the new engine don't compile on this Mac: %s", notes.c_str());
+    const int test = getenv("CORE_UNIT_CHECK") ? atoi(getenv("CORE_UNIT_CHECK")) : 0;
+    if (chip.unit || test) checking = std::async(std::launch::async, [this, test] {
+        const auto from = std::chrono::steady_clock::now();
+        auto wrong = unit_check(*this, test == 2 ? UnitLoad::turned : UnitLoad::ours);
+        checked = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+        return wrong;
+    });
 }
-Engine::~Engine() { over = true; wait(); }
+Engine::~Engine() { over = true; wait(); if (checking.valid()) checking.wait(); }
+
+void Engine::certain() {
+    if (checking.valid()) {
+        const auto from = std::chrono::steady_clock::now();
+        unfit = checking.get();
+        waited = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+        if (getenv("CORE_LATE")) fprintf(stderr, "the matrix unit's check took %.1f ms, and %.1f of them somebody waited\n", checked, waited);
+    }
+    if (!unfit.empty()) fail("The new engine's kernels don't work on this Mac: %s", unfit.c_str());
+}
 
 bool Engine::has(const Way & way) const {
     for (const auto & f : way.functions) if (!where.count(f)) return false;
@@ -223,6 +242,7 @@ id<MTLComputePipelineState> Engine::pipeline(std::string_view function, int rows
     if (auto it = known.find(name); it != known.end()) return it->second;
     auto & c = coming[{name, rows}];
     if (!c) { c = std::make_shared<Coming>(); c->need = {name, rows}; ++late; seen.insert(c->need); if (getenv("CORE_LATE")) fprintf(stderr, "not prepared: %s, %d rows\n", name.c_str(), rows); }
+    certain();
     make(*c);
     if (!c->state) fail("%s", c->error.c_str());
     return known[name] = c->state;
