@@ -19,7 +19,7 @@ bool Neural::fits(const Chip & chip, const Tensor & w) { return chip.matrices &&
 
 Neural::Neural(Engine & engine, std::vector<const Tensor *> weights) : lane(engine.chip.device), engine(engine), weights(std::move(weights)) {
     if (const char * v = getenv("CORE_NEURAL_KEEP")) keep = atof(v);
-    later = dispatch_queue_create("qwen4.neural", DISPATCH_QUEUE_SERIAL);
+    later = dispatch_queue_create("qwen4.neural", DISPATCH_QUEUE_SERIAL_WITH_AUTORELEASE_POOL);
     pressure = dispatch_source_create(DISPATCH_SOURCE_TYPE_MEMORYPRESSURE, 0, DISPATCH_MEMORYPRESSURE_NORMAL | DISPATCH_MEMORYPRESSURE_WARN | DISPATCH_MEMORYPRESSURE_CRITICAL, later);
     __weak dispatch_source_t source = pressure;
     dispatch_source_set_event_handler(pressure, ^{

@@ -59,6 +59,8 @@ struct mp_engine {
 
 static double now() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
+// Each call of the border has a pool of its own, as the caller's thread may have none (the worker is plain C++). Without one, whatever the system puts into the thread's pool stays until the thread ends:
+// a look at `contents` is enough for a buffer. Only mp_error and mp_notes have none, they give a text of ours.
 // Nothing may throw across the border. `work` sets `stopped` while it can no longer go back
 template<class F> static int guarded(mp_engine * e, F work) {
     @autoreleasepool {
@@ -124,7 +126,7 @@ void mp_close(mp_engine * e) {
 const char * mp_error(const mp_engine * e) { return e->error.c_str(); }
 const char * mp_notes(const mp_engine * e) { return e->engine->notes.c_str(); }
 
-void mp_about(const mp_engine * e, mp_info * to) {
+void mp_about(const mp_engine * e, mp_info * to) { @autoreleasepool {
     *to = {};
     snprintf(to->architecture, sizeof(to->architecture), "%s", e->model->file.texts.at("general.architecture").c_str());
     to->vocab = e->model->vocabulary();
@@ -139,7 +141,7 @@ void mp_about(const mp_engine * e, mp_info * to) {
     for (size_t k = 0; k < e->shelves.size(); ++k) { to->window[k] = e->shelves[k].window; to->bytes[k] = e->shelves[k].bytes; }
     if (e->place) { to->state = PAGE + 2*e->place; to->saved = PAGE + e->place; }
     to->neural = e->model->neural_helps();
-}
+} }
 
 int mp_take(mp_engine * e, uint64_t bytes, mp_piece * to) {
     *to = {};
@@ -297,7 +299,7 @@ static Wish wish_of(const mp_engine * e, const mp_choice & c) {
 }
 static void known(const mp_engine * e, int32_t token) { if (token < 0 || token >= e->model->vocabulary()) fail("there is no token %d", token); }
 
-int32_t mp_cut(const mp_engine * e, int32_t stored, int32_t left, int32_t guesses) { return stored < 0 || guesses < 0 || left <= guesses ? 0 : e->model->cut(stored, left, guesses); }
+int32_t mp_cut(const mp_engine * e, int32_t stored, int32_t left, int32_t guesses) { @autoreleasepool { return stored < 0 || guesses < 0 || left <= guesses ? 0 : e->model->cut(stored, left, guesses); } }
 int mp_soon(mp_engine * e, const int32_t * tokens, int32_t known_ones, int32_t count) {
     return guarded(e, [&] {
         need(known_ones >= 0 && count >= known_ones && (tokens || !count), "number of tokens");
@@ -305,12 +307,12 @@ int mp_soon(mp_engine * e, const int32_t * tokens, int32_t known_ones, int32_t c
         e->model->ahead(tokens, size_t(known_ones), size_t(count - known_ones));
     });
 }
-int32_t mp_back(const mp_engine * e, uint64_t state, int32_t stored) {
+int32_t mp_back(const mp_engine * e, uint64_t state, int32_t stored) { @autoreleasepool {
     if (!e->place) return 1;
     id<MTLBuffer> b = state_at(e, state, true);
     int at;
     return b && !e->stopped && !head_of(b)->busy && stored >= 0 && (!stored || reach(*head_of(b), stored, at));
-}
+} }
 int mp_read(mp_engine * e, const mp_part * p, const int32_t * tokens, int32_t count, int32_t more, int32_t last, int32_t guesses, const mp_copy * copies, int32_t copied) {
     return guarded(e, [&] {
         need(!e->reading && !e->writer->rounds.under_way(), "a prompt can only be read when nothing is under way");

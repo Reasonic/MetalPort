@@ -19,7 +19,7 @@ Rounds::Rounds(Engine & e, int words, Span s, Part c, Part a) : chooser(e, words
     }
     gates = {e.room(size_t(SLOTS)*STEPS*28), 0};
     event = [e.chip.device newSharedEvent]; answers = [e.chip.device newSharedEvent]; begun = [e.chip.device newSharedEvent]; chosen = [e.chip.device newSharedEvent];
-    listener = [[MTLSharedEventListener alloc] initWithDispatchQueue:dispatch_queue_create("rounds", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0))];
+    listener = [[MTLSharedEventListener alloc] initWithDispatchQueue:dispatch_queue_create("rounds", dispatch_queue_attr_make_with_autorelease_frequency(dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0), DISPATCH_AUTORELEASE_FREQUENCY_WORK_ITEM))];
     buffers.resize(SLOTS);
 }
 Rounds::~Rounds() { finish(); }

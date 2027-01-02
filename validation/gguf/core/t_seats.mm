@@ -5,6 +5,7 @@
 //   stop       eight go in the middle of their answers, behind two rounds that nobody wanted. And a chat goes whose prompt was given up
 //   window     a block that no row sees any more goes while a round of its own chat is under way. It may stay until that round is over
 //   copies     a chat begins with copies of another one's blocks and state, which goes then
+//   asked      two chats and a copy of a state go after all that a caller can ask about them (mp_back, mp_cut and the others), as the worker does for each answer
 // Control: CORE_FAULT=seats, where the engine's seats go on naming the blocks of their last chats. Has to be seen.
 // CORE_MODELS=FOLDER: with the Neural Engine, after its models have loaded. Ends with 1 if anything is held.
 #include "../../../metalport/gguf/core/engine_c.h"
@@ -71,10 +72,10 @@ struct Chat {
 };
 using Chats = std::vector<std::unique_ptr<Chat>>;
 static int under_way = 0;
-static void send(const Chats & chats, size_t count) {
+static void send(const Chats & chats, size_t count, const std::vector<mp_copy> & copies = {}) {
     std::vector<mp_part> parts;
     for (size_t i = 0; i < count; ++i) { chats[i]->room(chats[i]->stored + info.rows*(under_way + 1)); parts.push_back(chats[i]->part()); }
-    must(mp_round(e, parts.data(), int32_t(count), nullptr, 0), "a round");
+    must(mp_round(e, parts.data(), int32_t(count), copies.data(), int32_t(copies.size())), "a round");
     ++under_way;
 }
 static void wait(const Chats & chats, size_t count) {
@@ -183,6 +184,29 @@ int main(int argc, char ** argv) { @autoreleasepool {
         rounds(chats, 1, 2);
         before = own(); gave = go(chats, 0);
         free_again(before, gave, "then the copy, too");
+    }
+    // What a call leaves in the thread's pool stays, as the worker's thread has none. This thread's one is only emptied at the end, which is the same
+    printf("asked\n");
+    {
+        auto chats = some(2, 300);
+        rounds(chats, 2, 2);
+        const int then = chats[0]->stored;
+        Block copy;
+        if (info.state) copy = take(info.saved);
+        send(chats, 2, info.state ? std::vector<mp_copy>{{chats[0]->state.p.place, copy.p.place}} : std::vector<mp_copy>{});
+        wait(chats, 2);
+        if (info.state) check(mp_back(e, copy.p.place, then) && !mp_back(e, copy.p.place, then + 1), "the copy is where the chat was");
+        for (const auto & c : chats) check(mp_back(e, c->state.p.place, c->stored) && (!info.state || !mp_back(e, c->state.p.place, 1)), "a chat can go on from where it is");
+        for (int i = 0; i < 100; ++i) for (const auto & c : chats) {        // everything else that can be asked, while the memory is there
+            mp_info about; mp_about(e, &about);
+            if (about.block != info.block || mp_cut(e, c->stored, 100, 0) <= 0 || !mp_error(e) || !mp_notes(e)) quit("another question has no answer");
+            must(mp_soon(e, c->text.data(), c->stored, c->stored + 1), "what comes soon");
+        }
+        double before = own(); const double had = lent;
+        give(copy);
+        if (info.state) free_again(before, had - lent, "a copy that was asked about is free");
+        before = own(); const double gave = go(chats, 0);
+        free_again(before, gave, "two chats that were asked about are free");
     }
     printf("control: seats that go on naming the blocks of their last chats\n");
     setenv("CORE_FAULT", "seats", 1);
