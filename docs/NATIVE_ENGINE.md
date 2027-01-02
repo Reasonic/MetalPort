@@ -367,6 +367,8 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Recall behind 3,000 tokens, leaks between chats, 36 questions side by side | M4 Max | 5024d17 | 5024d17 |
 | Recall behind 600 and 3,000 tokens (12 and 6 questions), leaks between chats | M5 | 5024d17 | 5024d17 |
 | Answers stopped at any point | M4 Max | two runs with the build before (own-q2c), one with 5024d17. That one stopped only 4 answers while they were being read, too few by itself, so it counts together with the others | none |
+| Answers stopped at any point, with the Neural Engine: 188 requests in 294 s, 139 of them stopped, 22 while they were being read. No wrong answer, no pause above 0.43 s, and the memory at rest grew by 1 MB. Six answers came in other words than alone, and the same six word for word when they were read again in the same pieces | M4 Max | d02666e5 | none |
+| Memory in 17 kinds of use, after each length of text was used once: 4 MB more at rest at the end (limit 200 MB). The first use of the lengths took 1.07 GB, once | M4 Max | d02666e5 | 99d691df |
 | Answers stopped at any point: no wrong answer in two runs, but both had pauses above 0.5 s, see below | M5 | 5024d17 | none |
 | No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
 | The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
