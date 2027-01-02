@@ -487,7 +487,7 @@ A second run with the same build, 119 requests, had two such pauses, 0.55 s and 
 
 **A chat that goes on over midnight was not tested with our own engine.** The templates name the date, so the beginning of the chat changes then. By reading the code, everything from the date on is read again and nothing old is used. llama.cpp's engine has tests for this, ours will get one.
 
-**Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
+**Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there. What a real M2 has shown (16 GB, macOS 15.7.9, Qwen3.5 0.8B, 1 January 2027) is the choice itself: in fast mode the server names the reason, llama.cpp answers, and it answers again after its worker was ended.
 
 #### Comparing it with Splash
 
@@ -536,7 +536,7 @@ Builds target macOS 13.3, the same minimum as the official llama.cpp release. gg
 The Neural Engine part passes 8-bit numbers to Core ML, which needs macOS 26. Checked on 30 December 2026:
 
 - [`t_shader_versions`](../validation/gguf/t_shader_versions.py) compiles all 39 shader files of stock, exact and fast mode in the language versions of macOS 13, 14 and 15.
-- On an M2 with macOS 15.7, exact mode passes `beta_check` with Qwen3.5 0.8B: the score bits of llama.cpp at three prompt lengths, and the server steps.
+- On an M2 with macOS 15.7, exact mode passes `beta_check` with Qwen3.5 0.8B: the score bits of llama.cpp at three prompt lengths, and the server steps. Repeated on 1 January 2027 with the folder built for the release with Qwen4 on the M4 Max: passed.
 - On the same M2, fast mode ran Muse Glimmer (2-bit file, 856 prompt tokens, guesses from the prompt) with the new kernels switched on. All 72 tokens were the same as without them. A folder for the Neural Engine, forced on, was ignored there. Muse with its draft model did not fit into the memory that was free.
 - On an M4 Max with macOS 26 whose engine was told that it runs on macOS 15, the Neural Engine part stayed off and the faster checks stayed on.
 
