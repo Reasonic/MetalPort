@@ -64,6 +64,7 @@ def falls_back(name, backend, model, draft, wanted, started=None, **env):
 
 def main(backend, built, model, draft, *cases):
     signal.signal(signal.SIGALRM, too_long)
+    t.start_with = t.ALL_ON         # also where a line of modes.OWN_LINES is still off: else nobody would ask our own engine at all
     with tempfile.TemporaryDirectory(dir=Path(backend).resolve().parent) as tmp:
         tmp = Path(tmp)
         (tmp/"sitecustomize.py").write_text(PRETEND)
@@ -100,7 +101,7 @@ def main(backend, built, model, draft, *cases):
                 to.write(f.read(60 << 20))
                 to.truncate(os.path.getsize(model)//2)
             began = time.monotonic()
-            p = subprocess.run([sys.executable, "-m", "metalport", "gguf", "serve", "--backend", str(whole), "--model", str(cut), "--plugin", "dflash2", "--predictor", "draft", "--draft-model", draft,
+            p = subprocess.run([sys.executable, *t.start_with, "gguf", "serve", "--backend", str(whole), "--model", str(cut), "--plugin", "dflash2", "--predictor", "draft", "--draft-model", draft,
                                 "--mode", "fast", "--port", "0"], capture_output=True, text=True, timeout=STEP)
             said = p.stderr.strip().splitlines()[-4:]
             t.check(p.returncode not in (0, None) and p.returncode > 0 and time.monotonic() - began < 30 and any(x in p.stderr for x in ("incomplete", "damaged", "corrupted", "file bounds", "failed to load")), f"file: ended with {p.returncode} after {time.monotonic() - began:.1f} s: {said}")
