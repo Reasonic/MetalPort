@@ -310,6 +310,8 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Older server tests, 245 passed | M5, counts for both | a stand-in for the model | 5024d17 |
 | The older test of a restart after a crash | M5, counts for both | a stand-in for the model | 4d0f350. It failed with 5024d17, because the log no longer said that the same engine was started again |
 
+**Failed and not explained yet: memory in mixed use.** With Muse Glimmer on an M4 Max, none of 112 answers was wrong, but the memory that the engine holds at rest grew by 245 MB in 220 s, from 19.81 to 20.06 GB. The limit was 200 MB. A longer run has to show whether it keeps growing. Until then our engine isn't turned on for any Mac.
+
 **A chat that goes on over midnight was not tested with our own engine.** The templates name the date, so the beginning of the chat changes then. By reading the code, everything from the date on is read again and nothing old is used. llama.cpp's engine has tests for this, ours will get one.
 
 **Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
