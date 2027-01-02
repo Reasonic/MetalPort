@@ -289,7 +289,16 @@ Our time to the first word is shorter partly because the beginning that the chat
 - If a long question is stopped while it is being read, the chip finishes the part it is at. That can take up to 1.3 s, and others wait for it.
 - The Neural Engine helps from 600 tokens on. Shorter questions are read by the graphics chip alone.
 - The same long question can be answered in other words when it is asked again, because the graphics chip and the Neural Engine round differently. The graphics chip reads alone right after the start, until the Neural Engine is ready (0.5 s after the start in one trial), while macOS reports that memory is short, and for ten minutes after the Neural Engine has failed.
-- Asking exactly the same question again, as a "try again" button does, reads the whole text a second time. Qwen4 can't go on from the very end of a prompt, only from a state that was kept before it. The second reading leaves such a state, so from the third time on it goes on: on an M4 Max, a question of 941 tokens had 0, 0 and 940 tokens known. The next question of the same chat isn't affected, it had all 941. This costs time, about 0.6 s at 1,000 tokens and 2 s at 3,900, and the second answer can have other words, as its text is read in other pieces.
+- Asking exactly the same question again, as a "try again" button does, reads the whole text a second time. Qwen4 can't go on from the very end of a prompt, only from a state that was kept before it. The second reading leaves such a state, so from the third time on it goes on: on an M4 Max, a question of 941 tokens had 0, 0 and 940 tokens known. The next question of the same chat isn't affected, it had all 941. The second answer can have other words, as its text is read in other pieces. It is no step back in time: llama.cpp's engine, which answered Qwen4 before, took as long for every repetition as for the new question (M4 Max, two texts of each length, one run, the slower of the two):
+
+  | Seconds to the first text | 1,092 tokens, our engine | llama.cpp | 3,892 tokens, our engine | llama.cpp |
+  |---|---:|---:|---:|---:|
+  | New question | 0.55 | 0.88 | 1.85 | 2.86 |
+  | The same again | 0.55 | 0.86 | 1.87 | 2.85 |
+  | A third time | 0.02 | 0.86 | 0.02 | 2.86 |
+  | The chat's next question | 0.04 | 0.14 | 0.04 | 0.14 |
+
+  For our engine the server's log says how much was known. For llama.cpp it does not, so that it reads everything again is concluded from the times.
 
 Each point is described below. `--fast-engine llama.cpp` brings the engine before back.
 
