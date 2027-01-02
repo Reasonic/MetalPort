@@ -286,6 +286,7 @@ void Model::Pass::part(const Choice * c, const Layer & l, const Places & p, bool
     const Span all = e.checks;
     const int counts[2] = {e.counts[0], e.counts[1]};
     const auto other = [&](Span checks, int whole, int chat) { e.checks = checks; e.counts[0] = whole; e.counts[1] = chat; e.chat(-1); };
+    if (beside) { beside(e); beside = nullptr; }
     if (sets) {
         int from = 0, turn = p.guests[0].turn;
         size_t number = 0;
@@ -518,7 +519,7 @@ const float * Model::finish(const Stop & stop) {
 const float * Model::read(Chat & chat, const int32_t * ids, int all) {
     const float * s = nullptr;
     soon(chat, ids, all);
-    for (int at = 0, n; at < all; at += n) { n = piece(all - at, chat.stored); start(chat, ids + at, n, {}, 0, at + n == all); s = finish(); }
+    for (int at = 0, n; at < all; at += n) { const int before = chat.stored, some = piece(all - at, before); start(chat, ids + at, some, {}, 0, at + some == all); s = finish(); n = chat.stored - before; }       // 0: the Neural Engine failed, so the GPU reads them
     return s;
 }
 Places Model::rows_behind(Encoder & e, id<MTLBuffer> numbers, int first, int rows) {

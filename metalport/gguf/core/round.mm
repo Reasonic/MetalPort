@@ -115,6 +115,14 @@ Chooser::Chooser(Engine & engine, int words) {
     id<MTLBuffer> b = engine.room(at);
     for (auto & [s, n] : all) s->buffer = b;
 }
+void blank(Encoder & e, Span table, int layers, int stretches, const Blank & how) {
+    if (!layers || fault("blank") || (how.what == BLANK_FRONT && fault("front"))) return;
+    const int rows = e.rows, round = e.round;
+    e.rows = e.round = 1;                               // one pipeline for all numbers of rows
+    e.step("zeros", "round_blank", {table}, MTLSizeMake(size_t(stretches), size_t(layers), 1), MTLSizeMake(32, 1, 1), how);
+    e.rows = rows; e.round = round;
+}
+
 void Chooser::clean() { memset((char *) bins.buffer.contents + bins.at, 0, ROWS*ROUND_BINS*6*4); }
 
 void Chooser::encode(Encoder & e, const Wish & w, int rows, Span scores, Span lines, Span wish, Span chain, Span record, Span next, Span next_lines) const {

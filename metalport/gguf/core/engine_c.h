@@ -2,7 +2,8 @@
    written in another language. Nothing throws across it. Every call returns MP_OK or MP_FAILED, and mp_error says why. Wrong requests are found
    before anything is sent, and change nothing. After any other failure the engine has stopped: every later call fails, and it can only be closed.
 
-   One thread calls all of this. What a call is given by pointer it has copied when it returns, blocks of memory excepted.
+   One call at a time, from any thread: none may begin before the last one has returned, and if they come from different threads, something has to hand over between
+   them (a lock, a join). mp_wait asks `stop` on its own thread. What a call is given by pointer it has copied when it returns, blocks of memory excepted.
 
    Who owns what:
    - The engine owns its weights and working places.
@@ -121,7 +122,7 @@ typedef struct {
 } mp_gain;
 typedef struct {
     double ms;              /* since it was sent, or since the result before this one if that was later */
-    int32_t stopped;        /* 1: nobody wanted the piece any more, and the chat is as before */
+    int32_t stopped;        /* 1: nobody wanted the piece any more, or the Neural Engine failed, and the chat is as before. To go on, ask mp_cut and read again */
     int32_t parts;
     mp_gain part[MP_CHATS]; /* of a piece: the first token, if it was the last piece, and more if guesses came true */
 } mp_result;

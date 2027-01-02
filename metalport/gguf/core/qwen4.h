@@ -45,7 +45,7 @@ struct Places : core::Places {
     Span grams;             // [ROWS][HASHES][128]     only for ngram: each token's rows of the large table. They come from the processor, see Grams
     Span chosen;            // [ROWS][CHOSEN]   int    only for experts: which ones a row takes
     const Keep * keep = nullptr;                    // [chats] for delta, attention and ngram: what guest i keeps of this layer
-    Span products;          // [ROWS][CHANNELS + VALUES*HEAD]   only for delta and more than ROWS rows: its input product, if somebody else has calculated it (neural.h). Else nil
+    Span products;          // for a piece of more than ROWS rows: the block's largest product, if somebody else has calculated it (neural.h), else nil. Delta: [ROWS][CHANNELS + VALUES*HEAD], its input. Attention: its q, at the scratch memory's start
     bool second = false;    // for a mix: false before delta or attention (hc_attn_*), true before the experts (hc_ffn_*)
 };
 

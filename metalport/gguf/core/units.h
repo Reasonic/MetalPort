@@ -4,6 +4,9 @@
 // the result afterwards.
 #pragma once
 #include "core.h"
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
 
 @class MLMultiArray, MLModel;
 
@@ -36,5 +39,16 @@ void cores_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp
 void rows32_int8(const uint8_t * from, int K, int first, int rows, const float * scales, int8_t * to);
 // The same without a matrix unit, slow: for tests.
 void plain_product(int K, int M, int N, const int8_t * x, const int8_t * w, __fp16 * y);     // lines, not panels
+
+// Behind a product that failed twice, the GPU reads alone for ten minutes. Then the Neural Engine gets another try. CORE_NEURAL_REST=seconds: for tests
+class Rest {
+public:
+    void begin() { since = now(); }
+    void end() { since = 0; }
+    bool over() const { const double from = since; return from == 0 || now() - from > (getenv("CORE_NEURAL_REST") ? atof(getenv("CORE_NEURAL_REST")) : 600); }
+private:
+    static double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+    std::atomic<double> since{0};
+};
 
 }  // namespace core

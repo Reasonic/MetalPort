@@ -66,7 +66,7 @@ struct Model {
     void keep(Chat & chat, const std::vector<int> & path);
     const float * read(Chat & chat, const int32_t * tokens, int count);         // a prompt, in pieces. Scores of its last token [vocabulary]
     // A piece of a prompt, at most piece(count) tokens, without waiting for it. Nothing else may be sent before `finish`, which waits, gives the scores of the
-    // last token and counts the piece. If it was stopped there are no scores (null), and the chat has no more tokens than before. A long piece that all
+    // last token and counts the piece. If it was stopped, or the Neural Engine failed, there are no scores (null), and the chat has no more tokens than before. A long piece that all
     // units of the chip read together only begins in `finish`
     // guesses: so many of these tokens, the last ones, are guessed beginnings of the answer. `finish` then gives the scores of the last 1 + guesses tokens, and the
     // caller takes back what was wrong (Chat::take_back). So a likely beginning costs no check of its own
@@ -125,6 +125,7 @@ protected:
         void begin(); void commit(); void finish();
         std::vector<const char *> stamped;          // with CORE_PARTS: the parts in order
         void open(const char * name);
+        std::function<void(Encoder &)> beside;      // steps that belong to no part, such as zeros in the chats' memory. They go into the next part, beside its first step
         // Before every second layer of a longer piece of a prompt the GPU looks for a stop sign, and leaves out all that follows if it finds one. So a piece stays one submission (a cut costs 3 ms on
         // the M5) and is still over after two layers
         void look();

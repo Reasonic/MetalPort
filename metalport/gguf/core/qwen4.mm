@@ -2,6 +2,7 @@
 #include "qwen4.h"
 #include "model.h"
 #include "plain.h"
+#include "round.h"
 #include "qwen4/grams.h"
 #include "qwen4/neural.h"
 #include <chrono>
@@ -275,7 +276,12 @@ struct Exp : Model {
         if (getenv("CORE_LONG") && !exact && !engine.models.empty() && can_together() && cores_ready()) {
             std::vector<const Tensor *> weights;
             bool all = true;
-            for (const auto & l : layers) { const Tensor * w = l.attention ? nullptr : &l["attn_qkv_gate"]; all = all && (!w || Neural::fits(engine.chip, *w)); weights.push_back(w); }
+            for (const auto & l : layers) {
+                const Tensor * w = &l[l.attention ? "attn_q" : "attn_qkv_gate"];
+                const bool fits = Neural::fits(engine.chip, *w);
+                all = all && (fits || l.attention);             // the delta nets are what it's for, q is a little more
+                weights.push_back(fits ? w : nullptr);
+            }
             if (all) { neural = std::make_unique<Neural>(engine, std::move(weights)); neural->prepare(); }
         }
     }
@@ -335,6 +341,10 @@ struct Exp : Model {
             for (int r = 0; r < int(n); ++r) grams->row(text[old + size_t(r)], older(r, 1), older(r, 2), to + size_t(r)*WIDTH);
         }
         times.fetched = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+        pass.beside = [this, &w](Encoder & e) {                         // the two stretches of a layer: keys and values. The keys for choosing groups, and the groups, are only read where they are complete
+            const Blank how = {uint32_t(BLOCK), uint32_t(VALUES_AT/BLOCK), uint32_t(SHARE), uint32_t(FOUR), uint32_t(w.pass.rows > ROWS ? BLANK_ALL : BLANK_BEHIND), 0};
+            for (size_t c = 0; c < w.parts.size(); ++c) { e.chat(int(c)); blank(e, w.parts[c].chat->tables[0], whole, 2, how); }
+        };
         pass.part(embed, start, p);
     }
     // In front of a block: n-gram embeddings where a layer has them, then the mix. False: the piece is over, as no later token sees what would follow
@@ -442,9 +452,11 @@ struct Exp : Model {
         if (all.size() > 1 && all.back() <= ROWS) { all[all.size() - 2] -= 2*ROWS; all.back() += 2*ROWS; }
         return all;
     }
-    // The product only helps where the delta nets take the whole piece at once, and not in sets
+    // Does a piece stop in front of this layer, because the Neural Engine calculates a product of it?
+    bool handed(size_t i) const { return !layers[i].attention || (neural && neural->has(int(i)) && !trial.no_q); }
+    // The product only helps where these layers take the whole piece at once, and not in sets
     bool whole_deltas(const std::vector<int> & sizes) {
-        for (size_t i = 0; i < layers.size(); ++i) if (!layers[i].attention) for (const int n : sizes) if (n > ROWS && !blocks[i]->at[n]) return false;
+        for (size_t i = 0; i < layers.size(); ++i) if (handed(i)) for (const int n : sizes) if (n > ROWS && !blocks[i]->at[n]) return false;
         return true;
     }
     const float * read_together(Chat & chat, const int32_t * tokens, int n, int scores, const Follow & follow, const Stop &) override {
@@ -492,7 +504,7 @@ struct Exp : Model {
                 free[place] = 0;
                 count(t.parts);
             } else {
-                if (t.product) { neural->add(pass.e, int(place), products); pass.e.wait(); t.walk->p.products = products; }
+                if (t.product) { const Span & to = layers[t.walk->layer].attention ? first.scratch : products; neural->add(pass.e, int(place), to); pass.e.wait(); t.walk->p.products = to; }
                 block(*t.walk);
                 t.walk->p.products = {};
                 t.product = 0;
@@ -501,11 +513,11 @@ struct Exp : Model {
             bool over = false;
             while (!(over = w.layer == layers.size())) {
                 if (!mix(w)) { over = true; break; }
-                if (beside && !w.half && !layers[w.layer].attention) break;
+                if (beside && !w.half && handed(w.layer)) break;
                 block(w);
             }
             if (!over) {
-                const bool give = unit && w.p.input16.buffer;
+                const bool give = unit && w.p.input16.buffer && !neural->failed();          // after a failure the block does it itself
                 if (give) neural->open(pass.e, int(place), int(w.layer), w.p.input16, pass.rows);
                 pass.pause(chip, ++sent);
                 if (give) t.product = neural->start(int(place), chip, sent);
@@ -578,7 +590,6 @@ struct Exp : Model {
             const uint64_t last = neural->lane.count.signaledValue;         // of the last job
             for (const auto & [number, product] : wanted) { const auto & t = times.at(times.size() - 1 - size_t(last - product)); all[number].job_from = t.from; all[number].job_to = t.to; }
         }
-        trial.segments->clear();
         for (const auto & [number, s] : all) trial.segments->push_back(s);
     }
     int second_rows = 0;                    // what the second places have room for

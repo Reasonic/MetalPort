@@ -32,6 +32,7 @@ constexpr float SCALE = 0.1961161345243454f, CAP = 20;          // scores = CAP*
 // Rows that were taken back are overwritten by the chat's next check.
 constexpr size_t SHARE = size_t(BLOCK)*HEAD*SHARED*2*2;
 struct Keep { Span table; uint32_t at = 0; };
+constexpr int TOGETHER = 32;                    // tokens that attention takes at once, seen or not. So of the last ones nobody has written the rest gets zeros: round_blank
 
 // Values that go from part to part. FP32 unless it says so.
 struct Places : core::Places {

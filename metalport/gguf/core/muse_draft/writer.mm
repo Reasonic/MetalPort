@@ -43,10 +43,12 @@ void Writer::hold(Encoder & e, const std::vector<Memory *> & list) {
 Follow Writer::follow(Chat & chat, int count, int more) {
     const std::vector<Memory *> one = {&memory(chat)};
     const int useless = std::max(0, count + more - WINDOW + 1);     // nobody will look further back
+    const int begin = useless ? chat.stored + useless : 0;
     return {useless, [=, this](Encoder & e, const core::Places & check, const std::map<int, Span> & streams, int first) {
         Span from[TAKEN];
         for (int k = 0; k < TAKEN; ++k) from[k] = streams.at(TAKEN_LAYERS[k]);
         hold(e, one);
+        if (begin) draft.front(e, *one[0], begin);
         draft.store(e, check, one, useless - first, from);
     }};
 }

@@ -8,8 +8,11 @@
 //            Then a new chat on its memory
 //   wait     the longest call, as nobody else gets the chip before it ends
 //   fault    with two pieces in turns: one of them fails (CORE_FAULT=turn). An error within LIMIT_MS, and every later call fails
+//   product  with the Neural Engine: it fails twice at the first product of a prompt (CORE_FAULT=product), in an engine opened anew. The GPU reads alone from then on, also the rest of this prompt. The values as from the model
+//            directly with the same fault. Qwen4: the longest prompt, and the GPU calculates this product and all that follow. Muse: the second one, whose piece is given up. So both are as read by the GPU alone.
+//            After its rest the Neural Engine works again. PRODUCT=0: without this, for an engine where the processor calculates such a product
 // Controls: a prompt with one other token has to have other values. CONTROL=place: the engine notes the wrong place of the state on purpose, which has to be seen.
-// CORE_TWO=N: two pieces in turns on the GPU from N tokens on. CORE_LONG=N with CORE_MODELS=FOLDER: with the Neural Engine, both sides. WAIT=SECONDS: most time for its models to load, 60. Ends with 1 if anything differs.
+// CORE_TWO=N: two pieces in turns on the GPU from N tokens on. CORE_LONG=N with CORE_MODELS=FOLDER: with the Neural Engine, both sides. WAIT=SECONDS: most time for its models to load, 60. SHORT=1: only the values behind the prompts, and the faults. Ends with 1 if anything differs.
 #include "../../../metalport/gguf/core/engine_c.h"
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
@@ -19,6 +22,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <numeric>
 #include <unistd.h>
 
 using namespace core;
@@ -52,7 +56,8 @@ static bool same(const Left & is, const Left & should, bool say = true) {
 static bool same_words(const Left & is, const Left & should) { return is.tokens.size() == size_t(WANT) && is.tokens == should.tokens && is.rounds == should.rounds; }
 
 // ---- the model directly
-static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector<Left> & all) { @autoreleasepool {
+// failing: three more readings behind all others, the prompt `hurt` with a product that fails twice, and then `next` and `hurt` again, which the GPU reads alone
+static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector<Left> & all, bool failing, size_t hurt, size_t next) { @autoreleasepool {
     Engine engine({argv[1]});
     if (getenv("CORE_MODELS")) engine.models = getenv("CORE_MODELS");
     auto model = open_model(engine, argv[2], ROOM, false);
@@ -63,7 +68,7 @@ static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector
     printf("directly: pieces of at most %d tokens\n", model->largest(ROOM, 0));
     const auto shelves = writer->shelves();
     const Wish best = wish(model->vocabulary(), 0, 0, 1, 0, 0, {});
-    for (const auto & p : prompts) @autoreleasepool {
+    const auto one = [&](const Ids & p) { @autoreleasepool {
         Left left;
         auto chat = writer->chat();
         const double from = now();
@@ -84,7 +89,14 @@ static void directly(char ** argv, const std::vector<Ids> & prompts, std::vector
         while (const Record * r = writer->next()) { while (writer->send()) {} left.tokens.insert(left.tokens.end(), r->tokens, r->tokens + r->kept); left.rounds += r->kept > 0; }
         printf("directly: %4zu tokens in %7.1f ms, then %zu tokens, %d rounds\n", p.size(), left.ms, left.tokens.size(), left.rounds);
         all.push_back(std::move(left));
-    }
+    } };
+    for (const auto & p : prompts) one(p);
+    if (!failing) return;
+    setenv("CORE_FAULT", "product", 1);
+    one(prompts[hurt]);
+    unsetenv("CORE_FAULT");
+    one(prompts[next]);
+    one(prompts[hurt]);
 } }
 
 // ---- through the border
@@ -173,21 +185,26 @@ int main(int argc, char ** argv) { @autoreleasepool {
     std::vector<Ids> prompts;
     const auto stretch = [&](int n) { need(n > ROWS && n + WANT + 2*ROWS <= ROOM && at + size_t(n) <= text.size(), "a length, or the text is too short"); at += size_t(n); return Ids(text.begin() + long(at) - n, text.begin() + long(at)); };
     for (const int n : lengths) prompts.push_back(stretch(n));
-    const Ids small = stretch(SHORT), other = stretch(OTHER);
+    const Ids small = stretch(SHORT), other = stretch(OTHER + BLOCK);
     const bool two = getenv("CORE_TWO") || (getenv("CORE_LONG") && getenv("CORE_MODELS"));
+    const size_t last = size_t(std::max_element(lengths.begin(), lengths.end()) - lengths.begin()), second = prompts.size() > 1 ? (last ? last - 1 : 1) : 0;
+    const bool moe = strstr(argv[2], "wen4"), failing = !(getenv("PRODUCT") && !atoi(getenv("PRODUCT"))) && getenv("CORE_MODELS") && !getenv("CORE_TWO") && (!moe || getenv("CORE_LONG"));       // Muse takes the Neural Engine without CORE_LONG
+    const size_t hurt = moe ? last : second, next = moe ? second : 0;       // the GPU alone needs 18 s for Muse's longest prompt
     std::vector<Left> right;
-    directly(argv, prompts, right);
+    directly(argv, prompts, right, failing, hurt, next);
 
-    char why[512];
-    if (!(e = mp_open(argv[1], argv[2], argv[3], getenv("CORE_MODELS"), ROOM, why, sizeof why))) fail("%s", why);
-    mp_about(e, &info);
-    if (getenv("CORE_MODELS")) {
-        const int before = info.piece;
-        for (const double from = now(); info.piece == before && now() - from < 1e3*(getenv("WAIT") ? atof(getenv("WAIT")) : 60); mp_about(e, &info)) usleep(50000);
-        check(info.piece != before, "the Neural Engine is ready");
-    }
-    printf("through the border: %s, pieces of at most %d, a state of %.1f MB, %d kinds of blocks\n", info.architecture, info.piece, double(info.state)/1e6, info.kinds);
+    const auto open = [&] {
+        char why[512];
+        if (!(e = mp_open(argv[1], argv[2], argv[3], getenv("CORE_MODELS"), ROOM, why, sizeof why))) fail("%s", why);
+        mp_about(e, &info);
+        if (!getenv("CORE_MODELS")) return;
+        for (const double from = now(); info.piece <= WIDEST && now() - from < 1e3*(getenv("WAIT") ? atof(getenv("WAIT")) : 60); mp_about(e, &info)) usleep(50000);
+        check(info.piece > WIDEST, "the Neural Engine is ready");       // also if the system had its models and they were there at once
+    };
+    open();
+    printf("through the border: %s, pieces of at most %d, a state of %.1f MB, %d kinds of blocks with %.3f MB for a token\n", info.architecture, info.piece, double(info.state)/1e6, info.kinds, double(std::accumulate(info.bytes, info.bytes + info.kinds, uint64_t(0)))/1e6);
     double longest = 0;
+    std::vector<int> calls;
     for (size_t i = 0; i < prompts.size(); ++i) {
         Talker t(prompts[i]);
         const Left is = whole(t);
@@ -195,8 +212,9 @@ int main(int argc, char ** argv) { @autoreleasepool {
         check(same(is, right[i]), "behind the prompt: every value as from the model directly");
         check(same_words(is, right[i]), "the answer and its rounds, too");
         longest = std::max(longest, t.longest);
+        calls.push_back(t.calls);
     }
-    const size_t last = size_t(std::max_element(lengths.begin(), lengths.end()) - lengths.begin()), second = prompts.size() > 1 ? (last ? last - 1 : 1) : 0;
+    if (!getenv("SHORT")) {
     printf("controls\n");
     {
         Ids changed = prompts[0];
@@ -231,23 +249,28 @@ int main(int argc, char ** argv) { @autoreleasepool {
         check(writes.stored == alone.stored && std::equal(alone.text.begin(), alone.text.begin() + alone.stored + 1, writes.text.begin()), "the chat that writes as alone");
     }
 
-    {
+    // A piece that didn't count leaves values behind the chat's last token. Nobody reads them, but they lie in the block that is only partly full. So first OTHER tokens, where that block doesn't count, and
+    // then as many as fill it: there every byte does. The first time it's given up after MIDDLE ms, when only the first layers have written anything, then behind 60% of the longest call, and then close to its end, where the draft reads
+    for (int turn = 0, turns = 1; turn < turns; ++turn) {
         Talker t(prompts[last]);
         const bool first = mp_cut(e, 0, int(t.prompt.size()), 0) == int(t.prompt.size());
         printf("giving up in the %s piece\n", first ? "first" : "second");
         if (!first) t.piece();
         const int before = t.stored;
-        static double began, gave_up;           // after MIDDLE ms, when the chip is at work
+        static double began, gave_up, patience;
+        patience = turn ? longest*(turn == 1 ? 0.6 : 0.97) : MIDDLE;
         began = now(); gave_up = 0;
-        t.piece([](void *) -> int32_t { if (!gave_up && now() - began > MIDDLE) gave_up = now(); return gave_up > 0; });
+        t.piece([](void *) -> int32_t { if (!gave_up && now() - began > patience) gave_up = now(); return gave_up > 0; });
         const double ended = now();
         if (gave_up) printf("  given up %.0f ms after the call began, and it ended %.1f ms later, %s\n", gave_up - began, ended - gave_up, t.stopped ? "and doesn't count" : "and counts");
         else printf("  the call ended %.0f ms after it began. Nobody was asked whether to stop, and it counts\n", ended - began);
         Left is;
         if (t.stopped) {
             check(mp_back(e, t.state.place, before), "the chat is where it was");
+            turns = 3;
+            const int goes_on = turn ? (before + OTHER + BLOCK - 1)/BLOCK*BLOCK - before : OTHER;
             const Ids rest = t.prompt;
-            t.prompt.resize(size_t(before)); t.prompt.insert(t.prompt.end(), other.begin(), other.end());
+            t.prompt.resize(size_t(before)); t.prompt.insert(t.prompt.end(), other.begin(), other.begin() + goes_on);
             while (t.piece()) {}
             t.look(is); t.finish(is);
             Talker fresh(rest);                                         // reads the same first piece as if more came, and then the other tokens
@@ -256,7 +279,13 @@ int main(int argc, char ** argv) { @autoreleasepool {
             while (fresh.piece()) {}
             Left should;
             fresh.look(should); fresh.finish(should);
-            check(fresh.calls == t.calls - 1 && same(is, should) && same_words(is, should), "it goes on with other tokens as if nobody had begun that piece");
+            if (t.prompt.size()%BLOCK) for (size_t k = 0; k < is.blocks.size(); ++k) {
+                printf("  behind %zu tokens, kind %zu: %zu bytes differ in the block that is only partly full\n", t.prompt.size(), k, apart(is.blocks[k].back(), should.blocks[k].back()));
+                is.blocks[k].back().clear(); should.blocks[k].back().clear();
+            }
+            printf("  goes on with %d other tokens, in %d pieces and %d without the one that was given up\n", goes_on, t.calls - 1, fresh.calls);
+            check(fresh.calls == t.calls - 1 && same_words(is, should), "the answer and its rounds as if nobody had begun that piece");
+            check(same(is, should), turn ? "every value, too" : "every value of the full blocks, too");
         } else {
             check(t.stored > before && (!before || !info.state || !mp_back(e, t.state.place, before)), "the chat is behind that piece and can't go back");
             while (t.piece()) {}
@@ -271,6 +300,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         check(same_words(next, right[0]), "a new chat on its memory writes the same answer");
     }
     printf("the longest call: %.0f ms. Nobody else gets the chip before it ends\n", longest);
+    }
 
     if (two) {
         printf("a part of a piece is lost\n");
@@ -293,7 +323,37 @@ int main(int argc, char ** argv) { @autoreleasepool {
         ms = now() - from;
         printf("  closed after %.0f ms\n", ms);
         check(ms < LIMIT_MS, "and it closes");
+        unsetenv("CORE_FAULT");
     } else mp_close(e);
+
+    if (failing) {
+        printf("the Neural Engine fails twice at a product\n");
+        open();
+        setenv("CORE_FAULT", "product", 1);
+        {
+            Talker t(prompts[hurt]);
+            const Left is = whole(t);
+            unsetenv("CORE_FAULT");
+            mp_about(e, &info);
+            printf("  %zu tokens in %.1f ms, %d calls instead of %d, pieces of at most %d from then on\n", prompts[hurt].size(), is.ms, t.calls, calls[hurt], info.piece);
+            check(info.piece <= WIDEST && ((moe && calls[hurt] < 2) || t.calls > calls[hurt]), "the GPU reads alone from then on, also the rest of this prompt");
+            check(same(is, right[prompts.size()]) && same_words(is, right[prompts.size()]), "every value and the answer as from the model directly with the same fault");
+            check(!same(is, right[hurt], false), "the values aren't those without a fault");
+            const Left & alone = right[prompts.size() + 2];
+            check(same(is, alone) && same_words(is, alone), "every value and the answer as read by the GPU alone from the start");
+            Talker behind(prompts[next]);
+            const Left then = whole(behind);
+            check(same(then, right[prompts.size() + 1]) && same_words(then, right[prompts.size() + 1]), "the next prompt, too");
+            setenv("CORE_NEURAL_REST", "0", 1);         // as if the ten minutes were over
+            mp_about(e, &info);
+            check(info.piece > WIDEST, "after its rest the Neural Engine gets another try");
+            Talker later(prompts[hurt]);
+            const Left good = whole(later);
+            check(same(good, right[hurt]) && same_words(good, right[hurt]), "and then every value and the answer are as before the fault");
+            unsetenv("CORE_NEURAL_REST");
+        }
+        mp_close(e);
+    }
     printf("%s\n", bad ? "NOT GOOD" : "good");
     return bad;
 } }
