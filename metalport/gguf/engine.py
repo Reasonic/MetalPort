@@ -10,6 +10,7 @@ import secrets
 import subprocess
 import tempfile
 import threading
+import time
 
 from . import backend as gguf, modes, portable
 from .messages import Follower, Messages
@@ -260,6 +261,16 @@ def _names(value):
     return [str(n) for n in (value.split(", ") if isinstance(value, str) and value else value or [])]
 
 
+# Our own worker shows each ALIVE seconds that it gets on while there are requests: {"alive": tokens it has handled}. Without that or an answer
+# for QUIET seconds it is ended, and from NOTED seconds on the log says so. The longest single calculation, 4,096 tokens of a question, takes about
+# 8 on an M5 (calculated). Twice within AGAIN seconds, and llama.cpp's goes on.
+ALIVE, NOTED, QUIET, AGAIN = 2, 15, 60, 600
+
+
+class Silent(RuntimeError):
+    """The worker gave no sign of life and was ended."""
+
+
 class _Late:
     """Ends a worker that is not ready in time."""
 
@@ -288,18 +299,50 @@ class _Lanes:
     """Several requests at once in one worker that can do that, each with a number. One thread reads the worker's lines and hands each to
     the request that it names. Settings and resets have no number, and the worker answers them in their order."""
 
-    def __init__(self, proc, read):
-        self._proc, self._readline = proc, read
+    def __init__(self, proc, read, tell=None):
+        """tell: gets what the watch over the worker's signs of life has to say. Without it there is no watch."""
+        self._proc, self._readline, self._tell = proc, read, tell
+        self._heard, self._began, self._alive, self._open = 0, 0, None, threading.Event()
+        self.silent_at = None       # when the watch ended the worker
         self._lock = threading.Lock()
         self._lanes, self._plain = {}, deque()
         self._number, self._end = 0, None
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
+        if tell:
+            threading.Thread(target=self._watch, daemon=True).start()
+
+    def _watch(self):
+        """Time counts in steps, so that a Mac that slept or a server that was halted does not look like a silent worker."""
+        step, quiet, seen, last = min(1, NOTED/4), 0, None, time.monotonic()
+        while self._end is None:
+            if not self._lanes and not self._plain:
+                self._open.clear()
+                if not self._lanes and not self._plain and self._end is None:
+                    self._open.wait()
+                last = time.monotonic()
+            time.sleep(step)
+            now, heard = time.monotonic(), (self._heard, self._began)
+            quiet, before = (quiet + min(now - last, 2*step) if heard == seen else 0), quiet
+            seen, last = heard, now
+            if quiet >= QUIET and self._end is None and (self._lanes or self._plain):
+                self.silent_at = now
+                self._tell(f"no sign of life for {QUIET} seconds with {len(self._lanes) + len(self._plain)} open requests, so it is ended", True)
+                self._proc.kill()       # the thread that reads hears that and tells every request
+                return
+            if quiet >= NOTED > before:
+                self._tell(f"no sign of life for {NOTED} seconds", False)
 
     def _run(self):
         try:
             while True:
                 line = self._readline()
+                if "alive" in line:
+                    if line["alive"] != self._alive:        # a worker that turns in circles is not alive
+                        self._alive = line["alive"]
+                        self._heard += 1
+                    continue
+                self._heard += 1
                 with self._lock:
                     number = line.get("request")
                     lane = self._lanes.get(number) if number is not None else self._plain.popleft() if self._plain else None
@@ -309,14 +352,15 @@ class _Lanes:
                     lane.put(line)
         except Exception as exc:        # the worker has ended, and every request hears why
             with self._lock:
-                self._end = str(exc)
+                self._end = str(exc) if self.silent_at is None else f"it gave no sign of life for {QUIET} seconds"
                 for lane in (*self._lanes.values(), *self._plain):
                     lane.put(None)
+            self._open.set()
 
     def _line(self, lane):
         line = lane.get()
         if line is None:
-            raise RuntimeError(self._end)
+            raise (RuntimeError if self.silent_at is None else Silent)(self._end)
         return line
 
     def ask(self, req, numbered=True):
@@ -325,12 +369,15 @@ class _Lanes:
         with self._lock:
             if self._end is not None:
                 raise RuntimeError(self._end)
+            if not self._lanes and not self._plain:
+                self._began += 1        # what was before does not count
             if numbered:
                 self._number += 1
                 req["id"] = self._number
                 self._lanes[self._number] = lane
             else:
                 self._plain.append(lane)
+            self._open.set()
             self._write(req)
         return lambda: self._line(lane)
 
@@ -431,6 +478,8 @@ class Engine:
     engine_reason = None        # in fast mode: why MetalPort's own engine does not answer
     messages = None             # what our own engine reports while it runs, see messages.py
     switched_off = ()           # parts that it has switched off since its start, for example after an error
+    hangs = 0                   # how often our own engine was ended because it gave no sign of life
+    _silent_at = None
     _follower = None
     _fast_engine = modes.LLAMA
     _left = None        # why our own engine was given up while it ran
@@ -602,6 +651,7 @@ class Engine:
         self._switches = [k + "=" + env[k] for k in sorted(env) if k in OWN_SWITCHES or k.startswith("CORE_")]
         env.update({k: v for k, v in _pieces(fast, {}).items() if k == "MP_SHARE"})
         env["MP_DRAFT_MODEL"] = str(self._settings["draft_model"])
+        env["MP_ALIVE_MS"] = str(ALIVE*1000)
         return root, env, False
 
     def _prepare(self, mode, allow_untested=False):
@@ -728,7 +778,7 @@ class Engine:
                 self._ask_beginning(dict(rounded=mode == "fast", predictor="mtp" if draft else "direct"))
             if self.capabilities.get("turns"):
                 proc = self._proc
-                self._lanes = _Lanes(proc, lambda: self._read(proc))
+                self._lanes = _Lanes(proc, lambda: self._read(proc), self._quiet if own and self.capabilities.get("alive") else None)
             if late and late.stop():
                 raise RuntimeError(late.why)
         except BaseException as exc:
@@ -737,6 +787,10 @@ class Engine:
                 raise RuntimeError(late.why) from exc
             self.close()
             raise
+
+    def _quiet(self, text, ended):
+        self.hangs += ended
+        self.messages.add(text, always=True)
 
     def _chats_limit(self):
         """MiB for kept chats as the worker takes it, -1 for its own choice."""
@@ -1120,7 +1174,7 @@ class Engine:
         """Load the model again if the worker stopped. Returns whether it had to.
 
         Checks the library again. Drops saved prompts and measured routes. If it was MetalPort's own engine and
-        fast_engine is "auto", llama.cpp's goes on from here until this Engine ends.
+        fast_engine is "auto", llama.cpp's goes on from here until this Engine ends. Only if our own had gone silent, it gets one more chance.
         """
         # With several requests at once the first of them starts it, and the others wait for that.
         if not self._lock.acquire(blocking=bool(self.capabilities.get("turns") or self._left)):
@@ -1128,7 +1182,14 @@ class Engine:
         try:
             if self._proc is not None and self._proc.poll() is None and not (self._lanes and self._lanes.ended):
                 return False
-            if self._proc is not None and self.engine_name == modes.METALPORT and self._fast_engine == modes.AUTO:
+            silent, before = self._lanes and self._lanes.silent_at, self._silent_at
+            self._silent_at = silent or before
+            if self._proc is None or self.engine_name != modes.METALPORT or self._fast_engine != modes.AUTO:
+                pass
+            elif silent:        # it may start again once
+                if before is not None and silent - before < AGAIN:
+                    self._left = f"it gave no sign of life for {QUIET} seconds, twice within {AGAIN//60} minutes"
+            else:
                 self._left = "it stopped while it ran" + (f" ({self._lanes.why})" if self._lanes and self._lanes.why else "")
             self.close()
             self._begin(self.mode, self._prepare(self.mode, self._allow_untested))

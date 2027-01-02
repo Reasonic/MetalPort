@@ -197,11 +197,12 @@ Everything else stays with llama.cpp's engine: exact mode, other models, other f
 **Which one answers** is in the start message with the reason if it isn't our own, and in `GET /v1/engine`:
 
 ```json
-{"object": "engine", "engine": "llama.cpp", "mode": "fast", "reason": "it was not tested with this muse-glimmer file on this chip (M2)", "left_out": [], "switched_off": [], "message": null}
+{"object": "engine", "engine": "llama.cpp", "mode": "fast", "reason": "it was not tested with this muse-glimmer file on this chip (M2)", "left_out": [], "switched_off": [], "hangs": 0, "message": null}
 ```
 
 - `left_out` names kernel files of our own engine that this Mac cannot compile. It then uses slower ways for these parts.
 - `switched_off` names parts that it has switched off while it runs, for example after an error, if the worker reports them.
+- `hangs` is how often the server ended it because it gave no sign of life.
 - `message` is the last thing it reported, with `text` and `time`. It stays after a change to llama.cpp's engine.
 
 The server writes each of these messages to its own log as it comes, with "MetalPort's own engine:" in front. After 20 in a minute it only writes how many more there were. They hold no text of a chat. Messages of llama.cpp's engine are not in the log, only its reason if it stops. **That reason can hold a piece of an answer:** if the worker of llama.cpp's engine dies, up to 1,024 bytes of its last output appear in this log on your Mac, and llama.cpp's chat parser writes answers there that it cannot read.
@@ -210,6 +211,7 @@ The server writes each of these messages to its own log as it comes, with "Metal
 - Its files are damaged, missing or changed. Their hashes are compared before it starts.
 - It refuses to start, for example because memory is short, or it ends without a word.
 - It is not ready after 120 seconds.
+- It gives no sign of life for 60 seconds while there are requests. Then the server ends it, and the requests under way end with an error. With the next question it starts again. If that happens twice within 10 minutes, llama.cpp's engine answers from then on. The log notes a silence from 15 seconds on. This needs a worker that shows that it gets on, which its first line says with `"alive": true`.
 - It stops later. The answers under way end with an error. From the next question on llama.cpp's engine answers, until you start the program again. One answer never holds text of both.
 
 Its process has always ended before llama.cpp's engine loads the model, so the model is never in memory twice.

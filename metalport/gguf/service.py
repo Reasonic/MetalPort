@@ -11,7 +11,7 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
 
-from .engine import CHOICE, REASONING, Stop, _messages, _positive, token_choice
+from .engine import CHOICE, REASONING, Silent, Stop, _messages, _positive, token_choice
 
 
 # Settings that many programs send with every request, with the values that change nothing here.
@@ -211,7 +211,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         elif self.path == "/v1/engine":
             engine = self.server.engine
             self.reply(200, dict(object="engine", engine=engine.engine_name, mode=engine.mode, reason=engine.engine_reason, left_out=engine.left_out,
-                                 switched_off=list(engine.switched_off), message=engine.messages.last if engine.messages else None))
+                                 switched_off=list(engine.switched_off), hangs=engine.hangs, message=engine.messages.last if engine.messages else None))
         else:
             self.send_error(404)
 
@@ -332,7 +332,7 @@ class ChatHandler(BaseHTTPRequestHandler):
             if not started:
                 self.reply(400, dict(error=dict(message=str(exc))))
         except RuntimeError as exc:
-            self.failed(exc, 500, "Local generation failed", started)
+            self.failed(exc, 500, "The engine stopped answering and was ended. Ask again" if isinstance(exc, Silent) else "Local generation failed", started)
         finally:
             stop.close()
             engine.last_result = None

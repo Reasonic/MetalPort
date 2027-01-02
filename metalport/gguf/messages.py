@@ -40,7 +40,8 @@ class Messages:
         except (OSError, ValueError):       # the terminal is gone
             pass
 
-    def add(self, text):
+    def add(self, text, always=False):
+        """always: also in the log if its minute is full."""
         text = " ".join("".join(c if c.isprintable() else " " for c in text).split())
         if not text:
             return
@@ -51,7 +52,7 @@ class Messages:
             if self._from is None:
                 self._from = self._clock()
             self._count += 1
-            if self._count <= self._most:
+            if self._count <= self._most or always:
                 self._tell(text)
             else:
                 self._left += 1

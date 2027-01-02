@@ -22,7 +22,7 @@ OWN = '''#!/usr/bin/env python3
 import json, os, sys, time
 open(sys.argv[0] + ".starts", "a").write(json.dumps(dict(pid=os.getpid(), env={k: v for k, v in os.environ.items() if k.startswith("MP_")})) + "\\n")
 BEGIN
-print(json.dumps(dict(protocol=2, engine="own", vocab=8, architecture="muse-glimmer", turns=True, samples=True, stop_texts=True, cancel=True)), flush=True)
+print(json.dumps(dict(protocol=2, engine="own", vocab=8, architecture="muse-glimmer", turns=True, samples=True, stop_texts=True, cancel=True, alive="MP_ALIVE_MS" in os.environ)), flush=True)
 for line in sys.stdin:
     q = json.loads(line)
     n = dict(request=q["id"]) if "id" in q else {}
@@ -271,7 +271,7 @@ def test_by_hand_it_starts_again_after_a_stop(made):
 def test_what_reaches_it_from_the_environment(made):
     with patch.dict("os.environ", {"MP_M2_UNIT": "1", "MP_KERNELS": "/elsewhere", "MP_TURN_MS": "9", "MP_SHARE": "/elsewhere"}), start(made) as engine:
         env = starts(made)[0]["env"]
-        assert env == {"MP_DRAFT_MODEL": str(made["draft"]), "MP_TURN_MS": "9"}
+        assert env == {"MP_DRAFT_MODEL": str(made["draft"]), "MP_TURN_MS": "9", "MP_ALIVE_MS": "2000"}
         assert "Test switches are set: MP_TURN_MS=9" in engine.notices
 
 
@@ -301,7 +301,7 @@ def served(made):
 
 def test_the_server_says_who_answers_and_goes_on_after_a_stop(served, capsys):
     said = lambda answer: (answer[0], json.loads(answer[1])["choices"][0]["message"]["content"])
-    assert json.loads(ask(served, "GET", "/v1/engine")[1]) == dict(object="engine", engine="metalport", mode="fast", reason=None, left_out=[], switched_off=[], message=None)
+    assert json.loads(ask(served, "GET", "/v1/engine")[1]) == dict(object="engine", engine="metalport", mode="fast", reason=None, left_out=[], switched_off=[], hangs=0, message=None)
     assert said(chat(served, "x", temperature=0.5)) == (200, "own")
     status, text = chat(served, "die", stream=True)
     assert "error" in text and "[DONE]" not in text and "fast" not in text
@@ -368,6 +368,86 @@ def test_what_it_reports_while_it_runs_is_in_the_log_and_the_status(talks, capsy
         finally:
             server.shutdown()
     assert log()[3:] == [*(f"line {i}" for i in range(17)), "483 more messages are left out here"]
+
+
+@pytest.fixture
+def silent(made):
+    """A worker that says nothing more at "hang", works for two seconds at "long" and turns in circles as long at "circles". The watch is quick here."""
+    worker(made["root"] / "own" / WORKER, turn="""
+    said = q["messages"][-1]["content"]
+    if said == "hang":
+        print(json.dumps(dict(n, bytes=[111])), flush=True)
+        time.sleep(60)
+    if said in ("long", "circles"):
+        for i in range(20):
+            print(json.dumps(dict(alive=i if said == "long" else 7)), flush=True)
+            time.sleep(0.1)""".strip())
+    relabel(made["root"])
+    with patch.multiple("metalport.gguf.engine", NOTED=0.3, QUIET=1):
+        yield made
+
+
+@pytest.fixture
+def watched(silent):
+    with start(silent) as engine, service.make_server(engine, 0) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield server
+        finally:
+            server.shutdown()
+
+
+def content(answer):
+    return answer[0], json.loads(answer[1])["choices"][0]["message"]["content"]
+
+
+def test_a_worker_that_goes_silent_is_ended_and_gets_one_more_chance(silent, watched, capsys):
+    status = lambda: json.loads(ask(watched, "GET", "/v1/engine")[1])
+    got = {}
+    for turn, engine in ((1, "metalport"), (2, "llama.cpp")):
+        began = time.monotonic()
+        threads = [threading.Thread(target=lambda name, **more: got.update({name: chat(watched, "hang", **more)}), args=(name,), kwargs=more) for name, more in (("whole", {}), ("stream", dict(stream=True)))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(20)
+        assert 1 <= time.monotonic() - began < 6
+        assert got["whole"][0] == 500 and "stopped answering" in got["whole"][1]        # nobody waits for ever
+        assert "stopped answering" in got["stream"][1] and "[DONE]" not in got["stream"][1]
+        assert (status()["hangs"], status()["engine"]) == (turn, "metalport") and "no sign of life for 1 seconds with 2 open requests" in status()["message"]["text"]
+        pid = starts(silent)[-1]["pid"]
+        notes(silent).unlink()
+        assert content(chat(watched, "x")) == (200, "own" if turn == 1 else "fast")
+        assert status()["engine"] == engine and len(starts(silent)) == (turn == 1) and gone(pid)
+    assert "twice within 10 minutes" in status()["reason"]
+    err = capsys.readouterr().err
+    assert err.count("so it is ended") == 2 and err.count("no sign of life for 0.3 seconds") == 2
+    assert "Now metalport answers\n" in err and "Now llama.cpp answers. MetalPort's own engine does not: it gave no sign of life" in err
+
+
+def test_who_works_for_long_is_left_alone_and_who_turns_in_circles_is_not(silent, watched):
+    status = lambda: json.loads(ask(watched, "GET", "/v1/engine")[1])
+    time.sleep(1.5)     # nobody asks, so silence is right
+    assert content(chat(watched, "long")) == (200, "own") and status()["hangs"] == 0 and status()["message"] is None
+    assert chat(watched, "circles")[0] == 500 and status()["hangs"] == 1
+
+
+def test_a_worker_that_cannot_show_life_is_not_ended(silent):
+    f = silent["root"] / "own" / WORKER
+    f.write_text(f.read_text().replace('alive="MP_ALIVE_MS" in os.environ', "alive=False").replace("time.sleep(60)", "time.sleep(2)"))
+    relabel(silent["root"])
+    with start(silent) as engine:
+        assert engine.generate("hang", max_tokens=5) == "own" and engine.hangs == 0
+
+
+@pytest.mark.parametrize("options, again", [(dict(), 0), (dict(fast_engine="metalport"), 600)])
+def test_silent_again_much_later_or_by_hand_it_still_gets_a_chance(silent, options, again):
+    with patch("metalport.gguf.engine.AGAIN", again), start(silent, **options) as engine:
+        for turn in (1, 2):
+            with pytest.raises(RuntimeError, match="no sign of life"):
+                engine.generate("hang", max_tokens=5)
+            notes(silent).unlink()
+            assert engine.reopen() and (engine.engine_name, engine.hangs, engine.generate("x", max_tokens=1)) == ("metalport", turn, "own")
 
 
 def test_a_flood_is_named_once_a_minute():
