@@ -70,7 +70,8 @@ def arguments(parser):
         type=int,
         help="Memory in MiB for chats in fast mode, so that the next question of a chat reads only what is new. "
         "Chats stay in memory until newer ones need the place, macOS runs short of memory, the server ends or DELETE /v1/chats. "
-        "0 reads every prompt in full. Without this option: for Qwen4, and on an M4 Max also for Muse Glimmer, half of what the graphics chip has left, at most 768 MiB, and 0 for other models",
+        "0 reads every prompt in full. Without this option: for Qwen4, and on an M4 Max also for Muse Glimmer, half of what the graphics chip has left, at most 768 MiB, and 0 for other models. "
+        "MetalPort's own engine counts the chats that answer as well, so it takes at least what one chat can need at this context, and says so at the start",
     )
     serve.add_argument(
         "--read-ahead",

@@ -1395,6 +1395,74 @@ def until(true, seconds=10):
         time.sleep(0.01)
 
 
+@pytest.mark.parametrize("together", [1, 8])
+@pytest.mark.parametrize("window", [2048, 32])
+def test_chats_with_another_salt_share_nothing_in_memory(own, pairs, today, window, together):       # noqa: F811
+    """cache_salt keeps users apart: the same text again, with another one or with none, is read in full, whoever has it in memory, resting or running. With the same one it isn't."""
+    ids, on = PROMPTS[1], PROMPTS[1] + today(window, PROMPTS[1], 40) + [9, 4]
+    others = {"b": "b", "none": None, "empty": "", "longer": "a ", "zero": "a\0"}
+    def more(salt):
+        return {} if salt is None else dict(cache_salt=salt)
+    with Side(own, pairs, window, MP_TEST_TOGETHER=together) as w:
+        for first in ("a", "", None):                       # none and the empty one are the same
+            for text in (ids, on):
+                for other in others.values():
+                    w.reset()
+                    said = w.ask(ids, 40, **more(first))
+                    assert said["tokens"] == today(window, ids, 40) and said["stats"]["held_n"] == 0
+                    got = w.ask(text, 40, **more(other))    # the first one rests
+                    assert got["tokens"] == today(window, text, 40)
+                    assert (got["stats"]["held_n"] == 0) == ((first or "") != (other or "")), (first, other, got["stats"]["held_n"])
+                    assert w.ask(on, 5, **more(first))["stats"]["held_n"] >= len(on) - 3        # it's still there for its own
+        w.reset()
+        w.start(1, ids, 400, cache_salt="a")                # and while it runs
+        w.read(lambda _, order: order.count(1) > 3)
+        for number, salt in enumerate([*others.values(), "a"], 2):
+            w.start(number, ids, 30, **more(salt))
+        results, _ = w.read(lambda r, _: len(r) == len(others) + 2)
+        assert all(results[n]["tokens"] == today(window, ids, 400 if n == 1 else 30) for n in results)
+        held = [results[n]["stats"]["held_n"] for n in range(2, len(others) + 3)]
+        assert held[1] == held[2] or 0 in held[1:3]         # these two are one user: the second may take from the first
+        assert held[0] == held[3] == held[4] == min(held[1:3]) == 0 < held[-1], held
+
+
+def test_the_folder_for_chats_stays_within_its_limit(own, pairs, today, tmp_path):       # noqa: F811
+    """The oldest files leave first, those of another version as well, and a chat that can never fit gets none. What is there is right."""
+    texts = {n: [(i*i*(n + 2) + 11*i + n + 1) % 90 + 3 for i in range(700)] for n in range(5)}
+    with Side(own, pairs) as w:
+        folder_of(w, tmp_path / "one")
+        w.ask(texts[0], 20)
+        until(lambda: list((tmp_path / "one").glob("*.mpchat")))
+        size = next((tmp_path / "one").glob("*.mpchat")).stat().st_size
+    most = int(2.6*size) >> 20
+    place = tmp_path / "two"
+    place.mkdir()
+    (place / "old.mpchat").write_bytes(bytes(size))         # the oldest, of another version
+    os.utime(place / "old.mpchat", (1, 1))
+    def files():
+        return {f.name: f.stat().st_size for f in place.glob("*.mpchat")}
+    with Side(own, pairs) as w:
+        folder_of(w, place, most)
+        seen = set(files())
+        for n, ids in texts.items():
+            assert w.ask(ids, 20)["tokens"] == today(2048, ids, 20)
+            until(lambda: set(files()) - seen)
+            seen |= set(files())
+            time.sleep(0.1)
+            assert sum(files().values()) <= most << 20
+        assert len(files()) == 2 and "old.mpchat" not in files()
+    with Side(own, pairs) as w:
+        assert folder_of(w, place, most) == (2, 2)
+        for n, ids in reversed(texts.items()):              # the newest first: each of these writes a file as well
+            got = w.ask(ids + today(2048, ids, 20) + [9, 4], 10)
+            assert got["tokens"] == today(2048, ids + today(2048, ids, 20) + [9, 4], 10) and bool(got["stats"]["from_file"]) == (n > 2), n
+    with Side(own, pairs) as w:
+        folder_of(w, tmp_path / "three", max(1, (size >> 20) // 2))
+        assert w.ask(texts[1], 20)["tokens"] == today(2048, texts[1], 20)
+        time.sleep(0.5)
+        assert not list((tmp_path / "three").glob("*.mpchat"))
+
+
 @pytest.mark.parametrize("window", [2048, 32])
 def test_chats_in_files_outlive_the_worker(own, pairs, today, tmp_path, window):       # noqa: F811
     place = tmp_path / "a" / "chats"

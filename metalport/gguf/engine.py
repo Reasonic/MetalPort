@@ -605,6 +605,7 @@ class Engine:
         self.shared_mb = shared_mb
         self.beginning = beginning
         self.chats_mb = chats_mb
+        self._room = None       # what one chat needs in our own engine, once it is asked for
         self.read_ahead = read_ahead
         self.chats_dir = None if chats_dir is None else Path(chats_dir).expanduser().resolve()
         self.chats_disk_mb = chats_disk_mb
@@ -810,13 +811,26 @@ class Engine:
         self.hangs += ended
         self.messages.add(text, always=True)
 
+    @property
+    def _own_chats(self):
+        """Our own engine keeps one limit for all chats, also for those that answer, and refuses a question that can't fit. So it gets at least what one chat may need. And that, if it is more than was wanted."""
+        if self._room is None:
+            self._room = modes.room_for_a_chat(self.model, self.context)
+        least, usual = self._room
+        wanted = self.chats_mb
+        if wanted == 0 or least <= (usual if wanted is None else wanted):
+            return (-1 if wanted is None else wanted), None
+        return least, least
+
     def _chats_limit(self):
         """MiB for kept chats as the worker takes it, -1 for its own choice."""
         if self.mode != "fast":
             return 0
+        if self.engine_name == modes.METALPORT:
+            return self._own_chats[0]
         if self.chats_mb is not None:
             return self.chats_mb
-        return -1 if self.engine_name == modes.METALPORT or self.chats_dir or self.read_ahead or modes.keeps_chats(self.model, " ".join(_chip()[1:])) else 0
+        return -1 if self.chats_dir or self.read_ahead or modes.keeps_chats(self.model, " ".join(_chip()[1:])) else 0
 
     def _ask_beginning(self, ask):
         """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
@@ -884,7 +898,11 @@ class Engine:
             who = "MetalPort's own engine answers." + (f" Kernels that this Mac cannot make, so slower ways are used: {', '.join(self.left_out)}." if self.left_out else "")
         elif self.engine_reason:
             who = f"llama.cpp's engine answers, not MetalPort's own: {self.engine_reason}."
-        return [n for n in (self._choice, who, self.capabilities.get("notice"), self.drafting_off, test) if n]
+        more = None
+        if self.engine_name == modes.METALPORT and self._own_chats[1]:
+            more = (f"Chats may take up to {self._own_chats[1]} MiB" + (f" instead of {self.chats_mb}" if self.chats_mb else "") +
+                    f": one chat alone may need that at a context of {self.context} tokens. A smaller context needs less.")
+        return [n for n in (self._choice, who, more, self.capabilities.get("notice"), self.drafting_off, test) if n]
 
     def _exchange(self, req, result=None, stop=None):
         lanes = self._lanes

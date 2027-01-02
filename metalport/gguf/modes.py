@@ -43,6 +43,10 @@ OWN_LINES = (
     ("M5", "muse-glimmer", 14, False),
     ("M4 Max", "qwen4exp", 30, False),
 )
+# What one chat may need at most in our own engine, so that it is never refused: KiB a token in the layers that see the whole text, MiB for the windows of the others (the text's end and three places
+# before it where the chat can go on, each 9 blocks of 256 tokens), KiB a token in all layers, and the engine's usual limit for all chats in MiB. From the sizes of its blocks (core/muse.h, core/qwen4.h
+# and the drafts'), with a small margin. tests/test_own_chats_room.py checks it with the engine's own store
+OWN_CHATS = {"muse-glimmer": (13, 576, 72, 1024), "qwen4exp": (24, 96, 29, 700)}
 OWN_MACOS = 26          # the oldest one it was tested on
 OWN = "own"
 OWN_LABEL = "metalport-own.json"
@@ -55,6 +59,12 @@ def keeps_chats(model, chip):
     """Whether fast mode keeps chats unless told otherwise: only where kept chats of this model passed every test."""
     arch = architecture(model)
     return arch in KEPT_CHATS and (KEPT_CHATS[arch] is None or chip in KEPT_CHATS[arch])
+
+
+def room_for_a_chat(model, context):
+    """MiB that one chat of our own engine may need at this context, and the limit that the engine takes by itself. (0, 0): a model without a number."""
+    far, windows, near, usual = OWN_CHATS.get(architecture(model), (0, 0, 0, 0))
+    return (min(far*context//1024 + windows, near*context//1024 + 64) if near else 0), usual
 
 
 def architecture(model):
