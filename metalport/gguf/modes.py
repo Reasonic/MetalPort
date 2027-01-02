@@ -36,11 +36,13 @@ LABEL = "metalport-mode.json"
 # Which engine answers in fast mode: MetalPort's own one, in <backend>/own, or the one on llama.cpp, in <backend>/fast. Exact mode is llama.cpp's.
 METALPORT, LLAMA = "metalport", "llama.cpp"
 ENGINES = (AUTO, METALPORT, LLAMA)
-# Where auto takes our own: chip, architecture, general.file_type. An entry comes in once all checks have passed with that chip and model, see docs/NATIVE_ENGINE.md.
-OWN_TESTED = {
-    "M4 Max": {"muse-glimmer": 14},
-    "M5": {"muse-glimmer": 14},
-}
+# Where auto takes our own: chip, architecture, general.file_type, on or off. Each line goes by itself and is turned on once its checks have passed, see docs/NATIVE_ENGINE.md.
+# If anything wrong is found later, turning its line off gives that Mac and model back to llama.cpp's engine.
+OWN_LINES = (
+    ("M4 Max", "muse-glimmer", 14, False),
+    ("M5", "muse-glimmer", 14, False),
+    ("M4 Max", "qwen4exp", 30, False),
+)
 OWN_MACOS = 26          # the oldest one it was tested on
 OWN = "own"
 OWN_LABEL = "metalport-own.json"
@@ -201,8 +203,11 @@ def why_not_own(model, chip, macos):
     """Why auto does not take MetalPort's own engine for this model on this Mac, or None. It is asked before anything starts."""
     facts = header(model, ("general.architecture", "general.file_type"))
     arch = facts["general.architecture"]
-    if facts.get("general.file_type", -1) != OWN_TESTED.get(chip, {}).get(arch):
+    on = {line[:3]: line[3] for line in OWN_LINES}.get((chip, arch, facts.get("general.file_type")))
+    if on is None:
         return f"it was not tested with this {arch} file on this chip ({chip or 'unknown'})"
+    if not on:
+        return f"it is not released yet for this {arch} file on this chip ({chip})"
     if macos < OWN_MACOS:
         return f"it was not tested before macOS {OWN_MACOS}"
     return None

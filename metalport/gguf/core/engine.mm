@@ -210,28 +210,49 @@ void Engine::sure() {
     }
 }
 
-// What programs can use in bytes, without the parts of the system that always stay: unused, files that can be read again, and about half of the other programs' memory, which the system packs together
-static double free_memory() {
+// What all programs together have from the graphics chip's driver, and how much of it is fixed in memory at the moment. 0 where macOS doesn't say
+static void lent(double & all, double & fixed) {
+    all = fixed = 0;
+    io_iterator_t chips;
+    if (IOServiceGetMatchingServices(0, IOServiceMatching("IOAccelerator"), &chips)) return;
+    for (io_object_t one; (one = IOIteratorNext(chips)); IOObjectRelease(one)) {
+        id d = CFBridgingRelease(IORegistryEntryCreateCFProperty(one, CFSTR("PerformanceStatistics"), kCFAllocatorDefault, 0));
+        if (![d isKindOfClass:NSDictionary.class]) continue;
+        id a = d[@"Alloc system memory"], u = d[@"In use system memory"];
+        if ([a isKindOfClass:NSNumber.class] && [u isKindOfClass:NSNumber.class]) { all += [a doubleValue]; fixed += [u doubleValue]; }
+    }
+    IOObjectRelease(chips);
+}
+
+// What a model can have in bytes: unused pages, files that can be read again, and half of the other programs' memory, which the system packs together. Two things don't count:
+// - another model at rest. Its weights lie among the programs' pages then, but they can't be packed (Muse on an M4 Max: 17.3 GB). The driver knows them: lent, and not fixed
+// - 3 GB, which the system, the other programs and this model's own work and chats need beside the weights
+// Pages read ahead are in free_count and in external_page_count, so they are taken off once.
+static double free_memory(double & others) {
     vm_statistics64_data_t v;
     mach_msg_type_number_t n = HOST_VM_INFO64_COUNT;
     const mach_port_t host = mach_host_self();
     const bool ok = host_statistics64(host, HOST_VM_INFO64, (host_info64_t) &v, &n) == KERN_SUCCESS;
     mach_port_deallocate(mach_task_self(), host);
+    double fixed;
+    lent(others, fixed);
     if (!ok) return 1e18;
-    return (double(v.free_count) + double(v.external_page_count) + double(v.purgeable_count) + 0.5*double(v.internal_page_count))*double(vm_page_size);
+    const double page = double(vm_page_size), programs = std::max(0.0, double(v.internal_page_count)*page - std::max(0.0, others - fixed));
+    return std::max(0.0, (double(v.free_count) - double(v.speculative_count) + double(v.external_page_count) + double(v.purgeable_count))*page + 0.5*programs - 3e9);
 }
 void Engine::enough(size_t bytes) const {
     const double wanted = double(bytes + later), most = double(chip.device.recommendedMaxWorkingSetSize), used = double(chip.device.currentAllocatedSize);
-    double limit = most ? most - used : 1e18, left = 0, said[2] = {0, 0};
+    double limit = most ? most - used : 1e18, left = 0, others = 0, said[2] = {0, 0};
     const bool test = getenv("CORE_MEMORY") && sscanf(getenv("CORE_MEMORY"), "%lf,%lf", said, said + 1) == 2;       // for tests: GB that the chip may use, and that are free
     if (test) limit = said[0]*1e9;
     if (wanted > limit) fail("This model needs %.1f GB, and this Mac's graphics chip can use %.1f GB", wanted/1e9, std::max(0.0, limit)/1e9);
     // a program that has just ended may not have given everything back yet
     for (int i = 0; i < 20; ++i) {
-        left = test ? said[1]*1e9 : free_memory();
+        left = test ? said[1]*1e9 : free_memory(others);
         if (wanted <= left) return;
         if (!test) std::this_thread::sleep_for(std::chrono::milliseconds(150));
     }
+    if (others > 5e9) fail("This model needs %.1f GB, and only about %.1f GB can be freed at the moment. Other programs hold %.1f GB for the graphics chip, perhaps another large model. Ending that one helps", wanted/1e9, left/1e9, others/1e9);
     fail("This model needs %.1f GB, and only about %.1f GB can be freed at the moment. Closing other programs helps", wanted/1e9, left/1e9);
 }
 

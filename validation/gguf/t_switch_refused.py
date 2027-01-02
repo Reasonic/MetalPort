@@ -53,6 +53,8 @@ def falls_back(name, backend, model, draft, wanted, started=None, **env):
             t.check(now["engine"] == "llama.cpp" and wanted in (now["reason"] or ""), f"{name}: ready after {s.ready:.1f} s: {now}")
             t.check(len(text) > 60, f"{name}: llama.cpp answers in {now['mode']} mode: {text[:70]!r}")
             t.check(len(s.workers()) == 1, f"{name}: one worker is left")
+            line = next((x for x in s.said if "llama.cpp's engine answers, not MetalPort's own: " in x), "")
+            t.check(wanted in line, f"{name}: the server's log says so: {line!r}")
     except TimeoutError:
         t.check(False, f"{name}: every step within {STEP} s, all within {ALL} s")
         subprocess.run(["pkill", "-P", str(os.getpid())])          # the server. Its worker ends with it
@@ -64,6 +66,7 @@ def falls_back(name, backend, model, draft, wanted, started=None, **env):
 
 def main(backend, built, model, draft, *cases):
     signal.signal(signal.SIGALRM, too_long)
+    t.start_with = t.ALL_ON         # also where a line of modes.OWN_LINES is still off: else nobody would ask our own engine at all
     with tempfile.TemporaryDirectory(dir=Path(backend).resolve().parent) as tmp:
         tmp = Path(tmp)
         (tmp/"sitecustomize.py").write_text(PRETEND)
@@ -100,7 +103,7 @@ def main(backend, built, model, draft, *cases):
                 to.write(f.read(60 << 20))
                 to.truncate(os.path.getsize(model)//2)
             began = time.monotonic()
-            p = subprocess.run([sys.executable, "-m", "metalport", "gguf", "serve", "--backend", str(whole), "--model", str(cut), "--plugin", "dflash2", "--predictor", "draft", "--draft-model", draft,
+            p = subprocess.run([sys.executable, *t.start_with, "gguf", "serve", "--backend", str(whole), "--model", str(cut), "--plugin", "dflash2", "--predictor", "draft", "--draft-model", draft,
                                 "--mode", "fast", "--port", "0"], capture_output=True, text=True, timeout=STEP)
             said = p.stderr.strip().splitlines()[-4:]
             t.check(p.returncode not in (0, None) and p.returncode > 0 and time.monotonic() - began < 30 and any(x in p.stderr for x in ("incomplete", "damaged", "corrupted", "file bounds", "failed to load")), f"file: ended with {p.returncode} after {time.monotonic() - began:.1f} s: {said}")

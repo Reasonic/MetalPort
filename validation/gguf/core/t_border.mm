@@ -10,7 +10,7 @@
 //   fault    with two pieces in turns: one of them fails (CORE_FAULT=turn). An error within LIMIT_MS, and every later call fails
 //   product  with the Neural Engine: it fails twice at the first product of a prompt (CORE_FAULT=product), in an engine opened anew. The GPU reads alone from then on, also the rest of this prompt. The values as from the model
 //            directly with the same fault. Qwen4: the longest prompt, and the GPU calculates this product and all that follow. Muse: the second one, whose piece is given up. So both are as read by the GPU alone.
-//            After its rest the Neural Engine works again
+//            After its rest the Neural Engine works again. PRODUCT=0: without this, for an engine where the processor calculates such a product
 // Controls: a prompt with one other token has to have other values. CONTROL=place: the engine notes the wrong place of the state on purpose, which has to be seen.
 // CORE_TWO=N: two pieces in turns on the GPU from N tokens on. CORE_LONG=N with CORE_MODELS=FOLDER: with the Neural Engine, both sides. WAIT=SECONDS: most time for its models to load, 60. SHORT=1: only the values behind the prompts, and the faults. Ends with 1 if anything differs.
 #include "../../../metalport/gguf/core/engine_c.h"
@@ -188,7 +188,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     const Ids small = stretch(SHORT), other = stretch(OTHER + BLOCK);
     const bool two = getenv("CORE_TWO") || (getenv("CORE_LONG") && getenv("CORE_MODELS"));
     const size_t last = size_t(std::max_element(lengths.begin(), lengths.end()) - lengths.begin()), second = prompts.size() > 1 ? (last ? last - 1 : 1) : 0;
-    const bool moe = strstr(argv[2], "wen4"), failing = getenv("CORE_MODELS") && !getenv("CORE_TWO") && (!moe || getenv("CORE_LONG"));       // Muse takes the Neural Engine without CORE_LONG
+    const bool moe = strstr(argv[2], "wen4"), failing = !(getenv("PRODUCT") && !atoi(getenv("PRODUCT"))) && getenv("CORE_MODELS") && !getenv("CORE_TWO") && (!moe || getenv("CORE_LONG"));       // Muse takes the Neural Engine without CORE_LONG
     const size_t hurt = moe ? last : second, next = moe ? second : 0;       // the GPU alone needs 18 s for Muse's longest prompt
     std::vector<Left> right;
     directly(argv, prompts, right, failing, hurt, next);

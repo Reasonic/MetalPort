@@ -98,6 +98,7 @@ struct Model {
     virtual void ahead(const int32_t * /*text*/, size_t /*from*/, size_t /*count*/) {}         // the same for text[from] and following of any chat. Also while rounds are under way
     virtual void text(Chat &, int /*at*/, const int32_t * /*tokens*/, int /*count*/) {}         // tokens of the chat from place `at` on, if the model wants them. The same ones may come again
     virtual bool states() const { return false; }               // its chats keep states with two places (Check.turn)
+    virtual bool neural_helps() const { return false; }         // this Mac's Neural Engine can read long prompts along, if CORE_LONG asks for it
     virtual size_t place() const { return 0; }                  // bytes of one of these places, all layers together
     virtual void lend_states(Chat &, Span) {}                       // a chat without memory of its own gets its states here, for the submissions that come: place 0, and place 1 behind it
     virtual bool trees() const { return true; }                 // guesses of a round may be a tree. Without, its parts take the faster way for chains in rounds, and the writer must not make one
@@ -159,6 +160,8 @@ protected:
     virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses
 
     void expect(const char * front, const std::map<std::string, double> & values) const;        // the file's keys have to have these values
+    void expect(const char * front, const char * key, const std::vector<double> & list) const;  // the same for a list. It may be longer
+    void no_more(const std::vector<std::string> & fronts, int layers) const;                       // the file has no more layers than these, and outside of them only weights whose names begin so
     void fill(std::vector<Layer *> layers, Layer & end, const char * last);                     // each layer's list of weights. `last`: front of the names after the layers
     // What fill has found has to be exactly this: kernels read a weight without asking for its size or format, and one that nobody reads would be left out of the answer silently. types: "Q4_K" or
     // "Q8_0,Q5_K". group 0: every layer has it. 1 and 2: every layer has all of one of them and nothing of the other. 3: a layer has all of it or nothing

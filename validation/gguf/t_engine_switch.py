@@ -1,11 +1,14 @@
-"""The choice between the two engines of fast mode with a real model, through the real server: python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT
+"""The choice between the two engines of fast mode with a real model, through the real server: python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT [silent]
 
-BACKEND holds both (install-modes --own, or install_own). The Mac and the model have to be on the list modes.OWN_TESTED. About two minutes, needs the graphics chip.
+BACKEND holds both (install-modes --own, or install_own). If the line of this Mac and model in modes.OWN_LINES is still off, the servers
+of this trial alone have it on, and it says so. About two minutes, needs the graphics chip.
   auto      our own engine answers, and the status says so
   killed    its process is ended in the middle of an answer: this answer ends with an error, the next one comes from llama.cpp's engine, and the status says why
   broken    a kernel file is damaged: llama.cpp's engine answers from the start
   by hand   --fast-engine llama.cpp
-At no time may two workers run. Ends with 1 if anything is wrong.
+silent, alone, also about two minutes:
+            its process is halted in the middle of an answer: the server ends it after a minute, this answer ends with an error, and our own engine starts again
+At no time may two workers run, and except for that the server may never have to end a silent one. Ends with 1 if anything is wrong.
 """
 import http.client
 import json
@@ -22,6 +25,10 @@ from pathlib import Path
 
 ASK = "Name three uses of a hammer, one sentence each."
 faults = []
+PLAIN = ["-m", "metalport"]
+# The same program with every line of modes.OWN_LINES on: what a line will do can be tried before it is turned on
+ALL_ON = ["-c", "import sys\nfrom metalport.gguf import modes\nmodes.OWN_LINES = tuple((*line[:3], True) for line in modes.OWN_LINES)\nfrom metalport.__main__ import main\nsys.exit(main())"]
+start_with = PLAIN
 
 
 def check(good, what):
@@ -36,7 +43,7 @@ class Server:
         with socket.create_server(("127.0.0.1", 0)) as free:
             port = free.getsockname()[1]
         start = time.monotonic()
-        self.proc = subprocess.Popen([sys.executable, "-m", "metalport", "gguf", "serve", "--backend", backend, "--model", model, "--plugin", "dflash2", "--predictor", "draft",
+        self.proc = subprocess.Popen([sys.executable, *start_with, "gguf", "serve", "--backend", backend, "--model", model, "--plugin", "dflash2", "--predictor", "draft",
                                       "--draft-model", draft, "--context", "8192", "--mode", "fast", "--port", str(port), *more], stdout=subprocess.PIPE, stderr=self.log, text=True)
         line = self.proc.stdout.readline()
         self.said = [line.strip()]
@@ -100,6 +107,31 @@ class Server:
             check(False, "the server ends when asked to")
 
 
+def silent(backend, model, draft):
+    with Server(backend, model, draft) as s:
+        first = s.workers()
+        check(len(first) == 1 and s.status()["engine"] == "metalport" and len(s.answer()) > 60, f"our own engine answers: {first}")
+        start, halted = time.monotonic(), []
+        try:
+            status, text = s.ask("/v1/chat/completions", dict(messages=[dict(role="user", content="Write a long story.")], max_tokens=512, stream=True),
+                                 on_first=lambda: (halted.append(time.monotonic()), os.kill(first[0], signal.SIGSTOP)))
+        except OSError as exc:
+            text = str(exc)
+        took = time.monotonic() - (halted or [start])[0]
+        check("stopped answering" in text and "[DONE]" not in text, f"silent: this answer ends with an error: {text.strip().splitlines()[-1][:120]}")
+        check(bool(halted) and 55 < took < 80, f"silent: after {took:.1f} s")
+        now = s.status()
+        check(now["hangs"] == 1 and "no sign of life" in (now["message"] or {}).get("text", ""), f"silent: {now}")
+        start = time.monotonic()
+        text = s.answer()
+        check(len(text) > 60, f"silent: the next answer came after {time.monotonic() - start:.1f} s: {text[:80]!r}")
+        now, new = s.status(), s.workers()
+        check(now["engine"] == "metalport" and now["hangs"] == 1 and len(new) == 1 and new != first, f"silent: our own engine has started again: {new}, {now}")
+        check(s.most == 1, f"never more than one worker at once: {s.most}")
+    print("FAULTS:", faults if faults else "none")
+    return bool(faults)
+
+
 def main(backend, model, draft):
     with Server(backend, model, draft) as s:
         now, text = s.status(), s.answer()
@@ -118,6 +150,7 @@ def main(backend, model, draft):
         check("Now llama.cpp answers" in s.errors(), "killed: the log says so")
         check(len(s.answer("What is a saw for?")) > 20, "killed: and it goes on answering")
         check(s.most == 1, f"never more than one worker at once: {s.most}")
+        check(now["hangs"] == 0, "it never went silent")
     with tempfile.TemporaryDirectory(dir=Path(backend).parent) as tmp:
         broken = Path(tmp) / "backend"
         subprocess.run(["cp", "-Rc", backend, broken], check=True)
@@ -135,4 +168,11 @@ def main(backend, model, draft):
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:4]))
+    from metalport.gguf import engine, modes
+    why = modes.why_not_own(sys.argv[2], " ".join(engine._chip()[1:]), engine._macos())
+    if why and "not released yet" in why:
+        start_with = ALL_ON
+    elif why:
+        sys.exit("Our own engine is not for this Mac and model: " + why)
+    print("The line of this Mac and model is " + ("OFF, turned on for this trial only" if why else "on, as delivered"), flush=True)
+    sys.exit((silent if sys.argv[4:] == ["silent"] else main)(*sys.argv[1:4]))

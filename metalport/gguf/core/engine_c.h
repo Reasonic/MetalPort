@@ -41,6 +41,7 @@ typedef struct {
     uint64_t bytes[MP_KINDS];       /* of one token */
     uint64_t state;         /* bytes of a chat's state. 0: this model has none */
     uint64_t saved;         /* bytes of a copy of it */
+    int32_t neural;         /* 1: on this Mac the Neural Engine can help this model with long prompts, if CORE_LONG asks for it. `piece` grows when it is ready. 0: it is never used */
 } mp_info;
 
 /* kernels: the folder with the engine's .metal files. model and draft: GGUF files. draft NULL: answers without guesses, one row a round. models: a folder of Core ML models, with which
@@ -59,7 +60,7 @@ const char * mp_notes(const mp_engine *);       /* kernel files that don't compi
    has no more, and then mp_take has failed without harm. */
 typedef struct { void * at; uint64_t place; } mp_piece;
 int mp_take(mp_engine *, uint64_t bytes, mp_piece * to);
-int mp_give(mp_engine *, const mp_piece *);
+int mp_give(mp_engine *, const mp_piece *);     /* macOS has it back at once, or if something of the same chat is under way, when all of that has been waited for */
 
 /* A whole block, copied before anything else of the same piece or round happens, and after all that is under way.
    Several copies happen one after the other, as they stand here: a state can be saved and then get another chat's tokens in one call. What a copy of a state has written, no other one of the same call may touch.

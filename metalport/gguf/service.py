@@ -11,7 +11,7 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
 
-from .engine import CHOICE, REASONING, Stop, _messages, _positive, token_choice
+from .engine import CHOICE, NO_ROOM, REASONING, Silent, Stop, _messages, _positive, no_room, token_choice
 
 
 # Settings that many programs send with every request, with the values that change nothing here.
@@ -139,6 +139,23 @@ def usage(result):
     )
 
 
+def log_line(stats):
+    """One answer in numbers for the server's log, never its text. Empty for the worker on llama.cpp, which doesn't time its rounds."""
+    if "rounds_ms" not in stats:
+        return ""
+    made, rounds = stats["predicted_n"], stats["rounds"]
+    rows = sum(int(k) * n for k, n in stats["widths"].items())
+    right = max(0, stats["accepted_n"] - stats["markup_n"])  # without the silent beginning, which is checked with the prompt
+    each = max(rounds, 1)
+    return (
+        f"answer: prompt={stats['prompt_n']} kept={stats['cache_n']} first_ms={stats['first_ms']:.0f} tokens={made} rounds={rounds} "
+        f"rows_a_round={rows / each:.2f} ms_a_round={stats['rounds_ms'] / each:.2f} "
+        f"from_draft={right / max(made, 1):.1%} guesses_right={right / max(rows - rounds, 1):.1%} "
+        f"shared_rounds={stats['shared_rounds']} write_ms={stats['decode_ms']:.0f} "
+        f"above_limit_mb={stats['above_bytes'] / 1e6:.0f}\n"
+    )
+
+
 class UntilGone(Stop):
     """Stops an answer when its client hangs up, also while the prompt is read and nothing is sent yet. close() ends the watch."""
 
@@ -184,7 +201,9 @@ class ChatHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def failed(self, exc, code, message, started=False):
-        """The reason goes to the terminal of the server, not to the client."""
+        """The reason goes to the terminal of the server, not to the client. Only that the memory is taken is told there too: the user can do something about it."""
+        if no_room(exc):
+            code, message = 503, NO_ROOM
         print(message + ": " + str(exc), file=sys.stderr, flush=True)
         error = dict(error=dict(message=message, type="server_error"))
         try:
@@ -210,7 +229,8 @@ class ChatHandler(BaseHTTPRequestHandler):
             )
         elif self.path == "/v1/engine":
             engine = self.server.engine
-            self.reply(200, dict(object="engine", engine=engine.engine_name, mode=engine.mode, reason=engine.engine_reason, left_out=engine.left_out))
+            self.reply(200, dict(object="engine", engine=engine.engine_name, mode=engine.mode, reason=engine.engine_reason, left_out=engine.left_out,
+                                 switched_off=list(engine.switched_off), hangs=engine.hangs, message=engine.messages.last if engine.messages else None))
         else:
             self.send_error(404)
 
@@ -331,10 +351,12 @@ class ChatHandler(BaseHTTPRequestHandler):
             if not started:
                 self.reply(400, dict(error=dict(message=str(exc))))
         except RuntimeError as exc:
-            self.failed(exc, 500, "Local generation failed", started)
+            self.failed(exc, 500, "The engine stopped answering and was ended. Ask again" if isinstance(exc, Silent) else "Local generation failed", started)
         finally:
             stop.close()
             engine.last_result = None
+            sys.stderr.write(log_line(result.get("stats", {})))
+            sys.stderr.flush()
 
 
 # The address the server listens on.
@@ -383,6 +405,7 @@ def make_server(engine, port, reasoning="auto"):
     server = (ManyServer if engine.several else ChatServer)((HOST, port), ChatHandler)
     server.engine = engine
     server.reasoning = reasoning
+    engine.listen(lambda line: print("MetalPort's own engine: " + line, file=sys.stderr, flush=True))
     return server
 
 

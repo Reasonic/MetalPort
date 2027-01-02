@@ -25,7 +25,9 @@ using Clock = std::chrono::steady_clock;
 inline double ms(Clock::time_point from) { return std::chrono::duration<double,std::milli>(Clock::now()-from).count(); }
 inline void check(bool ok, const char * message) { if (!ok) throw std::runtime_error(message); }
 
+inline Clock::time_point said_at = Clock::now();     // when the last line went out
 inline void send(const Json & value) {
+    said_at = Clock::now();
     std::cout << value.dump(-1,' ',false,Json::error_handler_t::replace) << std::endl;
 }
 

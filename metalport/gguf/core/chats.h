@@ -5,6 +5,9 @@
 // the same blocks. Only a block of a single chat may be written, so the first row in a shared one comes with a copy (Copy), which the
 // engine puts in front of the same submission.
 //
+// Some models also mix all tokens into a state of fixed size. Such a chat can only go on from places where a copy of its state was kept (`mark`), so each
+// point has one, as a block of a kind of its own. Who makes the copies is machine.h.
+//
 // Nothing here knows Metal, a model, or the order inside a block. One thread uses a store: leases end there too, not in a handler of the
 // system. Submissions run one after the other, in the order in which they were sent.
 #pragma once
@@ -17,6 +20,7 @@
 #include <string>
 #include <tuple>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace around {
@@ -41,7 +45,8 @@ struct Chats {
         ~Block() { store.back(*this); }
     };
     using Held = std::shared_ptr<Block>;
-    struct Point { int at; bool fork; };    // fork: where another chat with the same beginning left this one
+    struct Point { int at; bool fork; Held state = {}; };   // fork: where another chat with the same beginning left this one. state: the copy, if the model has states
+    struct Step { int at; Ids ids; };   // tokens that the chip got in one piece or round, behind `at` others
     struct Chat {
         Ids ids;                        // the text of the valid rows
         std::string salt;               // only requests with the same one may go on from this text
@@ -51,7 +56,10 @@ struct Chats {
         uint64_t used = 0;              // when, for the order of leaving
         std::string file;               // chat_files.h: where it is kept, and whether nothing is left to write
         bool written = false;
+        Held start;                     // the copy that its state has to come from before it goes on
         std::vector<float> learned;     // what the draft learned from this text. Only guesses depend on it
+        size_t above = 0;               // bytes above the limit that it was given since it began, at most one copy
+        std::vector<Step> steps;        // how the text was read, if somebody wants to know (Worker::NOTE). Of a step's tokens the chat may have kept only the first
         int length() const { return int(ids.size()); }
     };
     struct Copy { Held from, to; int rows; };       // the first rows of a block
@@ -62,21 +70,29 @@ struct Chats {
 
     static constexpr int POINTS = 2;    // the last prompt's end, and the one before it
     static constexpr int FORK = 256;    // shorter common beginnings are not worth a point
+    static constexpr int BACK = 32;     // a copy may also go on from a few tokens before its place: not more than this
 
     const std::vector<Kind> kinds;
     const int tokens;                   // of a block
+    size_t beside = 0;                  // bytes of it that running chats need for their states, see lay_aside()
     size_t limit;                       // change it with bound()
     const std::function<Piece(size_t)> take;        // memory for a block. at == nullptr: there is none
     const std::function<void(Piece, size_t)> give;
+    size_t mark = 0;                    // bytes of a copy of a state. 0: this model has none
+    std::function<bool(const Point &, int)> reaches = [](const Point &, int) { return false; };    // whether this copy can go on from so many tokens
+    // Who makes the copies says: lets go of copies that are still to be made and that nobody wants any more. Whether there were some.
+    std::function<bool()> unneeded = [] { return false; };
+    std::function<bool()> busy = [] { return true; };       // whether something is under way, so that blocks which leave come back by themselves
     size_t total = 0, leaving = 0;      // bytes of all blocks that exist (of chats, lent, spare), and of those that only the chip still holds
     std::list<Chat> list;               // a chat may leave as soon as it rests, so nobody keeps a pointer to it from then on
 
     Chats(std::vector<Kind> k, int n, size_t most, std::function<Piece(size_t)> t, std::function<void(Piece, size_t)> g) :
-        kinds(std::move(k)), tokens(n), limit(most), take(std::move(t)), give(std::move(g)), spare(kinds.size()) {}
+        kinds(std::move(k)), tokens(n), limit(most), take(std::move(t)), give(std::move(g)), spare(kinds.size()+1) {}
     Chats(const Chats &) = delete;
     ~Chats() { for (auto & c : list) release(c); list.clear(); drop_spare(); }      // only after the last lease
 
-    size_t size(int kind) const { return kinds[kind].bytes*tokens; }
+    size_t size(int kind) const { return kind == marks() ? mark : kinds[kind].bytes*tokens; }
+    int marks() const { return int(kinds.size()); }         // the kind of copies
 
     // Whether row n sees a row of block i.
     bool seen(size_t kind, int i, int n) const { return first(kind,n) < (i+1)*tokens && i*tokens < n; }
@@ -89,8 +105,11 @@ struct Chats {
     // How much of a prompt a text with these points and blocks can give. At least the last token is left to read. same: how far both are alike.
     template <class Has> int reach(const Ids & text, const std::vector<Point> & points, const Ids & ids, Has has, int & same) const {
         same = std::min(int(std::mismatch(text.begin(),text.end(),ids.begin(),ids.end()).first-text.begin()),int(ids.size())-1);
-        int at = complete(same,has) ? same : 0;
-        for (const auto & p : points) if (p.at <= same && p.at > at && complete(p.at,has)) at = p.at;
+        int at = !mark && complete(same,has) ? same : 0;
+        for (const auto & p : points) {
+            if (mark) { for (int n = std::min(same,p.at); p.state && n > at && n > p.at-BACK; --n) if (reaches(p,n) && complete(n,has)) at = n; }
+            else if (p.at <= same && p.at > at && complete(p.at,has)) at = p.at;
+        }
         return at;
     }
 
@@ -98,8 +117,20 @@ struct Chats {
     // more. What the chip gives back then goes to the system, and a running chat gets no more room.
     bool bound(size_t most) {
         limit = most;
-        while (total-leaving > limit && give_up(nullptr,[](size_t) { return 0; })) {}
-        return total <= limit;
+        while (total-leaving > left() && give_up(nullptr,[](size_t) { return 0; })) {}
+        unneeded();
+        return total <= left();
+    }
+    size_t left() const { return limit-std::min(limit,beside); }
+    // So many bytes of the limit are for something else from now on. Chats that rest leave for it. False: what runs needs too much, and nothing has changed but that.
+    bool lay_aside(size_t bytes) {
+        const size_t before = std::exchange(beside,bytes);
+        if (bytes <= before) return true;
+        while (total-leaving > left() && give_up(nullptr,[](size_t) { return 0; })) {}
+        unneeded();
+        if (bytes < limit && total <= left()) return true;
+        beside = before;
+        return false;
     }
 
     // How many tokens open() would find here. A file may have more.
@@ -112,8 +143,10 @@ struct Chats {
         const int fork = same-kept >= FORK ? same : 0;
         // A later question of the same chat takes it over. Otherwise the two only begin alike.
         if (from && !from->running && !from->fixed && std::any_of(from->points.begin(),from->points.end(),[&](const Point & p) { return !p.fork && p.at <= kept; })) {
+            from->start = copy_at(*from,kept);
             cut(*from,kept);
             from->running = true;
+            from->above = 0;
             from->used = ++clock;
             return {from,kept,fork};
         }
@@ -124,7 +157,9 @@ struct Chats {
         c.blocks.resize(kinds.size());
         if (from) {
             c.ids.assign(ids.begin(),ids.begin()+kept);
+            for (const auto & s : from->steps) if (s.at < kept) c.steps.push_back(s);
             c.learned = from->learned;
+            c.start = copy_at(*from,kept);
             for (size_t k = 0; k < kinds.size(); ++k) {
                 c.blocks[k].resize((kept+tokens-1)/tokens);
                 for (size_t i = first(k,kept)/tokens; i < c.blocks[k].size(); ++i) hold(c.blocks[k][i],from->blocks[k][i]);
@@ -189,21 +224,45 @@ struct Chats {
     // These rows, which were sent, belong to the text now. Of guesses only those that were right: the next rows are written over the others.
     void accept(Chat & c, const int32_t * ids, int n) { c.ids.insert(c.ids.end(),ids,ids+n); if (n) c.written = false; tidy(c); }
 
-    // The chat may go back to its present end later.
-    void point(Chat & c, bool fork = false) {
+    // The chat may go back to its present end later. With states: where its copy has to go, before the chat goes on. nullptr: it is there already, or there
+    // is no room, and then no point.
+    Held point(Chat & c, bool fork = false) {
         const int n = c.length();
         auto & p = c.points;
-        p.erase(std::remove_if(p.begin(),p.end(),[&](const Point & x) { return x.at >= n; }),p.end());
+        forget(c,[&](const Point & x) { return x.at > n || (x.at == n && !x.state); });
+        if (!p.empty() && p.back().at == n) { p.back().fork &= fork; return nullptr; }
         const auto alike = [&](const Point & x) { return x.fork == fork; };
-        if (std::count_if(p.begin(),p.end(),alike) >= (fork ? 1 : POINTS)) p.erase(std::find_if(p.begin(),p.end(),alike));
+        bool full = std::count_if(p.begin(),p.end(),alike) >= (fork ? 1 : POINTS);
+        const auto replace = [&] { if (!std::exchange(full,false)) return; const int old = std::find_if(p.begin(),p.end(),alike)->at; forget(c,[&](const Point & x) { return x.at == old && x.fork == fork; }); };
+        Held to;
+        if (mark) {
+            // An older copy goes only if the new one surely gets a place.
+            const auto own = [](const Point & x) { return x.state && x.state.use_count() == 1 && x.state->users == 1; };       // its block is free as soon as this point goes
+            if (full && total <= left() && own(*std::find_if(p.begin(),p.end(),alike))) replace();
+            const auto step = [&](bool enough) {
+                if (unneeded() || give_up(&c,[](size_t) { return 0; })) return true;
+                const size_t gives = mark*size_t(std::count_if(p.begin(),p.end(),own));
+                if (!gives || (enough && total+mark-gives > left())) return false;
+                const Block * oldest = std::find_if(p.begin(),p.end(),own)->state.get();
+                forget(c,[&](const Point & x) { return x.state.get() == oldest; });
+                full = full && std::count_if(p.begin(),p.end(),alike) >= (fork ? 1 : POINTS);
+                return true;
+            };
+            while (spare[marks()].empty() && total+mark > left()) if (!step(true)) { tidy(c); return nullptr; }
+            while (!(to = make(marks()))) if (!step(false)) { tidy(c); return nullptr; }
+        }
+        replace();
         p.push_back({n,fork});
+        hold(p.back().state,to);
         tidy(c);
+        return to;
     }
     // Back to a place that is usable.
     void cut(Chat & c, int n) {
         if (n < c.length()) c.written = false;
         c.ids.resize(n);
-        while (!c.points.empty() && c.points.back().at > n) c.points.pop_back();
+        while (!c.steps.empty() && c.steps.back().at >= n) c.steps.pop_back();
+        forget(c,[&](const Point & p) { return p.at > n; });
         const size_t most = (n+tokens-1)/tokens;
         for (auto & k : c.blocks) {
             for (size_t i = most; i < k.size(); ++i) drop(k[i]);
@@ -211,13 +270,30 @@ struct Chats {
         }
         tidy(c);
     }
+    // All of it goes, and its text will be read again from the beginning. Only when nothing of it is under way.
+    void anew(Chat & c) { release(c); c.ids.clear(); c.blocks.assign(kinds.size(),{}); c.written = false; c.learned.clear(); c.steps.clear(); }
     // The answer is out or was stopped, and nothing of this chat is under way. Blocks that only wrong guesses needed go.
-    void rest(Chat & c) { cut(c,c.length()); c.running = false; c.used = ++clock; }
+    void rest(Chat & c) { cut(c,c.length()); c.start = nullptr; c.running = false; c.used = ++clock; }
     void close(Chat & c) { release(c); list.remove_if([&](const Chat & x) { return &x == &c; }); }
     // All chats that rest, and what nobody uses: the user wants it, or memory is short.
     void clear() {
         for (auto i = list.begin(); i != list.end();) if (i->running || i->fixed) ++i; else { release(*i); i = list.erase(i); }
         drop_spare();
+    }
+
+    // One step for a Mac whose memory is short: the blocks nobody uses, and the chat that rested longest, one with a file before one without. The chat used
+    // last stays, because its next question is the likeliest. How many chats went.
+    int thin() {
+        drop_spare();
+        Chat * newest = nullptr, * oldest = nullptr;
+        for (auto & c : list) if (!c.running && !c.fixed) {
+            if (!newest || c.used > newest->used) newest = &c;
+            if (!oldest || std::make_pair(!c.written,c.used) < std::make_pair(!oldest->written,oldest->used)) oldest = &c;
+        }
+        if (oldest == newest && oldest) for (auto & c : list) if (!c.running && !c.fixed && &c != newest && (oldest == newest || c.used < oldest->used)) oldest = &c;
+        if (!oldest || oldest == newest) return 0;
+        close(*oldest);
+        return 1;
     }
 
     int resting() const { return int(std::count_if(list.begin(),list.end(),[](const Chat & c) { return !c.running && !c.fixed; })); }
@@ -238,6 +314,22 @@ private:
         }
         return from;
     }
+    // The copy for so many tokens, nullptr without states.
+    Held copy_at(const Chat & c, int n) const {
+        if (mark) for (const auto & p : c.points) if (p.state && p.at >= n && p.at < n+BACK && reaches(p,n)) return p.state;
+        return nullptr;
+    }
+    template <class F> void forget(Chat & c, F which) {
+        for (size_t i = 0; i < c.points.size();) if (!which(c.points[i])) ++i; else { drop(c.points[i].state); c.points.erase(c.points.begin()+i); }     // asked once: dropping changes the point
+    }
+    // A chat that runs gives up its oldest copy rather than wait for room. Not the one that it still has to begin with: that would free nothing.
+    bool shorten(Chat & c) {
+        const auto i = std::find_if(c.points.begin(),c.points.end(),[&](const Point & p) { return p.state && p.state != c.start; });
+        if (i == c.points.end()) return false;
+        const Block * oldest = i->state.get();
+        forget(c,[&](const Point & p) { return p.state.get() == oldest; });
+        return true;
+    }
     int first(size_t kind, int n) const { return kinds[kind].window ? std::max(0,n-kinds[kind].window+1) : 0; }     // the first row that row n sees
     void hold(Held & place, const Held & b) { place = b; if (b) ++b->users; }
     void drop(Held & place) {
@@ -245,14 +337,14 @@ private:
         if (!--place->users && place.use_count() > 1) { place->leaving = true; leaving += size(place->kind); }
         place.reset();
     }
-    void release(Chat & c) { for (auto & k : c.blocks) for (auto & b : k) drop(b); }
+    void release(Chat & c) { for (auto & k : c.blocks) for (auto & b : k) drop(b); for (auto & p : c.points) drop(p.state); c.points.clear(); c.start = nullptr; }
     void back(Block & b) {
         if (b.leaving) leaving -= size(b.kind);
         spare[b.kind].push_back(b.piece);
-        if (total > limit) drop_spare(b.kind);
+        if (total > left()) drop_spare(b.kind);
     }
     void drop_spare(int kind) { give(spare[kind].back(),size(kind)); spare[kind].pop_back(); total -= size(kind); }
-    void drop_spare() { for (size_t k = 0; k < kinds.size(); ++k) while (!spare[k].empty()) drop_spare(k); }
+    void drop_spare() { for (size_t k = 0; k < spare.size(); ++k) while (!spare[k].empty()) drop_spare(int(k)); }
     Held make(int kind) {
         Piece p;
         if (!spare[kind].empty()) { p = spare[kind].back(); spare[kind].pop_back(); }
@@ -266,6 +358,7 @@ private:
         std::unordered_set<const Block *> held;
         size_t bytes = 0;
         for (auto & c : list) if (&c == &self || c.fixed) for (auto & k : c.blocks) for (auto & b : k) if (b && held.insert(b.get()).second) bytes += size(b->kind);
+        for (auto & c : list) if (c.fixed) for (auto & p : c.points) if (p.state && held.insert(p.state.get()).second) bytes += mark;
         for (size_t k = 0; k < kinds.size(); ++k) bytes += size(k)*need(k);
         return bytes <= limit;
     }
@@ -279,26 +372,33 @@ private:
         }
     }
     // New blocks of each kind, as many as need(kind) says, within the limit.
-    template <class F> Room reserve(const Chat & c, F need, bool sent, std::vector<std::vector<Held>> & fresh) {
+    template <class F> Room reserve(Chat & c, F need, bool sent, std::vector<std::vector<Held>> & fresh) {
         for (bool enough = false; !enough;) {
             size_t more = 0;
             for (size_t k = 0; k < kinds.size(); ++k) more += size(k)*std::max(0,need(k)-int(spare[k].size()));
-            if (total+more > limit) {
-                if (total-leaving+more <= limit) return Room::later;
-                if (!give_up(&c,need)) return sent || fits(c,need) ? Room::later : Room::never;
-                continue;
+            if (total+more > left()) {
+                if (unneeded()) continue;
+                const bool coming = sent || busy();
+                if (coming && total-leaving+more <= left()) return Room::later;
+                if (give_up(&c,need) || shorten(c)) continue;
+                const bool may = sent || fits(c,need);
+                if (!may || coming || others_run(c)) return may ? Room::later : Room::never;
+                // It is alone and nothing is under way, so nobody would ever make room. What is too much is the copy that it begins with. That leaves with the very next
+                // piece, and until then the limit is exceeded by this one copy.
+                c.above = std::max(c.above,total+more-left());
             }
             enough = true;
             for (size_t k = 0; k < kinds.size() && enough; ++k)
                 for (int m = need(k); m > 0 && enough; --m) { Held b = make(k); enough = bool(b); if (b) fresh[k].push_back(std::move(b)); }
             if (enough) break;
             for (auto & f : fresh) f.clear();           // the system has no more: spare blocks again, and whatever can go makes room
-            if (!give_up(&c,need)) return leaving || sent || others_run(c) ? Room::later : Room::never;
+            if (!unneeded() && !give_up(&c,need) && !shorten(c)) return (leaving && busy()) || sent || others_run(c) ? Room::later : Room::never;
         }
         return Room::ready;
     }
     // One step to more room: spare blocks of a kind that is not needed, older points of a resting chat, a resting chat. False: nothing is left.
     template <class F> bool give_up(const Chat * self, F need) {
+        if (!spare[marks()].empty()) { drop_spare(marks()); return true; }
         for (size_t k = 0; k < kinds.size(); ++k) if (int(spare[k].size()) > need(k)) { drop_spare(k); return true; }
         Chat * oldest = nullptr, * points = nullptr;
         for (auto & c : list) {
@@ -306,7 +406,7 @@ private:
             if (!oldest || c.used < oldest->used) oldest = &c;
             if (c.points.size() > 1 && (!points || c.used < points->used)) points = &c;
         }
-        if (points) { points->points.erase(points->points.begin(),points->points.end()-1); tidy(*points); return true; }
+        if (points) { const int newest = points->points.back().at; forget(*points,[&](const Point & p) { return p.at != newest; }); tidy(*points); return true; }
         if (!oldest) return false;
         close(*oldest);
         return true;
