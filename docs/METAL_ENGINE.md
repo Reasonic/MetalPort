@@ -28,28 +28,43 @@ The Neural Engine calculates two products of every layer that has them, and the 
 
 | Prompt, M4 Max | GPU alone | Both together |
 |---|---:|---:|
-| 1,060 tokens | 669 ms | 521 ms |
-| 3,900 tokens | 2,432 ms | 1,878 ms |
+| 300 tokens | 200 ms | 195 ms |
+| 400 tokens | 256 ms | 234 ms |
+| 600 tokens | 369 ms | 318 ms |
+| 1,060 tokens | 661 ms | 517 ms |
+| 3,900 tokens | 2,427 ms | 1,875 ms |
 
-These times are for the engine alone, without a server and without the draft model. "Both together" is the middle of two runs, "GPU alone" is one run.
+These times are for the engine alone, without a server and without the draft model, with prompts right behind each other. Each is the middle of seven runs. The last line is the mean of two, each the second prompt after a start.
+
+**From which length.** The program uses both chips from 600 new tokens on. In this test both together were faster from 300 on, but the first prompt after a pause hasn't been timed yet.
 
 **What is rounded.** The Neural Engine gets these weights as INT8, with one step for each output, and the inputs with 15 bits. The two products are the delta net's input (30 layers) and the attention's queries (10 layers).
 
-**What that costs in accuracy.** Measured with the delta net's product only. The version that also has the attention's queries hasn't been measured yet.
+**What that costs in accuracy.** Change of perplexity against llama.cpp, with one standard error. Four texts, each read once, with 3,000 scored tokens each. 3,000 tokens stand in front of the scored ones:
 
-| Perplexity against llama.cpp, 3,000 tokens, four texts | Change | With two standard errors |
+| Text | Both together | GPU alone |
 |---|---:|---:|
-| All together | -0.12% | +0.42% |
-| Code | +0.05% | +0.47% |
-| Docs | +0.40% | +1.34% |
-| German | +0.67% | +1.64% |
-| Thai | -1.57% | -0.65% |
+| All four | +0.36 ± 0.21% | +0.21 ± 0.20% |
+| Code | -0.01 ± 0.23% | +0.01 ± 0.27% |
+| Docs | +0.27 ± 0.47% | +0.61 ± 0.47% |
+| German | +0.11 ± 0.26% | -0.15 ± 0.22% |
+| Thai | +1.06 ± 0.58% | +0.38 ± 0.56% |
 
-Our limit is +1% with two errors, for all texts together. Docs and German alone are above it, so for them these texts can't rule out a loss of more than 1%.
+Our limit is +1% with two standard errors, for all texts together:
+
+| Prompt | Both together, with two errors | GPU alone, with two errors |
+|---|---:|---:|
+| 300 tokens | +0.61% | +0.54% |
+| 3,000 tokens | +0.77% | +0.61% |
+| 3,000 tokens, read in two parts | +0.84% | +0.44% |
+
+**Thai is the weak spot.** By itself it is above 1% behind 3,000 tokens, and +1.39 ± 0.85% when the prompt is read in two parts. The difference to the GPU alone is less than two errors, so this test can't say whether the Neural Engine causes it. A larger Thai test is planned.
+
+**What we compare with.** llama.cpp rounds too. Read in pieces of 16 tokens instead of 2,048, almost every score changes a little, and the perplexity of a single text by up to 0.6%. So we compare with the mean of these two readings. Against the one in pieces of 2,048 alone, the three figures with two errors are +0.77%, +0.82% and +0.91%. Cutting the prompt at another place changes nothing in llama.cpp: none of 12,000 scores differed (German and docs).
 
 **The first word can differ from the GPU's.** In our test of 3,900 tokens it did, and there the choice was nearly a tie: 24.3% against 20.3% on the GPU alone. When the GPU alone cut the same prompt in other places, both words had exactly the same score. With 2,000 tokens the first word differed too, but we didn't note how close that one was.
 
-**Memory.** At its peak the process takes 291 MB more than with the GPU alone, again with the delta net's product only.
+**Memory.** At its peak the engine takes 288 MB more than with the GPU alone. In the finished worker, kept chats and the Neural Engine together take 0.82 GB beside the running chat, and our limit is 1.0 GB. The whole Mac used up to 1.09 GB more, as macOS counts a part of it outside of the process.
 
 **Stopping.** A stop takes effect between two calls. The longest call took 1.04 s.
 
