@@ -39,7 +39,7 @@ ENGINES = (AUTO, METALPORT, LLAMA)
 # Where auto takes our own: chip, architecture, general.file_type, on or off. Each line goes by itself and is turned on once its checks have passed, see docs/NATIVE_ENGINE.md.
 # If anything wrong is found later, turning its line off gives that Mac and model back to llama.cpp's engine.
 OWN_LINES = (
-    ("M4 Max", "muse-glimmer", 14, False),
+    ("M4 Max", "muse-glimmer", 14, True),
     ("M5", "muse-glimmer", 14, False),
     ("M4 Max", "qwen4exp", 30, False),
 )

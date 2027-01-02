@@ -13,7 +13,7 @@ Run a GGUF model on your own Mac, with faster reading of long prompts on an M5. 
 
 - **Use exact mode.** It is the default and gives the scores of llama.cpp. The check before this release used Qwen3.5 in Q4_K_M format. Test other models yourself with `--verify`, as shown below.
 - **Fast mode is an experiment.** It rounds numbers and its answer quality was only tested with Qwen4. In chats it was measurably farther from llama.cpp on an M5 (perplexity +0.75%, upper end with two standard errors +0.97%) and hardly on an M4 Max (+0.09%, upper end +0.21%), so use exact mode if you need the original's answers. [The measurements](NATIVE_ENGINE.md#accuracy-in-chats)
-- **One user, one Mac.** The server answers one request at a time, has no login and accepts connections from the same Mac only. Do not put it on a network.
+- **One user, one Mac.** The server answers one request at a time (up to eight with [our own engine](NATIVE_ENGINE.md#metalports-own-engine), which fast mode takes for Muse Glimmer on an M4 Max), has no login and accepts connections from the same Mac only. Do not put it on a network.
 
 ## Install
 

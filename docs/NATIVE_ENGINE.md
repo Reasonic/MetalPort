@@ -175,7 +175,7 @@ with Engine(model, backend=backend, mode="fast") as engine:     # or "auto"
 
 In fast mode two engines can answer. One is built on llama.cpp, and exact mode always uses it. The other is our own, written from scratch for Metal. It runs the model, the draft and the chats itself, and takes only the tokenizer and the chat templates from llama.cpp.
 
-**This is not released yet.** It is the state of the branch `metalport/new-engine`. It becomes the default for each chip and model by itself, as soon as it is better there than llama.cpp's engine and these have passed: right answers, nothing mixed between chats, no crash or hang after stopped answers, memory within its limit, the way back, and the older server tests. What else is missing is [named below](#what-is-checked-and-what-is-not).
+**It is turned on step by step.** The table below says where it is the default now. It becomes the default for each chip and model by itself, as soon as it is better there than llama.cpp's engine and these have passed: right answers, nothing mixed between chats, no crash or hang after stopped answers, memory within its limit, the way back, and the older server tests. What else is missing is [named below](#what-is-checked-and-what-is-not).
 
 | `--fast-engine` | What answers in fast mode |
 |---|---|
@@ -185,7 +185,7 @@ In fast mode two engines can answer. One is built on llama.cpp, and exact mode a
 
 | Taken by `auto`, from macOS 26 on | M4 Max | M5 |
 |---|---|---|
-| Muse Glimmer Q4_K | not yet | not yet |
+| Muse Glimmer Q4_K | yes | not yet |
 | Qwen4 IQ4_XS | not yet | no: it reads long prompts slower than llama.cpp's engine (measured with an earlier build: 19 against about 2.8 s for 3,900 tokens) |
 
 Each entry is one line in `OWN_LINES` in `metalport/gguf/modes.py`, turned on or off alone.
@@ -220,6 +220,8 @@ For our own engine these parser messages are turned off. In a check with Muse Gl
 
 Its process has always ended before llama.cpp's engine loads the model, so the model is never in memory twice.
 
+llama.cpp's engine in this delivery is the build `backend30c` of 1 January 2027: llama.cpp b13044 with MetalPort's kernels, the same that answers on all other Macs and models in fast mode. The trials with both engines behind the real server used it. The hash of its worker starts with `6897eaab8f63`.
+
 **What is new with it**
 - Up to eight requests at once. With llama.cpp's engine they wait for each other.
 - `temperature`, `top_p`, `top_k`, `seed` and `stop` in a request.
@@ -229,7 +231,7 @@ Its process has always ended before llama.cpp's engine loads the model, so the m
 - drafting with a model's own predictor (`--plugin qwen4-mtp`), lookup, or no drafting
 - `--depth`, `--draft-sure`, `--batch`, `--cache-mb`, `--shared-mb`, `--gpu-select`
 
-**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). On an M4 Max that was really short of memory, with the engine from 0ca8649, macOS gave its first warning after the test had taken 10.5 GB. Kept chats then went about one a second, from 566 to 226 MB. All 11 answers before, during and after the warning were right: each named its own chat's word and no other chat's (one run). This test ran without the Neural Engine, which takes memory of its own, so it is repeated with it. Chats that had left were read again from the start. How much slower that is was not measured. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
+**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). On an M4 Max that was really short of memory, with the engine from 0ca8649, macOS gave its first warning after the test had taken 10.5 GB. Kept chats then went about one a second, from 566 to 226 MB. All 11 answers before, during and after the warning were right: each named its own chat's word and no other chat's (one run). That run had no Neural Engine, which takes memory of its own, so it was repeated with it. Then the warning came after 8.5 GB, kept chats went from 763 to 226 MB, and again all 11 answers were right (one run). Chats that had left were read again from the start. How much slower that is was not measured. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
 
 It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
 
@@ -243,6 +245,29 @@ python -m validation.gguf.install_own "$backend" "$own" "$new_backend" "$qwen4_m
 The last folder holds the seven Core ML models that our engine takes for long prompts of Qwen4 on an M4 Max. Leave it out for Muse Glimmer alone. Three of them have the names of other models that llama.cpp's engine uses, so our engine gets its own set in `own/share`: a copy of the fast mode's models with these seven in front. That takes about 2 MB, and its label covers every file. Without the seven, answers stay right but long prompts are read more slowly, and the start says so.
 
 `metalport gguf install-modes` takes it with `--own "$own"`. It lies in a folder of its own, `own`, and nothing else in the backend changes. Its kernels are source files that macOS compiles at start.
+
+**What to expect from Muse Glimmer on an M4 Max**, where our own engine is on. Speed first, one request at a time, through each program's local server, against Splash 1.9.3: 12 questions in three rounds with the order changed, 256 tokens for each answer, on 1 January 2027.
+
+| Mean of 12 questions | Our own engine | Splash 1.9.3 |
+|---|---:|---:|
+| Writing | 89.9 to 91.0 tokens/s | 74.3 to 74.4 tokens/s |
+| First word, 178 to 286 tokens, one of 1,002 | 0.38 s | 1.05 s |
+| Whole answer | 3.15 to 3.18 s | 4.44 s |
+
+Our time to the first word is shorter partly because the beginning that the chat template adds to every question, 149 tokens, is already in memory. These rounds ran with an early build of that morning. With the build that is turned on, rounds like these were not repeated. Long questions were measured with it, see [the table below](#long-prompts-neural-engine).
+
+**Known weak points there:**
+- Long new questions wait longer than with llama.cpp's engine when several requests run at once: with six at once, 32 s instead of 17 s (medians).
+- Answers can stop for 0.6 to 0.7 s when several run at once. Our goal is 0.5 s.
+- An answer can choose another word at a near tie when other requests are answered at the same time.
+- It needs more free memory: 17.5 GB, and 3 GB stay free beside that. Otherwise llama.cpp's engine answers.
+- A second large model in memory: our engine then refuses to start, and what llama.cpp's engine does in that place was not measured to the end.
+- With `--chats-mb 0` and a context above about 35,000 tokens, it could refuse a very long question.
+- If a Core ML model for long questions is damaged, the graphics chip should read alone. That is read from the code, not tested.
+- If the chip ever makes an error in the middle of a long question and that question is then stopped, nobody notices at first. The next chat in that memory then ends with an error instead of an answer, together with all others that are being answered, and llama.cpp's engine goes on. That it is an error and not a wrong answer is read from the code and was seen with memory spoiled on purpose, not with a real error of the chip.
+- Not tested: a chat that goes on over midnight, mixed use of more than four minutes, a Mac that sleeps during an answer, a test with questions whose answers are known.
+
+Each point is described below. `--fast-engine llama.cpp` brings the engine before back.
 
 #### What is checked and what is not
 
@@ -293,7 +318,7 @@ Each group had 8 to 12 answers, and 35 whole ones, so these are rough numbers. A
 
 So here too, long new questions and the longest waits get worse. In both loads our engine misses two goals that we set for it: first text for a short question within 1 s (missed by the median with three, by the longest with six), and no pause above 0.5 s.
 
-**Decided by the user on 1 January 2027:** Muse Glimmer moves to our own engine on the M4 Max although long new questions wait longer there when several run at once. It is switched on when the remaining checks have passed.
+**Decided on 1 January 2027:** Muse Glimmer moves to our own engine on the M4 Max although long new questions wait longer there when several run at once.
 
 **Starting it on an M5 with Muse Glimmer.** It was ready after 7.4 s with a new copy of the engine and 6.5 s later on (medians of 8 starts), with the model probably still in macOS's file memory. A start from a cold disk was not measured. Before it loads, the engine checks the memory: this model needs 17.5 GB. In 12 starts, each right after the one before had been ended, it was never refused. If there is too little memory, llama.cpp's engine answers and the status gives both numbers.
 
@@ -303,6 +328,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 |---|---|---|---|
 | Same values in the chat's memory and same tokens through the worker's interface as with the model called directly, also with another chat's rounds between the pieces of a prompt and after stops. Not in rounds that several chats share | M4 Max, M5 | a9eae85, an earlier commit | none |
 | The same, after a prompt of 3,900 tokens was given up 0.1 s and 3.1 s after it began. Every value in the memory that the chat uses was equal | M4 Max | 0ca8649 | none |
+| Muse Glimmer: 109 questions behind one that was stopped 0.02 to 0.4 s after it began, and 15 behind one that was read to its end, with the Neural Engine. Every value in the memory that the chat uses was equal. Later moments of a long question were only tried once each | M4 Max | 0ca8649 | none |
 | Memory that a chat gives back is free at once, also after stops and while other chats are writing (Muse Glimmer and Qwen4) | M4 Max | 0ca8649 | none |
 | Recall behind 600 tokens | M4 Max | the build before (own-q2b). Six questions asked again gave the same tokens with 5024d17 | not noted |
 | Recall behind 3,000 tokens, leaks between chats, 36 questions side by side | M4 Max | 5024d17 | 5024d17 |
@@ -311,7 +337,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Answers stopped at any point: no wrong answer in two runs, but both had pauses above 0.5 s, see below | M5 | 5024d17 | none |
 | No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
 | The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
-| The way back again, and on an M4 Max 12 of 12 quick restarts. A start takes 3.20 s as before, the first one of a new copy 4.53 s instead of 4.44 s (medians of 3). All of this ran without the Neural Engine, which the server turns on | M4 Max, M5 | 0ca8649 | the test's own |
+| The way back again, and on an M4 Max 12 of 12 quick restarts. A start takes 3.20 s as before, the first one of a new copy 4.53 s instead of 4.44 s (medians of 3). All of this ran without the Neural Engine, which the server turns on. Repeated with it on the M4 Max: again 12 of 12 restarts, ready after 3.3 to 3.5 s, and about 3 s later it was in use | M4 Max, M5 | 0ca8649 | the test's own |
 | Six questions alone: the same 6,557 tokens as with 5024d17 | M4 Max | 0ca8649 | none |
 | Leaks between chats: the same 48 tokens behind a long chat full of secrets as in a new engine, for three questions | M4 Max, M5 | 0ca8649 | none |
 | 2,000 damaged model files | M5 | an earlier build | none |
@@ -322,7 +348,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | The same: ended after 61 s, next answer from the same engine after 8.1 s (one run, another program used a processor core meanwhile) | M5 | 0ca8649 | dad8b93 |
 | The choice of engine through the real server: ours answers from the start, llama.cpp's goes on after ours was killed in an answer (next answer after 8.5 s), when a file of ours is damaged, and when it is chosen by hand (one run) | M4 Max | 0ca8649 | 3452fd5 |
 
-**The Neural Engine in long prompts, through the real server**, with the build from commit 0ca8649. Time to the first word of a new question, medians of 3 (Qwen4) and 2 (Muse Glimmer). "Without" is the same build with this part turned off:
+<a id="long-prompts-neural-engine"></a>**The Neural Engine in long prompts, through the real server**, with the build from commit 0ca8649. Time to the first word of a new question, medians of 3 (Qwen4) and 2 (Muse Glimmer). "Without" is the same build with this part turned off:
 
 | Model | Mac | Tokens | With the Neural Engine | Without |
 |---|---|---:|---:|---:|
@@ -362,9 +388,9 @@ In the two words' scores the place is a near tie: they lie 0.0008 apart one way 
 
    The chat alone that these are compared with was read in one piece. Against stock it changed by at most +0.099% for one text, and with two standard errors by at most +0.683% (documents). With only four passages a text, the errors are rough. **Not measured:** the loss with five and more chats at once, when each has only 3 or 2 rows.
 
-If the other open tests pass too, this build is turned on for Muse Glimmer on an M4 Max without the repairs, because they concern rounding at near ties and the loss decides whether that is acceptable in fast mode. Both repairs are planned for the build after it.
+This build is turned on for Muse Glimmer on an M4 Max without the repairs, because they concern rounding at near ties and the loss decides whether that is acceptable in fast mode. Both repairs are planned for the build after it.
 
-Our engine is not turned on for Muse Glimmer or Qwen4 on any Mac yet. On an M5, the differing answer of a run with stopped answers was at a near tie too: the two words lie 0.0018 apart, and 3 of 8 random mixes with other chats chose the other word. The loss of shared rounds on an M5 met the same limits as on the M4 Max, with the same engine and the same passages:
+Our engine is not turned on for Muse Glimmer on an M5 or for Qwen4 yet. On an M5, the differing answer of a run with stopped answers was at a near tie too: the two words lie 0.0018 apart, and 3 of 8 random mixes with other chats chose the other word. The loss of shared rounds on an M5 met the same limits as on the M4 Max, with the same engine and the same passages:
 
 | Chats at once on an M5 | Rows for each | All texts against stock, with two standard errors | Highest text against a chat alone, with two standard errors |
 |---|---:|---:|---:|
