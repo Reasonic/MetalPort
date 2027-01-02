@@ -7,7 +7,7 @@ A request older than 60 s is a fault, and the run goes on. So is a whole answer 
 its fair share, and 2 times while exactly one other request is there. Beside somebody who writes a prompt is read in small pieces, as nobody may pause for 0.5 s, and those cost about 4.6 ms
 a token on the M4 Max instead of 1.6 to 1.8 (measured 2027-01-01). The fair share is the time alone times the requests that are there at each moment. And so is a pause of more than 0.5 s in a text. At the end stands a log of the oldest ones and of all late ones: what each needed alone, and when it would have ended with a fair
 share of the chip, which is the time alone divided by the number of requests that were there at each moment."""
-import collections, json, os, queue, random, subprocess, sys, threading, time
+import collections, hashlib, json, os, queue, random, subprocess, sys, threading, time
 worker, model, draft, models, seconds = sys.argv[1:6]
 chance = random.Random(int(sys.argv[6]) if len(sys.argv) > 6 else 1)
 COUNT, TOGETHER = 120, 6
@@ -19,7 +19,7 @@ def text(n, ask): return f"Case {n}. " + "".join(f"{i+1}. {FILL}" for i in range
 bad = []
 def wrong(what): bad.append(what); print("WRONG:", what, flush=True)
 
-env = {**os.environ, "MP_NOTE_STEPS": "1", "MP_DRAFT_MODEL": draft, **({"MP_MODELS": models} if models != "-" else {})}
+env = {**os.environ, "MP_NOTE_STEPS": "1", "MP_ALIVE_MS": "5000", **({"MP_TRACE": os.environ["STOP_TRACE"]} if "STOP_TRACE" in os.environ else {}), "MP_DRAFT_MODEL": draft, **({"MP_MODELS": models} if models != "-" else {})}
 began = time.monotonic()
 p = subprocess.Popen([worker + "/metalport-engine", model, "8192", "15", "dflash2"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
 lines = queue.Queue()
@@ -32,7 +32,7 @@ def line(wait=120):
     try: e = lines.get(timeout=wait)
     except queue.Empty: wrong(f"no line for {wait} s"); finish()
     if e is None or "error" in e or "invalid" in e: wrong(f"the worker ended or refused: {e}, exit code {p.poll()}"); finish()
-    return e
+    return line(wait) if "alive" in e and len(e) == 1 else e
 def finish():
     if p.poll() is None and not bad:
         p.stdin.close()
@@ -57,39 +57,49 @@ if models != "-": time.sleep(12)        # the models for long prompts load behin
 before = taken(); print(f"memory with one small chat: {before/1e6:.0f} MB", flush=True)
 parted0 = []
 asked, right, need = {}, collections.defaultdict(list), {}         # need: seconds alone with an empty memory, until the first token and to the end
-for n in range(5):
-    first = [dict(role="user", content=text(n, ASK[n]))]
-    reset(); e = alone(first); right[n, "first"].append(e["tokens"]); asked[n, "first"] = first
-    asked[n, "on"] = first + [dict(role="assistant", **e["message"]), dict(role="user", content="And what is the most important point?")]
-    asked[n, "other"] = [dict(role="user", content=text(n, ASK[(n+1) % 5]))]                 # the last question was changed
-    for kind in ("on", "other"): right[n, kind].append(alone(asked[n, kind])["tokens"])        # behind the chat
-for key, messages in asked.items():
-    for again in range(1 + (key[1] == "first")): 
-        if not again: reset()
-        e = alone(messages); t = e["tokens"]
-        if not again: need[key] = e["stats"]["first_ms"]/1e3, e["stats"]["wall_ms"]/1e3, e["stats"]["predicted_n"]
-        if t not in right[key]:
-            i = next((i for i, (x, y) in enumerate(zip(t, right[key][0])) if x != y), min(len(t), len(right[key][0])))
-            right[key].append(t); print(f"alone {key} has {len(right[key])} answers, another one from token {i} on", flush=True)
-# A short question of another chat comes while a long one is read alone. Its first text may come at most 1 s later than alone
-start(0, SMALL, 20); t = time.monotonic(); first = 0
-while "stats" not in (e := line()): first = first or (time.monotonic() if e.get("parts") or "parts" not in e else 0)
-first, small, late = first - t, e["tokens"], []
-for delay in (0.7, 2, 4):
-    reset(); start(1, asked[4, "first"], 30, how=True); time.sleep(delay); start(2, SMALL, 20); t = time.monotonic(); seen, ends = 0, {}
-    while len(ends) < 2:
-        e = line()
-        if e["request"] == 2 and not seen and e.get("parts"): seen = time.monotonic() - t
-        if "stats" in e: ends[e["request"]] = e
-    late.append((seen - first, ends[1]["stats"]["breaks"], ends[1]["stats"]["first_ms"]/1e3))
-    if seen - first > 1: wrong(f"a short question {delay} s behind a long one had its first text {seen - first:.2f} s later than alone")
-    if ends[2]["tokens"] != small: wrong(f"the short question {delay} s behind a long one got another answer")
-    if not any(ends[1]["tokens"] == a[:30] for a in right[4, "first"]): early = (ends[1]["tokens"], ends[1]["how"]); parted0.append((f"short one after {delay} s", (4, "first"), *early, f"the long question with a short one after {delay} s"))
-print(f"a short question's first text alone {first:.2f} s, and 0.7, 2 and 4 s behind a long one later by " + ", ".join(f"{a:.2f} s (pieces broken off: {b}, the long one's first token after {c:.1f} s)" for a, b, c in late), flush=True)
+# STOP_ALONE: a file for what was measured alone. The first run of a build makes it (on the M5 that takes 3 of the 5 minutes that a job may take), later ones with the same worker and model read it and have more time
+kept = os.environ.get("STOP_ALONE"); build = hashlib.sha256(open(worker + "/metalport-engine", "rb").read()).hexdigest() + " " + model + " " + models
+saved = json.load(open(kept)) if kept and os.path.exists(kept) else None
+if saved and saved["build"] != build: wrong(f"{kept} is from another worker"); finish()
+if saved:
+    for n, kind, messages, answers, times in saved["alone"]: asked[n, kind], right[n, kind], need[n, kind] = messages, answers, times
+    print(f"what was measured alone comes from {kept}", flush=True)
+else:
+    for n in range(5):
+        first = [dict(role="user", content=text(n, ASK[n]))]
+        reset(); e = alone(first); right[n, "first"].append(e["tokens"]); asked[n, "first"] = first
+        asked[n, "on"] = first + [dict(role="assistant", **e["message"]), dict(role="user", content="And what is the most important point?")]
+        asked[n, "other"] = [dict(role="user", content=text(n, ASK[(n+1) % 5]))]                 # the last question was changed
+        for kind in ("on", "other"): right[n, kind].append(alone(asked[n, kind])["tokens"])        # behind the chat
+    for key, messages in asked.items():
+        for again in range(1 + (key[1] == "first")): 
+            if not again: reset()
+            e = alone(messages); t = e["tokens"]
+            if not again: need[key] = e["stats"]["first_ms"]/1e3, e["stats"]["wall_ms"]/1e3, e["stats"]["predicted_n"]
+            if t not in right[key]:
+                i = next((i for i, (x, y) in enumerate(zip(t, right[key][0])) if x != y), min(len(t), len(right[key][0])))
+                right[key].append(t); print(f"alone {key} has {len(right[key])} answers, another one from token {i} on", flush=True)
+    # A short question of another chat comes while a long one is read alone. Its first text may come at most 1 s later than alone
+    start(0, SMALL, 20); t = time.monotonic(); first = 0
+    while "stats" not in (e := line()): first = first or (time.monotonic() if e.get("parts") or "parts" not in e else 0)
+    first, small, late = first - t, e["tokens"], []
+    for delay in (0.7, 2, 4):
+        reset(); start(1, asked[4, "first"], 30, how=True); time.sleep(delay); start(2, SMALL, 20); t = time.monotonic(); seen, ends = 0, {}
+        while len(ends) < 2:
+            e = line()
+            if e["request"] == 2 and not seen and e.get("parts"): seen = time.monotonic() - t
+            if "stats" in e: ends[e["request"]] = e
+        late.append((seen - first, ends[1]["stats"]["breaks"], ends[1]["stats"]["first_ms"]/1e3))
+        if seen - first > 1: wrong(f"a short question {delay} s behind a long one had its first text {seen - first:.2f} s later than alone")
+        if ends[2]["tokens"] != small: wrong(f"the short question {delay} s behind a long one got another answer")
+        if not any(ends[1]["tokens"] == a[:30] for a in right[4, "first"]): early = (ends[1]["tokens"], ends[1]["how"]); parted0.append((f"short one after {delay} s", (4, "first"), *early, f"the long question with a short one after {delay} s"))
+    print(f"a short question's first text alone {first:.2f} s, and 0.7, 2 and 4 s behind a long one later by " + ", ".join(f"{a:.2f} s (pieces broken off: {b}, the long one's first token after {c:.1f} s)" for a, b, c in late), flush=True)
+    if kept and not bad and not parted0:
+        with open(kept, "w") as f: json.dump(dict(build=build, alone=[[*k, asked[k], right[k], need[k]] for k in asked]), f)
 reset(); print(f"{len(asked)} requests asked alone, after {time.monotonic()-began:.0f} s", flush=True)
 
 live, number, counts, held, looked = {}, 0, collections.Counter(), 0, time.monotonic()
-asides, unsent, over60 = [0], 0, []
+asides, unsent, over60, alive, handled = [0], 0, [], 0, -1
 # How old a request may get. 60 s. Decided for the M5 on 2027-01-01 before its first run with this worker, as 60 s would be less there than 1.5 times a fair share: 60 s with up to three requests at
 # once, and with four to six 1.5 times the fair share of the longest one. STOP_LATE: these seconds, calculated beforehand. What was measured above may only make them less
 crowd = float(os.environ.get("STOP_LATE", 60))
@@ -124,7 +134,7 @@ while True:
         stop = chance.choice((0, chance.uniform(0, 0.05), chance.uniform(0, 0.6), chance.uniform(0, 2.5), None, None))
         aim = random.Random(f"{sys.argv[6:]} {number}"); texts = None
         if number % 6 == 2: stop, texts = None, aim.randint(1, 12); count = COUNT
-        if number % 6 == 5: stop, count, key = aim.uniform(0.3, 3), COUNT, (aim.choice((3, 4)), aim.choice(("first", "other")))
+        if number % 6 == 5 or number % 12 == 9: stop, count, key = aim.uniform(0.3, 3), COUNT, (aim.choice((3, 4)), aim.choice(("first", "other")))
         if not live: heard = now
         start(number, asked[key], count, how=True); live[number] = dict(key=key, count=count, stop=None if stop is None else now + stop, began=now, put=False, stop_at=texts, late=False, share=0, fair=0, spent=0, due=0, texts=[], ids=[], raw=b"", others=[])
         first, whole, made = need[key]; live[number]["need"] = first + (whole - first)*max(0, min(count, made) - 1)/max(1, made - 1)
@@ -138,11 +148,20 @@ while True:
         if now - r["began"] > (crowd if r["most"] > 3 else 60): 
             if not r["late"]: r["late"] = True; wrong(f"request {i} {r['key']} is {now - r["began"]:.0f} s old, {'text since ' + format(r['texts'][0] - r['began'], '.1f') + ' s' if r['texts'] else 'no text yet'}, {len(live)} there, fair end {r['fair'] and round(r['fair'], 1)}")
             if now - r["began"] > 150: wrong(f"request {i} is 150 s old"); log(); finish()
-    if live and now - heard > 20: wrong("20 s without a line"); finish()
+    if live and now - heard > 20:
+        wrong("20 s without a line")
+        for i, r in live.items(): print(f"  request {i} {r['key']}: {now - r['began']:.1f} s old, {len(r['texts'])} texts, the last {now - r['texts'][-1] if r['texts'] else 0:.1f} s ago, asked for {r['count']} tokens, cancelled: {r['put']}", flush=True)
+        for _ in range(2):          # where it stands
+            s = subprocess.run(["/usr/bin/sample", str(p.pid), "1", "-mayDie"], capture_output=True, text=True).stdout
+            print("\n".join(l[:230] for l in s[s.find("Call graph"):].splitlines()[:70]), flush=True)
+        print("\n".join(subprocess.run(["/bin/ps", "-o", "pid,%cpu,time,rss,state", "-p", str(p.pid)], capture_output=True, text=True).stdout.splitlines()), flush=True)
+        finish()
     try: e = lines.get(timeout=0.01)
     except queue.Empty: continue
     if e is None or "error" in e or "invalid" in e: wrong(f"the worker ended or refused: {e}, exit code {p.poll()}"); finish()
-    heard = time.monotonic(); i = e["request"]
+    if "alive" not in e or len(e) > 1: heard = time.monotonic()
+    if "alive" in e and len(e) == 1: alive += 1; heard = heard if e["alive"] == handled else time.monotonic(); handled = e["alive"]; continue       # it works, and nobody has a text just now
+    i = e["request"]
     if "stats" not in e: 
         r = live[i]; r["texts"].append(heard)
         r["ids"].append(e.get("id")); r["raw"] += bytes(e["bytes"])
@@ -175,6 +194,7 @@ for i, r, where, s, age in ended:
     if gap > 0.5: wrong(f"request {i} {r['key']}: {gap:.2f} s without text in its answer")
     if where == "whole" and s["prompt_n"] > 1000 and r["due"]: wrong(f"request {i} {r['key']}: {age:.1f} s, allowed were {r['due']:.1f}, a fair share would have taken {r['fair']:.1f}")
 print(f"{len(over60)} of {len(ended)} requests were older than 60 s{chr(58) if over60 else chr(46)} {over60 or str()}", flush=True)
+print(f"{alive} times there was nothing else to say for 5 s", flush=True)
 print(f"text waited for {max(asides)/1e3:.2f} s at most, in {len([a for a in asides if a > 0])} answers. {unsent} were stopped while text waited", flush=True)
 if os.environ.get("MP_HAND_OUT") != "0":
     if max(asides) > 2000: wrong("text waited for more than 2 s")

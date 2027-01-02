@@ -340,6 +340,9 @@ struct mp_engine {
             static const int fixed = number("MP_TEST_FIXED",0);
             bool gone = false;
             for (const auto from = Clock::now(); !gone && Clock::now()-from < std::chrono::milliseconds(fixed); std::this_thread::sleep_for(std::chrono::microseconds(300))) gone = stopped();
+            // MP_TEST_FAIL: so many pieces of 200 tokens or more are given up although nobody asked, as when the Neural Engine fails. From then on pieces are small
+            static int fails = number("MP_TEST_FAIL",0);
+            if (count >= 200 && fails > 0) { --fails; gone = true; about.piece = 128; }
             f.result.stopped = gone || !run();
             stop = nullptr;
             f.result.parts = 1;
