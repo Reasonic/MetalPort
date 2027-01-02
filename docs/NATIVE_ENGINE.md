@@ -295,12 +295,12 @@ So here too, long new questions and the longest waits get worse. In both loads o
 
 **Starting it on an M5 with Muse Glimmer.** It was ready after 7.4 s with a new copy of the engine and 6.5 s later on (medians of 8 starts), with the model probably still in macOS's file memory. A start from a cold disk was not measured. Before it loads, the engine checks the memory: this model needs 17.5 GB. In 12 starts, each right after the one before had been ended, it was never refused. If there is too little memory, llama.cpp's engine answers and the status gives both numbers.
 
-**Which state each check of Muse Glimmer had.** The engine that ships is built from commit 5024d17. The server is the Python code around it. In 5024d17 it is as in 4579d98, and 4d0f350 changes one line of its log. This list grows until the last check has passed. The loss against llama.cpp is in the first table above and was measured on earlier builds.
+**Which state each check of Muse Glimmer had.** These checks had the engine from commit 5024d17, which is not turned on because of the memory fault above. The next build calculates Muse's answers in the same way, so the values, recall, the search of logs and files, and the older server tests count for it too. Whatever depends on memory, stops and starting runs again. The server is the Python code around it. In 5024d17 it is as in 4579d98, and 4d0f350 changes one line of its log. This list grows until the last check has passed. The loss against llama.cpp is in the first table above and was measured on earlier builds.
 
 | Check that passed | Mac | Engine | Server |
 |---|---|---|---|
 | Same values in the chat's memory and same tokens through the worker's interface as with the model called directly, also beside other chats and after stops | M4 Max, M5 | a9eae85, an earlier commit | none |
-| Recall behind 600 tokens | M4 Max | the build before (own-q2b). Six questions asked again gave the same tokens with the one that ships | not noted |
+| Recall behind 600 tokens | M4 Max | the build before (own-q2b). Six questions asked again gave the same tokens with 5024d17 | not noted |
 | Recall behind 3,000 tokens, leaks between chats, 36 questions side by side | M4 Max | 5024d17 | 5024d17 |
 | Recall behind 600 and 3,000 tokens (12 and 6 questions), leaks between chats | M5 | 5024d17 | 5024d17 |
 | Answers stopped at any point | M4 Max | two runs with the build before (own-q2c), one with 5024d17. That one stopped only 4 answers while they were being read, too few by itself, so it counts together with the others | none |
@@ -311,7 +311,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Older server tests: 245 passed, one failed and 3 were skipped | M5, counts for both | a stand-in for the model | 5024d17 |
 | All other older tests, the failed one and the skipped ones again: 272 passed, none failed or skipped. The failed one had shown that the log no longer said that the same engine was started again | M5, counts for both | a stand-in for the model | 4d0f350 |
 
-**Failed and not explained yet: memory in mixed use.** With Muse Glimmer on an M4 Max, none of 112 answers was wrong, but the memory that the engine holds at rest grew by 245 MB in 220 s, from 19.81 to 20.06 GB. The limit was 200 MB. A longer run has to show whether it keeps growing. Until then our engine isn't turned on for any Mac.
+**Failed: memory of chats that have gone.** With Muse Glimmer on an M4 Max, none of 112 answers in mixed use was wrong, but the memory that the engine holds at rest grew by 245 MB in 220 s, from 19.81 to 20.06 GB. The limit was 200 MB. The cause: each of the eight places for running chats keeps the memory of its last chat after that chat has gone. With chats of 8,000 tokens that can be up to about 1.7 GB beyond the limit for chats (calculated). So the build from commit 5024d17 is not turned on for any Mac. The next one, the same program for Muse and Qwen4, gets a repair for this and for the memory check before loading.
 
 **Known gap: a second large model in memory.** Before it loads, our engine checks whether enough memory can be freed. On an M4 Max with 36 GB it started although another engine held a second Muse Glimmer at rest. The first answer then failed because the graphics chip had no memory left, and llama.cpp's engine could not start either, so the request ended with an error. Probably the check counts memory as free that a resting engine doesn't give back. How llama.cpp's engine behaves there by itself is still to be measured.
 
