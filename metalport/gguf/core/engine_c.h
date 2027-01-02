@@ -40,6 +40,7 @@ typedef struct {
     uint64_t bytes[MP_KINDS];       /* of one token */
     uint64_t state;         /* bytes of a chat's state. 0: this model has none */
     uint64_t saved;         /* bytes of a copy of it */
+    int32_t neural;         /* 1: on this Mac the Neural Engine can help this model with long prompts, if CORE_LONG asks for it. `piece` grows when it is ready. 0: it is never used */
 } mp_info;
 
 /* kernels: the folder with the engine's .metal files. model and draft: GGUF files. draft NULL: answers without guesses, one row a round. models: a folder of Core ML models, with which

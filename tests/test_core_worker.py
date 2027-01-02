@@ -674,12 +674,15 @@ def test_running_states_count_towards_the_limit(own, pairs, today, room):     # 
 
 @pytest.mark.parametrize("text, said", [(None, ""), (" 64\n", "at most 64 MB, by chats-mb.txt"), ("700", "at most 700 MB, by chats-mb.txt"), ("", "doesn't hold"), ("70x", "doesn't hold"), ("70 80", "doesn't hold"),
                                         ("63", "doesn't hold"), ("70000", "doesn't hold"), ("-70", "doesn't hold"), ("99999999999", "doesn't hold")])
-def test_the_folder_says_how_much_kept_chats_may_take(own, pairs, tmp_path, text, said):       # noqa: F811
-    """chats-mb.txt beside the program. Anything but one whole number from 64 to 65536 is named in the log, and the usual limit stays."""
+@pytest.mark.parametrize("state", [1 << 20, 0])
+def test_the_folder_says_how_much_kept_chats_may_take(own, pairs, tmp_path, text, said, state):       # noqa: F811
+    """chats-mb.txt beside the program. Anything but one whole number from 64 to 65536 is named in the log, and the usual limit stays. One folder serves all models, and the file is only for
+    those whose chats have a state of fixed size (Qwen4). The others (Muse) don't even look at it."""
+    if not state: said = ""
     shutil.copytree(own, tmp_path / "own", symlinks=True)
     if text is not None:
         (tmp_path / "own/chats-mb.txt").write_text(text)
-    p = subprocess.run([tmp_path / "own/metalport-engine", pairs / "2048/target.gguf", "4096", "15", "dflash2"], input=b"", capture_output=True, timeout=60)
+    p = subprocess.run([tmp_path / "own/metalport-engine", pairs / "2048/target.gguf", "4096", "15", "dflash2"], input=b"", capture_output=True, timeout=60, env={**os.environ, "MP_TEST_STATE": str(state)})
     log = p.stderr.decode()
     assert p.returncode == 0 and (said in log if said else "chats-mb" not in log), log
     assert "Neural Engine" not in log and json.loads(p.stdout.splitlines()[0])["neural_engine"] == ""        # that is only for Qwen4

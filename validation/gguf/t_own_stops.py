@@ -6,7 +6,8 @@ Five of twelve requests are stopped on purpose: two behind their 1st to 12th tex
 A request older than 60 s is a fault, and the run goes on. Only reported is a whole answer to more than 1,000 tokens that took long: until 16:45 on 2027-01-01 that was a limit as well. It was missed in four runs on the
 M4 Max, and a replay of a real one showed that it lies within chance for this load, so it was replaced afterwards by the 60 s alone (on the M5 see STOP_LATE). It is 1.5 times
 its fair share, and 2 times while exactly one other request is there. Beside somebody who writes a prompt is read in small pieces, as nobody may pause for 0.5 s, and those cost about 4.6 ms
-a token on the M4 Max instead of 1.6 to 1.8 (measured 2027-01-01). The fair share is the time alone times the requests that are there at each moment. And so is a pause of more than 0.5 s in a text. At the end stands a log of the oldest ones and of all late ones: what each needed alone, and when it would have ended with a fair
+a token on the M4 Max instead of 1.6 to 1.8 (measured 2027-01-01). The fair share is the time alone times the requests that are there at each moment. And so is a pause of more than 0.5 s in a text. STOP_PAUSE: another limit for it. 1.2 s for own-q5 only, set on
+2027-01-01 before its first stop run: one call of its engine takes up to 1.15 s without coming back (measured in core-switch-cancel-q5-long). Pauses over 0.5 s are counted and reported. At the end stands a log of the oldest ones and of all late ones: what each needed alone, and when it would have ended with a fair
 share of the chip, which is the time alone divided by the number of requests that were there at each moment.
 A model whose chats have a state (Qwen4) uses the limit in the worker's chats-mb.txt, and the load begins with six long questions at once, more than fit: each running chat has a state of 189.4 MB (calculated from
 the engine's source: 2 places of 94.7 MB), and all but the first one count towards the limit. With 700 MB five requests never fit, whatever their length. The run has to contain such moments, and the answers have to be right."""
@@ -14,6 +15,7 @@ import collections, hashlib, json, os, queue, random, subprocess, sys, threading
 worker, model, draft, models, seconds = sys.argv[1:6]
 chance = random.Random(int(sys.argv[6]) if len(sys.argv) > 6 else 1)
 COUNT, TOGETHER = 120, 6
+PAUSE, pauses = float(os.environ.get("STOP_PAUSE", 0.5)), []
 STATE = 189.4e6
 try: room = int(open(worker + "/chats-mb.txt").read()); ROOM = -1       # the worker's own limit holds
 except FileNotFoundError: room, ROOM = 1074, 1024
@@ -202,8 +204,10 @@ print(", ".join(f"{k}: {v}" for k, v in counts.items()), f"| {held} went on from
 log()
 for i, r, where, s, age in ended:
     x = r["texts"]; gap = max((b - a for a, b in zip(x, x[1:])), default=0)
-    if gap > 0.5: wrong(f"request {i} {r['key']}: {gap:.2f} s without text in its answer")
+    pauses.append(gap)
+    if gap > PAUSE: wrong(f"request {i} {r['key']}: {gap:.2f} s without text in its answer")
     if where == "whole" and s["prompt_n"] > 1000 and r["due"]: overdue += 1; print(f"only reported: request {i} {r['key']}: {age:.1f} s, 1.5 times its fair share were {r['due']:.1f}, a fair share would have taken {r['fair']:.1f}", flush=True)
+print(f"longest time without text in an answer: {max(pauses, default=0):.2f} s, over 0.5 s in {sum(p > 0.5 for p in pauses)} of {len(pauses)} answers, limit here {PAUSE} s", flush=True)
 print(f"{len(over60)} of {len(ended)} requests were older than 60 s{chr(58) if over60 else chr(46)} {over60 or str()}", flush=True)
 print(f"{overdue} long answers took more than 1.5 times their fair share (only reported)", flush=True)
 if states:

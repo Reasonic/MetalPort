@@ -1002,9 +1002,6 @@ int main(int argc, char ** argv) try {
         // Before anybody else reads the files, so that a damaged or unknown one is refused at once and with a reason
         char why[1024] = "";
         if (mp_look(files.model.c_str(),files.draft.empty() ? nullptr : files.draft.c_str(),why,sizeof why) != MP_OK) throw std::runtime_error(why);
-        // chats-mb.txt: MB for kept chats, if nobody names another number. 64 to 65536
-        if (const int mb = number_in(here/"chats-mb.txt",64,65536); mb > 0) { chats_auto = size_t(mb)*1000*1000; std::fprintf(stderr,"chats: at most %d MB, by chats-mb.txt\n",mb); }
-        else if (mb == -2) std::fprintf(stderr,"chats: chats-mb.txt doesn't hold a number from 64 to 65536, so it's %.0f MB\n",double(chats_auto)/1e6);
         // long-prompts.txt: from how many tokens on the Neural Engine helps to read a prompt of Qwen4. Only for that model, because Muse would obey the same setting.
         std::string neural;
         int from = 0;
@@ -1013,10 +1010,18 @@ int main(int argc, char ** argv) try {
             if (const char * set = std::getenv("CORE_LONG")) { from = std::atoi(set); neural = "prompts from "+std::string(set)+" tokens, by CORE_LONG"; }
             else if (n > 0) { setenv("CORE_LONG",std::to_string(n).c_str(),1); from = n; neural = "prompts from "+std::to_string(n)+" tokens, by long-prompts.txt"; }
             else neural = n == -1 ? "off, no long-prompts.txt" : "off, long-prompts.txt doesn't hold a number from 17 to 4096";
-            std::fprintf(stderr,"Neural Engine: %s\n",neural.c_str());
         }
         Worker worker(files,std::stoi(argv[2]));
         const auto & info = worker.info;
+        // chats-mb.txt: MB for kept chats and states, if nobody names another number. 64 to 65536. Only for a model whose running chats each have a state of fixed size (Qwen4),
+        // as the same folder serves Muse, which keeps its own limit
+        if (info.state) {
+            if (const int mb = number_in(here/"chats-mb.txt",64,65536); mb > 0) { chats_auto = size_t(mb)*1000*1000; std::fprintf(stderr,"chats: at most %d MB, by chats-mb.txt\n",mb); }
+            else if (mb == -2) std::fprintf(stderr,"chats: chats-mb.txt doesn't hold a number from 64 to 65536, so it's %.0f MB\n",double(chats_auto)/1e6);
+        }
+        // The same folder serves chips where the GPU reads faster alone, and macOS versions without what it takes. Nothing is switched off there, and nobody has to wait for it
+        if (from && !info.neural) { from = 0; neural = "not used on this Mac, the graphics chip reads long prompts alone"; }
+        if (!neural.empty()) std::fprintf(stderr,"Neural Engine: %s\n",neural.c_str());
         send({{"protocol",2},{"engine","own"},{"route_depths",false},{"beginning",worker.machine.continues()},{"chats_folder",worker.machine.files()},{"cancel",true},{"turns",true},{"alive",worker.alive_ms > 0},{"samples",true},{"stop_texts",true},{"together",info.together},{"rows",info.rows},{"most",most_of(info,0)},
               {"architecture",info.architecture},{"neural_engine",neural},{"hybrid",false},{"vocab",info.vocab},{"plugin",info.drafts ? "dflash2" : "none"},{"mtp",info.drafts != 0},{"max_depth",15},
               {"unproven_drafting","the fast engine"},{"left_out",worker.machine.left_out()},{"load_ms",ms(t)}});

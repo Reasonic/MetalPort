@@ -136,6 +136,7 @@ void mp_about(const mp_engine * e, mp_info * to) {
     to->kinds = int32_t(e->shelves.size());
     for (size_t k = 0; k < e->shelves.size(); ++k) { to->window[k] = e->shelves[k].window; to->bytes[k] = e->shelves[k].bytes; }
     if (e->place) { to->state = PAGE + 2*e->place; to->saved = PAGE + e->place; }
+    to->neural = e->model->neural_helps();
 }
 
 int mp_take(mp_engine * e, uint64_t bytes, mp_piece * to) {

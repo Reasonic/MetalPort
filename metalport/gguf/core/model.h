@@ -98,6 +98,7 @@ struct Model {
     virtual void ahead(const int32_t * /*text*/, size_t /*from*/, size_t /*count*/) {}         // the same for text[from] and following of any chat. Also while rounds are under way
     virtual void text(Chat &, int /*at*/, const int32_t * /*tokens*/, int /*count*/) {}         // tokens of the chat from place `at` on, if the model wants them. The same ones may come again
     virtual bool states() const { return false; }               // its chats keep states with two places (Check.turn)
+    virtual bool neural_helps() const { return false; }         // this Mac's Neural Engine can read long prompts along, if CORE_LONG asks for it
     virtual size_t place() const { return 0; }                  // bytes of one of these places, all layers together
     virtual void lend_states(Chat &, Span) {}                       // a chat without memory of its own gets its states here, for the submissions that come: place 0, and place 1 behind it
     virtual bool trees() const { return true; }                 // guesses of a round may be a tree. Without, its parts take the faster way for chains in rounds, and the writer must not make one

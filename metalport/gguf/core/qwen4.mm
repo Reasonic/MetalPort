@@ -280,6 +280,7 @@ struct Exp : Model {
         }
     }
     std::unique_ptr<Chat> chat(bool own) override { return std::make_unique<Talk>(*this, own); }
+    bool neural_helps() const override { return engine.chip.matrices && !engine.chip.unit && can_together() && cores_ready(); }        // the chip's part of Neural::fits
     int vocabulary() const override { return TOKENS; }
     Span score_place() const override { return first.scores; }
     void hold(const std::vector<Part> & parts, std::vector<id<MTLResource>> & list) override {
