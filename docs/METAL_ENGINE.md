@@ -97,4 +97,4 @@ What people notice is that the first word of a long question comes later. For 3,
 
 If the line comes back every ten minutes, the Neural Engine fails for good. Restarting the Mac may help, but nobody has tested that.
 
-**Not covered yet:** a product that never comes back, without any error. Then the prompt hangs. We haven't seen this happen.
+**A product that never comes back**, without any error, holds up its prompt. We haven't seen this happen. After 60 seconds without a sign of life the server ends the engine, the requests under way end with an error, and the next question starts it again ([the way back](NATIVE_ENGINE.md#metalports-own-engine)). That was tested with an engine halted from outside, not with such a product.

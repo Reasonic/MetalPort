@@ -23,7 +23,7 @@ You need Python 3.11 or newer, Git, CMake, Ninja and Apple's command line tools 
 git clone https://github.com/Reasonic/MetalPort.git
 cd MetalPort
 python3 -m venv .venv && source .venv/bin/activate
-python -m pip install .
+python -m pip install . numpy
 ```
 
 Get the two llama.cpp files that this version is made for, and check them:

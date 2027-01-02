@@ -283,8 +283,7 @@ Our time to the first word is shorter partly because the beginning that the chat
 
 **Known weak points with Qwen4:**
 - It needs much free memory: about 23 GB, and 3 GB stay free beside that. With 36 GB of memory it doesn't start if other programs use more than roughly 14 GB (calculated). llama.cpp's engine answers then.
-- After long questions the engine takes up to 0.82 GB more than before, beside the running chat (ten chats of about 3,500 tokens, two runs).
-- Thai behind 3,000 tokens loses more than other texts, see [the accuracy below](#what-is-checked-and-what-is-not).
+- Kept chats and the Neural Engine together take up to 0.82 GB beside the running chat (ten chats of about 3,500 tokens, two runs).
 - Answers can stop for up to 1.15 s when several run at once and long questions are read between them. Our goal is 0.5 s.
 - The Neural Engine helps from 600 tokens on. Shorter questions are read by the graphics chip alone.
 
@@ -315,7 +314,7 @@ These were measured on builds of the morning of 1 January 2027, not repeated wit
 | Text behind 3,000 tokens | +0.77% |
 | The same, with the prompt cut at a less usual place | +0.84% |
 
-**Thai loses more.** Behind 3,000 tokens it changed by +1.06 ± 0.58% and +1.39 ± 0.85% (one standard error), and by +0.38% and +0.32% when the GPU read alone. A check with more Thai text there is still open. Behind 300 tokens, more Thai text changed by -0.04 ± 0.12%.
+**Thai was the worst of the four texts**, so it got larger tests of its own. Behind 3,000 tokens it changed by +1.06 ± 0.58% and +1.39 ± 0.85% (one standard error) in the test above, which is over the limit by itself. A larger test with 22,000 new tokens doesn't confirm that: -0.12 ± 0.22%, or +0.32% with two errors. Behind 300 tokens, more Thai text changed by -0.04 ± 0.12% and everyday Thai by +0.06 ± 0.27%. The everyday texts were written by an AI model. [All numbers](METAL_ENGINE.md#qwen4-reads-long-prompts-with-both-chips).
 
 **Not measured with either model, unless named above:** correct answers in a test with questions, answers with a temperature, chats that drop earlier reasoning, answers beyond 256 tokens, prompts above 4,096 tokens, every chip except an M4 Max and an M5 with 10 GPU cores, and every macOS before 26.
 
