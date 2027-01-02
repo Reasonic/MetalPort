@@ -223,7 +223,10 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
         refused("a format that nobody knows", "number format", head.file(bad, [kind(product, 99)]))
         refused("a weight is missing", last.split(".")[2] + "|" + renamed.split(".")[2], head.file(bad, [name(last, renamed)]))
         refused(f"another {key}", "another " + key, head.file(bad, [value(f"{arch.decode()}.{key}", new)]))
-        refused("another number of layers", "another block_count|number of layers|not one the new engine was made for", head.file(bad, [value(f"{arch.decode()}.block_count", 37)]))
+        refused("another number of layers", "another block_count|also has blk", head.file(bad, [value(f"{arch.decode()}.block_count", 37)]))
+        # lists: the first value behind the list's kind and length
+        for key, new in {b"muse-glimmer": [("attention.sliding_window_pattern", b"\0")], b"qwen4exp": [("attention.recurrent_layers", b"\0"), ("attention.compress_ratios", struct.pack("<I", 4)), ("ple.layers", struct.pack("<I", 2))]}[bytes(arch)]:
+            refused(f"another {key}", "another " + key, head.file(bad, [(head.keys[f"{arch.decode()}.{key}"][0] + 12, new)]))
         if second:
             head.file(bad)
             table = Head(second)
@@ -236,7 +239,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
             refused("the second file is cut off", "incomplete", beside(size=table.size//2))
             refused("only its last byte is missing", "incomplete", beside(size=table.size - 1))
             at, form = table.weights["per_layer_token_embd.weight"]
-            refused("its table in another format", "n-gram", beside([(form, struct.pack("<I", 2))]))
+            refused("its table in another format", "n-gram|number format of per_layer", beside([(form, struct.pack("<I", 2))]))
             refused("its table has another name", "has no per_layer_token_embd", beside([(at, b"per_layer_token_embq")]))
             refused("the second file chosen instead of the first", "Choose the first one", second)
             next_to.unlink()
@@ -279,8 +282,10 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
             text = f.read_text()
             assert text.count("    threadgroup uint go;\n") == 1
             f.write_text(text.replace("    threadgroup uint go;\n", "    threadgroup uint go; threadgroup uint much[100000]; much[i] = place; real[0].x = much[place];\n"))
-        refused("no kernels for rounds", "no kernel (piece_gate|round_accept)", MP_KERNELS=kernels(lambda to: (to/"round.metal").unlink()), most=60)
-        refused("a kernel can't be made for this chip", "kernels don't work on this Mac: piece_gate", MP_KERNELS=kernels(hungry), most=60)
+        small = Head(DRAFT)         # the draft is looked at behind the model
+        refused("the draft was made for other layers", "another target_layers", draft=small.file(place/"small.gguf", [(small.keys["dflash.target_layers"][0] + 12, struct.pack("<I", 3))]), most=20)
+        refused("no kernels for rounds", "no kernel (piece_gate|round_)", MP_KERNELS=kernels(lambda to: (to/"round.metal").unlink()), most=60)
+        refused("a kernel can't be made for this chip", "kernels don't work on this Mac: (piece_gate|round_)", MP_KERNELS=kernels(hungry), most=60)
     CASES = dict(
         older=(("as an M1 (or M2)", dict(CORE_AS="7,8")), ("as an M1 on macOS 13", dict(CORE_AS="7,8", CORE_METAL="300"))),
         systems=(("as an M2 on macOS 14", dict(CORE_AS="8,10", CORE_METAL="301")), ("as an M4 Max on macOS 15", dict(CORE_AS="9,40", CORE_METAL="302"))),

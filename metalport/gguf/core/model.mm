@@ -46,6 +46,20 @@ void Model::expect(const char * front, const std::map<std::string, double> & val
     }
 }
 
+void Model::expect(const char * front, const char * key, const std::vector<double> & list) const {
+    const auto it = file.lists.find(std::string(front) + key);
+    if (it == file.lists.end() || it->second.size() < list.size() || !std::equal(list.begin(), list.end(), it->second.begin())) fail("This model file is not one the new engine was made for: it has another %s", key);
+}
+// What nobody asks for would be left out without a word, and the answers could be nonsense
+void Model::no_more(const std::vector<std::string> & fronts, int layers) const {
+    for (const auto & [name, p] : file.tensors) {
+        int n = -1, used = 0;
+        const bool inside = sscanf(name.c_str(), "blk.%d.%n", &n, &used) == 1 && used;
+        if (inside ? n < 0 || n >= layers : std::none_of(fronts.begin(), fronts.end(), [&name = name](const std::string & f) { return name.rfind(f, 0) == 0; }))
+            fail("This model file is not one the new engine was made for: it also has %s", name.c_str());
+    }
+}
+
 static std::string name_in_layer(std::string name) {
     for (const std::string tail : {".weight", ".bias"}) if (name.size() > tail.size() && name.compare(name.size() - tail.size(), std::string::npos, tail) == 0) { name.resize(name.size() - tail.size()); break; }
     return name;

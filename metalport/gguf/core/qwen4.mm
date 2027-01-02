@@ -218,6 +218,16 @@ struct Exp : Model {
         for (auto & l : layers) all.push_back(&l);
         fill({}, start, "token_embd");
         fill(all, end, "output");
+        no_more({"token_embd.", "output", "per_layer_token_embd."}, int(file.numbers["qwen4exp.block_count"]));
+        std::vector<double> states, ratios, hashed;            // which layers are of which kind: the weights say it, and the keys have to agree
+        for (const auto & l : layers) {
+            const bool a = l.weights.count("attn_q");
+            states.push_back(!a); ratios.push_back(a ? FOUR : 0);
+            if (l.weights.count("ple_key")) hashed.push_back(l.number);
+        }
+        expect("qwen4exp.", "attention.recurrent_layers", states);
+        expect("qwen4exp.", "attention.compress_ratios", ratios);
+        expect("qwen4exp.", "ple.layers", hashed);
         constexpr int LANE = STREAMS*WIDTH, DOWN = LOW + STREAMS;
         agree({&start}, {{"token_embd", {WIDTH, TOKENS}, "Q5_K"}});
         agree({&end}, {{"output", {WIDTH, TOKENS}, "Q6_K"}, {"output_hc_down", {LANE, LOW}, "Q8_0"}, {"output_hc_norm", {LANE}, "F32"}, {"output_hc_up", {LOW, LANE}, "Q8_0"}});
@@ -231,7 +241,9 @@ struct Exp : Model {
             {"ple_conv1d", {4, LANE}, "F16", 3}, {"ple_key", {WIDTH, LANE}, "BF16", 3}, {"ple_norm_conv", {LANE}, "F32", 3}, {"ple_norm_key", {LANE}, "F32", 3}, {"ple_norm_query", {LANE}, "F32", 3}, {"ple_value", {WIDTH, WIDTH}, "BF16", 3}});
         // Before anything is loaded: its table may be missing or another one
         if (std::any_of(layers.begin(), layers.end(), [](const auto & l) { return l.weights.count("ple_key"); })) grams = std::make_unique<Grams>(file);
-        engine.enough(filled);
+        // Besides the weights: up to 1 GB of kept chats, and about 0.8 GB (calculated) for the places of two long pieces, the Neural Engine's shared memory and the cache of the n-gram table, which itself stays on the disk
+        constexpr size_t BESIDE = 1'800'000'000;
+        engine.enough(filled + BESIDE);
         // All is chosen before anything is loaded, so that the kernels can be made meanwhile: else the first prompt waits for them
         embed = choose("qwen4.embed", start);
         for (auto & l : layers) {

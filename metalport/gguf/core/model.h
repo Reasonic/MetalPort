@@ -159,6 +159,8 @@ protected:
     virtual void hold(const std::vector<Part> &, std::vector<id<MTLResource>> &) {}             // buffers that kernels reach through addresses
 
     void expect(const char * front, const std::map<std::string, double> & values) const;        // the file's keys have to have these values
+    void expect(const char * front, const char * key, const std::vector<double> & list) const;  // the same for a list. It may be longer
+    void no_more(const std::vector<std::string> & fronts, int layers) const;                       // the file has no more layers than these, and outside of them only weights whose names begin so
     void fill(std::vector<Layer *> layers, Layer & end, const char * last);                     // each layer's list of weights. `last`: front of the names after the layers
     // What fill has found has to be exactly this: kernels read a weight without asking for its size or format, and one that nobody reads would be left out of the answer silently. types: "Q4_K" or
     // "Q8_0,Q5_K". group 0: every layer has it. 1 and 2: every layer has all of one of them and nothing of the other. 3: a layer has all of it or nothing
