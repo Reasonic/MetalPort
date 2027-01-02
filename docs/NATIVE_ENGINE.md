@@ -307,8 +307,8 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
 | The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
 | 2,000 damaged model files | M5 | an earlier build | none |
-| Older server tests, 245 passed | M5, counts for both | a stand-in for the model | 5024d17 |
-| The older test of a restart after a crash | M5, counts for both | a stand-in for the model | 4d0f350. It failed with 5024d17, because the log no longer said that the same engine was started again |
+| Older server tests: 245 passed, one failed and 3 were skipped | M5, counts for both | a stand-in for the model | 5024d17 |
+| All other older tests, the failed one and the skipped ones again: 272 passed, none failed or skipped. The failed one had shown that the log no longer said that the same engine was started again | M5, counts for both | a stand-in for the model | 4d0f350 |
 
 **Failed and not explained yet: memory in mixed use.** With Muse Glimmer on an M4 Max, none of 112 answers was wrong, but the memory that the engine holds at rest grew by 245 MB in 220 s, from 19.81 to 20.06 GB. The limit was 200 MB. A longer run has to show whether it keeps growing. Until then our engine isn't turned on for any Mac.
 
