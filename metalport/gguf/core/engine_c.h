@@ -2,7 +2,8 @@
    written in another language. Nothing throws across it. Every call returns MP_OK or MP_FAILED, and mp_error says why. Wrong requests are found
    before anything is sent, and change nothing. After any other failure the engine has stopped: every later call fails, and it can only be closed.
 
-   One thread calls all of this. What a call is given by pointer it has copied when it returns, blocks of memory excepted.
+   One call at a time, from any thread: none may begin before the last one has returned, and if they come from different threads, something has to hand over between
+   them (a lock, a join). mp_wait asks `stop` on its own thread. What a call is given by pointer it has copied when it returns, blocks of memory excepted.
 
    Who owns what:
    - The engine owns its weights and working places.
@@ -45,10 +46,13 @@ typedef struct {
 /* kernels: the folder with the engine's .metal files. model and draft: GGUF files. draft NULL: answers without guesses, one row a round. models: a folder of Core ML models, with which
    the Neural Engine and the processor help with long prompts. NULL: the GPU reads them alone. context: most tokens of a chat, rounded up to whole blocks.
    NULL: it failed, and error holds the reason. */
+/* A quick look at a model file and its draft (or NULL) without loading them: MP_OK if they can be read whole and are of a kind that this engine has. Else error holds the reason. */
+int mp_look(const char * model, const char * draft, char * error, size_t error_size);
 mp_engine * mp_open(const char * kernels, const char * model, const char * draft, const char * models, int32_t context, char * error, size_t error_size);
 void mp_close(mp_engine *);         /* after the last block was given back. Waits for what is under way */
 void mp_about(const mp_engine *, mp_info * to);
 const char * mp_error(const mp_engine *);       /* of the last call that failed */
+const char * mp_notes(const mp_engine *);       /* kernel files that don't compile on this Mac, so that slower ways are used. Empty: none */
 
 /* Memory for one block: info.bytes*info.block bytes of its kind. Or for a state or a copy of one: exactly info.state or info.saved bytes. New memory is slow when it is used for the
    first time, so for states it pays to keep one ready. place: what goes into the tables, never 0. at: for the processor. NULL: the system

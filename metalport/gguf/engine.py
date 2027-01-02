@@ -1,9 +1,12 @@
 """One long-lived native greedy worker per local Engine instance."""
 
 import codecs
+from collections import deque
 import json
 import os
 from pathlib import Path
+import queue
+import secrets
 import subprocess
 import tempfile
 import threading
@@ -18,7 +21,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_DRAFT_TABLES", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_CACHE_PAGE", "MP_M2_TRY")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE", "MP_DRAFT_REPEAT", "MP_FIRST", "MP_FIRST_LEAST", "MP_GREET", "MP_HALF_ROWS", "MP_READ_NE", "MP_GRAPHS", "MP_M2_TRY")
 # Whether the engine reads the chat template's own beginning while it has nothing to do, see Engine.
 BEGINNINGS = ("auto", "on", "off")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
@@ -181,9 +184,12 @@ def _pieces(root, env):
 
 
 def _limits(metal, env):
-    """Parts of the fast library and its drafting that are off on chips where nobody measured them, or where they did not gain.
-    Their switches in the environment replace this choice. The exact library has none of them."""
+    """Parts that are off on chips where nobody measured them, or where they did not gain. Their switches in the environment replace this choice.
+    The exact library has only one of them, FRONT: a convolution and two norms in one step. An M4 Max reads 0.3 to 0.6% faster with it, but writes 0.4% slower with MTP,
+    with equal answers. Writing takes longer than reading there, so it stays off."""
     more = {}
+    if b"FRONT" in metal and _is_m4_max():
+        more["MP_M2_NO"] = "FRONT"
     if b"STREAMGATE" in metal and not _is_m4_max():
         # For Qwen4's checks of a few rows: the gate in one kernel and experts two rows at a time (both also measured on an M5), and the matrix before the delta net for 2 and 3 rows. HALF: the delta net of long prompts in 16 bits, measured on an M5 only.
         more["MP_M2_NO"] = "NET2" if _is_m5() else "STREAMGATE,EXPERTS,NET2,HALF"
@@ -192,15 +198,165 @@ def _limits(metal, env):
     return {k: v for k, v in more.items() if k not in env}
 
 
-def _without_graphs(env, useful=False):
-    """llama.cpp builds a graph again when the number of checked rows changes. Qwen4 with DFlash2 keeps one for each number, build_t_qwen4_graphs: about
-    12% more tokens a second on an M4 Max and 4% on an M5, for about 0.5 GB in a worker in use. With MTP it gave 0 to 0.3%, and nobody has measured other models, so they do
-    without: GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 always keeps the graphs, MP_GRAPHS=0 never."""
+def _without_graphs(env):
+    """Both modes build a graph again when the number of checked rows changes. Keeping one for each number, build_t_qwen4_graphs, saves that time,
+    but when one of them needs a larger buffer while drafted steps are queued, the old one goes too early and the request fails. Until that is solved
+    GRAPHS joins whatever MP_M2_NO switches off already. MP_GRAPHS=1 keeps the graphs, for trials."""
     off = env.get("MP_M2_NO", "")
-    wish = env.get("MP_GRAPHS")
-    if "GRAPHS" in off.split(",") or wish == "1" or (wish is None and useful):
+    if env.get("MP_GRAPHS") == "1" or "GRAPHS" in off.split(","):
         return {}
     return {"MP_M2_NO": ",".join(x for x in (off, "GRAPHS") if x)}
+
+
+OWN_START = 120         # seconds that our own engine may take until it is ready. Then llama.cpp's takes over
+OWN_SWITCHES = ("MP_MARKUP", "MP_TURN_MS")
+
+
+class Stop:
+    """Ends one answer early, also while its prompt is still read: pass it as stop= and call set() from any thread.
+
+    The answer then ends as usual, with finish_reason "cancelled" in Engine.last_result. Later calls do nothing.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._send = None
+        self.asked = False
+
+    def set(self):
+        with self._lock:
+            if not self.asked and self._send:
+                self._send()
+            self.asked = True
+
+    def _use(self, send):
+        """The engine's way to reach the worker while the request runs there, None afterwards."""
+        with self._lock:
+            self._send = send
+            if self.asked and send:
+                send()
+
+
+CHOICE = ("temperature", "top_p", "top_k", "seed")
+
+
+def token_choice(asked):
+    """How tokens are chosen, checked. None stands for a setting that is not named. Empty if the best token is always taken."""
+    given = {k: v for k, v in asked.items() if v is not None}
+    for name, number, low, high in (("temperature", (int, float), 0, 2), ("top_p", (int, float), 0, 1), ("top_k", (int,), 0, 2**31 - 1), ("seed", (int,), 0, 2**64 - 1)):
+        v = given.get(name, high)
+        if isinstance(v, bool) or not isinstance(v, number) or not low <= v <= high or (name == "top_p" and not v):
+            raise ValueError(f"{name} is a {'whole number' if float not in number else 'number'} {'above 0 and up' if name == 'top_p' else 'from 0'} to {high}")
+    if set(given) - set(CHOICE):
+        raise ValueError("Unknown setting: " + ", ".join(sorted(set(given) - set(CHOICE))))
+    if not given.get("temperature"):
+        return {}
+    return dict(given, seed=given.get("seed", secrets.randbits(64)))
+
+
+class _Late:
+    """Ends a worker that is not ready in time."""
+
+    def __init__(self, proc, seconds):
+        self.why = f"it was not ready after {seconds} seconds"
+        self._proc, self._lock, self._over, self._killed = proc, threading.Lock(), False, False
+        self._timer = threading.Timer(seconds, self._end)
+        self._timer.daemon = True
+        self._timer.start()
+
+    def _end(self):
+        with self._lock:
+            if not self._over:
+                self._killed = True
+                self._proc.kill()
+
+    def stop(self):
+        """Ends the watch. Whether the worker was ended by it."""
+        with self._lock:
+            self._over = True
+        self._timer.cancel()
+        return self._killed
+
+
+class _Lanes:
+    """Several requests at once in one worker that can do that, each with a number. One thread reads the worker's lines and hands each to
+    the request that it names. Settings and resets have no number, and the worker answers them in their order."""
+
+    def __init__(self, proc, read):
+        self._proc, self._readline = proc, read
+        self._lock = threading.Lock()
+        self._lanes, self._plain = {}, deque()
+        self._number, self._end = 0, None
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self):
+        try:
+            while True:
+                line = self._readline()
+                with self._lock:
+                    number = line.get("request")
+                    lane = self._lanes.get(number) if number is not None else self._plain.popleft() if self._plain else None
+                    if number is not None and "bytes" not in line:
+                        self._lanes.pop(number, None)
+                if lane:
+                    lane.put(line)
+        except Exception as exc:        # the worker has ended, and every request hears why
+            with self._lock:
+                self._end = str(exc)
+                for lane in (*self._lanes.values(), *self._plain):
+                    lane.put(None)
+
+    def _line(self, lane):
+        line = lane.get()
+        if line is None:
+            raise RuntimeError(self._end)
+        return line
+
+    def ask(self, req, numbered=True):
+        """Sends a line. Returns what reads the lines of its answer, one a call."""
+        lane = queue.SimpleQueue()
+        with self._lock:
+            if self._end is not None:
+                raise RuntimeError(self._end)
+            if numbered:
+                self._number += 1
+                req["id"] = self._number
+                self._lanes[self._number] = lane
+            else:
+                self._plain.append(lane)
+            self._write(req)
+        return lambda: self._line(lane)
+
+    def cancel(self, number):
+        with self._lock:
+            if number in self._lanes:
+                self._write(dict(cancel=number))
+
+    def _write(self, line):
+        try:
+            self._proc.stdin.write(json.dumps(line).encode() + b"\n")
+            self._proc.stdin.flush()
+        except (OSError, ValueError):
+            pass        # the worker has ended, and the thread that reads tells everybody
+
+    @property
+    def ended(self):
+        return self._end is not None
+
+    @property
+    def why(self):
+        """What the worker said at its end."""
+        return " ".join((self._end or "").split())[-300:].rstrip(".")
+
+    @property
+    def running(self):
+        with self._lock:
+            return len(self._lanes) + len(self._plain)
+
+    def close(self):
+        """After the worker has ended."""
+        self._thread.join()
 
 
 class Engine:
@@ -212,6 +368,14 @@ class Engine:
     so answers can differ. It is limited to tested models unless allow_untested.
     mode="auto" takes fast where its loss of quality was measured on this chip with
     this model and is small, else exact. The attribute mode says which one runs.
+
+    fast_engine says what answers in fast mode. "metalport" is MetalPort's own engine,
+    "llama.cpp" the one that exact mode always uses. "auto" takes our own where it
+    was tested, see modes.OWN_TESTED, and where it has all settings. If it does not start,
+    llama.cpp's starts instead. If it stops later, the answers under way end with an
+    error and reopen() goes on with llama.cpp's. One answer never comes from both.
+    "metalport" has no such way back. engine_name says which one runs and engine_reason
+    why it isn't our own.
 
     plugin="dflash2" with draft_model=PATH and predictor="draft" proposes tokens
     from a separate DFlash2 GGUF. draft_sure is an optional minimum probability.
@@ -241,8 +405,9 @@ class Engine:
     no more is used than the graphics chip has left. They stay in the worker's memory,
     never on disk, and reset() forgets them. Only fast mode does this, because the
     batches differ from those of a new chat. 0, the default here, reads every prompt in
-    full. None takes half of what the graphics chip has left, at most 1 GiB. When macOS
-    runs short of memory, the saved chats go first.
+    full. None keeps chats only for models where that was tested, see modes.keeps_chats, or
+    with chats_dir or read_ahead. It then takes half of what the graphics chip has left, at
+    most 768 MiB. When macOS runs short of memory, the saved chats go first.
 
     chats_dir is a folder for the same chats, so that they outlive the worker and that
     more of them fit: at most chats_disk_mb MiB, the oldest leave first. The text of the
@@ -256,8 +421,13 @@ class Engine:
 
     mode = "exact"
     _choice = None      # why mode="auto" took this mode
+    engine_name = modes.LLAMA
+    engine_reason = None        # in fast mode: why MetalPort's own engine does not answer
+    _fast_engine = modes.LLAMA
+    _left = None        # why our own engine was given up while it ran
 
     _switches = ()
+    _lanes = None       # for a worker that answers several requests at once
 
     def __init__(
         self,
@@ -286,6 +456,7 @@ class Engine:
         batch=0,
         mode="exact",
         allow_untested=False,
+        fast_engine=modes.AUTO,
     ):
         if (
             variant not in gguf.VARIANTS
@@ -321,6 +492,7 @@ class Engine:
             or type(replay) is not bool
             or type(retain_first) is not bool
             or (retain_first and not replay)
+            or fast_engine not in modes.ENGINES
         ):
             raise ValueError("Invalid native engine settings")
         path = Path(model).absolute()
@@ -371,11 +543,56 @@ class Engine:
         self._lock = threading.Lock()
         self._proc = None
         self._allow_untested = allow_untested
+        self._fast_engine = fast_engine
         if mode == modes.AUTO:
             if allow_untested is not False:
                 raise ValueError("allow_untested applies to fast mode only")
             mode, self._choice = modes.choose(backend, variant, path, " ".join(_chip()[1:]))
-        self._start(mode, self._prepare(mode, allow_untested))
+        if fast_engine == modes.METALPORT and mode != "fast":
+            raise ValueError("MetalPort's own engine has fast mode only. " + (self._choice or 'Use mode="fast"'))
+        self._begin(mode, self._prepare(mode, allow_untested))
+
+    def _own_lacks(self):
+        """What was asked for that our own engine does not have, or None."""
+        opt = self._settings
+        if self.plugin != "dflash2" or self.predictor not in ("mtp", "draft"):
+            return "it drafts with a DFlash2 model only (--plugin dflash2 --predictor draft --draft-model FILE)"
+        more = [n for n in ("depth", "cache_mb", "shared_mb", "gpu_select", "draft_sure", "draft_costs", "batch") if opt[n]]
+        return "it has no setting " + ", ".join(more) if more else None
+
+    def _why_not_own(self):
+        """Why our own engine is not even started, or None."""
+        lacks = self._own_lacks()
+        if self._fast_engine == modes.METALPORT:
+            return lacks
+        return self._left or lacks or modes.why_not_own(self.model, " ".join(_chip()[1:]), _macos())
+
+    def _begin(self, mode, prepared):
+        """Starts the engine that answers in this mode. prepared is llama.cpp's, which is checked first, so the way back is ready."""
+        self.engine_name, self.engine_reason = modes.LLAMA, None
+        if mode == "fast" and self._fast_engine != modes.LLAMA:
+            by_hand, switches = self._fast_engine == modes.METALPORT, self._switches
+            try:
+                why = self._why_not_own()
+                if not why:
+                    self._start(mode, self._prepare_own(prepared[0]), own=True)
+                    self.engine_name = modes.METALPORT
+                    return
+            except (OSError, ValueError, TypeError, RuntimeError) as exc:       # TypeError: a first line that is JSON and no answer
+                why = " ".join(str(exc).split()).rstrip(".") or type(exc).__name__
+            if by_hand:
+                raise RuntimeError("MetalPort's own engine did not start: " + why)
+            self.engine_reason, self._switches = why, switches
+        self._start(mode, prepared)
+
+    def _prepare_own(self, fast):
+        """The same as _prepare for our own engine. fast: the folder of llama.cpp's, which holds the Core ML models for long prompts."""
+        root = modes.own(self._settings["backend"])
+        env = {k: v for k, v in os.environ.items() if k in OWN_SWITCHES or not k.startswith(("MP_", "LLAMA_"))}
+        self._switches = [k + "=" + env[k] for k in sorted(env) if k in OWN_SWITCHES or k.startswith("CORE_")]
+        env.update({k: v for k, v in _pieces(fast, {}).items() if k == "MP_SHARE"})
+        env["MP_DRAFT_MODEL"] = str(self._settings["draft_model"])
+        return root, env, False
 
     def _prepare(self, mode, allow_untested=False):
         """Check the library of a mode against all settings. Starts nothing."""
@@ -398,8 +615,6 @@ class Engine:
             for k, v in os.environ.items()
             if k in SWITCHES or not k.startswith(("MP_", "LLAMA_"))
         }
-        if mode != "fast":
-            env.pop("MP_CACHE_PAGE", None)      # a longer row may be added up in another order, build_t_cache_page
         self._switches = [k + "=" + env[k] for k in SWITCHES if k in env]
         if opt["gpu_select"]:
             env["MP_ENGINE_GPU_SELECT"] = "1"
@@ -429,11 +644,7 @@ class Engine:
             env["MP_MTP_RETAIN_FIRST"] = "1"
         env.update(_limits(metal, env))
         env.update(_pieces(root, env))
-        try:
-            useful = self.plugin == "dflash2" and modes.architecture(self.model) == "qwen4exp"
-        except ValueError:      # the worker says what is wrong with the file
-            useful = False
-        env.update(_without_graphs(env, useful))
+        env.update(_without_graphs(env))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH
@@ -448,11 +659,11 @@ class Engine:
                 env["MP_DRAFT_COSTS"] = ",".join(map(str, opt["draft_costs"]))
         return root, env, can_verify
 
-    def _start(self, mode, prepared):
-        """Load the model in a new worker."""
+    def _start(self, mode, prepared, own=False):
+        """Load the model in a new worker. Our own engine has a time limit. If it fails, its process has ended when this returns, so that two never hold the model."""
         root, env, self.can_verify = prepared
         self._log = tempfile.TemporaryFile()
-        self._proc = None
+        self._proc = self._lanes = None
         self.mode = mode
         # The most tokens of one draft. A separate draft model picks the depth itself up to this limit.
         usual = 3
@@ -461,6 +672,7 @@ class Engine:
         self.depth = self._depth or usual
         self._routes = {}
         self._route_depths = {}
+        late = None
         try:
             self._proc = subprocess.Popen(
                 [
@@ -475,8 +687,10 @@ class Engine:
                 stderr=self._log,
                 env=env,
             )
+            if own:
+                late = _Late(self._proc, OWN_START)
             self.capabilities = self._read()
-            if self.capabilities.get("protocol") != 2:
+            if not isinstance(self.capabilities, dict) or self.capabilities.get("protocol") != 2 or (own and self.capabilities.get("engine") != "own"):
                 raise RuntimeError("Incompatible native engine")
             self.capabilities["mode"] = mode
             # Qwen4 leaves little room on a 32 GB Mac. Its own predictor needs no second model.
@@ -489,18 +703,34 @@ class Engine:
                 )
             if self.chats_dir and mode == "fast":
                 if not self.capabilities.get("chats_folder"):
-                    raise RuntimeError("Rebuild the worker to keep chats in files")
+                    raise RuntimeError("Chats of this model cannot be kept in files yet" if self.capabilities.get("engine") == "own" else "Rebuild the worker to keep chats in files")
                 # The worker's manifest holds the hashes of all its libraries. Files of another build are not loaded.
-                build = gguf.sha(Path(root) / (WORKER + ".json"))
+                build = gguf.sha(Path(root) / (modes.OWN_LABEL if own else WORKER + ".json"))
                 self._tell(dict(chats_folder=str(self.chats_dir), most_mb=self.chats_disk_mb, build=build))
             if self.beginning == "on" or (
                 self.beginning == "auto" and (mode == "fast" or modes.keeps_scores_when_split(self.model, " ".join(_chip()[1:])))
             ):
                 draft = self.predictor in ("mtp", "draft")
                 self._ask_beginning(dict(rounded=mode == "fast", predictor="mtp" if draft else "direct"))
-        except BaseException:
+            if self.capabilities.get("turns"):
+                proc = self._proc
+                self._lanes = _Lanes(proc, lambda: self._read(proc))
+            if late and late.stop():
+                raise RuntimeError(late.why)
+        except BaseException as exc:
+            if late and late.stop():
+                self.close()
+                raise RuntimeError(late.why) from exc
             self.close()
             raise
+
+    def _chats_limit(self):
+        """MiB for kept chats as the worker takes it, -1 for its own choice."""
+        if self.mode != "fast":
+            return 0
+        if self.chats_mb is not None:
+            return self.chats_mb
+        return -1 if self.engine_name == modes.METALPORT or self.chats_dir or self.read_ahead or modes.keeps_chats(self.model, " ".join(_chip()[1:])) else 0
 
     def _ask_beginning(self, ask):
         """Let the worker read the template's own beginning when it has nothing to do, or stop that with None. It answers at once."""
@@ -509,12 +739,19 @@ class Engine:
         self._tell(dict(beginning=ask))
 
     def _tell(self, setting):
+        if self._lanes:
+            return self._lanes.ask(setting, numbered=False)()
         self._proc.stdin.write(json.dumps(setting).encode() + b"\n")
         self._proc.stdin.flush()
         return self._read()
 
-    def _read(self):
-        line = self._proc.stdout.readline()
+    @property
+    def several(self):
+        """Whether this engine answers several requests at once, each from a thread of its own."""
+        return self._lanes is not None
+
+    def _read(self, proc=None):
+        line = (proc or self._proc).stdout.readline()
         if not line:
             self._log.seek(0, os.SEEK_END)
             self._log.seek(max(0, self._log.tell() - 1024))
@@ -554,12 +791,32 @@ class Engine:
     def notices(self):
         """What a user should read at start: parts of this mode that are off here."""
         test = "Test switches are set: " + ", ".join(self._switches) if self._switches else None
-        return [n for n in (self._choice, self.capabilities.get("notice"), self.drafting_off, test) if n]
+        who = None
+        if self.engine_name == modes.METALPORT:
+            who = "MetalPort's own engine answers." + (f" Kernels that this Mac cannot make, so slower ways are used: {', '.join(self.left_out)}." if self.left_out else "")
+        elif self.engine_reason:
+            who = f"llama.cpp's engine answers, not MetalPort's own: {self.engine_reason}."
+        return [n for n in (self._choice, who, self.capabilities.get("notice"), self.drafting_off, test) if n]
 
-    def _exchange(self, req, result=None):
-        if not self._lock.acquire(blocking=False):
+    def _exchange(self, req, result=None, stop=None):
+        lanes = self._lanes
+        if lanes:
+            yield from self._beside(lanes, req, result, stop or Stop())
+            return
+        if not self._lock.acquire(blocking=bool(self._left)):       # those who asked our own engine side by side now wait for each other
             raise RuntimeError("Engine is busy")
-        completed = False
+        completed = running = False
+        stop = stop or Stop()
+        if self.capabilities.get("cancel"):     # an older worker cannot
+            req["id"] = 1       # one request at a time, and the worker ignores what comes too late
+
+        def cancel():
+            try:
+                self._proc.stdin.write(json.dumps(dict(cancel=req["id"])).encode() + b"\n")
+                self._proc.stdin.flush()
+            except (OSError, ValueError):
+                pass        # the worker stopped, and reading says why
+
         try:
             self.last_result = None
             if self._proc is None:
@@ -571,37 +828,71 @@ class Engine:
                 # The worker stopped since the last request. Its log says why.
                 self._read()
                 raise RuntimeError("Worker exited early") from None
-            decoder = codecs.getincrementaldecoder("utf-8")("replace")
-            while True:
-                event = self._read()
-                if "bytes" not in event:
-                    completed = True
-                    if "invalid" in event:
-                        raise ValueError(event["invalid"])
-                    if not req.get("reset"):
-                        if result is not None:
-                            result.update(event)
-                        self.last_result = event
-                        tail = decoder.decode(b"", final=True)
-                        if tail:
-                            yield ("content", tail) if req.get("reasoning") else tail
-                    break
-                if "parts" in event:
-                    # reasoning_content comes before content.
-                    yield from sorted(event["parts"].items(), reverse=True)
-                    continue
-                piece = decoder.decode(bytes(event["bytes"]))
-                if piece:
-                    yield ("content", piece) if req.get("reasoning") else piece
+            running = True
+            if "id" in req:
+                stop._use(cancel)
+
+            def ended():
+                nonlocal completed
+                completed = True
+                stop._use(None)
+            yield from self._texts(self._read, req, result, ended)
+        except GeneratorExit:
+            # Nobody reads on. The worker ends this answer and is ready for the next one.
+            if running and "id" in req:
+                stop.set()
+                while "bytes" in self._read():
+                    pass
+                completed = True
+            raise
         finally:
             try:
+                stop._use(None)
                 if not completed:
                     self.close()
             finally:
                 self._lock.release()
 
+    def _texts(self, read, req, result, ended):
+        """The texts of one answer from the worker's lines. ended is called before the last of them."""
+        decoder = codecs.getincrementaldecoder("utf-8")("replace")
+        while "bytes" in (event := read()):
+            if "parts" in event:
+                # reasoning_content comes before content.
+                yield from sorted(event["parts"].items(), reverse=True)
+                continue
+            piece = decoder.decode(bytes(event["bytes"]))
+            if piece:
+                yield ("content", piece) if req.get("reasoning") else piece
+        ended()
+        if "invalid" in event:
+            raise ValueError(event["invalid"])
+        if not req.get("reset"):
+            if result is not None:
+                result.update(event)
+            self.last_result = event
+            tail = decoder.decode(b"", final=True)
+            if tail:
+                yield ("content", tail) if req.get("reasoning") else tail
+
+    def _beside(self, lanes, req, result, stop):
+        """The same as _exchange in a worker that does several at once."""
+        if self._proc is None:
+            raise RuntimeError("Engine is closed")
+        numbered = not req.get("reset")
+        read = lanes.ask(req, numbered)
+        if numbered:
+            stop._use(lambda: lanes.cancel(req["id"]))
+        try:
+            yield from self._texts(read, req, result, lambda: stop._use(None))
+        except BaseException:       # nobody reads on, and the worker drops the rest
+            stop.set()
+            raise
+        finally:
+            stop._use(None)
+
     def _request(
-        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None
+        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None, cache_salt=None, choice=None, stop_texts=None
     ):
         mode = self.predictor if predictor is None else predictor
         if mode == "draft":
@@ -630,7 +921,7 @@ class Engine:
             predictor=mode,
             cache_mb=self.cache_mb,
             shared_mb=self.shared_mb,
-            chats_mb=0 if self.mode != "fast" else -1 if self.chats_mb is None else self.chats_mb,
+            chats_mb=self._chats_limit(),
             read_ahead=self.read_ahead,
             rounded=self.mode == "fast",
             exact=self.mode == "exact",
@@ -657,14 +948,34 @@ class Engine:
             req["reasoning"] = reasoning
         if cache_salt:
             req["cache_salt"] = cache_salt
-        return req
+        choice = token_choice(choice or {})
+        if choice and not self.samples:
+            raise ValueError("This engine always takes the best token")
+        if stop_texts:
+            if not self.capabilities.get("stop_texts"):
+                raise ValueError("This engine knows no stop texts")
+            req["stop_texts"] = list(stop_texts)
+        return dict(req, **choice)
 
-    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
+    @property
+    def left_out(self):
+        """Kernel files of our own engine that this Mac cannot compile. It uses slower ways instead."""
+        return [str(n) for n in self.capabilities.get("left_out") or []]
+
+    @property
+    def samples(self):
+        """Whether answers may have a temperature, see generate."""
+        return bool(self.capabilities.get("samples"))
+
+    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop_texts=None, stop=None, result=None):
         """Return the raw text. With reasoning set, last_result["message"] may hold
-        the reasoning and the answer apart, see stream."""
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
-        result = {}
-        list(self._exchange(req, result))
+        the reasoning and the answer apart, see stream. A Stop given as stop can end it early. A dict given as result gets what last_result
+        gets, which is that of another request if several run at once. choice: a dict with any of temperature, top_p, top_k and seed, for engines
+        with samples. Without a temperature the best token is always taken, and the others have no effect. Without a seed each answer has its own.
+        stop_texts: the answer ends before the first of these texts. They are looked for behind the reasoning, if that comes apart."""
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice, stop_texts=stop_texts)
+        result = {} if result is None else result
+        list(self._exchange(req, result, stop))
         return result["text"]
 
     def generate_ids(
@@ -747,18 +1058,19 @@ class Engine:
         """Measured proposal limits per workload. Absent routes use direct generation."""
         return self._route_depths.copy()
 
-    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None):
-        """Yield pieces of the raw text.
+    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None, cache_salt=None, choice=None, stop_texts=None, stop=None, result=None):
+        """Yield pieces of the raw text. stop_texts: see generate. No piece ever has a part of one.
 
         With reasoning set, yield ("reasoning_content" or "content", text) instead.
         "auto" separates the two for models whose chat template supports reasoning,
         such as Muse Glimmer and Qwen3.5. "split" also reads the answers of all
         other models with their chat format. "raw" never does. A worker built before
         this option existed returns raw text as content.
+        A Stop given as stop can end the answer early. So does closing this generator, if the worker can do that. choice and result: see generate.
         """
-        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt)
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning, cache_salt=cache_salt, choice=choice, stop_texts=stop_texts)
         req["stream"] = True
-        return self._exchange(req)
+        return self._exchange(req, result, stop)
 
     def set_mode(self, mode, *, allow_untested=False):
         """Reload the model in the other mode. Drops saved prompts and routes.
@@ -771,10 +1083,12 @@ class Engine:
         try:
             if self._proc is None:
                 raise RuntimeError("Engine is closed")
+            if self._lanes and self._lanes.running:
+                raise RuntimeError("Engine is busy")
             prepared = self._prepare(mode, allow_untested)
             if mode != self.mode:
                 self.close()
-                self._start(mode, prepared)
+                self._begin(mode, prepared)
             self._allow_untested = allow_untested
             self._choice = None     # the user's own choice now
         finally:
@@ -783,15 +1097,19 @@ class Engine:
     def reopen(self):
         """Load the model again if the worker stopped. Returns whether it had to.
 
-        Checks the library again. Drops saved prompts and measured routes.
+        Checks the library again. Drops saved prompts and measured routes. If it was MetalPort's own engine and
+        fast_engine is "auto", llama.cpp's goes on from here until this Engine ends.
         """
-        if not self._lock.acquire(blocking=False):
+        # With several requests at once the first of them starts it, and the others wait for that.
+        if not self._lock.acquire(blocking=bool(self.capabilities.get("turns") or self._left)):
             raise RuntimeError("Engine is busy")
         try:
-            if self._proc is not None and self._proc.poll() is None:
+            if self._proc is not None and self._proc.poll() is None and not (self._lanes and self._lanes.ended):
                 return False
+            if self._proc is not None and self.engine_name == modes.METALPORT and self._fast_engine == modes.AUTO:
+                self._left = "it stopped while it ran" + (f" ({self._lanes.why})" if self._lanes and self._lanes.why else "")
             self.close()
-            self._start(self.mode, self._prepare(self.mode, self._allow_untested))
+            self._begin(self.mode, self._prepare(self.mode, self._allow_untested))
             return True
         finally:
             self._lock.release()
@@ -814,6 +1132,8 @@ class Engine:
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+            if self._lanes:
+                self._lanes.close()
             proc.stdout.close()
         self._log.close()
 

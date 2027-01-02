@@ -448,7 +448,7 @@ std::string unproven_drafting(const llama_model * model, const std::string & arc
 
 // A shorter beginning than this is not worth a batch of its own.
 constexpr int OPENING_MIN = 32;
-constexpr size_t CHATS_AUTO = SIZE_MAX, CHATS_BOUND = size_t(1) << 30;
+constexpr size_t CHATS_AUTO = SIZE_MAX, CHATS_BOUND = size_t(768) << 20;     // the most that kept chats take unless the user names a limit: more than 1 GB for the whole Mac is the user's choice
 constexpr int FILE_MIN = 256;        // a file has to save at least so many tokens more than what is in memory
 constexpr int AHEAD_REST = 100;       // ms without a request before the engine reads ahead
 constexpr int AHEAD_MIN = 8;         // tokens of an answer that are worth it
@@ -489,7 +489,7 @@ struct Runtime {
     // Copies count as memory of the graphics chip, because both share it: more than macOS recommends would slow down everything.
     size_t chats_room() const {
         const Json gpu = gpu_memory();
-        const double most = gpu.at("most"), left = most > 0 ? 1e9*std::max(0.,most-gpu.at("used").get<double>()) : 8.*CHATS_BOUND;
+        const double most = gpu.at("most"), left = most > 0 ? 1e9*std::max(0.,most-gpu.at("used").get<double>()) : 8.*(size_t(1) << 30);
         return chats_most == CHATS_AUTO ? std::min(CHATS_BOUND,size_t(left/2)) : std::min(chats_most,size_t(left));
     }
     // macOS says when memory gets short, also because of other programs. The copies go first, they only save time.
@@ -524,6 +524,12 @@ struct Runtime {
         getrusage(RUSAGE_SELF,&after);
         copy_steps = {{"faults",after.ru_minflt-before.ru_minflt},{"disk_reads",after.ru_majflt-before.ru_majflt}};
         for (const auto & [step, took] : others.steps) copy_steps[step] = took;
+    }
+    // The copies and the marks of the chat in memory share one limit, at every moment.
+    bool chat_space(size_t more) {
+        const size_t room = chats_room(), need = now.bytes()+more;
+        if (need <= room) others.make_room(room-need);
+        return need <= room;
     }
     Json standing;
     Ids tried;                          // the last text that was read or refused
@@ -867,7 +873,8 @@ Json Runtime::run(const Json & req) {
             SavedChats::Copy copy;
             ChatFiles::File again;
             keep();
-            if (files.read(file->name,again,&copy)) {
+            if (!chat_space(file->bytes)) {}    // this prompt is read in full
+            else if (files.read(file->name,again,&copy)) {
                 others.list.push_front(std::move(copy));
                 others.list.front().chat.home = ++others.last;
                 if (draft) draft->reset(true);
@@ -1021,7 +1028,7 @@ Json Runtime::run(const Json & req) {
         if (end == fork) {
             llama_synchronize(target.ctx.get());
             auto saving=Clock::now();
-            now.mark(target,stateful,hybrid,end,n-end+limit,true);
+            now.mark(target,stateful,hybrid,end,n-end+limit,[&](size_t more) { return chat_space(more); },true);
             save_ms+=ms(saving);
         }
         pos=end;
@@ -1047,7 +1054,7 @@ Json Runtime::run(const Json & req) {
     }
     if (chats) {
         const auto saving = Clock::now();
-        now.mark(target,stateful,hybrid,n,limit);
+        now.mark(target,stateful,hybrid,n,limit,[&](size_t more) { return chat_space(more); });
         save_ms += ms(saving);
     }
     if (greeted && head) plugin->follow(n,n-batch_at,greeted);

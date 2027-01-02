@@ -1,6 +1,6 @@
 # MetalPort Engine beta
 
-Run a GGUF model on your own Mac, with the same answers as llama.cpp b13044 and faster reading of long prompts on an M5. This is version 0.34.0b1, a beta for people who build from source.
+Run a GGUF model on your own Mac, with faster reading of long prompts on an M5. Exact mode, the default, is made to give the same answers as llama.cpp b13044. Fast mode rounds, so its answers can differ. This is version 0.34.0b1, a beta for people who build from source.
 
 ## Is it for you?
 
@@ -12,7 +12,7 @@ Run a GGUF model on your own Mac, with the same answers as llama.cpp b13044 and 
 | M1, M3, other M4, M5 Pro | Should start. Never tested |
 
 - **Use exact mode.** It is the default and gives the scores of llama.cpp. The check before this release used Qwen3.5 in Q4_K_M format. Test other models yourself with `--verify`, as shown below.
-- **Fast mode is an experiment.** It rounds numbers and its answer quality was only tested with Qwen4.
+- **Fast mode is an experiment.** It rounds numbers and its answer quality was only tested with Qwen4. In chats it was measurably farther from llama.cpp on an M5 (perplexity +0.75%, upper end with two standard errors +0.97%) and hardly on an M4 Max (+0.09%, upper end +0.21%), so use exact mode if you need the original's answers. [The measurements](NATIVE_ENGINE.md#accuracy-in-chats)
 - **One user, one Mac.** The server answers one request at a time, has no login and accepts connections from the same Mac only. Do not put it on a network.
 
 ## Install
@@ -80,6 +80,10 @@ python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out
 - **Memory.** If memory runs out, the running request fails and the next one loads the model again. Use a smaller `--context` or a smaller model.
 - **Speed differs by Mac.** On the M2, exact mode is about as fast as llama.cpp. Short prompts with small models sometimes take about 1.6 times as long there.
 - **Drafting** turns itself off in exact mode where equal scores are not proven.
+- **Qwen4's fast mode on an M5** loses a little accuracy inside chats, 0.75% in perplexity. With prompts above 2,048 tokens more than 1% cannot be excluded. [Measured values](NATIVE_ENGINE.md#accuracy-in-chats)
+- **Programs that send all earlier reasoning back** are covered by no accuracy check yet.
+- **Chats are kept in memory** by default in fast mode for Qwen4, and for Muse Glimmer on an M4 Max. On other chips that stays off for Muse Glimmer until its checks are complete there.
+- **Texts that the engine has not read before** take longer to the first word with Qwen4, because parts of its lookup table come from the SSD first: about 0.02 s at 190 tokens, 0.3 s (M5) to 1 s (M4 Max) at 3,900. [Details](NATIVE_ENGINE.md#new-texts)
 
 ## Go back or remove it
 

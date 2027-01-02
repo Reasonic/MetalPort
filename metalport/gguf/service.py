@@ -1,33 +1,103 @@
-"""Serial loopback chat endpoint for a local greedy Engine."""
+"""Loopback chat endpoint for a local Engine."""
 
 import ipaddress
 import json
+import selectors
+import socket
 import socketserver
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
 
-from .engine import REASONING, _messages, _positive
+from .engine import CHOICE, REASONING, Stop, _messages, _positive, token_choice
 
 
-def fields(body, context):
-    if (
-        not isinstance(body, dict)
-        or not isinstance(body.get("messages"), list)
-        or set(body)
-        - {
-            "model",
-            "messages",
-            "max_tokens",
-            "max_completion_tokens",
-            "stream",
-            "stream_options",
-            "cache_salt",
-            "temperature",
-            "n",
-        }
-    ):
+# Settings that many programs send with every request, with the values that change nothing here.
+NEUTRAL = dict(
+    presence_penalty=(0,),
+    frequency_penalty=(0,),
+    logprobs=(False,),
+    top_logprobs=(0,),
+    stop=("", []),
+    tools=([],),
+    functions=([],),
+    tool_choice=("none", "auto"),
+    parallel_tool_calls=(False, True),
+    logit_bias=({},),
+    response_format=({"type": "text"},),
+    store=(False,),
+)
+
+
+KNOWN = {
+    "model",
+    "messages",
+    "max_tokens",
+    "max_completion_tokens",
+    "stream",
+    "stream_options",
+    "cache_salt",
+    "temperature",
+    "n",
+}
+
+
+def plain(body):
+    """The request without what changes nothing: null, neutral values, and the name of whoever asks. Texts in parts are put together."""
+    if not isinstance(body, dict):
+        return body
+    if isinstance(body.get("messages"), list):
+        body = dict(body, messages=[whole(m) for m in body["messages"]])
+    return {
+        k: v
+        for k, v in body.items()
+        if v is not None and k != "user" and v not in NEUTRAL.get(k, ())
+    }
+
+
+def whole(message):
+    """A message with its content as one text. Programs may send a list of parts instead: [{"type": "text", "text": "..."}]."""
+    if not isinstance(message, dict):
+        return message
+    message = {k: v for k, v in message.items() if v is not None or k == "content"}
+    parts = message.get("content")
+    if isinstance(parts, list):
+        for p in parts:
+            kind = p.get("type") if isinstance(p, dict) else None
+            if kind != "text" or not isinstance(p.get("text"), str):
+                raise ValueError(
+                    "A message takes only text"
+                    + (f", not {kind}" if isinstance(kind, str) and kind != "text" else "")
+                )
+        message["content"] = "".join(p["text"] for p in parts)
+    return message
+
+
+def stop_texts(body):
+    """One to four texts that end an answer."""
+    stop = body.get("stop", [])
+    stop = [stop] if isinstance(stop, str) else stop
+    if not isinstance(stop, list) or len(stop) > 4 or not all(isinstance(s, str) for s in stop):
+        raise ValueError("stop is a text or a list of up to four")
+    return [s for s in stop if s]
+
+
+def fields(body, context, samples=False):
+    """samples: whether the engine can choose tokens with a temperature and end at stop texts."""
+    if samples and isinstance(body, dict):
+        token_choice({k: body.get(k) for k in CHOICE})
+        stop_texts(body)
+        if body.get("tools") or body.get("functions"):
+            raise ValueError("Tools are not supported")
+        if body.get("presence_penalty") or body.get("frequency_penalty"):
+            raise ValueError("presence_penalty and frequency_penalty can only be 0")
+        body = {k: v for k, v in body.items() if k not in (*CHOICE, "stop")}
+    unknown = set(body) - KNOWN if isinstance(body, dict) else {"this"}
+    if unknown or not isinstance(body.get("messages"), list):
+        if samples:
+            raise ValueError("Not supported: " + ", ".join(sorted(unknown)) if unknown else "messages is a list")
         raise ValueError(
             "Only text chat, greedy selection and one completion are supported"
         )
@@ -38,7 +108,9 @@ def fields(body, context):
         or type(body.get("n", 1)) is not int
         or body.get("n", 1) != 1
     ):
-        raise ValueError("Use model metalport, temperature 0 and n=1")
+        raise ValueError(
+            "Use model metalport" + (" and n=1" if samples else ", temperature 0 and n=1")
+        )
     if "max_tokens" in body and "max_completion_tokens" in body:
         raise ValueError("Specify one output limit")
     count = body.get("max_tokens", body.get("max_completion_tokens", 512))
@@ -67,8 +139,37 @@ def usage(result):
     )
 
 
+class UntilGone(Stop):
+    """Stops an answer when its client hangs up, also while the prompt is read and nothing is sent yet. close() ends the watch."""
+
+    def __init__(self, client):
+        super().__init__()
+        self._client = client
+        self._end, self._ended = socket.socketpair()
+        self._thread = threading.Thread(target=self._watch, daemon=True)
+        self._thread.start()
+
+    def _watch(self):
+        with selectors.DefaultSelector() as events:
+            for s in (self._client, self._ended):
+                events.register(s, selectors.EVENT_READ)
+            if any(key.fileobj is self._ended for key, _ in events.select()):
+                return
+        try:
+            gone = not self._client.recv(1, socket.MSG_PEEK)
+        except OSError:
+            gone = True
+        if gone:        # otherwise it sent something behind its request, and hanging up cannot be seen behind that
+            self.set()
+
+    def close(self):
+        self._end.close()
+        self._thread.join()
+        self._ended.close()
+
+
 class ChatHandler(BaseHTTPRequestHandler):
-    # One request runs at a time, so a client that connects and stays silent blocks the others.
+    # Where one request runs at a time, a client that connects and stays silent blocks the others.
     timeout = 30
 
     def log_message(self, *args):
@@ -107,6 +208,9 @@ class ChatHandler(BaseHTTPRequestHandler):
                     ],
                 ),
             )
+        elif self.path == "/v1/engine":
+            engine = self.server.engine
+            self.reply(200, dict(object="engine", engine=engine.engine_name, mode=engine.mode, reason=engine.engine_reason, left_out=engine.left_out))
         else:
             self.send_error(404)
 
@@ -139,8 +243,10 @@ class ChatHandler(BaseHTTPRequestHandler):
                 or self.headers.get_content_type() != "application/json"
             ):
                 raise ValueError("Expected JSON up to 8 MiB")
-            body = json.loads(self.rfile.read(size))
-            messages, count, stream = fields(body, engine.context)
+            body = plain(json.loads(self.rfile.read(size)))
+            messages, count, stream = fields(body, engine.context, getattr(engine, "samples", False))
+            ends = stop_texts(body)
+            choice = {k: body[k] for k in CHOICE if k in body} if getattr(engine, "samples", False) else None
             counted = (body.get("stream_options") or {}).get("include_usage", False)
             salt = body.get("cache_salt")
         except (ValueError, TypeError) as exc:
@@ -150,17 +256,19 @@ class ChatHandler(BaseHTTPRequestHandler):
             return
         try:
             if engine.reopen():
-                print("The engine had stopped and was started again", file=sys.stderr)
+                why = f". MetalPort's own engine does not: {engine.engine_reason}" if engine.engine_reason else ""
+                print(f"The engine had stopped. Now {engine.engine_name} answers{why}", file=sys.stderr, flush=True)
         except (RuntimeError, ValueError, OSError) as exc:
             self.failed(exc, 503, "The engine stopped and could not start again")
             return
         info = dict(
             id="chatcmpl-" + uuid4().hex, created=int(time.time()), model="metalport"
         )
-        started = False
+        started, result = False, {}
+        stop = UntilGone(self.connection)
         try:
             if stream:
-                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt)
+                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, choice=choice, stop_texts=ends, stop=stop, result=result)
                 first = next(pieces, None)
 
                 def event(choices, **more):
@@ -183,17 +291,17 @@ class ChatHandler(BaseHTTPRequestHandler):
                         send(dict([first]))
                     for piece in pieces:
                         send(dict([piece]))
-                    send({}, engine.last_result["finish_reason"])
+                    send({}, result["finish_reason"])
                     if counted:
-                        event([], usage=usage(engine.last_result))
+                        event([], usage=usage(result))
                     self.wfile.write(b"data: [DONE]\n\n")
                 finally:
-                    # Keep framing aligned if a client disconnects mid-response.
+                    # The next answer begins behind the end of this one. If the client has gone, it ends now.
+                    stop.set()
                     for _ in pieces:
                         pass
             else:
-                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt)
-                result = engine.last_result
+                text = engine.generate(messages, max_tokens=count, reasoning=reasoning, cache_salt=salt, choice=choice, stop_texts=ends, stop=stop, result=result)
                 message = result.get("message", dict(content=text))
                 self.reply(
                     200,
@@ -225,6 +333,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         except RuntimeError as exc:
             self.failed(exc, 500, "Local generation failed", started)
         finally:
+            stop.close()
             engine.last_result = None
 
 
@@ -238,10 +347,18 @@ def only_this_computer():
 
 
 class ChatServer(HTTPServer):
+    request_queue_size = 64
+
     def server_bind(self):
         """Without HTTPServer's search for the name of this computer. It can take many seconds and nothing uses it."""
         socketserver.TCPServer.server_bind(self)
         self.server_name, self.server_port = self.server_address[:2]
+
+
+class ManyServer(socketserver.ThreadingMixIn, ChatServer):
+    """A thread for each request, for an engine that answers several at once."""
+
+    daemon_threads = True
 
 
 def make_server(engine, port, reasoning="auto"):
@@ -263,7 +380,7 @@ def make_server(engine, port, reasoning="auto"):
         if engine.chats_mb:     # for the same reason
             raise ValueError("Keep chats only on a server for this computer")
         engine.chats_mb = 0
-    server = ChatServer((HOST, port), ChatHandler)
+    server = (ManyServer if engine.several else ChatServer)((HOST, port), ChatHandler)
     server.engine = engine
     server.reasoning = reasoning
     return server
@@ -274,8 +391,8 @@ def serve_local(engine, port, reasoning="auto"):
         raise ValueError("Choose a valid port")
     with make_server(engine, port, reasoning) as server:
         print(
-            "Local greedy API at http://%s:%d/v1, %s mode"
-            % (HOST, server.server_port, engine.mode),
+            "Local %sAPI at http://%s:%d/v1, %s mode"
+            % ("" if getattr(engine, "samples", False) else "greedy ", HOST, server.server_port, engine.mode),
             flush=True,
         )
         for line in engine.notices:

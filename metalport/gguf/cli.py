@@ -40,6 +40,7 @@ def arguments(parser):
     both.add_argument("--exact", type=Path, required=True, help="Exact build")
     both.add_argument("--fast", type=Path, required=True, help="Rounded build")
     both.add_argument("--stock", type=Path, help="Official release, for --verify")
+    both.add_argument("--own", type=Path, help="Build of MetalPort's own engine (validation/gguf/build_own.sh), for fast mode")
     both.add_argument("--out", type=Path, required=True, help="New backend directory")
     serve = commands.add_parser("serve", help="Local text-only native chat completions")
     serve.add_argument("--port", type=int, default=8080)
@@ -69,7 +70,7 @@ def arguments(parser):
         type=int,
         help="Memory in MiB for chats in fast mode, so that the next question of a chat reads only what is new. "
         "Chats stay in memory until newer ones need the place, macOS runs short of memory, the server ends or DELETE /v1/chats. "
-        "0 reads every prompt in full. Without this option: half of what the graphics chip has left, at most 1 GiB",
+        "0 reads every prompt in full. Without this option: for Qwen4, and on an M4 Max also for Muse Glimmer, half of what the graphics chip has left, at most 768 MiB, and 0 for other models",
     )
     serve.add_argument(
         "--read-ahead",
@@ -146,6 +147,13 @@ def arguments(parser):
             help="fast trades identical output for speed on tested models. auto takes fast where its loss of quality was measured and is small, else exact",
         )
         cmd.add_argument(
+            "--fast-engine",
+            choices=modes.ENGINES,
+            default=modes.AUTO,
+            help="What answers in fast mode: metalport is our own engine, llama.cpp the one that exact mode always uses. auto takes our own "
+            "where it was tested with this chip and model, and llama.cpp's if it does not start or stops",
+        )
+        cmd.add_argument(
             "--allow-untested",
             action="store_true",
             help="Let fast mode run a model without a quality test",
@@ -212,6 +220,7 @@ def native(args):
         chats_disk_mb=getattr(args, "chats_disk_mb", 8192),
         mode=getattr(args, "mode", "exact"),
         allow_untested=getattr(args, "allow_untested", False),
+        fast_engine=getattr(args, "fast_engine", modes.LLAMA),
     )
     if args.action != "serve":  # the server prints them itself
         for line in engine.notices:
@@ -286,6 +295,7 @@ def run(args):
         or args.batch
         or args.mode == "fast"      # the server engine is always exact, so auto is right too
         or args.allow_untested
+        or args.fast_engine != modes.AUTO
     ):
         raise ValueError("Select --engine native to use native execution options")
     print(
@@ -429,7 +439,7 @@ def main(args):
             print(build_engine(args.source, args.backend, variant=args.variant))
             return
         if args.action == "install-modes":
-            print(modes.install(args.exact, args.fast, args.out, stock=args.stock))
+            print(modes.install(args.exact, args.fast, args.out, stock=args.stock, built_own=args.own))
             return
         if args.action != "build" and not args.model.is_file():
             raise ValueError("Missing model file")

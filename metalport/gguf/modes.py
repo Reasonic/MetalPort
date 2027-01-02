@@ -8,6 +8,7 @@ auto:  fast where its loss of quality was measured on this chip with this model 
 """
 
 import json
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -17,6 +18,9 @@ from . import backend as gguf
 
 MODES = ("exact", "fast")
 AUTO = "auto"
+# Where fast mode keeps chats by itself: architecture, and the chips where its kept chats passed every test. None: every chip.
+KEPT_CHATS = {"qwen4exp": None, "muse-glimmer": ("M4 Max",)}
+
 # Where fast mode is faster and its loss of quality was measured: chip, architecture, general.file_type (14 Q4_K, 30 IQ4_XS).
 # Limits: perplexity plus 2 standard errors less than 1% above llama.cpp. On an M2 fast mode gains nothing, other chips were not tested.
 TESTED = {
@@ -29,9 +33,26 @@ TESTED = {
 SPLIT_EQUAL = {"M4 Max": {"muse-glimmer": 14}, "M5": {"muse-glimmer": 14}}
 FAST = "fast"
 LABEL = "metalport-mode.json"
+# Which engine answers in fast mode: MetalPort's own one, in <backend>/own, or the one on llama.cpp, in <backend>/fast. Exact mode is llama.cpp's.
+METALPORT, LLAMA = "metalport", "llama.cpp"
+ENGINES = (AUTO, METALPORT, LLAMA)
+# Where auto takes our own: chip, architecture, general.file_type. An entry comes in once all checks have passed with that chip and model, see docs/NATIVE_ENGINE.md.
+OWN_TESTED = {
+    "M4 Max": {"muse-glimmer": 14},
+    "M5": {"muse-glimmer": 14},
+}
+OWN_MACOS = 26          # the oldest one it was tested on
+OWN = "own"
+OWN_LABEL = "metalport-own.json"
 BOUND = ("libggml-metal.1.dylib", "libllama.1.dylib", "metalport-engine")
 # Fixed-size GGUF value types: 0-7 integers, FP32 and bool, 10-12 64-bit.
 SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+
+def keeps_chats(model, chip):
+    """Whether fast mode keeps chats unless told otherwise: only where kept chats of this model passed every test."""
+    arch = architecture(model)
+    return arch in KEPT_CHATS and (KEPT_CHATS[arch] is None or chip in KEPT_CHATS[arch])
 
 
 def architecture(model):
@@ -155,8 +176,57 @@ def resolve(backend, variant, mode, model, allow_untested=False):
     return root / FAST
 
 
-def install(exact, fast, out, *, stock=None, architectures=("muse-glimmer", "qwen4exp")):
-    """Copy two built workers into one backend. Links and hashes stay as they were."""
+def _contents(root):
+    """What every file of our own engine's folder holds. Hidden files are macOS's."""
+    return {str(f.relative_to(root)): "-> " + os.readlink(f) if f.is_symlink() else gguf.sha(f)
+            for f in sorted(root.rglob("*")) if (f.is_symlink() or f.is_file()) and f.name != OWN_LABEL and not f.name.startswith(".")}
+
+
+def own(backend):
+    """The folder of MetalPort's own engine. A missing or changed file is an error."""
+    root = Path(backend).resolve() / OWN
+    if not (root / OWN_LABEL).is_file():
+        raise ValueError("it is not part of this installation")
+    data = json.loads((root / OWN_LABEL).read_text())
+    if not isinstance(data, dict) or data.get("engine") != OWN or not isinstance(data.get("sha256"), dict):
+        raise ValueError("its label cannot be read")
+    now = _contents(root)
+    changed = sorted(n for n in {*now, *data["sha256"]} if now.get(n) != data["sha256"].get(n))
+    if changed:
+        raise ValueError("its files are damaged or changed: " + ", ".join(changed[:3]) + (f" and {len(changed) - 3} more" if len(changed) > 3 else ""))
+    return root
+
+
+def why_not_own(model, chip, macos):
+    """Why auto does not take MetalPort's own engine for this model on this Mac, or None. It is asked before anything starts."""
+    facts = header(model, ("general.architecture", "general.file_type"))
+    arch = facts["general.architecture"]
+    if facts.get("general.file_type", -1) != OWN_TESTED.get(chip, {}).get(arch):
+        return f"it was not tested with this {arch} file on this chip ({chip or 'unknown'})"
+    if macos < OWN_MACOS:
+        return f"it was not tested before macOS {OWN_MACOS}"
+    return None
+
+
+def add_own(built, backend):
+    """Put a build of MetalPort's own engine (validation/gguf/build_own.sh) into a backend that has none. Nothing else in it changes."""
+    built, backend = Path(built), Path(backend)
+    if label(backend / FAST) is None:
+        raise ValueError("This backend has no fast mode, and our own engine needs it as the way back")
+    if not (built / BOUND[2]).is_file() or not any((built / "kernels").glob("*.metal")):
+        raise ValueError("Expected a folder made by build_own.sh")
+    if (backend / OWN).exists():
+        raise ValueError("This backend has an engine of our own already. Use a new directory")
+    with tempfile.TemporaryDirectory(dir=backend) as tmp:
+        root = Path(tmp) / OWN
+        shutil.copytree(built, root, symlinks=True)
+        (root / OWN_LABEL).write_text(json.dumps(dict(engine=OWN, sha256=_contents(root)), indent=2, sort_keys=True) + "\n")
+        root.rename(backend / OWN)
+    return backend
+
+
+def install(exact, fast, out, *, stock=None, built_own=None, architectures=("muse-glimmer", "qwen4exp")):
+    """Copy two built workers into one backend, and our own engine if it is given. Links and hashes stay as they were."""
     from .engine import LIBS, WORKER
 
     def library(path):
@@ -191,5 +261,7 @@ def install(exact, fast, out, *, stock=None, architectures=("muse-glimmer", "qwe
             sha256={n: gguf.sha(root / FAST / n) for n in BOUND},
         )
         (root / FAST / LABEL).write_text(json.dumps(data, indent=2, sort_keys=True))
+        if built_own is not None:
+            add_own(built_own, root)
         root.rename(out)
     return out

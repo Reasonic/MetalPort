@@ -1,0 +1,343 @@
+"""Which engine answers in fast mode, and the way back to llama.cpp's. With stand-in workers, no GPU and no model."""
+
+import argparse
+import http.client
+import json
+import os
+import re
+import threading
+from unittest.mock import patch
+
+import pytest
+
+from metalport import Engine
+from metalport.gguf import backend, cli, modes, service
+from metalport.gguf.engine import WORKER
+from tests.test_gguf_modes import build, gguf
+
+# It answers like the worker of our own engine: several requests at once, each with its number. A question "die" ends it in the middle of the answer.
+OWN = '''#!/usr/bin/env python3
+import json, os, sys, time
+open(sys.argv[0] + ".starts", "a").write(json.dumps(dict(pid=os.getpid(), env={k: v for k, v in os.environ.items() if k.startswith("MP_")})) + "\\n")
+BEGIN
+print(json.dumps(dict(protocol=2, engine="own", vocab=8, architecture="muse-glimmer", turns=True, samples=True, stop_texts=True, cancel=True)), flush=True)
+for line in sys.stdin:
+    q = json.loads(line)
+    n = dict(request=q["id"]) if "id" in q else {}
+    if "messages" not in q:
+        continue
+    if q["messages"][-1]["content"] == "die":
+        print(json.dumps(dict(n, bytes=[111])), flush=True)
+        sys.stderr.write("the chip gave up\\n")
+        sys.exit(3)
+    print(json.dumps(dict(n, text="own", tokens=[1], input_ids=[1], stats=dict(cache_n=0), finish_reason="stop")), flush=True)
+'''
+MACS = {"M4 Max": ["Apple", "M4", "Max"], "M5": ["Apple", "M5"], "M2": ["Apple", "M2"], "M4": ["Apple", "M4"]}
+
+
+def worker(path, begin=""):
+    path.write_text(OWN.replace("BEGIN", begin))
+    path.chmod(0o755)
+
+
+def llama(path, name):
+    """A stand-in for llama.cpp's worker that can have a separate draft model."""
+    build(path, name)
+    f = path / "packed" / WORKER
+    f.write_text(f.read_text().replace('"stats":{}', '"stats":{"cache_n":0},"finish_reason":"stop"') + "# MP_DRAFT_MODEL\n")
+    label = path / "packed" / (WORKER + ".json")
+    label.write_text(json.dumps({**json.loads(label.read_text()), WORKER: backend.sha(f)}))
+    return path
+
+
+@pytest.fixture
+def made(tmp_path):
+    """A backend with all three workers, a Muse model and a draft model, on an M4 Max with macOS 26."""
+    with patch.object(backend, "check_binary"), patch("metalport.gguf.engine._chip", return_value=MACS["M4 Max"]), patch("metalport.gguf.engine._macos", return_value=26):
+        own = tmp_path / "c"
+        (own / "kernels/muse").mkdir(parents=True)
+        (own / "kernels/a.metal").write_text("a")
+        (own / "kernels/muse/b.metal").write_text("b")
+        (own / "libllama.1.1.1.dylib").write_text("x")
+        (own / "libllama.1.dylib").symlink_to("libllama.1.1.1.dylib")
+        worker(own / WORKER)
+        root = modes.install(llama(tmp_path / "a", "exact"), llama(tmp_path / "b", "fast"), tmp_path / "backend", built_own=own)
+        yield dict(root=root, own=own, model=gguf(tmp_path / "model.gguf", b"muse-glimmer", kind=14), draft=gguf(tmp_path / "draft.gguf", b"dflash2"), tmp=tmp_path)
+
+
+def relabel(root):
+    """After a wanted change, so that only the start can find it."""
+    (root / "own" / modes.OWN_LABEL).write_text(json.dumps(dict(engine="own", sha256=modes._contents(root / "own"))))
+
+
+def start(made, **options):
+    return Engine(made["model"], backend=made["root"], context=32, **{**dict(mode="fast", predictor="draft", plugin="dflash2", draft_model=made["draft"]), **options})
+
+
+def notes(made):
+    """Where the stand-in notes its starts. Each start of an Engine checks the folder, so the tests take the notes away before the next one."""
+    return made["root"] / "own" / (WORKER + ".starts")
+
+
+def starts(made):
+    return [json.loads(x) for x in notes(made).read_text().splitlines()] if notes(made).exists() else []
+
+
+def gone(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    return False
+
+
+def test_our_own_engine_answers_where_it_was_tested(made):
+    with start(made) as engine:
+        assert (engine.engine_name, engine.engine_reason, engine.generate("x", max_tokens=1)) == ("metalport", None, "own")
+        assert engine.notices == ["MetalPort's own engine answers."]
+        assert engine.samples and engine.several and engine._chats_limit() == 0
+        engine.chats_mb = None
+        assert engine._chats_limit() == -1      # on an M5 too, where llama.cpp's keeps none by default
+
+
+@pytest.mark.parametrize("chip, arch, kind, macos, own", [
+    ("M4 Max", b"muse-glimmer", 14, 26, True), ("M5", b"muse-glimmer", 14, 26, True), ("M5", b"muse-glimmer", 14, 27, True),
+    ("M5", b"muse-glimmer", 14, 15, False), ("M5", b"muse-glimmer", 14, 0, False), ("M5", b"muse-glimmer", 15, 26, False), ("M5", b"muse-glimmer", None, 26, False),
+    ("M4 Max", b"qwen4exp", 30, 26, False), ("M5", b"qwen4exp", 30, 26, False), ("M4", b"muse-glimmer", 14, 26, False), ("M2", b"muse-glimmer", 14, 26, False)])
+def test_only_tested_macs_models_and_systems(made, chip, arch, kind, macos, own):
+    gguf(made["model"], arch, kind=kind)
+    with patch("metalport.gguf.engine._chip", return_value=MACS[chip]), patch("metalport.gguf.engine._macos", return_value=macos), start(made) as engine:
+        assert (engine.engine_name == "metalport", engine.generate("x", max_tokens=1)) == (own, "own" if own else "fast")
+        if not own:
+            assert not starts(made) and "was not tested" in engine.engine_reason
+            assert engine.notices == [f"llama.cpp's engine answers, not MetalPort's own: {engine.engine_reason}."]
+
+
+@pytest.mark.parametrize("more, word", [
+    (dict(plugin="none", predictor="direct", draft_model=None), "drafts with a DFlash2"), (dict(predictor="direct"), "drafts with a DFlash2"), (dict(depth=5), "depth"),
+    (dict(cache_mb=64), "cache_mb"), (dict(shared_mb=64), "shared_mb"), (dict(draft_sure=0.5), "draft_sure"), (dict(batch=64), "batch")])
+def test_settings_that_it_does_not_have_go_to_llama_cpp(made, more, word):
+    with start(made, **more) as engine:
+        assert (engine.engine_name, engine.generate("x", max_tokens=1)) == ("llama.cpp", "fast")
+        assert word in engine.engine_reason and not starts(made)
+    with pytest.raises(RuntimeError, match=word):
+        start(made, fast_engine="metalport", **more)
+
+
+def test_kernels_that_this_mac_cannot_make_are_named(made):
+    worker(made["root"] / "own" / WORKER)
+    f = made["root"] / "own" / WORKER
+    f.write_text(f.read_text().replace('engine="own",', 'engine="own", left_out=["muse/unit.metal", "a.metal"],'))
+    relabel(made["root"])
+    with start(made) as engine:
+        assert engine.left_out == ["muse/unit.metal", "a.metal"]
+        assert engine.notices == ["MetalPort's own engine answers. Kernels that this Mac cannot make, so slower ways are used: muse/unit.metal, a.metal."]
+
+
+def test_exact_mode_never_takes_it_and_switching_goes_both_ways(made):
+    with start(made, mode="exact") as engine:
+        assert (engine.engine_name, engine.generate("x", max_tokens=1), engine.notices, starts(made)) == ("llama.cpp", "exact", [], [])
+        for mode, name, want in (("fast", "metalport", "own"), ("exact", "llama.cpp", "exact"), ("fast", "metalport", "own")):
+            notes(made).unlink(missing_ok=True)
+            engine.set_mode(mode)
+            assert (engine.engine_name, engine.engine_reason, engine.generate("x", max_tokens=1)) == (name, None, want)
+    with pytest.raises(ValueError, match="fast mode only"):
+        start(made, mode="exact", fast_engine="metalport")
+
+
+def test_by_hand(made):
+    with start(made, fast_engine="llama.cpp") as engine:
+        assert (engine.engine_name, engine.engine_reason, engine.notices, engine.generate("x", max_tokens=1)) == ("llama.cpp", None, [], "fast")
+    assert not starts(made)
+    with patch("metalport.gguf.engine._chip", return_value=MACS["M2"]), start(made, fast_engine="metalport") as engine:      # not on the list
+        assert engine.generate("x", max_tokens=1) == "own"
+    with pytest.raises(ValueError):
+        start(made, fast_engine="other")
+
+
+BAD = {
+    "refuses": ('print(json.dumps(dict(error="not enough memory: 20 GB needed, 3 GB free")), flush=True); sys.exit(1)', "not enough memory: 20 GB needed, 3 GB free"),
+    "says nothing": ("sys.stderr.write('no such kernel\\n'); sys.exit(1)", "no such kernel"),
+    "is killed": ("os.kill(os.getpid(), 9)", "exited early"),
+    "says something else": ("print('hello', flush=True)", ""),
+    "says a number": ("print('5', flush=True)", ""),
+    "says a list": ("print('[1]', flush=True)", "Incompatible"),
+    "is another protocol": ('print(json.dumps(dict(protocol=3, engine="own")), flush=True)', "Incompatible"),
+    "is llama.cpp's": ('print(json.dumps(dict(protocol=2)), flush=True)', "Incompatible"),
+    "hangs": ("time.sleep(60)", "not ready after 1 seconds"),
+    "hangs and says half a line": ("sys.stdout.write('{\"protocol\":2'); sys.stdout.flush(); time.sleep(60)", "not ready after 1 seconds"),
+}
+
+
+@pytest.mark.parametrize("case", BAD)
+def test_if_it_does_not_start_llama_cpp_answers_and_says_why(made, case):
+    begin, word = BAD[case]
+    worker(made["root"] / "own" / WORKER, begin)
+    relabel(made["root"])
+    with patch("metalport.gguf.engine.OWN_START", 1 if "hangs" in case else 30):
+        with start(made) as engine:
+            assert (engine.engine_name, engine.generate("x", max_tokens=1)) == ("llama.cpp", "fast")
+            assert engine.engine_reason and word in engine.engine_reason and engine.engine_reason in engine.notices[0]
+            assert "\n" not in engine.engine_reason
+            assert gone(starts(made)[0]["pid"])
+        notes(made).unlink()
+        with pytest.raises(RuntimeError, match="own engine did not start: .*" + re.escape(word)):
+            start(made, fast_engine="metalport")
+        assert len(starts(made)) == 1 and gone(starts(made)[0]["pid"])
+
+
+def test_the_first_has_ended_before_the_second_starts(made):
+    """Otherwise both would hold the model."""
+    worker(made["root"] / "own" / WORKER, 'print(json.dumps(dict(error="no")), flush=True); time.sleep(2)')
+    relabel(made["root"])
+    order, real = [], Engine._start
+
+    def watched(self, mode, prepared, own=False):
+        order.append((own, [gone(s["pid"]) for s in starts(made)]))
+        return real(self, mode, prepared, own)
+
+    with patch.object(Engine, "_start", watched), start(made):
+        assert order == [(True, []), (False, [True])]
+
+
+@pytest.mark.parametrize("change, word", [
+    (lambda own: (own / "kernels/a.metal").unlink(), "kernels/a.metal"), (lambda own: (own / "kernels/a.metal").write_text("b"), "kernels/a.metal"),
+    (lambda own: (own / "kernels/new.metal").write_text("b"), "kernels/new.metal"), (lambda own: (own / "libllama.1.dylib").unlink(), "libllama.1.dylib"),
+    (lambda own: (own / modes.OWN_LABEL).unlink(), "not part of this installation"), (lambda own: (own / modes.OWN_LABEL).write_text("[]"), "label"),
+    (lambda own: (own / modes.OWN_LABEL).write_text("{"), ""), (lambda own: (own / WORKER).chmod(0o644), "")])
+def test_damaged_files_are_found(made, change, word):
+    change(made["root"] / "own")
+    with start(made) as engine:
+        assert (engine.engine_name, engine.generate("x", max_tokens=1)) == ("llama.cpp", "fast")
+        assert engine.engine_reason and word in engine.engine_reason and not starts(made)
+
+
+def test_files_of_macos_itself_do_no_harm(made):
+    (made["root"] / "own/kernels/.DS_Store").write_text("x")
+    with start(made) as engine:
+        assert engine.engine_name == "metalport"
+
+
+def test_damaged_files_of_llama_cpp_are_an_error_as_before(made):
+    """Without the way back nothing starts."""
+    (made["root"] / "fast/libllama.1.dylib").write_text("x")
+    with pytest.raises(ValueError, match="label"):
+        start(made)
+    assert not starts(made)
+
+
+def test_if_it_stops_that_answer_fails_and_llama_cpp_goes_on(made):
+    with start(made) as engine:
+        pieces = engine.stream("die", max_tokens=5)
+        assert next(pieces) == "o"
+        with pytest.raises(RuntimeError, match="the chip gave up"):
+            list(pieces)
+        assert engine.reopen() and not engine.reopen()
+        assert (engine.engine_name, engine.generate("x", max_tokens=1)) == ("llama.cpp", "fast")
+        assert "stopped while it ran" in engine.engine_reason and "the chip gave up" in engine.engine_reason
+        engine.set_mode("exact")
+        engine.set_mode("fast")         # a crash does not come again and again: it stays so until this Engine ends
+        assert engine.engine_name == "llama.cpp" and "the chip gave up" in engine.engine_reason and len(starts(made)) == 1
+    notes(made).unlink()
+    with start(made) as engine:         # the next start of the program is another chance
+        assert engine.engine_name == "metalport"
+
+
+def test_by_hand_it_starts_again_after_a_stop(made):
+    with start(made, fast_engine="metalport") as engine:
+        with pytest.raises(RuntimeError):
+            engine.generate("die", max_tokens=5)
+        notes(made).unlink()
+        assert engine.reopen() and engine.engine_name == "metalport" and engine.generate("x", max_tokens=1) == "own" and len(starts(made)) == 1
+
+
+def test_what_reaches_it_from_the_environment(made):
+    with patch.dict("os.environ", {"MP_M2_UNIT": "1", "MP_KERNELS": "/elsewhere", "MP_TURN_MS": "9", "MP_SHARE": "/elsewhere"}), start(made) as engine:
+        env = starts(made)[0]["env"]
+        assert env == {"MP_DRAFT_MODEL": str(made["draft"]), "MP_TURN_MS": "9"}
+        assert "Test switches are set: MP_TURN_MS=9" in engine.notices
+
+
+def ask(server, method, path, body=None):
+    c = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=30)
+    try:
+        c.request(method, path, json.dumps(body) if body else None, {"Content-Type": "application/json"} if body else {})
+        r = c.getresponse()
+        return r.status, r.read().decode()
+    finally:
+        c.close()
+
+
+def chat(server, text, **more):
+    return ask(server, "POST", "/v1/chat/completions", dict(messages=[dict(role="user", content=text)], max_tokens=5, **more))
+
+
+@pytest.fixture
+def served(made):
+    with start(made) as engine, service.make_server(engine, 0) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield server
+        finally:
+            server.shutdown()
+
+
+def test_the_server_says_who_answers_and_goes_on_after_a_stop(served, capsys):
+    said = lambda answer: (answer[0], json.loads(answer[1])["choices"][0]["message"]["content"])
+    assert json.loads(ask(served, "GET", "/v1/engine")[1]) == dict(object="engine", engine="metalport", mode="fast", reason=None, left_out=[])
+    assert said(chat(served, "x", temperature=0.5)) == (200, "own")
+    status, text = chat(served, "die", stream=True)
+    assert "error" in text and "[DONE]" not in text and "fast" not in text
+    # Many at once: the first starts llama.cpp's, and all others get its answer too.
+    got = []
+    threads = [threading.Thread(target=lambda: got.append(said(chat(served, "x")))) for _ in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert got == [(200, "fast")] * 6
+    now = json.loads(ask(served, "GET", "/v1/engine")[1])
+    assert now["engine"] == "llama.cpp" and "the chip gave up" in now["reason"]
+    status, text = chat(served, "x", temperature=0.5)        # llama.cpp's takes the best token only
+    assert status == 400 and "temperature" in text
+    assert "Now llama.cpp answers. MetalPort's own engine does not: it stopped while it ran" in capsys.readouterr().err
+
+
+def test_a_temperature_in_the_first_question_after_a_stop(served):
+    """It was checked against the engine that is gone, so it must be refused, not overlooked."""
+    chat(served, "die")
+    status, text = chat(served, "x", temperature=0.5)
+    assert status == 400 and "best token" in text
+
+
+def test_install(made):
+    root, own, tmp = made["root"], made["own"], made["tmp"]
+    assert (root / "own/libllama.1.dylib").is_symlink() and modes.own(root) == (root / "own").resolve()
+    with pytest.raises(ValueError, match="already"):
+        modes.add_own(own, root)
+    with pytest.raises(ValueError, match="build_own.sh"):
+        modes.install(tmp / "a", tmp / "b", tmp / "other", built_own=tmp / "a")
+    assert not (tmp / "other").exists()
+    plain = modes.install(tmp / "a", tmp / "b", tmp / "plain")
+    assert not (plain / "own").exists()
+    with start(dict(made, root=plain)) as engine:       # an installation without it, like all until now
+        assert engine.engine_name == "llama.cpp" and "not part of this installation" in engine.engine_reason
+    from validation.gguf import install_own
+    with start(dict(made, root=install_own.install(plain, own, tmp / "both"))) as engine:
+        assert engine.engine_name == "metalport"
+    (plain / "fast").rename(plain / "away")
+    with pytest.raises(ValueError, match="way back"):
+        modes.add_own(own, plain)
+
+
+def test_command_line(made, capsys):
+    parser = argparse.ArgumentParser()
+    cli.arguments(parser)
+    base = f"run --engine native --backend {made['root']} --model {made['model']} --prompt hey --tokens 1 --mode fast --plugin dflash2 --predictor draft --draft-model {made['draft']}"
+    for more, want, said in (("", "own", "MetalPort's own engine answers."), (" --fast-engine llama.cpp", "fast", ""), (" --fast-engine metalport", "own", "MetalPort's own engine answers.")):
+        notes(made).unlink(missing_ok=True)
+        cli.run(parser.parse_args((base + more).split()))
+        out = capsys.readouterr()
+        assert (out.out.strip(), out.err.strip()) == (want, said)
+    with pytest.raises(ValueError):
+        cli.run(parser.parse_args("run --backend b --model m --prompt hey --fast-engine metalport".split()))

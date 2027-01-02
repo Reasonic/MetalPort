@@ -12,7 +12,7 @@
 //            directly with the same fault. Qwen4: the longest prompt, and the GPU calculates this product and all that follow. Muse: the second one, whose piece is given up. So both are as read by the GPU alone.
 //            After its rest the Neural Engine works again
 // Controls: a prompt with one other token has to have other values. CONTROL=place: the engine notes the wrong place of the state on purpose, which has to be seen.
-// CORE_TWO=N: two pieces in turns on the GPU from N tokens on. CORE_LONG=N with CORE_MODELS=FOLDER: with the Neural Engine, both sides. WAIT=SECONDS: most time for its models to load, 60. Ends with 1 if anything differs.
+// CORE_TWO=N: two pieces in turns on the GPU from N tokens on. CORE_LONG=N with CORE_MODELS=FOLDER: with the Neural Engine, both sides. WAIT=SECONDS: most time for its models to load, 60. SHORT=1: only the values behind the prompts, and the faults. Ends with 1 if anything differs.
 #include "../../../metalport/gguf/core/engine_c.h"
 #include "../../../metalport/gguf/core/muse_draft/writer.h"
 #include "../../../metalport/gguf/core/qwen4_draft/writer.h"
@@ -198,9 +198,8 @@ int main(int argc, char ** argv) { @autoreleasepool {
         if (!(e = mp_open(argv[1], argv[2], argv[3], getenv("CORE_MODELS"), ROOM, why, sizeof why))) fail("%s", why);
         mp_about(e, &info);
         if (!getenv("CORE_MODELS")) return;
-        const int before = info.piece;
-        for (const double from = now(); info.piece == before && now() - from < 1e3*(getenv("WAIT") ? atof(getenv("WAIT")) : 60); mp_about(e, &info)) usleep(50000);
-        check(info.piece != before, "the Neural Engine is ready");
+        for (const double from = now(); info.piece <= WIDEST && now() - from < 1e3*(getenv("WAIT") ? atof(getenv("WAIT")) : 60); mp_about(e, &info)) usleep(50000);
+        check(info.piece > WIDEST, "the Neural Engine is ready");       // also if the system had its models and they were there at once
     };
     open();
     printf("through the border: %s, pieces of at most %d, a state of %.1f MB, %d kinds of blocks with %.3f MB for a token\n", info.architecture, info.piece, double(info.state)/1e6, info.kinds, double(std::accumulate(info.bytes, info.bytes + info.kinds, uint64_t(0)))/1e6);
@@ -215,6 +214,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         longest = std::max(longest, t.longest);
         calls.push_back(t.calls);
     }
+    if (!getenv("SHORT")) {
     printf("controls\n");
     {
         Ids changed = prompts[0];
@@ -300,6 +300,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         check(same_words(next, right[0]), "a new chat on its memory writes the same answer");
     }
     printf("the longest call: %.0f ms. Nobody else gets the chip before it ends\n", longest);
+    }
 
     if (two) {
         printf("a part of a piece is lost\n");

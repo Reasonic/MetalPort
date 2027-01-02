@@ -218,13 +218,27 @@ struct Exp : Model {
         for (auto & l : layers) all.push_back(&l);
         fill({}, start, "token_embd");
         fill(all, end, "output");
+        constexpr int LANE = STREAMS*WIDTH, DOWN = LOW + STREAMS;
+        agree({&start}, {{"token_embd", {WIDTH, TOKENS}, "Q5_K"}});
+        agree({&end}, {{"output", {WIDTH, TOKENS}, "Q6_K"}, {"output_hc_down", {LANE, LOW}, "Q8_0"}, {"output_hc_norm", {LANE}, "F32"}, {"output_hc_up", {LOW, LANE}, "Q8_0"}});
+        agree(all, {{"ffn_gate_inp", {WIDTH, EXPERTS}, "F32"}, {"ffn_gate_inp_shexp", {WIDTH}, "F32"}, {"ffn_gate_exps", {WIDTH, INNER, EXPERTS}, "IQ4_XS"}, {"ffn_up_exps", {WIDTH, INNER, EXPERTS}, "IQ4_XS"},
+            {"ffn_down_exps", {INNER, WIDTH, EXPERTS}, "Q4_K"}, {"ffn_gate_shexp", {WIDTH, INNER}, "Q8_0"}, {"ffn_up_shexp", {WIDTH, INNER}, "Q8_0"}, {"ffn_down_shexp", {INNER, WIDTH}, "Q8_0"},
+            {"hc_attn_down_inject", {LANE, DOWN}, "Q8_0"}, {"hc_attn_norm", {LANE}, "F32"}, {"hc_attn_up", {LOW, LANE}, "Q6_K"}, {"hc_ffn_down_inject", {LANE, DOWN}, "Q8_0"}, {"hc_ffn_norm", {LANE}, "F32"}, {"hc_ffn_up", {LOW, LANE}, "Q6_K"},
+            {"ssm_a", {VALUES}, "F32", 1}, {"ssm_beta_alpha", {WIDTH, 2*VALUES}, "Q8_0", 1}, {"ssm_conv1d", {WINDOW + 1, CHANNELS}, "F32", 1}, {"ssm_dt", {VALUES}, "F32", 1}, {"ssm_norm", {HEAD}, "F32", 1},
+            {"attn_qkv_gate", {WIDTH, CHANNELS + VALUES*HEAD}, "Q5_K", 1}, {"ssm_out", {VALUES*HEAD, WIDTH}, "Q8_0", 1},
+            {"attn_q", {WIDTH, 2*QUERIES*WIDE}, "Q8_0", 2}, {"attn_k", {WIDTH, SHARED*WIDE}, "Q8_0", 2}, {"attn_v", {WIDTH, SHARED*WIDE}, "Q8_0", 2}, {"attn_output", {QUERIES*WIDE, WIDTH}, "Q8_0", 2},
+            {"attn_q_norm", {WIDE}, "F32", 2}, {"attn_k_norm", {WIDE}, "F32", 2}, {"indexer.q_proj", {WIDTH, SCOUTS*HEAD}, "BF16", 2}, {"indexer.k_proj", {WIDTH, HEAD}, "BF16", 2}, {"indexer.q_norm", {HEAD}, "F32", 2}, {"indexer.k_norm", {HEAD}, "F32", 2},
+            {"ple_conv1d", {4, LANE}, "F16", 3}, {"ple_key", {WIDTH, LANE}, "BF16", 3}, {"ple_norm_conv", {LANE}, "F32", 3}, {"ple_norm_key", {LANE}, "F32", 3}, {"ple_norm_query", {LANE}, "F32", 3}, {"ple_value", {WIDTH, WIDTH}, "BF16", 3}});
+        // Before anything is loaded: its table may be missing or another one
+        if (std::any_of(layers.begin(), layers.end(), [](const auto & l) { return l.weights.count("ple_key"); })) grams = std::make_unique<Grams>(file);
+        engine.enough(filled);
         // All is chosen before anything is loaded, so that the kernels can be made meanwhile: else the first prompt waits for them
         embed = choose("qwen4.embed", start);
         for (auto & l : layers) {
             l.attention = l.weights.count("attn_q");
             l.grams = l.weights.count("ple_key");
             whole += l.attention;
-            if (l.grams) { grams_at = int(&l - layers.data()); need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); grams = std::make_unique<Grams>(file); }
+            if (l.grams) { grams_at = int(&l - layers.data()); need(!ngram, "n-gram embeddings in two layers"); ngram = choose("qwen4.ngram", l); }
             mixes.push_back(choose("qwen4.mix", l));
             blocks.push_back(choose(l.attention ? "qwen4.attention" : "qwen4.delta", l));
             experts.push_back(choose("qwen4.experts", l));
