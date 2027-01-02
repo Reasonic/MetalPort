@@ -229,7 +229,7 @@ Its process has always ended before llama.cpp's engine loads the model, so the m
 - drafting with a model's own predictor (`--plugin qwen4-mtp`), lookup, or no drafting
 - `--depth`, `--draft-sure`, `--batch`, `--cache-mb`, `--shared-mb`, `--gpu-select`
 
-**It keeps its chats when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Our own doesn't react to that yet. It only stays within its own limit for chats, 1 GiB by itself. A version that lets chats go is written but not tested.
+**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). It was tested with a stand-in for the model only, never on a Mac that was really short of memory. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
 
 It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
 
@@ -308,7 +308,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Recall behind 3,000 tokens, leaks between chats, 36 questions side by side | M4 Max | 5024d17 | 5024d17 |
 | Recall behind 600 and 3,000 tokens (12 and 6 questions), leaks between chats | M5 | 5024d17 | 5024d17 |
 | Answers stopped at any point | M4 Max | two runs with the build before (own-q2c), one with 5024d17. That one stopped only 4 answers while they were being read, too few by itself, so it counts together with the others | none |
-| Answers stopped at any point, one run of two (the second is still to come) | M5 | 5024d17 | none |
+| Answers stopped at any point: no wrong answer in two runs, but both had pauses above 0.5 s, see below | M5 | 5024d17 | none |
 | No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
 | The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
 | 2,000 damaged model files | M5 | an earlier build | none |
@@ -318,7 +318,11 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | An engine that goes silent: it was ended after 61 s, that answer ended with an error, and the same engine started again and answered after 5.2 s (one run) | M4 Max | 0ca8649 | 3452fd5 |
 | The choice of engine through the real server: ours answers from the start, llama.cpp's goes on after ours was killed in an answer (next answer after 8.5 s), when a file of ours is damaged, and when it is chosen by hand (one run) | M4 Max | 0ca8649 | 3452fd5 |
 
-**Rounds that several chats share were not compared until 1 January 2027.** When several chats are answered at once, our engine calculates their next tokens together. Until that day no test of the engine compared the values of such a shared round with those of a chat alone. A run with stopped answers on an M4 Max then found one answer of 200 that chose another word, and the first direct comparison failed. On an M4 Max, attention adds up in 8 parts when a round is shared and in 16 for a chat alone, so it rounds differently (found by reading the code). But also with the same number of parts, 22 of 24 chats had other values in memory than alone, and one of the 24 wrote another text. This second cause is not known yet. Until it is explained or repaired, our engine is not turned on for Muse Glimmer or Qwen4 on any Mac. The comparison is still to be made for Muse Glimmer on an M5 and for Qwen4.
+**Rounds that several chats share were not compared until 1 January 2027.** When several chats are answered at once, our engine calculates their next tokens together. Until that day no test of the engine compared the values of such a shared round with those of a chat alone. A run with stopped answers on an M4 Max then found one answer of 200 that chose another word, and the first direct comparison failed. On an M4 Max, attention adds up in 8 parts when a round is shared and in 16 for a chat alone, so it rounds differently (found by reading the code). But also with the same number of parts, 22 of 24 chats had other values in memory than alone, and one of the 24 wrote another text. This second cause is not known yet.
+
+How it shows in answers was measured with one question on an M4 Max, asked 33 times beside one to three other chats, with nobody stopped. All differences were at the same place of the answer. Read in one piece as alone and without a shared round, it was as alone in 4 of 4. With shared rounds, 5 of 10 had another word there, and read in other pieces 19 of 19. The build from 5024d17 and the one from 0ca8649 changed the same five answers, so neither stops nor the newest repairs are the cause.
+
+Until the second cause is explained or repaired, our engine is not turned on for Muse Glimmer or Qwen4 on any Mac. The comparison is still to be made for Muse Glimmer on an M5 and for Qwen4.
 
 **Failed: memory of chats that have gone.** With Muse Glimmer on an M4 Max, none of 112 answers in mixed use was wrong, but the memory that the engine holds at rest grew by 245 MB in 220 s, from 19.81 to 20.06 GB. The limit was 200 MB. The cause: each of the eight places for running chats keeps the memory of its last chat after that chat has gone. With chats of 8,000 tokens that can be up to about 1.7 GB beyond the limit for chats (calculated). So the build from commit 5024d17 is not turned on for any Mac. The next build, from commit 0ca8649, has a repair, and a test of just this has passed. With four long chats at once, at most 15 MB stayed at rest behind chats that had gone, against 330 MB before (one run each). Runs with more chats and longer mixed use are still to come.
 
@@ -331,6 +335,8 @@ So here too, long new questions and the longest waits get worse. In both loads o
 **Two more differences in how chats are kept**, found with the older tests. In a test with a small window of 32 tokens, a second chat could read the system prompt that it shares with the first once more, which costs only time. And a request that keeps no chats leaves the other chats in memory, while with llama.cpp's engine they are deleted.
 
 **Pauses while answers are stopped, on an M5.** In a run with 163 requests, most of them stopped at a random point, 4 answers went more than 0.5 s without new text, the longest 0.58 s. So our goal of 0.5 s was missed. No answer was wrong, nothing hung, no request was older than 60 s and memory stayed within its limit. We decided after this result that the run counts as passed, because the pause is a goal for waiting times and not a condition for turning the engine on. A planned change, in which writing goes on between the steps of a long prompt, is meant to end these pauses.
+
+A second run with the same build, 119 requests, had two such pauses, 0.55 s and 1.16 s. Again no answer was wrong, no request was older than 60 s, and the chats took at most 1,038 MB of 1,074. By its own rule this run failed. The runs are to be repeated with the build for both models.
 
 **A chat that goes on over midnight was not tested with our own engine.** The templates name the date, so the beginning of the chat changes then. By reading the code, everything from the date on is read again and nothing old is used. llama.cpp's engine has tests for this, ours will get one.
 
