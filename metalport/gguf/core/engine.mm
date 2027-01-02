@@ -5,6 +5,9 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#include <mach/mach.h>
+#include <sys/sysctl.h>
+#include <thread>
 
 namespace core {
 
@@ -47,18 +50,22 @@ Register::Register(Way w) {
 
 static NSString * text_of(const std::string & path) {
     NSString * text = [NSString stringWithContentsOfFile:@(path.c_str()) encoding:NSUTF8StringEncoding error:nil];
-    if (!text) fail("cannot read %s", path.c_str());
+    if (!text) fail("A file of the new engine is missing: %s", path.c_str() + (path.rfind('/') == std::string::npos ? 0 : path.rfind('/') + 1));
     return text;
 }
 
 Engine::Engine(const std::vector<std::string> & folders) {
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
-    need(device && !folders.empty(), "no Metal, or no folder with kernels");
+    need(device, "This Mac has no graphics chip for Metal");
+    need(!folders.empty(), "no folder with kernels");
     chip.device = device;
     for (int family = 1; family < 20; ++family) if ([device supportsFamily:MTLGPUFamily(MTLGPUFamilyApple1 + family - 1)]) chip.family = family;
+    chip.cores = gpu_cores();
+    // For tests: this chip plays an older one. CORE_AS=7,8 is an M1, 8,10 an M2, 9,10 an M3 or M4. Never a newer one than it is
+    if (const char * v = getenv("CORE_AS")) { int family = 0, cores = 0; need(sscanf(v, "%d,%d", &family, &cores) == 2, "CORE_AS=family,cores"); chip.family = std::min(chip.family, family); chip.cores = cores; }
+    need(chip.family >= 7, "The new engine needs a Mac with an M1 or a later chip");
     chip.matrices = chip.family >= 7;
     chip.unit = chip.family >= 10;
-    chip.cores = gpu_cores();
     chip.threadgroup = int(device.maxThreadgroupMemoryLength);
     queue = [device newCommandQueue];
     fence = [device newFence];
@@ -91,7 +98,7 @@ Engine::Engine(const std::vector<std::string> & folders) {
     std::vector<std::pair<std::string, NSString *>> sources;
     for (const auto & folder : all) {
         NSArray<NSString *> * names = [[NSFileManager.defaultManager contentsOfDirectoryAtPath:@(folder.c_str()) error:nil] sortedArrayUsingSelector:@selector(compare:)];
-        if (!names) fail("no folder %s", folder.c_str());
+        if (!names) fail("A folder of the new engine is missing");
         for (NSString * name in names) {
             if (![name.pathExtension isEqual:@"metal"] || [name isEqual:@"core.metal"]) continue;
             NSString * text = text_of(folder + "/" + name.UTF8String);
@@ -104,18 +111,28 @@ Engine::Engine(const std::vector<std::string> & folders) {
     std::vector<id<MTLLibrary>> made(sources.size());
     std::vector<NSString *> errors(sources.size());
     auto * to = made.data(); auto * wrong = errors.data(); const auto * from = sources.data();
+    // For tests: kernels are compiled as on an older macOS, which knows less. 300 is macOS 13, 301 is 14, 302 is 15
+    const int language = getenv("CORE_METAL") ? atoi(getenv("CORE_METAL")) : 0;
     dispatch_apply(sources.size(), DISPATCH_APPLY_AUTO, ^(size_t i) {
         NSError * error = nil;
-        to[i] = [device newLibraryWithSource:from[i].second options:[MTLCompileOptions new] error:&error];
-        if (!to[i]) wrong[i] = error.localizedDescription;
+        MTLCompileOptions * options = [MTLCompileOptions new];
+        if (language) options.languageVersion = MTLLanguageVersion(language/100 << 16 | language%100);
+        to[i] = [device newLibraryWithSource:from[i].second options:options error:&error];
+        if (!to[i]) wrong[i] = error.localizedDescription ?: @"no reason given";
     });
     int missing = 0;
     for (size_t i = 0; i < sources.size(); ++i) {
-        if (!made[i]) { fprintf(stderr, "%s is left out: %s\n", sources[i].first.c_str(), errors[i].UTF8String); ++missing; continue; }
+        if (!made[i]) { fprintf(stderr, "%s is left out: %s\n", sources[i].first.c_str(), errors[i].UTF8String); ++missing; notes += (notes.empty() ? "" : ", ") + sources[i].first; continue; }
         for (NSString * function in made[i].functionNames) if (!where.emplace(function.UTF8String, libraries.size()).second) fail("two kernels have the name %s", function.UTF8String);
         libraries.push_back(made[i]);
     }
     if (strict && missing) fail("NOT GOOD: %d of the kernel files don't compile, so other ways would be tested", missing);
+    need(!libraries.empty(), "None of the new engine's kernels can be compiled on this Mac");
+    // An older macOS can't compile all of them, that is known. Where all of them did compile when the engine was tested, a missing one means a way that nobody measured, maybe a very slow one:
+    // without its matrix unit's files an M5 is left with the plain ways. Then another engine should answer
+    bool known = chip.unit;
+    if (@available(macOS 26.0, *)) known = known || !language;
+    if (missing && known) fail("These kernel files of the new engine don't compile on this Mac: %s", notes.c_str());
 }
 Engine::~Engine() { over = true; wait(); }
 
@@ -135,7 +152,7 @@ void Engine::make(Coming & c) {
         NSError * error = nil;
         id<MTLFunction> f = [libraries[at->second] newFunctionWithName:@(name.c_str()) constantValues:values error:&error];
         c.state = f ? [chip.device newComputePipelineStateWithFunction:f error:&error] : nil;
-        if (!c.state) c.error = name + ": " + error.localizedDescription.UTF8String;
+        if (!c.state) c.error = name + ": " + (error.localizedDescription ?: @"no reason given").UTF8String;
     } });
 }
 void Engine::prepare(const std::vector<Need> & more) {
@@ -164,6 +181,40 @@ void Engine::prepare(const std::vector<Need> & more) {
     });
 }
 void Engine::wait() { dispatch_group_wait(makers, DISPATCH_TIME_FOREVER); }
+void Engine::sure() {
+    wait();
+    for (const auto & [need, c] : coming) if (!c->error.empty()) fail("The new engine's kernels don't work on this Mac: %s", c->error.c_str());
+    // older chips allow some kernels fewer threads in a group, and all kernels are written for groups of 32 lanes
+    for (const auto & [need, c] : coming) {
+        if (c->state.threadExecutionWidth != 32) fail("The new engine's kernels don't work on this Mac: %s runs %d lanes at a time, not 32", need.first.c_str(), int(c->state.threadExecutionWidth));
+        if (const auto n = in_group.find(need); n != in_group.end() && n->second > c->state.maxTotalThreadsPerThreadgroup) fail("The new engine's kernels don't work on this Mac: %s needs %zu threads in a group, and %zu are possible", need.first.c_str(), n->second, size_t(c->state.maxTotalThreadsPerThreadgroup));
+    }
+}
+
+// What programs can use in bytes, without the parts of the system that always stay: unused, files that can be read again, and about half of the other programs' memory, which the system packs together
+static double free_memory() {
+    vm_statistics64_data_t v;
+    mach_msg_type_number_t n = HOST_VM_INFO64_COUNT;
+    const mach_port_t host = mach_host_self();
+    const bool ok = host_statistics64(host, HOST_VM_INFO64, (host_info64_t) &v, &n) == KERN_SUCCESS;
+    mach_port_deallocate(mach_task_self(), host);
+    if (!ok) return 1e18;
+    return (double(v.free_count) + double(v.external_page_count) + double(v.purgeable_count) + 0.5*double(v.internal_page_count))*double(vm_page_size);
+}
+void Engine::enough(size_t bytes) const {
+    const double wanted = double(bytes + later), most = double(chip.device.recommendedMaxWorkingSetSize), used = double(chip.device.currentAllocatedSize);
+    double limit = most ? most - used : 1e18, left = 0, said[2] = {0, 0};
+    const bool test = getenv("CORE_MEMORY") && sscanf(getenv("CORE_MEMORY"), "%lf,%lf", said, said + 1) == 2;       // for tests: GB that the chip may use, and that are free
+    if (test) limit = said[0]*1e9;
+    if (wanted > limit) fail("This model needs %.1f GB, and this Mac's graphics chip can use %.1f GB", wanted/1e9, std::max(0.0, limit)/1e9);
+    // a program that has just ended may not have given everything back yet
+    for (int i = 0; i < 20; ++i) {
+        left = test ? said[1]*1e9 : free_memory();
+        if (wanted <= left) return;
+        if (!test) std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    }
+    fail("This model needs %.1f GB, and only about %.1f GB can be freed at the moment. Closing other programs helps", wanted/1e9, left/1e9);
+}
 
 id<MTLComputePipelineState> Engine::pipeline(std::string_view function, int rows) {
     thread_local std::string name;
@@ -193,7 +244,7 @@ void Engine::report(int checks) {
 void Encoder::step(const char * name, const char * function, std::initializer_list<Span> spans, MTLSize groups, MTLSize threads, const void * bytes, size_t size) { dispatch(name, function, spans, &groups, {}, threads, bytes, size); }
 void Encoder::step(const char * name, const char * function, std::initializer_list<Span> spans, Span groups, MTLSize threads, const void * bytes, size_t size) { dispatch(name, function, spans, nullptr, groups, threads, bytes, size); }
 void Encoder::dispatch(const char * name, const char * function, std::initializer_list<Span> spans, const MTLSize * groups, Span found, MTLSize threads, const void * bytes, size_t size) {
-    if (engine->walking) return engine->note(function, (rows + round - 1)/round*round);
+    if (engine->walking) return engine->note(function, (rows + round - 1)/round*round, threads.width*threads.height*threads.depth);
     id<MTLComputePipelineState> p = engine->pipeline(function, (rows + round - 1)/round*round);
     if (p.maxTotalThreadsPerThreadgroup < threads.width*threads.height*threads.depth) fail("%s: too many threads in a group", function);
     id<MTLCommandBuffer> alone = nil;

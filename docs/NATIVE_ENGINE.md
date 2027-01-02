@@ -274,6 +274,8 @@ Not measured for this version: the loss behind 300 tokens and prompts that are r
 
 Each group had 8 to 12 answers, and 35 whole ones, so these are rough numbers. Answers had at most 120 tokens.
 
+**Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
+
 #### Comparing it with Splash
 
 The comparison of Muse Glimmer with Splash 1.9.3 on an M5 is not complete, so there is no result here yet. It asks both programs 24 questions, each twice in three rounds with the order changed, 256 tokens for each answer.

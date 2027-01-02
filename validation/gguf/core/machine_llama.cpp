@@ -402,6 +402,8 @@ mp_engine * mp_open(const char *, const char * path, const char *, const char *,
 void mp_close(mp_engine * e) { if (!e->blocks.empty()) { std::fprintf(stderr,"%zu blocks were never given back\n",e->blocks.size()); std::abort(); } delete e; }
 void mp_about(const mp_engine * e, mp_info * to) { *to = e->about; }
 const char * mp_error(const mp_engine * e) { return e->error.c_str(); }
+const char * mp_notes(const mp_engine *) { return ""; }
+int mp_look(const char *, const char *, char *, size_t) { return MP_OK; }
 int mp_take(mp_engine * e, uint64_t bytes, mp_piece * to) { return guarded(e,[&] { e->take(bytes,*to); }); }
 int mp_give(mp_engine * e, const mp_piece * p) {
     const int r = guarded(e,[&] { e->give(*p); });
