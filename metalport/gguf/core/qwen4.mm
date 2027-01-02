@@ -241,8 +241,9 @@ struct Exp : Model {
             {"ple_conv1d", {4, LANE}, "F16", 3}, {"ple_key", {WIDTH, LANE}, "BF16", 3}, {"ple_norm_conv", {LANE}, "F32", 3}, {"ple_norm_key", {LANE}, "F32", 3}, {"ple_norm_query", {LANE}, "F32", 3}, {"ple_value", {WIDTH, WIDTH}, "BF16", 3}});
         // Before anything is loaded: its table may be missing or another one
         if (std::any_of(layers.begin(), layers.end(), [](const auto & l) { return l.weights.count("ple_key"); })) grams = std::make_unique<Grams>(file);
-        // Besides the weights: up to 1 GB of kept chats, and about 0.8 GB (calculated) for the places of two long pieces, the Neural Engine's shared memory and the cache of the n-gram table, which itself stays on the disk
-        constexpr size_t BESIDE = 1'800'000'000;
+        // Besides the weights: about 1.3 GB for the places of long pieces, the Neural Engine's part and the cache of the n-gram table, which itself stays on the disk (1.2 measured on an M4 Max without a draft),
+        // and 0.7 GB of kept chats, the most that its worker keeps
+        constexpr size_t BESIDE = 2'000'000'000;
         engine.enough(filled + BESIDE);
         // All is chosen before anything is loaded, so that the kernels can be made meanwhile: else the first prompt waits for them
         embed = choose("qwen4.embed", start);
