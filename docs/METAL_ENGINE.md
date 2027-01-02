@@ -58,7 +58,15 @@ Our limit is +1% with two standard errors, for all texts together:
 | 3,000 tokens | +0.77% | +0.61% |
 | 3,000 tokens, read in two parts | +0.84% | +0.44% |
 
-**Thai is the weak spot.** By itself it is above 1% behind 3,000 tokens, and +1.39 ± 0.85% when the prompt is read in two parts. The difference to the GPU alone is less than two errors, so this test can't say whether the Neural Engine causes it. A larger Thai test is planned.
+**Thai got a larger test of its own.** In the table it is the worst text, and with the prompt read in two parts it was at +1.39 ± 0.85%. So we read 22,000 new tokens of Thai, each behind 3,000 others, with the prompt whole and in two parts. This is the mean of both:
+
+| Thai, larger test | Both together | GPU alone |
+|---|---:|---:|
+| Everyday texts, written by an AI model | -0.32 ± 0.36% | -0.36 ± 0.29% |
+| Help and legal texts from macOS | +0.15 ± 0.15% | +0.11 ± 0.14% |
+| All | -0.12 ± 0.22% | -0.16 ± 0.18% |
+
+With two errors, both together are at +0.32%. Against the GPU alone, the Neural Engine changes Thai by +0.04 ± 0.20%. So the larger test doesn't confirm the loss of the smaller one.
 
 **What we compare with.** llama.cpp rounds too. Read in pieces of 16 tokens instead of 2,048, almost every score changes a little, and the perplexity of a single text by up to 0.6%. So we compare with the mean of these two readings. Against the one in pieces of 2,048 alone, the three figures with two errors are +0.77%, +0.82% and +0.91%. Cutting the prompt at another place changes nothing in llama.cpp: none of 12,000 scores differed (German and docs).
 
