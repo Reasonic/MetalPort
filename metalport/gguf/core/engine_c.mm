@@ -81,6 +81,7 @@ mp_engine * mp_open(const char * kernels, const char * model, const char * draft
             else if (draft) e->writer = std::make_unique<muse_draft::Writer>(*e->engine, *e->model, draft);
             else e->writer = std::make_unique<Writer>(*e->engine, *e->model);
             e->writer->walk();
+            e->engine->certain();
             e->shelves = e->writer->shelves();
             e->place = e->model->states() ? e->model->place() : 0;
             need(e->shelves.size() <= MP_KINDS, "too many kinds of blocks");

@@ -3,6 +3,7 @@
 #include "core.h"
 #include "resident.h"
 #include <atomic>
+#include <future>
 #include <mutex>
 #include <set>
 #include <stdexcept>
@@ -41,6 +42,13 @@ struct Engine {
     bool walking = false;
     void note(const char * function, int rows) { if (seen.insert({function, rows}).second) wanted.push_back({function, rows}); }
     int prepared = 0, late = 0;                     // how many it prepared, and how many were needed that nobody had prepared
+
+    // A chip with a matrix unit first calculates known numbers, as our kernels would otherwise give wrong answers without an error on a chip or system that spreads its matrices differently (unit_check.h). It does that in
+    // the background from the start on, and no kernel is given out before the result is right. CORE_UNIT_CHECK, for tests: 1 checks any chip, 2 loads the numbers wrong
+    void certain();                                 // it's an error if the result is wrong
+    std::future<std::string> checking;
+    std::string unfit;
+    double checked = 0, waited = 0;                 // ms that the check took, and that somebody had to wait for it
 
     id<MTLBuffer> room(size_t bytes);               // shared memory, filled with 0
     void report(int checks);                        // times by name, for each check
