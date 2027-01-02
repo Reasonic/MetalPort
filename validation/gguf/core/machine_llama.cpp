@@ -17,6 +17,7 @@
 #include <cstring>
 #include <deque>
 #include <map>
+#include <thread>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -335,7 +336,14 @@ struct mp_engine {
             const int count = int(piece.ids.size());
             for (int i = 0; i < count; ++i) add(s,piece.ids[i],p.stored+i,piece.last && i+1+piece.guesses >= count);
             stop = ask;
-            f.result.stopped = !run();
+            // MP_TEST_FIXED: ms that every piece takes besides its tokens, as with the real engine, where small pieces cost far more for each token
+            static const int fixed = number("MP_TEST_FIXED",0);
+            bool gone = false;
+            for (const auto from = Clock::now(); !gone && Clock::now()-from < std::chrono::milliseconds(fixed); std::this_thread::sleep_for(std::chrono::microseconds(300))) gone = stopped();
+            // MP_TEST_FAIL: so many pieces of 200 tokens or more are given up although nobody asked, as when the Neural Engine fails. From then on pieces are small
+            static int fails = number("MP_TEST_FAIL",0);
+            if (count >= 200 && fails > 0) { --fails; gone = true; about.piece = 128; }
+            f.result.stopped = gone || !run();
             stop = nullptr;
             f.result.parts = 1;
             store(p,known,f.result.stopped ? Ids(count,-1) : piece.ids);           // what a stopped piece leaves there is worth nothing
@@ -354,7 +362,11 @@ struct mp_engine {
                 if (piece.last) cut(s,p.stored+prompt+gain.count-1);
             }
             f.result.ms = ms(t);
-        } else for (uint64_t chat : f.chats) if (!--going[chat].rounds) going.erase(chat);
+        } else {
+            static const int round = number("MP_TEST_ROUND",0);         // ms that every round takes longer
+            std::this_thread::sleep_for(std::chrono::milliseconds(round));
+            for (uint64_t chat : f.chats) if (!--going[chat].rounds) going.erase(chat);
+        }
         to = f.result;
         flights.pop_front();
     }
