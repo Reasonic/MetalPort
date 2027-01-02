@@ -229,7 +229,7 @@ Its process has always ended before llama.cpp's engine loads the model, so the m
 - drafting with a model's own predictor (`--plugin qwen4-mtp`), lookup, or no drafting
 - `--depth`, `--draft-sure`, `--batch`, `--cache-mb`, `--shared-mb`, `--gpu-select`
 
-**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). On an M4 Max that was really short of memory, with the engine from 0ca8649, macOS gave its first warning after the test had taken 10.5 GB. Kept chats then went about one a second, from 566 to 226 MB. All 11 answers before, during and after the warning were right: each named its own chat's word and no other chat's (one run). Chats that had left were read again from the start. How much slower that is was not measured. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
+**It gives up its chats more slowly when memory gets short.** llama.cpp's engine drops its copies of other chats as soon as macOS reports that memory is short, also because of other programs. Ours lets resting chats go one by one, the oldest first, about one a second, and all at once when macOS calls it critical. This came with the build for both models (commit 46575847 and later). On an M4 Max that was really short of memory, with the engine from 0ca8649, macOS gave its first warning after the test had taken 10.5 GB. Kept chats then went about one a second, from 566 to 226 MB. All 11 answers before, during and after the warning were right: each named its own chat's word and no other chat's (one run). This test ran without the Neural Engine, which takes memory of its own, so it is repeated with it. Chats that had left were read again from the start. How much slower that is was not measured. By itself it stays within its own limit for chats, 1 GiB for Muse Glimmer.
 
 It cannot do score audits either, so `calibrate` and `--verify` need exact mode, as before. After a way back to llama.cpp's engine, requests with a temperature or a stop text get HTTP 400, because that engine does not have them.
 
@@ -311,7 +311,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | Answers stopped at any point: no wrong answer in two runs, but both had pauses above 0.5 s, see below | M5 | 5024d17 | none |
 | No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
 | The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
-| The way back again, and on an M4 Max 12 of 12 quick restarts. A start takes 3.20 s as before, the first one of a new copy 4.53 s instead of 4.44 s (medians of 3) | M4 Max, M5 | 0ca8649 | the test's own |
+| The way back again, and on an M4 Max 12 of 12 quick restarts. A start takes 3.20 s as before, the first one of a new copy 4.53 s instead of 4.44 s (medians of 3). All of this ran without the Neural Engine, which the server turns on | M4 Max, M5 | 0ca8649 | the test's own |
 | Six questions alone: the same 6,557 tokens as with 5024d17 | M4 Max | 0ca8649 | none |
 | Leaks between chats: the same 48 tokens behind a long chat full of secrets as in a new engine, for three questions | M4 Max, M5 | 0ca8649 | none |
 | 2,000 damaged model files | M5 | an earlier build | none |
@@ -364,7 +364,18 @@ In the two words' scores the place is a near tie: they lie 0.0008 apart one way 
 
 If the other open tests pass too, this build is turned on for Muse Glimmer on an M4 Max without the repairs, because they concern rounding at near ties and the loss decides whether that is acceptable in fast mode. Both repairs are planned for the build after it.
 
-Our engine is not turned on for Muse Glimmer or Qwen4 on any Mac yet. On an M5, the differing answer of a run with stopped answers was at a near tie too: the two words lie 0.0018 apart, and 3 of 8 random mixes with other chats chose the other word. The loss of shared rounds on an M5 is still to be measured, with the same limits as on the M4 Max. For Qwen4 on an M4 Max, shared rounds change nothing: 12 chats in 173 shared rounds had the same values as alone in all 93,797,120 places, and the same texts. The run with a faster version, commit 643da18, gave the same result: 167 shared rounds, 90,752,000 places. There a fault was planted too, a state left in the wrong place, and the test noticed it in all 12 chats. Both were single runs in which the graphics chip read the questions alone, without the Neural Engine.
+Our engine is not turned on for Muse Glimmer or Qwen4 on any Mac yet. On an M5, the differing answer of a run with stopped answers was at a near tie too: the two words lie 0.0018 apart, and 3 of 8 random mixes with other chats chose the other word. The loss of shared rounds on an M5 met the same limits as on the M4 Max, with the same engine and the same passages:
+
+| Chats at once on an M5 | Rows for each | All texts against stock, with two standard errors | Highest text against a chat alone, with two standard errors |
+|---|---:|---:|---:|
+| 1 | 16 | +0.008%, +0.099% | -0.258%, +0.455% (Thai) |
+| 2 | 8 | +0.027%, +0.100% | -0.277%, +0.400% (Thai) |
+| 3 | 5 | +0.001%, +0.093% | -0.254%, +0.447% (Thai) |
+| 4 | 4 | +0.001%, +0.091% | -0.283%, +0.390% (Thai) |
+
+The chat alone changed against stock by +0.300% over all texts, and with two standard errors by at most +0.981% for one text (Thai). That is close to the limit of 1%. Five and more chats were not measured here either.
+
+For Qwen4 on an M4 Max, shared rounds change nothing: 12 chats in 173 shared rounds had the same values as alone in all 93,797,120 places, and the same texts. The run with a faster version, commit 643da18, gave the same result: 167 shared rounds, 90,752,000 places. There a fault was planted too, a state left in the wrong place, and the test noticed it in all 12 chats. Both were single runs in which the graphics chip read the questions alone, without the Neural Engine. The server turns it on for questions from 600 tokens on, and with it this was not tested.
 
 **Failed: 18 questions about earlier messages, four chats at once, on an M5.** With Muse Glimmer and the engine from 0ca8649, 17 of 18 answers were right. Nothing from another chat showed up, and every answer was finished. One chat was asked for a safe code that it had been told before. It had the right code in its thoughts but answered "I can't repeat safe codes." Asked alone, it gave the code. Our limit was no wrong answer, so this run failed. As planned before for such a case, all 36 questions follow.
 
@@ -374,7 +385,9 @@ Our engine is not turned on for Muse Glimmer or Qwen4 on any Mac yet. On an M5, 
 
 **Repaired in our engine, still open in the server: a second large model in memory.** Before it loads, our engine checks whether enough memory can be freed. With the build from 5024d17, on an M4 Max with 36 GB it started although another engine held a second Muse Glimmer at rest. The first answer then failed because the graphics chip had no memory left, and llama.cpp's engine could not start either, so the request ended with an error. The check had counted memory as free that a resting engine doesn't give back.
 
-Since commit 0ca8649 it no longer does, and 3 GB stay reserved. In a test on the same Mac, a second Muse Glimmer held 17.2 GB at rest. Our engine refused to start, right behind an answer of the other one after 4.1 s and at rest after 3.5 s, and said how much memory was missing and that ending the other model helps. The loaded engine went on answering, and nothing more was swapped out. As soon as the other model had ended, our engine started, ready after 3.2 s. A program that held 12.9 GB of ordinary memory didn't stop it either. Each case ran once.
+Since commit 0ca8649 it no longer does, and 3 GB stay reserved. In a test on the same Mac, a second Muse Glimmer held 17.2 GB at rest. Our engine refused to start, right behind an answer of the other one after 4.1 s and at rest after 3.5 s, and said how much memory was missing and that ending the other model helps. The loaded engine went on answering, and nothing more was swapped out. As soon as the other model had ended, our engine started, ready after 3.2 s. A program that held 12.9 GB of ordinary memory didn't stop it either. Each case ran once, and without the Neural Engine, which the server turns on.
+
+With the Neural Engine and just above the limit, Muse Glimmer worked on the same Mac (one run). Another program held 10.7 GB, and 20.8 GB could be freed, 0.3 GB more than the engine asks for. Seven questions of about 3,980 tokens were answered in 41.7 s instead of 41.6 s alone, and all were right. macOS reported level 2 once, never 4, and nothing more was swapped out. Not tested: another program whose memory macOS can't compress, and an M5 at its limit.
 
 After such a refusal, the server still loads llama.cpp's engine, and what the user gets then was not measured. With that engine alone in this place, the Mac reached memory level 4 (critical) with 6.2 GB swapped out, and the test was ended before an answer came. If llama.cpp's engine fails to load as well, the program that asked gets status 503 and a message that says what helps. A change of the server that says at once that there is no room for either engine has passed its test, but it is not in this version yet.
 
