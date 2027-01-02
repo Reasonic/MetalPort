@@ -41,7 +41,7 @@ ENGINES = (AUTO, METALPORT, LLAMA)
 OWN_LINES = (
     ("M4 Max", "muse-glimmer", 14, True),
     ("M5", "muse-glimmer", 14, False),
-    ("M4 Max", "qwen4exp", 30, False),
+    ("M4 Max", "qwen4exp", 30, True),
 )
 # What one chat may need at most in our own engine, so that it is never refused: KiB a token in the layers that see the whole text, MiB for the windows of the others (the text's end and three places
 # before it where the chat can go on, each 9 blocks of 256 tokens), KiB a token in all layers, and the engine's usual limit for all chats in MiB (Qwen4: the 700 MB of chats-mb.txt). From the sizes of its blocks (core/muse.h, core/qwen4.h
