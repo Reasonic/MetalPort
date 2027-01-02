@@ -301,7 +301,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 
 | Check that passed | Mac | Engine | Server |
 |---|---|---|---|
-| Same values in the chat's memory and same tokens through the worker's interface as with the model called directly, also beside other chats and after stops | M4 Max, M5 | a9eae85, an earlier commit | none |
+| Same values in the chat's memory and same tokens through the worker's interface as with the model called directly, also with another chat's rounds between the pieces of a prompt and after stops. Not in rounds that several chats share | M4 Max, M5 | a9eae85, an earlier commit | none |
 | The same, after a prompt of 3,900 tokens was given up 0.1 s and 3.1 s after it began. Every value in the memory that the chat uses was equal | M4 Max | 0ca8649 | none |
 | Memory that a chat gives back is free at once, also after stops and while other chats are writing (Muse Glimmer and Qwen4) | M4 Max | 0ca8649 | none |
 | Recall behind 600 tokens | M4 Max | the build before (own-q2b). Six questions asked again gave the same tokens with 5024d17 | not noted |
@@ -317,6 +317,8 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | The same part of the older tests again, with the repairs of the server: 285 passed, none failed or skipped | M5, counts for both | a stand-in for the model | 4142555 |
 | An engine that goes silent: it was ended after 61 s, that answer ended with an error, and the same engine started again and answered after 5.2 s (one run) | M4 Max | 0ca8649 | 3452fd5 |
 | The choice of engine through the real server: ours answers from the start, llama.cpp's goes on after ours was killed in an answer (next answer after 8.5 s), when a file of ours is damaged, and when it is chosen by hand (one run) | M4 Max | 0ca8649 | 3452fd5 |
+
+**Rounds that several chats share were not compared until 1 January 2027.** When several chats are answered at once, our engine calculates their next tokens together. Until that day no test of the engine compared the values of such a shared round with those of a chat alone. A run with stopped answers on an M4 Max then found one answer of 200 that chose another word, and the cause is being measured. Muse Glimmer is not turned on there before that is done.
 
 **Failed: memory of chats that have gone.** With Muse Glimmer on an M4 Max, none of 112 answers in mixed use was wrong, but the memory that the engine holds at rest grew by 245 MB in 220 s, from 19.81 to 20.06 GB. The limit was 200 MB. The cause: each of the eight places for running chats keeps the memory of its last chat after that chat has gone. With chats of 8,000 tokens that can be up to about 1.7 GB beyond the limit for chats (calculated). So the build from commit 5024d17 is not turned on for any Mac. The next build, from commit 0ca8649, has a repair, and a test of just this has passed. With four long chats at once, at most 15 MB stayed at rest behind chats that had gone, against 330 MB before (one run each). Runs with more chats and longer mixed use are still to come.
 
