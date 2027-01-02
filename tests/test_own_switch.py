@@ -82,7 +82,7 @@ def relabel(root):
 
 
 def start(made, **options):
-    return Engine(made["model"], backend=made["root"], context=32, **{**dict(mode="fast", predictor="draft", plugin="dflash2", draft_model=made["draft"]), **options})
+    return Engine(made["model"], backend=made["root"], **{**dict(context=32, mode="fast", predictor="draft", plugin="dflash2", draft_model=made["draft"]), **options})
 
 
 def notes(made):
@@ -585,3 +585,18 @@ def test_command_line(made, capsys):
         assert (out.out.strip(), out.err.strip()) == (want, said)
     with pytest.raises(ValueError):
         cli.run(parser.parse_args("run --backend b --model m --prompt hey --fast-engine metalport".split()))
+
+
+@pytest.mark.parametrize("context, given, sent, said", [
+    (18432, None, -1, None), (18432, 0, 0, None), (18432, 2000, 2000, None), (18432, 810, 810, None), (18432, 100, 810, "up to 810 MiB instead of 100: one chat alone may need that at a context of 18432 tokens"),
+    (2048, 100, 208, "up to 208 MiB instead of 100"), (80000, None, 1591, "up to 1591 MiB: one chat alone may need that at a context of 80000 tokens"), (80000, 0, 0, None), (80000, 1000, 1591, "up to 1591 MiB instead of 1000")])
+def test_it_gets_enough_memory_for_one_chat(made, context, given, sent, said):
+    """It refuses what can never fit, while llama.cpp's worker just keeps fewer chats. So no question that fits the context may meet a smaller limit, and who set one is told."""
+    with start(made, context=context, chats_mb=given) as engine:
+        assert engine._chats_limit() == sent
+        assert [n for n in engine.notices if "MiB" in n] == ([] if said is None else [n for n in engine.notices if said in n]) and len(engine.notices) == 1 + bool(said)
+
+
+def test_a_small_limit_for_chats_stays_with_llama_cpp(made):
+    with start(made, context=18432, chats_mb=100, fast_engine="llama.cpp") as engine:
+        assert engine.engine_name == "llama.cpp" and engine._chats_limit() == 100 and not [n for n in engine.notices if "MiB" in n]
