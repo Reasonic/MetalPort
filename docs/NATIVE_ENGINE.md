@@ -316,6 +316,7 @@ So here too, long new questions and the longest waits get worse. In both loads o
 | All other older tests, the failed one and the skipped ones again: 272 passed, none failed or skipped. The failed one had shown that the log no longer said that the same engine was started again | M5, counts for both | a stand-in for the model | 4d0f350 |
 | The same part of the older tests again, with the repairs of the server: 285 passed, none failed or skipped | M5, counts for both | a stand-in for the model | 4142555 |
 | An engine that goes silent: it was ended after 61 s, that answer ended with an error, and the same engine started again and answered after 5.2 s (one run) | M4 Max | 0ca8649 | 3452fd5 |
+| The same: ended after 61 s, next answer from the same engine after 8.1 s (one run, another program used a processor core meanwhile) | M5 | 0ca8649 | dad8b93 |
 | The choice of engine through the real server: ours answers from the start, llama.cpp's goes on after ours was killed in an answer (next answer after 8.5 s), when a file of ours is damaged, and when it is chosen by hand (one run) | M4 Max | 0ca8649 | 3452fd5 |
 
 **The Neural Engine in long prompts, through the real server** on an M4 Max, with the build from commit 0ca8649. Time to the first word of a new question, medians of 3 (Qwen4) and 2 (Muse Glimmer). "Without" is the same build with this part turned off:
