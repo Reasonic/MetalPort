@@ -3,7 +3,7 @@
 It has to say {"error": reason} as its first line and end with 1, quickly and without a crash, or to answer correctly. The server then starts llama.cpp.
   files     damaged, cut off and other model files. They are made from MODEL's beginning with nothing but zeros behind it, so they need no room
   places    missing and damaged kernels, too little memory, a chip before the M1. Nothing is loaded
-  kernel    a kernel that compiles, but can't be made for this chip: that only shows when the model is loaded
+  kernel    a kernel that is missing, or compiles but can't be made for this chip: both only show when the model is loaded
   chips     the same question on this Mac, as an M1 and an M4 with fewer ways, and with kernels compiled as on macOS 13, 14 and 15. It needs the graphics chip, about 15 s for each of them.
             older and systems: one half of it each
 Simulated: CORE_AS gives the engine an older chip's list of features, but the chip calculates as the one it is. CORE_METAL compiles the kernels as an older Metal version, but with this system's compiler.
@@ -270,7 +270,6 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
                         MP_KERNELS=kernels(lambda to: (to/name).write_text((to/name).read_text() + "\nkernel void broken( {\n")), most=20)
         if " M5" in subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout:
             refused("an M5 whose system can't compile the matrix unit's kernels", "don't compile on this Mac: .*unit", CORE_METAL="302", most=20)
-        refused("no kernels for rounds", "no kernel piece_gate", MP_KERNELS=kernels(lambda to: (to/"round.metal").unlink()), most=60)
         refused("too little memory for the graphics chip", "needs \\d+\\.\\d GB.*can use 12.0 GB", CORE_MEMORY="12,100", most=20)
         refused("other programs have the memory", "needs \\d+\\.\\d GB.*6.0 GB can be freed", CORE_MEMORY="100,6", most=20)
         refused("a chip before the M1", "M1", CORE_AS="6,8", most=20)
@@ -280,6 +279,7 @@ with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as place:
             text = f.read_text()
             assert text.count("    threadgroup uint go;\n") == 1
             f.write_text(text.replace("    threadgroup uint go;\n", "    threadgroup uint go; threadgroup uint much[100000]; much[i] = place; real[0].x = much[place];\n"))
+        refused("no kernels for rounds", "no kernel (piece_gate|round_accept)", MP_KERNELS=kernels(lambda to: (to/"round.metal").unlink()), most=60)
         refused("a kernel can't be made for this chip", "kernels don't work on this Mac: piece_gate", MP_KERNELS=kernels(hungry), most=60)
     CASES = dict(
         older=(("as an M1 (or M2)", dict(CORE_AS="7,8")), ("as an M1 on macOS 13", dict(CORE_AS="7,8", CORE_METAL="300"))),
