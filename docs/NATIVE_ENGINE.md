@@ -295,6 +295,23 @@ So here too, long new questions and the longest waits get worse. In both loads o
 
 **Starting it on an M5 with Muse Glimmer.** It was ready after 7.4 s with a new copy of the engine and 6.5 s later on (medians of 8 starts), with the model probably still in macOS's file memory. A start from a cold disk was not measured. Before it loads, the engine checks the memory: this model needs 17.5 GB. In 12 starts, each right after the one before had been ended, it was never refused. If there is too little memory, llama.cpp's engine answers and the status gives both numbers.
 
+**Which state each check of Muse Glimmer had.** The engine that ships is built from commit 5024d17. The server is the Python code around it. In 5024d17 it is as in 4579d98, and 4d0f350 changes one line of its log. This list grows until the last check has passed. The loss against llama.cpp is in the first table above and was measured on earlier builds.
+
+| Check that passed | Mac | Engine | Server |
+|---|---|---|---|
+| Same values in the chat's memory and same tokens through the worker's interface as with the model called directly, also beside other chats and after stops | M4 Max, M5 | a9eae85, an earlier commit | none |
+| Recall behind 600 tokens | M4 Max | the build before (own-q2b). Six questions asked again gave the same tokens with the one that ships | not noted |
+| Recall behind 3,000 tokens, leaks between chats, 36 questions side by side | M4 Max | 5024d17 | 5024d17 |
+| Recall behind 600 tokens, leaks between chats | M5 | 5024d17 | 5024d17 |
+| Answers stopped at any point | M4 Max | two runs with the build before (own-q2c), one with 5024d17. That one stopped only 4 answers while they were being read, too few by itself, so it counts together with the others | none |
+| No text of a chat in logs or files | M4 Max, counts for both | 5024d17 | 5024d17 |
+| The way back, with damaged or missing files, short memory and other chips simulated | M5 | 5024d17 | 5024d17 |
+| 2,000 damaged model files | M5 | an earlier build | none |
+| Older server tests, 245 passed | M5, counts for both | a stand-in for the model | 5024d17 |
+| The older test of a restart after a crash | M5, counts for both | a stand-in for the model | 4d0f350. It failed with 5024d17, because the log no longer said that the same engine was started again |
+
+**A chat that goes on over midnight was not tested with our own engine.** The templates name the date, so the beginning of the chat changes then. By reading the code, everything from the date on is read again and nothing old is used. llama.cpp's engine has tests for this, ours will get one.
+
 **Other chips and older systems are simulated only.** In the tests of the way back, the engine or the server was told that it runs on an M1 or on macOS 13 to 15, on an M5 with macOS 26. The chip still calculated as an M5, and macOS 26's compiler built the kernels. No real M1, M2 or M3 and no real macOS 13, 14 or 15 has run this engine. `auto` doesn't take it there.
 
 #### Comparing it with Splash
