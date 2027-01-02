@@ -175,7 +175,7 @@ with Engine(model, backend=backend, mode="fast") as engine:     # or "auto"
 
 In fast mode two engines can answer. One is built on llama.cpp, and exact mode always uses it. The other is our own, written from scratch for Metal. It runs the model, the draft and the chats itself, and takes only the tokenizer and the chat templates from llama.cpp.
 
-**This is not released yet.** It is the state of the branch `metalport/new-engine`. It becomes the default for a chip and a model when [all checks below](#what-is-checked-and-what-is-not) have passed there.
+**This is not released yet.** It is the state of the branch `metalport/new-engine`. It becomes the default for each chip and model by itself, as soon as it is better there than llama.cpp's engine and these have passed: right answers, nothing mixed between chats, no crash or hang after stopped answers, memory within its limit, the way back, and the older server tests. What else is missing is [named below](#what-is-checked-and-what-is-not).
 
 | `--fast-engine` | What answers in fast mode |
 |---|---|
@@ -183,10 +183,12 @@ In fast mode two engines can answer. One is built on llama.cpp, and exact mode a
 | `metalport` | Our own engine, on any chip. If it does not start, the command ends with the reason |
 | `llama.cpp` | The engine of the releases until now |
 
-| On the list for `auto` | M4 Max | M5 |
+| Taken by `auto`, from macOS 26 on | M4 Max | M5 |
 |---|---|---|
-| Muse Glimmer Q4_K, macOS 26 or later | yes | yes |
-| Qwen4 IQ4_XS | no: it reads a whole chat again for each question | no: the same, and it reads long prompts far slower than llama.cpp's engine (19 against about 2.8 s for 3,900 tokens) |
+| Muse Glimmer Q4_K | not yet | not yet |
+| Qwen4 IQ4_XS | not yet | no: it reads long prompts slower than llama.cpp's engine (measured with an earlier build: 19 against about 2.8 s for 3,900 tokens) |
+
+Each entry is one line in `OWN_LINES` in `metalport/gguf/modes.py`, turned on or off alone.
 
 Everything else stays with llama.cpp's engine: exact mode, other models, other files of these models and other chips.
 

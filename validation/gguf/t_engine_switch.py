@@ -1,6 +1,6 @@
 """The choice between the two engines of fast mode with a real model, through the real server: python -m validation.gguf.t_engine_switch BACKEND MODEL DRAFT [silent]
 
-BACKEND holds both (install-modes --own, or install_own). The Mac and the model have to be on the list modes.OWN_TESTED. About two minutes, needs the graphics chip.
+BACKEND holds both (install-modes --own, or install_own). The line of this Mac and model in modes.OWN_LINES has to be on. About two minutes, needs the graphics chip.
   auto      our own engine answers, and the status says so
   killed    its process is ended in the middle of an answer: this answer ends with an error, the next one comes from llama.cpp's engine, and the status says why
   broken    a kernel file is damaged: llama.cpp's engine answers from the start

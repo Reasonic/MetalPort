@@ -53,10 +53,18 @@ def llama(path, name):
     return path
 
 
+LINES = modes.OWN_LINES
+
+
+def on(*which):
+    """The lines of the release, with only these turned on."""
+    return tuple((*line[:3], i in which) for i, line in enumerate(LINES))
+
+
 @pytest.fixture
 def made(tmp_path):
     """A backend with all three workers, a Muse model and a draft model, on an M4 Max with macOS 26."""
-    with patch.object(backend, "check_binary"), patch("metalport.gguf.engine._chip", return_value=MACS["M4 Max"]), patch("metalport.gguf.engine._macos", return_value=26):
+    with patch.object(backend, "check_binary"), patch("metalport.gguf.engine._chip", return_value=MACS["M4 Max"]), patch("metalport.gguf.engine._macos", return_value=26), patch.object(modes, "OWN_LINES", on(0, 1)):
         own = tmp_path / "c"
         (own / "kernels/muse").mkdir(parents=True)
         (own / "kernels/a.metal").write_text("a")
@@ -112,8 +120,19 @@ def test_only_tested_macs_models_and_systems(made, chip, arch, kind, macos, own)
     with patch("metalport.gguf.engine._chip", return_value=MACS[chip]), patch("metalport.gguf.engine._macos", return_value=macos), start(made) as engine:
         assert (engine.engine_name == "metalport", engine.generate("x", max_tokens=1)) == (own, "own" if own else "fast")
         if not own:
-            assert not starts(made) and "was not tested" in engine.engine_reason
+            assert not starts(made) and ("is not released yet" if (chip, arch) == ("M4 Max", b"qwen4exp") else "was not tested") in engine.engine_reason
             assert engine.notices == [f"llama.cpp's engine answers, not MetalPort's own: {engine.engine_reason}."]
+
+
+def test_each_chip_and_model_is_turned_on_alone(made):
+    assert [line[:3] for line in LINES] == [("M4 Max", "muse-glimmer", 14), ("M5", "muse-glimmer", 14), ("M4 Max", "qwen4exp", 30)] and all(type(line[3]) is bool for line in LINES)
+    for turned in (None, 0, 1, 2):
+        for i, (chip, arch, kind, _) in enumerate(LINES):
+            gguf(made["model"], arch.encode(), kind=kind)
+            with patch.object(modes, "OWN_LINES", on(turned)):
+                why = modes.why_not_own(made["model"], chip, 26)
+                assert (why is None) == (i == turned) and (why is None or "is not released yet" in why)
+                assert "macOS" in (modes.why_not_own(made["model"], chip, 15) or "") or i != turned
 
 
 @pytest.mark.parametrize("more, word", [

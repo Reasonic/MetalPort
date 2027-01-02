@@ -424,7 +424,7 @@ class Engine:
 
     fast_engine says what answers in fast mode. "metalport" is MetalPort's own engine,
     "llama.cpp" the one that exact mode always uses. "auto" takes our own where it
-    was tested, see modes.OWN_TESTED, and where it has all settings. If it does not start,
+    is released, see modes.OWN_LINES, and where it has all settings. If it does not start,
     llama.cpp's starts instead. If it stops later, the answers under way end with an
     error and reopen() goes on with llama.cpp's. One answer never comes from both.
     "metalport" has no such way back. engine_name says which one runs and engine_reason
